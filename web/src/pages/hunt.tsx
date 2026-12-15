@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Radar, Square } from 'lucide-react';
+import { ExternalLink, Radar, RefreshCw, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ago } from '@/components/job-facts';
 import { PageHeader, Section } from '@/components/page';
+import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import { useHunt, useHunts, useStartHunt, useStopHunt } from '@/hooks/use-hunts';
+import { useJobs } from '@/hooks/use-jobs';
+import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
 import { cn, formatDateTime } from '@/lib/utils';
-import type { Hunt, HuntInput, HuntStatus } from '@shared/hunts';
+import type { Hunt, HuntStatus } from '@shared/hunts';
 import { SEARCHERS } from '@shared/settings';
 
 const STATUS_COLORS: Record<HuntStatus, string> = {
@@ -19,17 +23,26 @@ const STATUS_COLORS: Record<HuntStatus, string> = {
     stopped: 'bg-accent text-muted-foreground'
 };
 
-const OPTIONS = ['sources', 'web', 'score'] as const;
+const WAYS = [
+    { id: 'quick', web: false, icon: RefreshCw },
+    { id: 'deep', web: true, icon: Radar }
+] as const;
+const BEST = 6;
+
+/** LinkedIn's own search: remote, the last 7 days, newest first. */
+function linkedInSearch(title: string, place: string): string {
+    return 'https://www.linkedin.com/jobs/search/?' + new URLSearchParams({
+        keywords: title, location: place, f_WT: '2', f_TPR: 'r604800', sortBy: 'DD'
+    });
+}
 
 export default function HuntPage() {
     const { t } = useTranslation();
     const { data } = useHunts();
     const { data: settings } = useSettings();
+    const { data: profile } = useProfile();
     const start = useStartHunt();
     const stop = useStopHunt();
-    const [input, setInput] = useState<HuntInput>({
-        sources: true, web: true, score: true
-    });
     // The hunt on screen: the one clicked in the history, or the latest.
     const [picked, setPicked] = useState<string>();
     const shownId = picked ?? data?.rows[0]?.id;
@@ -38,11 +51,6 @@ export default function HuntPage() {
 
     const hasAi = !!settings && settings.provider !== 'none';
     const canWeb = hasAi && SEARCHERS.includes(settings.provider);
-    const wanted: HuntInput = {
-        sources: input.sources,
-        web: input.web && canWeb,
-        score: input.score && hasAi
-    };
     const running = data?.running || shown?.status === 'running';
 
     // When a hunt ends there are new jobs, and the history changed.
@@ -53,8 +61,8 @@ export default function HuntPage() {
         }
     }, [status]);
 
-    function handleStart() {
-        start.mutate(wanted, {
+    function handleStart(web: boolean) {
+        start.mutate({ sources: true, web, score: hasAi }, {
             onSuccess: ({ hunt }) => {
                 setPicked(hunt.id);
                 toast.success(t('hunt.started'));
@@ -66,42 +74,9 @@ export default function HuntPage() {
         <div className="space-y-6">
             <PageHeader title={t('hunt.title')} subtitle={t('hunt.subtitle')} />
 
-            <div className="space-y-4">
-                <div className="space-y-2">
-                    {OPTIONS.map(option => {
-                        const disabled = (option === 'web' && !canWeb)
-                            || (option === 'score' && !hasAi);
-                        return (
-                            <label key={option} className="flex items-start gap-3">
-                                <input
-                                    type="checkbox"
-                                    className="mt-1"
-                                    checked={wanted[option]}
-                                    disabled={disabled}
-                                    onChange={e => setInput({
-                                        ...input, [option]: e.target.checked
-                                    })}
-                                />
-                                <span>
-                                    <span className="font-medium">{t(`hunt.${option}`)}</span>
-                                    <span className="block text-sm text-muted-foreground">
-                                        {t(disabled ? `hunt.${option}Off` : `hunt.${option}Hint`)}
-                                    </span>
-                                </span>
-                            </label>
-                        );
-                    })}
-                </div>
-                <div className="flex gap-2">
-                    <Button
-                        disabled={
-                            running || start.isPending || !Object.values(wanted).some(Boolean)
-                        }
-                        onClick={handleStart}
-                    >
-                        <Radar />
-                        {t(running ? 'hunt.running' : 'hunt.now')}
-                    </Button>
+            {running ? (
+                <div className="flex flex-wrap items-center gap-3">
+                    <p className="flex-1 text-muted-foreground">{t('hunt.leave')}</p>
                     {shown?.status === 'running' && (
                         <Button
                             variant="outline"
@@ -113,9 +88,57 @@ export default function HuntPage() {
                         </Button>
                     )}
                 </div>
-            </div>
+            ) : (
+                <div className="divide-y border-y">
+                    {WAYS.map(({ id, web, icon: Icon }) => (
+                        <div key={id} className="flex flex-wrap items-center gap-4 py-4">
+                            <div className="min-w-64 flex-1">
+                                <h2 className="font-semibold">{t(`hunt.${id}`)}</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    {t(web && !canWeb ? 'hunt.deepOff' : `hunt.${id}Hint`)}
+                                </p>
+                            </div>
+                            <Button
+                                variant={web ? 'outline' : 'default'}
+                                disabled={start.isPending || (web && !canWeb)}
+                                aria-label={t(`hunt.${id}`)}
+                                onClick={() => handleStart(web)}
+                            >
+                                <Icon />
+                                {t('hunt.start')}
+                            </Button>
+                        </div>
+                    ))}
+                </div>
+            )}
+            <p className="text-sm text-muted-foreground">
+                {settings && !hasAi && `${t('hunt.noScore')} `}
+                <Link to="/settings" className="text-primary hover:underline">
+                    {t('hunt.follows')}
+                </Link>
+            </p>
 
-            {shown && <HuntView hunt={shown} />}
+            {shown && <HuntView hunt={shown} latest={shown.id === data?.rows[0]?.id} />}
+
+            {!!profile?.titles.length && (
+                <Section title={t('hunt.linkedin')} subtitle={t('hunt.linkedinHint')}>
+                    <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                        {profile.titles.map(title => (
+                            <li key={title}>
+                                <a
+                                    href={linkedInSearch(title, profile.location.split(',')[0])}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                                >
+                                    {title}
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            )}
 
             <Section title={t('hunt.history')}>
                 <table className="w-full text-sm">
@@ -176,7 +199,7 @@ function duration(hunt: Hunt): string {
 }
 
 /** What one hunt did: four numbers, with the rest a click away. */
-function HuntView({ hunt }: { hunt: Hunt }) {
+function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
     const { t } = useTranslation();
     const failed = hunt.sources.filter(source => source.error).length;
     const last = hunt.log.at(-1);
@@ -188,7 +211,7 @@ function HuntView({ hunt }: { hunt: Hunt }) {
     ];
     return (
         <Section
-            title={formatDateTime(hunt.utc_created_on)}
+            title={t('hunt.of', { when: formatDateTime(hunt.utc_created_on) })}
             action={<StatusPill status={hunt.status} />}
         >
             {hunt.error && <p className="pb-3 text-destructive">{hunt.error}</p>}
@@ -203,15 +226,9 @@ function HuntView({ hunt }: { hunt: Hunt }) {
             {hunt.status === 'running' && last && (
                 <p className="pt-3 text-muted-foreground" role="status">{last.text}</p>
             )}
-            {hunt.status !== 'running' && hunt.created > 0 && (
-                <p className="pt-3">
-                    <Link to="/jobs" className="text-primary hover:underline">
-                        {t('hunt.toInbox')}
-                    </Link>
-                </p>
-            )}
+            {latest && <Best hunt={hunt} />}
 
-            <details className="pt-4" open={hunt.status === 'running'}>
+            <details className="pt-4">
                 <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
                     {failed
                         ? t('hunt.detailsFailed', { count: failed })
@@ -258,5 +275,56 @@ function HuntView({ hunt }: { hunt: Hunt }) {
                 </ol>
             </details>
         </Section>
+    );
+}
+
+/**
+ * The jobs are the answer: the best ones it brought, to open. Only
+ * for the last hunt: it lists what came in since it started.
+ */
+function Best({ hunt }: { hunt: Hunt }) {
+    const { t } = useTranslation();
+    const running = hunt.status === 'running';
+    const { data } = useJobs({
+        status: 'new', since: hunt.utc_created_on, hideNo: true, sort: 'score',
+        page: 1, limit: BEST
+    }, running);
+    if (!data || !hunt.created) {
+        return null;
+    }
+    return (
+        <div className="pt-5">
+            <h3 className="font-semibold">{t('hunt.best')}</h3>
+            {!data.rows.length && (
+                <p className="text-sm text-muted-foreground">{t('hunt.bestNone')}</p>
+            )}
+            <ul className="divide-y">
+                {data.rows.map(job => (
+                    <li key={job.id}>
+                        <Link
+                            to={`/jobs?since=${hunt.utc_created_on}&job=${job.id}`}
+                            className="flex items-baseline gap-3 py-2 hover:bg-accent/50"
+                        >
+                            <ScoreBadge job={job} />
+                            <span className="min-w-0 flex-1 truncate">
+                                <span className="font-medium">{job.title}</span>
+                                <span className="text-muted-foreground">{`, ${job.company}`}</span>
+                            </span>
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                                {ago(job.posted_on)}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            {data.total > data.rows.length && (
+                <Link
+                    to={`/jobs?since=${hunt.utc_created_on}`}
+                    className="text-sm text-primary hover:underline"
+                >
+                    {t('hunt.bestAll', { count: data.total })}
+                </Link>
+            )}
+        </div>
     );
 }

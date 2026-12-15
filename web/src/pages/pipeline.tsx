@@ -71,7 +71,9 @@ function Column({ status, dragging, onDrag, onDrop }: {
             )}
         >
             <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
-                {t(`status.${status}`)}
+                <Link to={`/jobs?status=${status}`} className="hover:underline">
+                    {t(`status.${status}`)}
+                </Link>
                 <span className="tabular-nums text-muted-foreground">{data?.total}</span>
             </h2>
             <div className="space-y-2">

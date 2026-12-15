@@ -163,6 +163,8 @@ export interface JobFilters {
     /** Leave out what the AI said "no" to. */
     hideNo?: boolean;
     pile?: Pile;
+    /** Came in from this moment on, as ISO time. */
+    since?: string;
     sort: Sort;
     page: number;
     limit: number;

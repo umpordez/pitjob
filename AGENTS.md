@@ -1,4 +1,4 @@
-# Jobpit
+# Pitjob
 
 Job search cockpit: your profile, an AI that hunts the web, one board for every lead
 
@@ -23,11 +23,11 @@ server/prompts.ts         every text sent to the AI, and the shape back
 server/scoring.ts         the AI reads jobs against the profile
 server/ai/                one file per AI; index.ts picks by Settings
 server/sources/           one file per job site; index.ts lists them
-server/setup.ts           the questions of `jobpit setup`
+server/setup.ts           the questions of `pitjob setup`
 shared/<name>.ts          types and constants of both sides
 shared/tells.ts           signs of AI wording, found without an AI
 migrations/NNNN-x.sql     run once each, in name order, on start
-web/src/app.tsx           header and the list of pages
+web/src/app.tsx           side menu and the list of pages
 web/src/pages/            one file per page
 web/src/hooks/use-*.ts    React Query: one file per resource
 web/src/components/       DataTable, Field, ChipInput, JobDetail…
@@ -43,7 +43,7 @@ npm run typecheck && npm run lint && npm test   # before finishing
 npm run build       # dist/, what the installed command runs
 ```
 
-`npm test` needs PostgreSQL, and uses `jobpit_test`. No test calls an AI
+`npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
 or a job site: parsers run on inline samples.
 
 `npm run dev` restarts the server when a file changes, which ends a
@@ -56,7 +56,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 | Endpoint | Send | Get |
 |---|---|---|
-| `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite`, `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
+| `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite`, `pile`, `since`, `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
 | `GET /api/jobs/:id` | | `job` |
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |

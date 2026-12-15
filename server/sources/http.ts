@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 // Sites ask API users to say who they are.
-const HEADERS = { 'User-Agent': 'jobpit/0.1', Accept: '*/*' };
+const HEADERS = { 'User-Agent': 'pitjob/0.1', Accept: '*/*' };
 const TIMEOUT = 20_000;
 
 /** GET that gives up after 20s and throws on anything but a 2xx. */

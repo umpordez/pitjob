@@ -3,10 +3,12 @@ import {
     ChevronLeft,
     ChevronRight,
     Ellipsis,
+    Flame,
     Plus,
     Radar,
     Search,
-    Star
+    Star,
+    X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -35,7 +37,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
-import { useHunts } from '@/hooks/use-hunts';
+import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useAddJobFromUrl, useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
@@ -78,17 +80,20 @@ export default function JobsPage() {
         const source = params.get('source');
         return source ? { source } : {};
     });
+    // Set by the link of a search: only what that one brought.
+    const since = params.get('since') ?? undefined;
     const [sort, setSort] = useState<Sort>('score');
     const [tab, setTab] = useState<Tab>('read');
     const [adding, setAdding] = useState(false);
     const [helping, setHelping] = useState(false);
     const save = useSaveJob();
     const sweep = useSweep();
+    const startHunt = useStartHunt();
     const { data: hunts } = useHunts();
     const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
-    const { data } = useJobs({
-        ...paging.filters, ...picked, status, sort,
+    const { data, isPlaceholderData } = useJobs({
+        ...paging.filters, ...picked, status, sort, since,
         favorite: picked.favorite || undefined,
         pile: inbox ? pile : undefined
     }, hunting);
@@ -102,7 +107,7 @@ export default function JobsPage() {
     const versions = groups.find(jobs =>
         jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
     const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
-    const filtered = !!paging.filters.search || Object.values(picked).some(Boolean);
+    const filtered = !!paging.filters.search || !!since || Object.values(picked).some(Boolean);
     // In the words the facts of a job use, so they compare as they are.
     const mine = mySkills(profile?.known.skills);
     const myAreas = new Set(profile?.known.areas);
@@ -137,6 +142,15 @@ export default function JobsPage() {
             setFirstPile(PILES.find(option => piles[option] > 0) ?? 'go');
         }
     }, [piles]);
+
+    // The reading pane is never empty while there is something to read.
+    // While another list loads, the rows are still those of the last one.
+    const firstId = isPlaceholderData ? undefined : rows[0]?.id;
+    useEffect(() => {
+        if (firstId && !selectedId && matchMedia('(min-width: 1024px)').matches) {
+            select(firstId);
+        }
+    }, [firstId, selectedId]);
 
     function pickPile(next: Pile) {
         setChosen(next);
@@ -303,19 +317,6 @@ export default function JobsPage() {
                                     {t('jobs.add')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                {SORTS.map(option => (
-                                    <DropdownMenuItem
-                                        key={option}
-                                        onSelect={() => {
-                                            setSort(option);
-                                            paging.setPage(1);
-                                        }}
-                                    >
-                                        {t(`sort.${option}`)}
-                                        {option === sort && ' ✓'}
-                                    </DropdownMenuItem>
-                                ))}
-                                <DropdownMenuSeparator />
                                 {SWEEP_SCORES.map(score => (
                                     <DropdownMenuItem
                                         key={score}
@@ -335,6 +336,16 @@ export default function JobsPage() {
                         </DropdownMenu>
                     </div>
                     <ActiveFilters picked={picked} onChange={narrow} />
+                    {since && (
+                        <button
+                            type="button"
+                            onClick={() => setParams({}, { replace: true })}
+                            className="inline-flex items-center gap-1 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary"
+                        >
+                            {t('jobs.fromLastHunt')}
+                            <X className="h-3 w-3" aria-label={t('filters.remove')} />
+                        </button>
+                    )}
                     {inbox && piles && (
                         <div role="group" aria-label={t('jobs.piles')} className="-mb-3 flex gap-4 px-1">
                             {PILES.map(option => (
@@ -359,7 +370,57 @@ export default function JobsPage() {
                     )}
                 </header>
 
+                <div className="flex items-center gap-2 border-b px-4 py-2 text-sm">
+                    <button
+                        type="button"
+                        aria-pressed={picked.heat === 'hot'}
+                        title={t('jobs.hotHint')}
+                        onClick={() => narrow({
+                            ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
+                        })}
+                        className={cn(
+                            'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 hover:border-primary',
+                            picked.heat === 'hot' && 'border-go bg-go/15 text-go'
+                        )}
+                    >
+                        <Flame className="h-3.5 w-3.5" />
+                        {t('jobs.hotOnly')}
+                    </button>
+                    <label className="ml-auto flex items-center gap-1.5 text-muted-foreground">
+                        {t('jobs.sort')}
+                        <select
+                            value={sort}
+                            onChange={e => {
+                                setSort(e.target.value as Sort);
+                                paging.setPage(1);
+                            }}
+                            className="rounded-sm bg-background py-0.5 text-foreground"
+                        >
+                            {SORTS.map(option => (
+                                <option key={option} value={option}>{t(`sort.${option}`)}</option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+
                 <div className="min-h-0 flex-1 overflow-y-auto">
+                    {inbox && rows.length > 0 && (
+                        <p className="px-4 pt-2.5 text-xs text-muted-foreground">
+                            {t(`pileHints.${pile}`)}
+                            {pile === 'unread' && !hunting && (
+                                <button
+                                    type="button"
+                                    disabled={startHunt.isPending}
+                                    onClick={() => startHunt.mutate({
+                                        sources: false, web: false, score: true
+                                    })}
+                                    className="ml-1 text-primary hover:underline"
+                                >
+                                    {t('jobs.unreadScore')}
+                                </button>
+                            )}
+                        </p>
+                    )}
                     {!data && (
                         <div className="space-y-4 p-4">
                             {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-14" />)}
@@ -371,15 +432,6 @@ export default function JobsPage() {
                             unread={inbox ? data.piles.unread : 0}
                             onUnread={() => pickPile('unread')}
                         />
-                    )}
-                    {inbox && pile === 'unread' && rows.length > 0 && (
-                        <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
-                            {t('jobs.unreadHint')}
-                            {' '}
-                            <Link to="/hunt" className="text-primary hover:underline">
-                                {t('jobs.unreadScore')}
-                            </Link>
-                        </p>
                     )}
                     {rows.map((job, at) => (
                         <JobRow

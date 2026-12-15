@@ -49,8 +49,12 @@ const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 
 const ORDER = {
     // What nobody has read yet and looks like a ghost goes last.
+    // Scores come in round numbers: among equals, the hot ones first.
     score: OPEN_FIRST + 'score DESC NULLS LAST, '
-        + "heat IS NOT DISTINCT FROM 'ghost', match DESC NULLS LAST, "
+        + "heat IS NOT DISTINCT FROM 'ghost', "
+        + "CASE WHEN score IS NOT NULL THEN "
+        + "array_position('{hot,warm,cold,ghost}', heat) END, "
+        + 'match DESC NULLS LAST, '
         + 'utc_created_on DESC, id',
     newest: OPEN_FIRST + 'coalesce(posted_on, utc_created_on::date) DESC, '
         + 'utc_created_on DESC, id',
@@ -146,6 +150,7 @@ export class JobModel {
     ) {
         const { search, tag, source, minScore, favorite, hideNo, pile } =
             filters;
+        const { since } = filters;
         const { skill, region } = filters;
         const { seniority, contract, hirer, remote, eligible } = filters;
         return this.db<Job>('jobs').where(query => {
@@ -193,6 +198,9 @@ export class JobModel {
             }
             if (pile) {
                 query.where({ verdict: pile === 'unread' ? null : pile });
+            }
+            if (since) {
+                query.where('utc_created_on', '>=', since);
             }
             if (status) {
                 query.where({ status });
@@ -591,12 +599,13 @@ export class JobModel {
             .orderByRaw(ORDER.score) as unknown as Job[];
     }
 
-    /** "Company: Title" of the latest jobs, to tell the AI what to skip. */
+    /** "Company: Title" of the jobs a search would bring again. */
     async known(limit: number): Promise<string[]> {
         const rows = await this.db('jobs')
             .select('title', 'company')
-            .orderBy('utc_created_on', 'desc').limit(limit) as
-            Pick<Job, 'title' | 'company'>[];
+            .whereNull('utc_closed_on')
+            .orderByRaw('match DESC NULLS LAST, utc_created_on DESC')
+            .limit(limit) as Pick<Job, 'title' | 'company'>[];
         return rows.map(job => `${job.company}: ${job.title}`);
     }
 

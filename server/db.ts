@@ -30,7 +30,7 @@ function connectionTo(
     url: string | undefined, database?: string
 ): { database: string } | { connectionString: string } {
     if (!url) {
-        return { database: database ?? 'jobpit' };
+        return { database: database ?? 'pitjob' };
     }
     const target = new URL(url);
     if (database) {

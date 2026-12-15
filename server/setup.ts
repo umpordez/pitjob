@@ -68,7 +68,7 @@ export async function askForAi(db: Knex): Promise<void> {
         }
         await settings.update(changes);
         console.log(styleText(
-            'dim', 'Saved. Change it any time in Settings, or: jobpit setup'
+            'dim', 'Saved. Change it any time in Settings, or: pitjob setup'
         ));
     } finally {
         terminal.close();

@@ -25,7 +25,7 @@ import type { Profile, ProfileInput } from '@shared/profile';
 import { PROVIDERS, SEARCHERS, type Provider, type Settings } from '@shared/settings';
 import type { Setup } from '@shared/setup';
 
-const SKIP_KEY = 'jobpit.welcomeDone';
+const SKIP_KEY = 'pitjob.welcomeDone';
 // The server takes a resume from this size on.
 const MIN_RESUME = 50;
 const STEPS = ['ai', 'resume', 'review', 'hunt'] as const;
@@ -291,7 +291,7 @@ function Wizard({ setup, profile, settings }: {
                                 onChange={e => setWeb(e.target.checked)}
                             />
                             <span>
-                                <span className="font-medium">{t('hunt.web')}</span>
+                                <span className="font-medium">{t('welcome.web')}</span>
                                 <span className="block text-xs text-muted-foreground">
                                     {t('welcome.webHint')}
                                 </span>

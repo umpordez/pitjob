@@ -10,20 +10,20 @@ import { Hunter } from './server/hunt.js';
 import { SettingsModel } from './server/models/settings.js';
 import { askForAi } from './server/setup.js';
 
-const DB_ENV = 'JOBPIT_DATABASE_URL';
+const DB_ENV = 'PITJOB_DATABASE_URL';
 
-const HELP = `Jobpit
+const HELP = `Pitjob
 
-Usage: jobpit [command] [options]
+Usage: pitjob [command] [options]
 
-  jobpit          open the cockpit in the browser
-  jobpit setup    pick the AI (Claude, DeepSeek) and its key
-  jobpit hunt     search for jobs now, without the browser
+  pitjob          open the cockpit in the browser
+  pitjob setup    pick the AI (Claude, DeepSeek) and its key
+  pitjob hunt     search for jobs now, without the browser
 
   --web           with hunt: also let the AI search the web
   --port <port>   default 5858
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}
-                  default: "jobpit" on localhost, created if missing
+                  default: "pitjob" on localhost, created if missing
   --no-open       don't open the browser
   --version
   --help
@@ -59,13 +59,13 @@ function explain(err: unknown, port?: string): string {
         case '28P01':
         case '28000':
             return `PostgreSQL refused the login: ${message}\n`
-                + 'Use --db postgres://user:password@localhost/jobpit';
+                + 'Use --db postgres://user:password@localhost/pitjob';
         default:
             return message;
     }
 }
 
-/** `jobpit hunt`: the same search as the button, in the terminal. */
+/** `pitjob hunt`: the same search as the button, in the terminal. */
 async function hunt(db: Knex, web: boolean): Promise<void> {
     const hunter = new Hunter(db);
     const { provider } = await new SettingsModel(db).get();
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
         const url = `http://localhost:${port}`;
 
         console.log('');
-        console.log(`  ${styleText('bold', 'Jobpit')}`);
+        console.log(`  ${styleText('bold', 'Pitjob')}`);
         console.log(`  ${styleText('cyan', url)}`);
         console.log(`  ${styleText('dim', 'Ctrl+C to stop')}`);
         console.log('');

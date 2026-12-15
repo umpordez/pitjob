@@ -10,7 +10,7 @@ import { JobModel } from '../server/models/jobs.js';
 // Runs on its own database, created on the first run. Nothing here
 // calls an AI or a job site.
 const DATABASE = process.env.TEST_DATABASE_URL
-    ?? 'postgres://localhost/jobpit_test';
+    ?? 'postgres://localhost/pitjob_test';
 
 let db: Knex;
 let server: http.Server;

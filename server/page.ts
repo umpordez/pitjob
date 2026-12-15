@@ -12,7 +12,7 @@ export async function readPage(url: string): Promise<string> {
     try {
         response = await fetch(url, {
             signal: AbortSignal.timeout(20_000),
-            headers: { 'User-Agent': 'jobpit' }
+            headers: { 'User-Agent': 'pitjob' }
         });
     } catch (err) {
         console.warn(`[page] ${url} did not answer`, err);

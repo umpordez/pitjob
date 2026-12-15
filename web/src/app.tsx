@@ -1,6 +1,9 @@
 import {
+    Archive,
+    Bookmark,
     Columns3,
     FileText,
+    Inbox,
     MessageSquareText,
     Radar,
     Settings,
@@ -38,7 +41,7 @@ import ProfilePage from '@/pages/profile';
 import ResumePage from '@/pages/resume';
 import SettingsPage from '@/pages/settings';
 import WelcomePage, { hasSkippedWelcome } from '@/pages/welcome';
-import { STATUSES } from '@shared/jobs';
+import { APPLIED, type Status } from '@shared/jobs';
 
 // Pages that are read, not triaged: a column of text in the middle.
 const PAGES = [
@@ -109,9 +112,15 @@ const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-s
     + 'text-muted-foreground hover:bg-accent hover:text-foreground';
 const CURRENT = 'bg-accent text-foreground font-semibold';
 
+const FOLDERS: { status: Status; icon: LucideIcon }[] = [
+    { status: 'new', icon: Inbox },
+    { status: 'saved', icon: Bookmark }
+];
+const IN_PIPELINE: string[] = ['applied', 'interview', 'offer', 'rejected'];
+
 /**
- * Like a mail client: each status is a folder, then the tools, then
- * what is about the person.
+ * In the order of a job search: find, choose, follow what was sent.
+ * Then what is about the person.
  */
 function Sidebar() {
     const { t } = useTranslation();
@@ -132,35 +141,11 @@ function Sidebar() {
             )}
         >
             <Link to="/jobs" className="hidden px-2.5 pb-3 pt-1 text-lg font-semibold md:block">
-                {'Jobpit'}
+                {'Pitjob'}
             </Link>
 
             <Ask />
             <Rule />
-            {STATUSES.map(status => (
-                <Link
-                    key={status}
-                    to={status === 'new' ? '/jobs' : `/jobs?status=${status}`}
-                    aria-current={onJobs && folder === status ? 'page' : undefined}
-                    className={cn(ITEM, onJobs && folder === status && CURRENT)}
-                >
-                    <span className="flex-1">{t(`folders.${status}`)}</span>
-                    {status === 'applied' && due > 0 && (
-                        <span
-                            title={t('nav.followUps', { count: due })}
-                            className="rounded-sm bg-maybe/20 px-1.5 text-xs tabular-nums text-maybe"
-                        >
-                            {due}
-                        </span>
-                    )}
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                        {stats?.counts[status] || ''}
-                    </span>
-                </Link>
-            ))}
-
-            <Rule />
-            <Item to="/pipeline" icon={Columns3} label={t('nav.pipeline')} />
             <Item to="/hunt" icon={Radar} label={t('nav.hunt')}>
                 {hunts?.running && (
                     <span
@@ -169,6 +154,42 @@ function Sidebar() {
                     />
                 )}
             </Item>
+            {FOLDERS.map(({ status, icon }) => (
+                <Folder
+                    key={status}
+                    status={status}
+                    icon={icon}
+                    current={onJobs && folder === status}
+                    count={stats?.counts[status]}
+                />
+            ))}
+
+            <Rule />
+            <Item
+                to="/pipeline"
+                icon={Columns3}
+                label={t('nav.pipeline')}
+                // The lists its columns open are part of it.
+                current={onJobs && IN_PIPELINE.includes(folder)}
+            >
+                {due > 0 && (
+                    <span
+                        title={t('nav.followUps', { count: due })}
+                        className="rounded-sm bg-maybe/20 px-1.5 text-xs tabular-nums text-maybe"
+                    >
+                        {due}
+                    </span>
+                )}
+                <span className="text-xs tabular-nums text-muted-foreground">
+                    {stats && (APPLIED.reduce((sum, one) => sum + stats.counts[one], 0) || '')}
+                </span>
+            </Item>
+            <Folder
+                status="archived"
+                icon={Archive}
+                current={onJobs && folder === 'archived'}
+                count={undefined}
+            />
 
             <Rule />
             <Item to="/profile" icon={User} label={t('nav.profile')} />
@@ -218,14 +239,35 @@ function Rule() {
     return <div className="mx-1 w-px shrink-0 bg-border md:mx-2.5 md:my-2 md:h-px md:w-auto" />;
 }
 
-function Item({ to, icon: Icon, label, children }: {
+function Folder({ status, icon: Icon, current, count }: {
+    status: Status;
+    icon: LucideIcon;
+    current: boolean;
+    count: number | undefined;
+}) {
+    const { t } = useTranslation();
+    return (
+        <Link
+            to={status === 'new' ? '/jobs' : `/jobs?status=${status}`}
+            aria-current={current ? 'page' : undefined}
+            className={cn(ITEM, current && CURRENT)}
+        >
+            <Icon className="h-4 w-4" />
+            <span className="flex-1">{t(`folders.${status}`)}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{count || ''}</span>
+        </Link>
+    );
+}
+
+function Item({ to, icon: Icon, label, current = false, children }: {
     to: string;
     icon: LucideIcon;
     label: string;
+    current?: boolean;
     children?: ReactNode;
 }) {
     return (
-        <NavLink to={to} className={({ isActive }) => cn(ITEM, isActive && CURRENT)}>
+        <NavLink to={to} className={({ isActive }) => cn(ITEM, (isActive || current) && CURRENT)}>
             <Icon className="h-4 w-4" />
             <span className="flex-1">{label}</span>
             {children}

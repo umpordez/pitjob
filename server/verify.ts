@@ -43,6 +43,10 @@ export interface Verified {
 
 const PAGES_AT_ONCE = 4;
 
+// Refuses programs: what the search showed of it is what there is.
+const isLinkedIn = (url: string) =>
+    /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
+
 export async function verify(
     leads: FoundJob[], profile: Profile, signal: AbortSignal
 ): Promise<Verified> {
@@ -83,6 +87,10 @@ export async function verify(
 
     await inParallel(byBoard.get('') ?? [], PAGES_AT_ONCE, async lead => {
         signal.throwIfAborted();
+        if (isLinkedIn(lead.url)) {
+            jobs.push(lead);
+            return;
+        }
         try {
             const text = await readPage(lead.url);
             // No text is a page that fills in with JavaScript: the

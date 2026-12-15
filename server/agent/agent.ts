@@ -50,7 +50,7 @@ function prompt(
     const results = done.map(one =>
         `<call tool="${one.tool}">\n${one.input}\n</call>\n`
         + `<result>\n${one.result}\n</result>`);
-    return `You are the assistant inside Jobpit, an app that runs on this
+    return `You are the assistant inside Pitjob, an app that runs on this
 person's computer and helps them find a job. You know the jobs saved in
 it through your tools, and you can have its agents score, write and
 research. Today is ${new Date().toISOString().slice(0, 10)}.

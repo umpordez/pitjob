@@ -6,7 +6,7 @@ import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 // One search over hundreds of job boards. Free without a key for
-// personal use only: a Jobpit that is sold or hosted for others needs
+// personal use only: a Pitjob that is sold or hosted for others needs
 // their paid plan (doc/research/more-sources.md).
 const API = 'https://freehire.me/api/v1/agent/jobs/search';
 const PAGES = 3;

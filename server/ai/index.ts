@@ -14,7 +14,7 @@ const ENV: Record<Keyed, string> = {
     openai: 'OPENAI_API_KEY',
     gemini: 'GEMINI_API_KEY',
     deepseek: 'DEEPSEEK_API_KEY',
-    custom: 'JOBPIT_AI_KEY'
+    custom: 'PITJOB_AI_KEY'
 };
 
 /** The key from Settings, or from the environment. */

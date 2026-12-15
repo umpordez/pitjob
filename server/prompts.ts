@@ -226,9 +226,11 @@ Give ${count} angles that do not overlap. Each angle is a brief of 4 to
 Spread them over different kinds of place: companies that hire
 contractors in their region, job boards of their country and language,
 the remote boards a person does not think of, hiring threads of
-developer communities from the last 30 days, recently funded companies
-that use their stack, and staffing firms that place people of their
-region with foreign clients. Aim at where this person has an edge.
+developer communities from the last 30 days, companies funded in the
+last three months that use their stack, and staffing firms that place
+people of their region with foreign clients. One angle goes after what
+was posted in the last 3 days, anywhere. Aim at where this person has an
+edge: the skills that few applicants put together.
 
 Queries are sent to outside services: none of them may carry this
 person's name, email, phone or employers.`;
@@ -249,13 +251,24 @@ export function fixedAngles(profile: Profile): string[] {
         ['Workable and others', 'site:apply.workable.com OR '
             + 'site:jobs.smartrecruiters.com OR site:*.recruitee.com']
     ];
-    return sites.map(([name, filter]) => `Goal: postings on ${name} that fit, open to where they live.
+    const sweeps = sites.map(([name, filter]) => `Goal: postings on ${name} that fit, open to where they live.
 Where: ${filter}
 Start with: ${titles.map(title => `${filter} ${title} "${place}"`).join(' | ')}
 Then: the same with the region written other ways (the continent, its
 short names, "Americas", "worldwide", "anywhere"), then with each main
 skill in place of the title, then remote alone.
 Not yours: job boards, communities and staffing firms.`);
+    // Their robots.txt keeps programs out, so the search engine is as
+    // far as this goes: the posting is read where the company put it.
+    return [...sweeps, `Goal: postings announced on LinkedIn that fit, open to where they live.
+Where: search results of linkedin.com/jobs and linkedin.com/posts. Do
+not open a linkedin.com page: it refuses programs.
+Start with: ${titles.map(title => `site:linkedin.com/jobs ${title} remote "${place}"`).join(' | ')} | site:linkedin.com/posts hiring remote "${place}" ${titles[0] ?? 'developer'}
+Then: the region written other ways, each main skill in place of the
+title. For each good one search the company and the title, to find the
+same posting on the company's site or applicant system, and give that
+link. When there is none, give the linkedin.com/jobs/view link.
+Not yours: postings that are not on LinkedIn.`];
 }
 
 export const searchAnswer = z.object({
@@ -291,7 +304,9 @@ ${angle}
 How to work:
 
 1. Run at least 15 searches and up to 30. Send several at once when
-   they do not depend on each other.
+   they do not depend on each other. Fresh comes first: the first days
+   of a posting are when applying works. Put the month and year, "this
+   week" or "posted today" in some of the queries.
 2. Start with short, broad queries, see what comes back, then narrow:
    by title, by one skill, by the region written another way, by one
    site. Change one thing per query. When a query with site: returns
@@ -320,7 +335,7 @@ What to return:
   for their region, when it is on Greenhouse, Lever or Ashby.
 - queries: the searches you ran, in order.
 
-Leave out postings that say they are older than 45 days, and these,
+Leave out postings that say they are older than 30 days, and these,
 already known:
 
 ${known.join('\n') || '(none yet)'}

@@ -55,6 +55,7 @@ const filters = z.object({
     eligible: z.enum(ELIGIBLE).optional(),
     hideNo: z.stringbool().optional(),
     pile: z.enum(PILES).optional(),
+    since: z.iso.datetime().optional(),
     sort: z.enum(SORTS).default('score'),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(30)
@@ -100,7 +101,7 @@ export function jobRoutes(db: Knex): Router {
     router.get('/export.csv', async (_req, res) => {
         const lines = (await jobs.all()).map(job =>
             CSV_COLUMNS.map(column => csvCell(job[column])).join(','));
-        res.attachment('jobpit.csv')
+        res.attachment('pitjob.csv')
             .send([CSV_COLUMNS.join(','), ...lines].join('\n'));
     });
 

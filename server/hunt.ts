@@ -30,7 +30,7 @@ const NEW_BOARDS = 20;
 // rate limited.
 const AI_AT_ONCE = 3;
 // A first run finds hundreds; the rest is scored on the next one.
-const SCORE_LIMIT = 240;
+const SCORE_LIMIT = 400;
 // Under this the AI is wasted: of 202 such jobs it read, two were
 // worth a look. "Score" on the job itself still works.
 const MIN_MATCH = 60;
@@ -41,7 +41,7 @@ const SKILLS_TO_MATCH = 3;
 // requests.
 const LOOKUPS = 12;
 const LOOKUPS_AT_ONCE = 2;
-const KNOWN_LIMIT = 150;
+const KNOWN_LIMIT = 300;
 const CHECK_EVERY = 10 * 60 * 1000;
 
 /** Runs the searches, one at a time. */
@@ -162,7 +162,15 @@ export class Hunter {
         if (input.web) {
             const ai = aiFor(settings);
             if (ai.canSearch) {
-                await this.searchWeb(id, ai, profile, say, signal);
+                const boards = await this.searchWeb(
+                    id, ai, profile, say, signal
+                );
+                if (boards.length) {
+                    await this.readSites(
+                        id, profile, boardSources(boards.join('\n')), say,
+                        signal
+                    );
+                }
             } else {
                 await say(`${ai.name} cannot search the web: skipped`, true);
             }
@@ -243,7 +251,7 @@ export class Hunter {
         profile: Profile,
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
-    ): Promise<void> {
+    ): Promise<string[]> {
         await say(`${ai.name} is planning the web search`);
         const fixed = fixedAngles(profile);
         const planned = await ai.ask({
@@ -303,7 +311,7 @@ export class Hunter {
             id: 'web', read, kept,
             error: failed ? `${failed} of ${angles.length} searches failed` : ''
         });
-        await this.follow([...boards], say);
+        return this.follow([...boards], say);
     }
 
     /**
