@@ -1,0 +1,29 @@
+import { getonbrd } from './getonbrd.js';
+import { github } from './github.js';
+import { hackernews } from './hackernews.js';
+import { himalayas } from './himalayas.js';
+import { jobicy } from './jobicy.js';
+import { remoteok } from './remoteok.js';
+import { remotive } from './remotive.js';
+import { realworkfromanywhere, weworkremotely } from './rss.js';
+import type { Source } from './types.js';
+import { workingnomads } from './workingnomads.js';
+
+export { boardSources } from './boards.js';
+export { fits, relevance } from './fits.js';
+export { toText } from './text.js';
+export type { FoundJob, Source } from './types.js';
+
+/** Every job site with an open API or feed, biggest first. */
+export const SOURCES: Source[] = [
+    himalayas,
+    getonbrd,
+    jobicy,
+    weworkremotely,
+    remoteok,
+    hackernews,
+    realworkfromanywhere,
+    workingnomads,
+    remotive,
+    github
+];

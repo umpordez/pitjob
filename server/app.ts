@@ -11,10 +11,17 @@ import type { Knex } from 'knex';
 import { prettifyError, ZodError } from 'zod';
 import { HttpError } from './errors.js';
 import { ROOT } from './root.js';
-import { itemRoutes } from './routes/items.js';
+import { Hunter } from './hunt.js';
+import { answerRoutes } from './routes/answers.js';
+import { huntRoutes } from './routes/hunts.js';
+import { jobRoutes } from './routes/jobs.js';
+import { profileRoutes } from './routes/profile.js';
+import { settingsRoutes } from './routes/settings.js';
+import { setupRoutes } from './routes/setup.js';
+import { statsRoutes } from './routes/stats.js';
 
 /** The API, without the web app. */
-export function makeApi(db: Knex): Express {
+export function makeApi(db: Knex, hunter = new Hunter(db)): Express {
     const app = express();
 
     // There is no login, so only this computer gets in: the server
@@ -26,9 +33,16 @@ export function makeApi(db: Knex): Express {
         }
         next();
     });
-    app.use(express.json());
+    // A resume or a posting is long.
+    app.use(express.json({ limit: '2mb' }));
 
-    app.use('/api/items', itemRoutes(db));
+    app.use('/api/jobs', jobRoutes(db));
+    app.use('/api/profile', profileRoutes(db));
+    app.use('/api/settings', settingsRoutes(db));
+    app.use('/api/hunts', huntRoutes(db, hunter));
+    app.use('/api/setup', setupRoutes(db));
+    app.use('/api/answers', answerRoutes(db));
+    app.use('/api/stats', statsRoutes(db));
 
     app.use('/api', () => {
         throw new HttpError('notFound', 404);
@@ -52,7 +66,7 @@ function toHttpError(err: unknown): HttpError {
 function handleError(
     err: unknown, req: Request, res: Response, _next: NextFunction
 ): void {
-    const { code, status } = toHttpError(err);
+    const { code, status, detail } = toHttpError(err);
     const route = `[api] ${req.method} ${req.originalUrl}`;
     if (status === 500) {
         console.error(route, err);
@@ -62,15 +76,16 @@ function handleError(
             : (err as Error).message;
         console.warn(`${route}: ${reason}`);
     }
-    res.status(status).json({ ok: false, code });
+    res.status(status).json({ ok: false, code, detail });
 }
 
 export async function startServer({ db, port, dev = false }: {
     db: Knex;
     port: number;
     dev?: boolean;
-}): Promise<{ port: number; server: http.Server }> {
-    const app = makeApi(db);
+}): Promise<{ port: number; server: http.Server; hunter: Hunter }> {
+    const hunter = new Hunter(db);
+    const app = makeApi(db, hunter);
     const server = http.createServer(app);
 
     if (dev) {
@@ -92,5 +107,6 @@ export async function startServer({ db, port, dev = false }: {
         server.once('error', reject);
         server.listen(port, '127.0.0.1', resolve);
     });
-    return { server, port: (server.address() as AddressInfo).port };
+    const { port: listening } = server.address() as AddressInfo;
+    return { server, hunter, port: listening };
 }

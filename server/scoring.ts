@@ -1,0 +1,74 @@
+import type { Job, Verdict } from '../shared/jobs.js';
+import type { Profile } from '../shared/profile.js';
+import type { Ai } from './ai/index.js';
+import type { JobModel } from './models/jobs.js';
+import { scoreAnswer, scorePrompt } from './prompts.js';
+
+/** Few per question: a posting read next to five others gets less. */
+export const SCORE_BATCH = 3;
+
+// How much each rating weighs in the score. They add up to 100.
+const WEIGHTS = { stack: 35, role: 30, level: 15, terms: 20 };
+const MAX_RATING = 4;
+const GO = 78;
+const MAYBE = 55;
+// A job they cannot be hired for stays at the bottom however well it
+// fits, but in order among its kind.
+const NOT_ELIGIBLE_CAP = 25;
+const HISTORY = 6;
+
+type Ratings = Record<keyof typeof WEIGHTS, number>;
+
+/**
+ * The AI gives facts and four ratings; the number and the verdict are
+ * worked out here, so the same ratings always give the same score.
+ */
+export function grade(
+    ratings: Ratings, eligible: 'yes' | 'unclear' | 'no'
+): { score: number; verdict: Verdict } {
+    const fit = Math.round(Object.entries(WEIGHTS).reduce(
+        (sum, [part, weight]) => {
+            const rating = ratings[part as keyof Ratings];
+            return sum + Math.max(0, Math.min(MAX_RATING, rating)) * weight;
+        }, 0
+    ) / MAX_RATING);
+    if (eligible === 'no') {
+        return { score: Math.min(fit, NOT_ELIGIBLE_CAP), verdict: 'no' };
+    }
+    return {
+        score: fit,
+        verdict: fit >= GO ? 'go' : fit >= MAYBE ? 'maybe' : 'no'
+    };
+}
+
+/** Has the AI read these jobs against the profile; saves what it says. */
+export async function scoreJobs(
+    ai: Ai,
+    jobs: JobModel,
+    profile: Profile,
+    batch: Job[],
+    signal?: AbortSignal
+): Promise<Job[]> {
+    const answer = await ai.ask({
+        prompt: scorePrompt(profile, batch, await jobs.taste(HISTORY)),
+        schema: scoreAnswer,
+        effort: 'low',
+        signal
+    });
+    const saved: Job[] = [];
+    for (const read of answer.jobs) {
+        const job = batch[read.n - 1];
+        if (job) {
+            saved.push(await jobs.saveScore(job, {
+                ...read,
+                ...grade(read, read.eligible),
+                blockers: read.eligible === 'no'
+                    ? [read.eligible_quote || read.cons[0] || read.summary]
+                    : [],
+                tags: read.tags.slice(0, 5)
+                    .map(tag => tag.trim().toLowerCase()).filter(Boolean)
+            }));
+        }
+    }
+    return saved;
+}

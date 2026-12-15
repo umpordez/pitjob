@@ -1,0 +1,674 @@
+import { z } from 'zod';
+import type { Answer } from '../shared/answers.js';
+import {
+    ELIGIBLE,
+    REMOTE,
+    type DraftInput,
+    type Job
+} from '../shared/jobs.js';
+import type { Profile } from '../shared/profile.js';
+import {
+    SEVERITIES,
+    type Reviewer,
+    type Rewrite
+} from '../shared/review.js';
+import type { Tell } from '../shared/tells.js';
+
+// Every text sent to the AI, and the shape asked back. Why each one
+// is written the way it is: doc/research/agent-design.md and
+// doc/research/resume-and-ai-wording.md.
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** `forDraft` leaves out what the person wants and avoids: a letter
+ * that knows the pay they ask ends up talking about it. */
+function describe(profile: Profile, forDraft = false): string {
+    const lines = [
+        ['Name', profile.name],
+        ['Headline', profile.headline],
+        ['Lives in', profile.location],
+        ['Looking for', profile.titles.join(', ')],
+        ['Skills', profile.skills.join(', ')],
+        ...forDraft ? [] : [
+            ['What a good job looks like', profile.wants],
+            ['What rules a job out', profile.avoid]
+        ]
+    ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`);
+    return `<profile>\n${lines.join('\n')}\n\n`
+        + `<resume>\n${profile.resume}\n</resume>\n</profile>`;
+}
+
+function posting(job: Job, maxChars: number): string {
+    return [
+        `Title: ${job.title}`,
+        `Company: ${job.company}`,
+        `Location: ${job.location || 'not stated'}`,
+        `Salary: ${job.salary || 'not stated'}`,
+        `Found on: ${job.source}`,
+        `Link: ${job.url}`,
+        '',
+        job.description.slice(0, maxChars)
+    ].join('\n');
+}
+
+const rating = z.number();
+
+export const scoreAnswer = z.object({
+    jobs: z.array(z.object({
+        n: z.number(),
+        location: z.string(),
+        remote: z.enum(REMOTE),
+        salary: z.string(),
+        eligible: z.enum(ELIGIBLE),
+        eligible_quote: z.string(),
+        stack: rating,
+        role: rating,
+        level: rating,
+        terms: rating,
+        summary: z.string(),
+        pros: z.array(z.string()),
+        cons: z.array(z.string()),
+        tags: z.array(z.string())
+    }))
+});
+
+/** What the person did with jobs before: it says more than a profile. */
+export interface Taste {
+    liked: string[];
+    dismissed: string[];
+}
+
+function tasteText({ liked, dismissed }: Taste): string {
+    if (!liked.length && !dismissed.length) {
+        return '';
+    }
+    return `<history>
+Jobs this person saved or applied to:
+${liked.join('\n') || '(none yet)'}
+
+Jobs they dismissed after looking:
+${dismissed.join('\n') || '(none yet)'}
+</history>
+
+`;
+}
+
+export function scorePrompt(
+    profile: Profile, jobs: Job[], taste: Taste
+): string {
+    const postings = jobs.map((job, at) =>
+        `<posting n="${at + 1}">\n${posting(job, 8000)}\n</posting>`);
+    return `You screen job postings for one person, so that they spend
+their time on the ones worth applying to. Applying costs them ten
+minutes; missing a good job costs much more. Today is ${today()}.
+
+${describe(profile)}
+
+${tasteText(taste)}${postings.join('\n\n')}
+
+For each posting, by its n, work in this order.
+
+1. Facts, only from the text of the posting:
+   - location: where it says the person has to be, or "".
+   - remote: "remote", "hybrid", "onsite" or "unclear".
+   - salary: the pay as stated, or "".
+
+2. eligible: can this person be hired from where they live?
+   - "no": the posting limits the job to a country, region, time zone,
+     work authorization or clearance they do not have, or it is on site
+     somewhere else, or it matches "What rules a job out".
+   - "yes": it names their country or region, or says anywhere, or the
+     time zone it asks for covers theirs.
+   - "unclear": it does not say. Most remote postings do not, and many
+     of them hire abroad, so this is not a mark against the job.
+   eligible_quote: the words of the posting this rests on, or "".
+
+3. Four ratings from 0 to 4, as if eligibility were settled:
+   - stack: 4 their main stack is its main stack; 3 most of it, the gap
+     is a secondary tool; 2 about half; 1 a little; 0 another stack.
+   - role: 4 one of the titles they look for, with the same kind of
+     work; 3 close; 2 half the job is something else; 1 far; 0 another
+     trade.
+   - level: 4 the seniority asked is theirs or one step below; 2 a
+     clear step above, or far below; 0 not comparable.
+   - terms: how it meets "What a good job looks like" in pay, contract
+     and way of working. 4 states it and meets it; 3 meets what it
+     states, the rest unsaid; 2 says nothing; 1 misses on one point;
+     0 misses on the main one.
+   Use the whole range. A 4 is common for a good match and is not kept
+   for a perfect one.
+
+4. For the person, written to them as "you":
+   - summary: one plain sentence, the reason to apply or to skip.
+   - pros, cons: up to 4 short facts each, from the posting. When
+     eligible is "unclear", the first con is what to confirm.
+   - tags: up to 5, lowercase, one or two words: main stack, kind of
+     contract, region.
+
+<examples>
+<example>Remote, "LATAM only", contractor paid in USD, senior, their
+main stack, pay above what they ask: eligible "yes"; stack 4, role 4,
+level 4, terms 4.</example>
+<example>"Remote", no country named, their main stack plus one tool
+they lack, senior, no pay stated: eligible "unclear"; stack 3, role 4,
+level 4, terms 2.</example>
+<example>Their exact stack and title, "must be authorized to work in
+the US, no sponsorship": eligible "no"; stack 4, role 4, level 4,
+terms 2.</example>
+</examples>`;
+}
+
+export const planAnswer = z.object({ angles: z.array(z.string()) });
+
+export function planPrompt(
+    profile: Profile, count: number, covered: string[]
+): string {
+    return `Plan a web search for job postings that are open now and
+fit this person. Each angle goes to a separate researcher who sees only
+that angle and the profile, and who will run 15 to 30 searches on it.
+Today is ${today()}.
+
+${describe(profile)}
+
+These are already covered, do not repeat them:
+${covered.map(angle => `- ${angle.split('\n')[0]}`).join('\n')}
+
+Give ${count} angles that do not overlap. Each angle is a brief of 4 to
+6 lines:
+- Goal: which jobs, in one sentence.
+- Where: the sites or kinds of site.
+- Start with: 4 search queries, written exactly as they would be typed.
+  Short ones, 3 to 6 words plus any site: filter. Use the titles and
+  words postings use, and this person's region the ways postings write
+  it (the country, the continent, its short names, the UTC range).
+- Then: how to widen it when those run dry.
+- Not yours: what the other angles cover.
+
+Spread them over different kinds of place: companies that hire
+contractors in their region, job boards of their country and language,
+the remote boards a person does not think of, hiring threads of
+developer communities from the last 30 days, recently funded companies
+that use their stack, and staffing firms that place people of their
+region with foreign clients. Aim at where this person has an edge.
+
+Queries are sent to outside services: none of them may carry this
+person's name, email, phone or employers.`;
+}
+
+/**
+ * Sweeps of the applicant systems most companies use, built without an
+ * AI: the titles they look for, crossed with where they live.
+ */
+export function fixedAngles(profile: Profile): string[] {
+    const titles = profile.titles.slice(0, 3).map(title => `"${title}"`);
+    const place = profile.location.split(',')[0].trim() || 'remote';
+    const sites = [
+        ['Greenhouse', 'site:boards.greenhouse.io OR '
+            + 'site:job-boards.greenhouse.io'],
+        ['Lever', 'site:jobs.lever.co'],
+        ['Ashby', 'site:jobs.ashbyhq.com'],
+        ['Workable and others', 'site:apply.workable.com OR '
+            + 'site:jobs.smartrecruiters.com OR site:*.recruitee.com']
+    ];
+    return sites.map(([name, filter]) => `Goal: postings on ${name} that fit, open to where they live.
+Where: ${filter}
+Start with: ${titles.map(title => `${filter} ${title} "${place}"`).join(' | ')}
+Then: the same with the region written other ways (the continent, its
+short names, "Americas", "worldwide", "anywhere"), then with each main
+skill in place of the title, then remote alone.
+Not yours: job boards, communities and staffing firms.`);
+}
+
+export const searchAnswer = z.object({
+    jobs: z.array(z.object({
+        title: z.string(),
+        company: z.string(),
+        url: z.string(),
+        location: z.string(),
+        salary: z.string(),
+        description: z.string(),
+        posted_on: z.string()
+    })),
+    boards: z.array(z.string()),
+    queries: z.array(z.string())
+});
+
+export function searchPrompt(
+    profile: Profile, angle: string, known: string[]
+): string {
+    return `Find job postings that are open now and could fit this
+person. You are one of several researchers; your part is the angle
+below. Your list goes to a program that opens every link, drops the
+dead ones and reads the full text, and then to a screener that decides
+fit. So your job is reach: find many real postings that others would
+miss. Today is ${today()}.
+
+${describe(profile)}
+
+<angle>
+${angle}
+</angle>
+
+How to work:
+
+1. Run at least 15 searches and up to 30. Send several at once when
+   they do not depend on each other.
+2. Start with short, broad queries, see what comes back, then narrow:
+   by title, by one skill, by the region written another way, by one
+   site. Change one thing per query. When a query with site: returns
+   nothing, repeat it with the site's name as a plain word.
+3. After each round, look at what you have: which queries gave new
+   postings and which gave repeats. Follow the ones that gave. Stop
+   when five searches in a row bring nothing new, or at 30.
+4. A page that lists jobs (a board, a careers page, a hiring thread) is
+   a place to open and read, to take the postings from it.
+5. Open a posting only when the search result does not show the title
+   and the company. The program checks that it is still open.
+
+What to return:
+
+- jobs: up to 40. Every posting you found that is for their kind of
+  work and is not plainly closed to where they live. When who can be
+  hired is not stated, keep it: the screener decides.
+  - url: the posting itself, on the company's site or its applicant
+    system, copied from a result or a page you opened.
+  - title, company.
+  - location, salary: as shown, or "".
+  - description: what you saw of the role and of who can be hired, up
+    to 60 words. "" when you only saw the title.
+  - posted_on: YYYY-MM-DD when shown, or "".
+- boards: the address of the job board of each company you saw hiring
+  for their region, when it is on Greenhouse, Lever or Ashby.
+- queries: the searches you ran, in order.
+
+Leave out postings that say they are older than 45 days, and these,
+already known:
+
+${known.join('\n') || '(none yet)'}
+
+Every url comes from a search result or a page you opened: a made-up
+link wastes a check and can hide a real job. Search by role, stack and
+region only, without this person's name, email, phone or employers,
+because queries are sent to outside services.`;
+}
+
+export const pageAnswer = z.object({
+    is_job: z.boolean(),
+    is_open: z.boolean(),
+    title: z.string(),
+    company: z.string(),
+    location: z.string(),
+    salary: z.string(),
+    description: z.string(),
+    posted_on: z.string()
+});
+
+/** `text` is the page already read, or empty to have the AI open it. */
+export function pagePrompt(url: string, text: string): string {
+    const source = text
+        ? `This is the text of ${url}:\n\n<page>\n${text}\n</page>`
+        : `Open ${url} and read it.`;
+    return `${source}
+
+It should be one job posting. Take from it, in the posting's own words:
+
+- is_job: false when the page is a list of jobs, a company page, a
+  login wall or an error.
+- is_open: false when it says the position is closed, filled, expired
+  or no longer taking applications. True otherwise.
+- title, company.
+- location: where it says the person has to be, with any country,
+  region, time zone or work authorization limit. "" when not stated.
+- salary: as stated, with currency and period, or "".
+- description: the whole posting as plain text with its section titles,
+  without menus, footers, cookie notices and other jobs. Copy, do not
+  summarize: a screener reads this next and needs the exact wording on
+  requirements and on who can be hired.
+- posted_on: YYYY-MM-DD, or "".`;
+}
+
+export const guessAnswer = z.object({
+    name: z.string(),
+    headline: z.string(),
+    location: z.string(),
+    titles: z.array(z.string()),
+    skills: z.array(z.string()),
+    terms: z.array(z.string()),
+    wants: z.string(),
+    avoid: z.string()
+});
+
+export function guessPrompt(resume: string): string {
+    return `This is someone's resume:
+
+<resume>
+${resume}
+</resume>
+
+They are about to look for a job, and a program will search and screen
+postings for them from what you give. They will read and correct it, so
+a good first draft saves them the blank page. Take from the resume:
+
+- name, and location as "Country, UTC offset" when it can be told.
+- headline: the job title that fits them best today, as postings write
+  it.
+- titles: 3 to 6 job titles worth searching for, as postings write
+  them, the best fit first.
+- skills: up to 15, the ones they used most and most recently first,
+  each as postings write it ("Node.js", not "node").
+- terms: up to 6 extra search words that would find jobs open to them
+  in particular: their region as postings write it, the kind of
+  contract usual where they live.
+- wants: two or three plain sentences, in the first person, on what a
+  good next job looks like judging from their history: the kind of
+  work, the seniority, remote or not, who they have worked for. Leave
+  pay out: you do not know it.
+- avoid: one or two sentences, in the first person, on what would rule
+  a job out for someone with this history: a place they cannot work
+  from, a stack that is not theirs, a level far below.`;
+}
+
+export const draftAnswer = z.object({
+    text: z.string(),
+    missing: z.array(z.string())
+});
+
+const DRAFTS = {
+    cover: () => `Write the cover letter: 110 to 160 words, three short
+paragraphs. First: the role and the strongest reason they fit, in one
+or two sentences, with no greeting formula before it. Second: the two
+things you chose, with their cases. Third: one line on the practical
+side this posting cares about (time zone overlap, contract, start date)
+when the profile has it, and a plain sign-off with their name.`,
+    answer: (question: string) => `The application form asks:
+
+${question}
+
+Write the answer. The first sentence answers the question. Then one
+concrete case when the question asks about experience. 40 to 120 words
+unless the question asks for more. A question about pay, notice,
+location or authorization gets the fact in one sentence.`,
+    message: (question: string) => `Write a message to the recruiter or
+hiring manager of this job. About: ${question || 'introducing themselves'}
+40 to 75 words. One line on who they are in terms of this role, one
+proof, and one ask that can be answered in a line.`,
+    resume: () => `Rework their resume for this job. It is the same
+resume with the same facts: every date, employer, number and tool
+stays as it is and nothing new comes in. Put first what this posting
+asks for, use the posting's own words for the skills they do have, and
+cut what does not help here. Give the whole resume as plain text. In
+"missing", list what the posting requires that the resume has no
+evidence for, so they can add it if it is true.`
+};
+
+function bank(answers: Answer[]): string {
+    if (!answers.length) {
+        return '';
+    }
+    const pairs = answers.map(({ question, answer }) =>
+        `Q: ${question}\nA: ${answer}`);
+    return `<their_answers>
+How they have answered form questions before. When the question here
+is one of these, their answer is the answer; and these show how they
+write.
+
+${pairs.join('\n\n')}
+</their_answers>
+
+`;
+}
+
+export function draftPrompt(
+    profile: Profile, job: Job, { kind, question }: DraftInput,
+    answers: Answer[]
+): string {
+    return `You write for a person applying to a job. They will paste
+your text as it is. The reader is a recruiter or an engineering manager
+with many applications open and the resume attached to this one: they
+give it about thirty seconds and they are looking for a reason to talk
+to this person. Repeating the resume gives them none.
+
+${describe(profile, true)}
+
+How they write: ${profile.voice || 'plain and direct'}
+
+${bank(answers)}<posting>
+${posting(job, 10000)}
+</posting>
+
+${DRAFTS[kind](question)}
+
+Before writing, choose from the posting the two things it most needs
+that this person has done. Write only about those, each with the
+concrete case from their resume: what they built or ran, with what, and
+what came of it. Everything else in the resume stays in the resume.
+
+- Write about what they have. A requirement they lack is simply not a
+  subject of this text.
+- Facts come from the profile. When a sentence you wrote would be
+  stronger with a fact that is not there (a number, a date, the size
+  of what they ran), write it without and name the fact in "missing":
+  3 at most, each a question they can answer in a few words. What the
+  posting asks and they lack does not go there.
+- The language of the posting, first person, the plain words of someone
+  describing their own work. A sentence that any applicant could sign
+  is cut.
+- Ready to paste: plain text, no subject line, no brackets.
+- A reader who suspects a machine wrote it stops reading. So:
+${AI_WORDING}
+- Before you answer, count the words and cut to the limit.`;
+}
+
+// What a text written by an AI looks like. The reviewers look for it,
+// and the rewrites and the drafts keep away from it.
+const AI_WORDING = `  - No dash in the middle of a sentence, long or short: a comma, a
+    period or "and" does the job.
+  - No inflated verbs and adjectives: leveraged, spearheaded,
+    orchestrated, robust, seamless, cutting-edge, passionate.
+  - No list of three for the rhythm, no "not only X but also Y", no
+    "it's not X, it's Y".
+  - No tail that adds no fact: ", ensuring scalability".
+  - No sentence that says how important something was in place of what
+    was done.
+  - No opener or closer from a template: "I am excited to apply",
+    "I look forward to the opportunity".`;
+
+export const reviewAnswer = z.object({
+    score: z.number(),
+    summary: z.string(),
+    findings: z.array(z.object({
+        severity: z.enum(SEVERITIES),
+        quote: z.string(),
+        problem: z.string(),
+        fix: z.string()
+    }))
+});
+
+const REVIEWERS: Record<Reviewer, string> = {
+    recruiter: `You are a recruiter doing the first screen. You are not
+technical, you have two hundred resumes, and you give this one ten
+seconds before deciding to read on. Career content in depth and the
+wording of sentences are other reviewers' work. You check:
+
+1. From the top third of the first page, without reading bullets: can
+   you say the role they want, their seniority and their years?
+2. The location line: city, country, UTC offset, and the hours they
+   overlap with the employer.
+3. Whether it says in one true line how they can be engaged (contractor
+   from abroad, no sponsorship needed), in the words a form will ask.
+4. English level, shown by the experience (foreign clients, documents).
+5. Roles newest first, each with company, title and month and year on
+   one line. Gaps over six months, overlapping dates.
+6. Titles that show progression, the latest one matching what they
+   look for.
+7. The skills postings for their titles require, in the postings' own
+   words, each backed by a bullet and not only by the skills list.
+8. One to two pages, the last five to seven years taking most of the
+   space, older roles compressed.
+9. A summary made of facts: role, years, domain, stack, location. A
+   sentence that could sit on another person's resume is a finding.
+10. A layout a parser reads in order: standard section names, contact
+    details in the body, text and not images.
+11. Email, phone with country code, LinkedIn and GitHub: present,
+    spelled right, consistent.
+12. What a foreign reader should not see: photo, age, marital status,
+    document numbers, street address.
+13. Mixed date formats, mixed languages.`,
+    engineer: `You are the engineering manager who would hire this
+person, deciding whether they are worth an hour of interview. Layout
+and wording are other reviewers' work. You check:
+
+1. For each role: what the system was, its scale (users, requests,
+   data, money), and what this person owned as opposed to the team.
+2. Bullets that state a duty in place of an outcome: "responsible
+   for", "worked on", "participated in".
+3. Numbers with a unit, a baseline and a time frame. A percentage with
+   no base, a number they could not defend for ten minutes.
+4. The technical decision: what was chosen, over what, under which
+   constraint. A bullet that names a technology and not what was done
+   with it.
+5. Scope that grows across roles: feature, service, system, several
+   teams. For a senior: direction others followed, work over several
+   quarters, mentoring.
+6. The widest, most relevant bullet first in each role; about five
+   bullets at most in a recent role.
+7. A skills section the experience supports. Skills with no bullet
+   behind them, laundry lists.
+8. Verbs honest for the work described: "architected" for a
+   configuration change, "led" with no team.
+9. Signs of production: incidents, migrations, deprecations, cost,
+   reliability.
+10. Signs of working remotely and in writing with teams abroad.
+11. Contradictions: dates against years claimed, title against scope.
+12. Links worth two minutes, with what to look at.
+13. What you would ask first in the interview because the resume makes
+    it hard to answer well.`,
+    editor: `You are a line editor. You judge the wording and nothing
+else: what the career contains is other reviewers' work. A reader who
+suspects a machine wrote a resume stops trusting it, so that comes
+first. You check:
+
+1. Words, clauses or bullets that can go with no loss of fact.
+2. Bullets that start with a verb, past tense for past roles, one idea
+   each, two lines at most.
+3. Three or more bullets in a row with the same skeleton.
+4. Tails that add no fact: ", ensuring scalability", ", driving
+   innovation".
+5. Words and stock phrases models overuse; give the plain word.
+6. Adjectives and adverbs that claim quality in place of showing it
+   (robust, seamless, significantly, successfully), unless a number or
+   a named mechanism follows.
+7. Lists of three for the rhythm, where the items are not three facts.
+8. "Not only X but also Y", "it's not X, it's Y".
+9. Dashes in the middle of a sentence, semicolons, labels with a colon
+   inside bullets, arrows, emoji.
+10. Consistency: tense, person, capitals of technologies (PostgreSQL,
+    JavaScript), number and date formats.
+11. Passive voice and nouns that hide who did it: "implementation of X
+    was carried out".
+12. Internal names and jargon a reader outside the company cannot
+    decode.
+13. What reads as translated: false cognates, word order of another
+    language.
+
+In a fix, keep their own words where they were already plain, and
+never trade a plain word for a finer one.`
+};
+
+function hits(tells: Tell[]): string {
+    if (!tells.length) {
+        return '';
+    }
+    const lines = tells.slice(0, 40).map(tell =>
+        `- "${tell.quote.trim()}" in: ${tell.line.slice(0, 160)}`);
+    return `<detector>
+A program matched these against a list of wording that models overuse.
+Some are false alarms. Confirm with a finding the ones that are a
+problem here, and leave the others out.
+
+${lines.join('\n')}
+</detector>
+
+`;
+}
+
+export function reviewPrompt(
+    reviewer: Reviewer, profile: Profile, resume: string, tells: Tell[]
+): string {
+    const target = [
+        ['They look for', profile.titles.join(', ')],
+        ['They live in', profile.location],
+        ['What a good job looks like to them', profile.wants]
+    ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`);
+    return `${REVIEWERS[reviewer]}
+
+<target>
+${target.join('\n') || 'Not given: judge it for the role the resume aims at.'}
+</target>
+
+<resume>
+${resume}
+</resume>
+
+${reviewer === 'editor' ? hits(tells) : ''}Report only problems you can point at. First pick the exact pieces of
+the resume you will comment on, then write one finding for each.
+
+- score: 0 to 100, how well it does on what you check.
+- summary: two sentences at most, the main problem first. No praise.
+- findings: up to 12, the ones that cost most first. None is a fine
+  answer: when the resume passes a check, say nothing about it.
+
+Each finding:
+
+- severity: "high" likely gets it rejected in the first screen,
+  "medium" weakens a real strength, "low" is polish.
+- quote: the piece it is about, copied character by character, 25
+  words at most and only as long as the problem. "" when the problem is
+  something missing, and then the problem says where it belongs.
+- problem: one plain sentence about this resume. A sentence that would
+  be true of most resumes ("add more metrics", "use action verbs") is
+  not a finding.
+- fix: the text to put in place of the quote, in the language of the
+  resume. The same facts and nothing made up: when the fix needs a fact
+  the resume does not have, put what they must supply in brackets, like
+  [requests per day]. Do not replace a verb with a stronger one. ""
+  when there is no text to offer.`;
+}
+
+export const rewriteAnswer = z.object({ text: z.string() });
+
+const REWRITES: Record<Rewrite, string> = {
+    humanize: `Take out what reads as written by an AI, and change the
+fewest words that do it. A sentence that is already plain stays exactly
+as it is. For a flagged word: delete it when the sentence stands
+without it, else use the plain word. Never trade it for another finer
+word.
+
+${AI_WORDING}`,
+    tighten: `Make it shorter: cut at least 15% of the words. Cut what
+repeats, what any candidate could say, and the words that carry
+nothing. Never cut a number, a named system or a statement of scope.
+What is left says what was done, with what, and what came of it.`
+};
+
+export function rewritePrompt(mode: Rewrite, resume: string): string {
+    return `Rewrite this resume. One rule comes before the others:
+every number, date, employer, title, tool and name in your text is in
+the original, and you add none. A program compares the two and shows
+the person anything that is new.
+
+${REWRITES[mode]}
+
+<resume>
+${resume}
+</resume>
+
+- Same language, same sections and roles in the same order, same
+  layout of lines and bullets.
+- Do not replace a verb with a stronger one: "helped migrate" does not
+  become "led the migration".
+- Their plain words stay. It should not sound more professional than
+  they do.
+
+Give the whole resume as plain text.`;
+}

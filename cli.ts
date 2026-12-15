@@ -1,17 +1,26 @@
 #!/usr/bin/env node
 
 import { parseArgs, styleText } from 'node:util';
+import type { Knex } from 'knex';
 import open from 'open';
 import { openDatabase } from './server/db.js';
 import { VERSION } from './server/root.js';
 import { startServer } from './server/app.js';
+import { Hunter } from './server/hunt.js';
+import { SettingsModel } from './server/models/settings.js';
+import { askForAi } from './server/setup.js';
 
 const DB_ENV = 'JOBPIT_DATABASE_URL';
 
 const HELP = `Jobpit
 
-Usage: jobpit [options]
+Usage: jobpit [command] [options]
 
+  jobpit          open the cockpit in the browser
+  jobpit setup    pick the AI (Claude, DeepSeek) and its key
+  jobpit hunt     search for jobs now, without the browser
+
+  --web           with hunt: also let the AI search the web
   --port <port>   default 5858
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}
                   default: "jobpit" on localhost, created if missing
@@ -23,7 +32,9 @@ Usage: jobpit [options]
 function readFlags() {
     return parseArgs({
         allowNegative: true,
+        allowPositionals: true,
         options: {
+            web: { type: 'boolean', default: false },
             port: { type: 'string', default: '5858' },
             db: { type: 'string', default: process.env[DB_ENV] },
             open: { type: 'boolean', default: true },
@@ -32,7 +43,7 @@ function readFlags() {
             version: { type: 'boolean', short: 'v' },
             help: { type: 'boolean', short: 'h' }
         }
-    }).values;
+    });
 }
 
 /** What to do about the errors someone will run into. */
@@ -54,8 +65,19 @@ function explain(err: unknown, port?: string): string {
     }
 }
 
+/** `jobpit hunt`: the same search as the button, in the terminal. */
+async function hunt(db: Knex, web: boolean): Promise<void> {
+    const hunter = new Hunter(db);
+    const { provider } = await new SettingsModel(db).get();
+    const { done } = await hunter.start(
+        { sources: true, web, score: provider !== 'none' },
+        line => console.log(`  ${line}`)
+    );
+    await done;
+}
+
 async function main(): Promise<void> {
-    const flags = readFlags();
+    const { values: flags, positionals: [command] } = readFlags();
     if (flags.help) {
         console.log(HELP);
         return;
@@ -67,9 +89,30 @@ async function main(): Promise<void> {
 
     try {
         const db = await openDatabase(flags.db);
-        const { port } = await startServer({
+        const { provider } = await new SettingsModel(db).get();
+        // The first time, and whenever asked. Not under `npm run dev`:
+        // it restarts on every save.
+        const isFirstRun = provider === 'none'
+            && !flags.dev
+            && process.stdin.isTTY;
+        if (command === 'setup' || isFirstRun) {
+            await askForAi(db);
+        }
+        if (command === 'setup' || command === 'hunt') {
+            if (command === 'hunt') {
+                await hunt(db, flags.web);
+            }
+            await db.destroy();
+            return;
+        }
+        if (command) {
+            throw new Error(`Unknown command "${command}". Try --help.`);
+        }
+
+        const { port, hunter } = await startServer({
             db, port: Number(flags.port), dev: flags.dev
         });
+        hunter.watch();
         const url = `http://localhost:${port}`;
 
         console.log('');

@@ -1,0 +1,66 @@
+import type { Knex } from 'knex';
+import {
+    KEYED,
+    type Keyed,
+    type Settings,
+    type SettingsChanges,
+    type SettingsInput
+} from '../../shared/settings.js';
+import { STARTER_BOARDS } from '../../shared/boards.js';
+import { hasClaudeCode } from '../ai/claude-code.js';
+import { keyOf } from '../ai/index.js';
+import { SOURCES } from '../sources/index.js';
+
+/** As saved, keys included: it never leaves the server like this. */
+export interface StoredSettings extends SettingsInput {
+    id: string;
+    anthropic_key: string;
+    openai_key: string;
+    gemini_key: string;
+    deepseek_key: string;
+    custom_key: string;
+}
+
+/** The one row of `settings`. */
+export class SettingsModel {
+    constructor(private readonly db: Knex) {}
+
+    async get(): Promise<StoredSettings> {
+        const row = await this.db<StoredSettings>('settings').first();
+        if (row) {
+            return row;
+        }
+        const [created] = await this.db<StoredSettings>('settings')
+            .insert({ boards: STARTER_BOARDS }).returning('*');
+        return created;
+    }
+
+    async update(changes: SettingsChanges): Promise<StoredSettings> {
+        const { id } = await this.get();
+        const { sources, ...rest } = changes;
+        const [row] = await this.db('settings').where({ id }).update({
+            ...rest,
+            ...sources && { sources: JSON.stringify(sources) },
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        return row;
+    }
+
+    /** What the web app may see. */
+    async show(stored: StoredSettings): Promise<Settings> {
+        const {
+            id: _id, anthropic_key: _a, openai_key: _o, gemini_key: _g,
+            deepseek_key: _d, custom_key: _c, ...rest
+        } = stored;
+        return {
+            ...rest,
+            has_key: Object.fromEntries(KEYED.map(provider =>
+                [provider, !!keyOf(stored, provider)])) as
+                Record<Keyed, boolean>,
+            has_claude_code: await hasClaudeCode(),
+            all_sources: SOURCES.map(({ id, label, url }) => ({
+                id, label, url
+            }))
+        };
+    }
+}

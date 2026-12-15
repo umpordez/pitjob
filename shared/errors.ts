@@ -4,6 +4,8 @@ export type ErrorCode =
     | 'notFound'
     | 'forbidden'
     | 'internal'
+    // The profile is empty: there is nothing to search for.
+    | 'noProfile'
     // No AI was picked in Settings.
     | 'noAi'
     // The AI answered with an error, or with something unusable.

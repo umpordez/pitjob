@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto';
+import type { Knex } from 'knex';
+import {
+    STATUSES,
+    FOLLOW_UP_DAYS,
+    type Eligible,
+    type Facet,
+    type Job,
+    type JobFilters,
+    type JobInput,
+    type JobPage,
+    type Remote,
+    type Status,
+    type Verdict
+} from '../../shared/jobs.js';
+import type { Profile } from '../../shared/profile.js';
+import { HttpError } from '../errors.js';
+import { relevance } from '../sources/index.js';
+import type { FoundJob } from '../sources/types.js';
+
+// The list leaves the description out: it is most of the weight.
+const LIST_COLUMNS = [
+    'id', 'source', 'external_id', 'url', 'title', 'company', 'location',
+    'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
+    'applied_on', 'follow_up_on', 'score', 'verdict', 'summary', 'pros',
+    'cons', 'blockers', 'eligible', 'remote',
+    'utc_scored_on', 'utc_created_on', 'utc_updated_on'
+];
+
+const ORDER = {
+    score: 'score DESC NULLS LAST, utc_created_on DESC, id',
+    newest: 'coalesce(posted_on, utc_created_on::date) DESC, '
+        + 'utc_created_on DESC, id'
+};
+
+/** What the AI says about a job. */
+export interface Score {
+    score: number;
+    verdict: Verdict;
+    summary: string;
+    pros: string[];
+    cons: string[];
+    blockers: string[];
+    eligible: Eligible;
+    remote: Remote;
+    tags: string[];
+    salary: string;
+    location: string;
+}
+
+/** The same posting shows up on several sites: one way to compare. */
+function sameAs(title: string, company: string): string {
+    return `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '');
+}
+
+/** Everything that touches the `jobs` table. */
+export class JobModel {
+    constructor(private readonly db: Knex) {}
+
+    private matching(
+        filters: JobFilters, status?: Status, hideNo = filters.hideNo
+    ) {
+        const { search, tag, source, minScore, favorite } = filters;
+        return this.db<Job>('jobs').where(query => {
+            if (search) {
+                const text = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+                query.where(any => any
+                    .whereILike('title', text)
+                    .orWhereILike('company', text)
+                    .orWhereILike('notes', text)
+                    .orWhereILike('description', text));
+            }
+            if (tag) {
+                query.whereRaw('tags @> ?::jsonb', [JSON.stringify([tag])]);
+            }
+            if (source) {
+                query.where({ source });
+            }
+            if (minScore) {
+                query.where('score', '>=', minScore);
+            }
+            if (favorite) {
+                query.where({ favorite: true });
+            }
+            if (hideNo) {
+                query.where(keep => keep
+                    .whereNull('verdict').orWhereNot({ verdict: 'no' }));
+            }
+            if (status) {
+                query.where({ status });
+            }
+        });
+    }
+
+    async list(filters: JobFilters): Promise<JobPage> {
+        const { status, sort, page, limit } = filters;
+
+        const groups = await this.matching(filters)
+            .select('status').count('* as count').groupBy('status') as
+            unknown as { status: Status; count: string }[];
+        const counts = Object.fromEntries(STATUSES.map(s => [
+            s, Number(groups.find(g => g.status === s)?.count ?? 0)
+        ])) as Record<Status, number>;
+        const total = status
+            ? counts[status]
+            : Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+        const [all] = await this.matching(filters, status, false)
+            .count('* as count') as unknown as { count: string }[];
+
+        const rows = await this.matching(filters, status)
+            .select(LIST_COLUMNS)
+            .select(this.db.raw("'' AS description"))
+            .orderByRaw(ORDER[sort])
+            .limit(limit)
+            .offset((page - 1) * limit) as unknown as Job[];
+
+        const tags = await this.db.raw<{ rows: Facet[] }>(`
+            SELECT value, count(*)::int AS count
+            FROM jobs, jsonb_array_elements_text(tags) AS value
+            GROUP BY value ORDER BY count DESC, value LIMIT 200
+        `);
+        const sources = await this.db.raw<{ rows: Facet[] }>(`
+            SELECT source AS value, count(*)::int AS count
+            FROM jobs GROUP BY source ORDER BY count DESC, source
+        `);
+
+        return {
+            rows, total, page, limit, counts,
+            totalPages: Math.ceil(total / limit),
+            hidden: Number(all.count) - total,
+            tags: tags.rows,
+            sources: sources.rows
+        };
+    }
+
+    async get(id: string): Promise<Job> {
+        const job = await this.db<Job>('jobs').where({ id }).first();
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    /** A job someone typed in or pasted the link of. */
+    async create(input: Partial<JobInput> & { title: string }): Promise<Job> {
+        const [job] = await this.db('jobs').insert({
+            ...input,
+            ...input.tags && { tags: JSON.stringify(input.tags) },
+            source: 'manual',
+            external_id: input.url || randomUUID(),
+            // Someone went after this one: it is past "new".
+            status: input.status ?? 'saved'
+        }).onConflict(['source', 'external_id']).merge().returning('*');
+        return job;
+    }
+
+    async update(id: string, changes: Partial<JobInput>): Promise<Job> {
+        // Applying sets the day and when to write again, unless the
+        // person gave them.
+        const applied = changes.status === 'applied' && {
+            applied_on: this.db.raw('coalesce(applied_on, current_date)'),
+            follow_up_on: this.db.raw(
+                'coalesce(follow_up_on, current_date + ?::int)',
+                [FOLLOW_UP_DAYS]
+            )
+        };
+        const [job] = await this.db('jobs').where({ id }).update({
+            ...applied,
+            ...changes,
+            ...changes.tags && { tags: JSON.stringify(changes.tags) },
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    async remove(id: string): Promise<void> {
+        if (!await this.db('jobs').where({ id }).delete()) {
+            throw new HttpError('notFound', 404);
+        }
+    }
+
+    /**
+     * Saves what a search found and says how many were new. A job is
+     * skipped when it is here already: same id on that site, same link,
+     * or same title at the same company from another site.
+     */
+    async addFound(source: string, found: FoundJob[]): Promise<number> {
+        const known = await this.db('jobs')
+            .select('url', 'title', 'company') as
+            Pick<Job, 'url' | 'title' | 'company'>[];
+        const urls = new Set(known.map(job => job.url));
+        const same = new Set(known.map(j => sameAs(j.title, j.company)));
+
+        const fresh = found.filter(job => {
+            const key = sameAs(job.title, job.company);
+            if (!job.title || urls.has(job.url) || same.has(key)) {
+                return false;
+            }
+            urls.add(job.url);
+            same.add(key);
+            return true;
+        });
+        if (!fresh.length) {
+            return 0;
+        }
+        const created = await this.db('jobs')
+            .insert(fresh.map(job => ({ ...job, source })))
+            .onConflict(['source', 'external_id']).ignore()
+            .returning('id');
+        return created.length;
+    }
+
+    /**
+     * What the person did with jobs so far, as "Title at Company
+     * (place)": the AI scores the next ones with it in view.
+     */
+    async taste(limit: number): Promise<{
+        liked: string[]; dismissed: string[];
+    }> {
+        const line = (job: Job) => `- ${job.title} at ${job.company}`
+            + (job.location ? ` (${job.location})` : '');
+        const pick = (statuses: string[]) => this.db<Job>('jobs')
+            .whereIn('status', statuses)
+            .orderBy('utc_updated_on', 'desc').limit(limit);
+        return {
+            liked: (await pick(['saved', 'applied', 'interview', 'offer']))
+                .map(line),
+            // Archived by hand, after the AI had liked it: a correction.
+            dismissed: (await pick(['archived']).where('score', '>=', 55))
+                .map(line)
+        };
+    }
+
+    /** Archives what is new and scored low. Says how many. */
+    async sweep(maxScore: number): Promise<number> {
+        return this.db('jobs')
+            .where({ status: 'new' }).where('score', '<', maxScore)
+            .update({ status: 'archived', utc_updated_on: this.db.fn.now() });
+    }
+
+    /** Everything but the description, for a spreadsheet. */
+    async all(): Promise<Job[]> {
+        return this.db('jobs').select(LIST_COLUMNS)
+            .orderByRaw(ORDER.score) as unknown as Job[];
+    }
+
+    /** "Company: Title" of the latest jobs, to tell the AI what to skip. */
+    async known(limit: number): Promise<string[]> {
+        const rows = await this.db('jobs')
+            .select('title', 'company')
+            .orderBy('utc_created_on', 'desc').limit(limit) as
+            Pick<Job, 'title' | 'company'>[];
+        return rows.map(job => `${job.company}: ${job.title}`);
+    }
+
+    /** New jobs the AI has not read yet, the most likely fits first. */
+    async unscored(profile: Profile, limit: number): Promise<Job[]> {
+        const waiting = await this.db<Job>('jobs')
+            .whereNull('score').where({ status: 'new' });
+        const points = new Map(waiting.map(job =>
+            [job.id, relevance(job, profile)]));
+        return waiting
+            .sort((a, b) => points.get(b.id)! - points.get(a.id)!)
+            .slice(0, limit);
+    }
+
+    async saveScore(job: Job, score: Score): Promise<Job> {
+        const tags = [...new Set([...job.tags, ...score.tags])];
+        const [saved] = await this.db('jobs').where({ id: job.id }).update({
+            score: Math.max(0, Math.min(100, Math.round(score.score))),
+            verdict: score.verdict,
+            summary: score.summary,
+            pros: JSON.stringify(score.pros),
+            cons: JSON.stringify(score.cons),
+            blockers: JSON.stringify(score.blockers),
+            eligible: score.eligible,
+            remote: score.remote,
+            tags: JSON.stringify(tags),
+            // What the site said wins over what the AI read.
+            salary: job.salary || score.salary,
+            location: job.location || score.location,
+            utc_scored_on: this.db.fn.now(),
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        return saved;
+    }
+}

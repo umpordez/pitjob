@@ -29,5 +29,6 @@ export interface Profile extends ProfileInput {
 /** What the AI gets out of a resume. */
 export type ProfileGuess = Pick<
     ProfileInput,
-    'name' | 'headline' | 'location' | 'titles' | 'skills' | 'terms'
+    | 'name' | 'headline' | 'location' | 'titles' | 'skills' | 'terms'
+    | 'wants' | 'avoid'
 >;
