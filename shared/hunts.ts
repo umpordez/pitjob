@@ -1,0 +1,42 @@
+export const HUNT_STATUSES = ['running', 'done', 'failed', 'stopped'] as const;
+
+export type HuntStatus = typeof HUNT_STATUSES[number];
+
+export interface HuntInput {
+    /** Read the job sites and career pages. */
+    sources: boolean;
+    /** Let the AI search the web. Needs Claude. */
+    web: boolean;
+    /** Score what is new with the AI. */
+    score: boolean;
+}
+
+/** One line of what the search is doing. */
+export interface HuntLine {
+    /** ISO time */
+    at: string;
+    level: 'info' | 'error';
+    text: string;
+}
+
+/** A broken source shows as "read 40, kept 0" or with an error. */
+export interface HuntSource {
+    id: string;
+    read: number;
+    /** Looked like this profile and was not here yet. */
+    kept: number;
+    error: string;
+}
+
+export interface Hunt {
+    id: string;
+    status: HuntStatus;
+    found: number;
+    created: number;
+    scored: number;
+    sources: HuntSource[];
+    log: HuntLine[];
+    error: string;
+    utc_finished_on: string | null;
+    utc_created_on: string;
+}
