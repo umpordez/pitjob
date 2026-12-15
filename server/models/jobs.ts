@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import {
+    PILES,
     STATUSES,
     FOLLOW_UP_DAYS,
     type Eligible,
@@ -9,6 +10,7 @@ import {
     type JobFilters,
     type JobInput,
     type JobPage,
+    type Pile,
     type Remote,
     type Requirement,
     type Status,
@@ -44,7 +46,9 @@ const LIST_COLUMNS = [
 const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 
 const ORDER = {
-    score: OPEN_FIRST + 'score DESC NULLS LAST, match DESC NULLS LAST, '
+    // What nobody has read yet and looks like a ghost goes last.
+    score: OPEN_FIRST + 'score DESC NULLS LAST, '
+        + "heat IS NOT DISTINCT FROM 'ghost', match DESC NULLS LAST, "
         + 'utc_created_on DESC, id',
     newest: OPEN_FIRST + 'coalesce(posted_on, utc_created_on::date) DESC, '
         + 'utc_created_on DESC, id',
@@ -122,9 +126,10 @@ export class JobModel {
     constructor(private readonly db: Knex) {}
 
     private matching(
-        filters: JobFilters, status?: Status, hideNo = filters.hideNo
+        filters: JobFilters, status?: Status
     ) {
-        const { search, tag, source, minScore, favorite } = filters;
+        const { search, tag, source, minScore, favorite, hideNo, pile } =
+            filters;
         const { skill, region } = filters;
         const { seniority, contract, hirer, remote, eligible } = filters;
         return this.db<Job>('jobs').where(query => {
@@ -170,6 +175,9 @@ export class JobModel {
                 query.where(keep => keep
                     .whereNull('verdict').orWhereNot({ verdict: 'no' }));
             }
+            if (pile) {
+                query.where({ verdict: pile === 'unread' ? null : pile });
+            }
             if (status) {
                 query.where({ status });
             }
@@ -195,8 +203,15 @@ export class JobModel {
             ? counts[status]
             : Object.values(counts).reduce((sum, n) => sum + n, 0);
 
-        const [all] = await this.matching(filters, status, false)
-            .count('* as count') as unknown as { count: string }[];
+        const verdicts = await this.matching(
+            { ...filters, pile: undefined, hideNo: false }, status
+        ).select('verdict').count('* as count').groupBy('verdict') as
+            unknown as { verdict: Verdict | null; count: string }[];
+        const piles = Object.fromEntries(PILES.map(pile => [
+            pile,
+            Number(verdicts.find(({ verdict }) =>
+                (verdict ?? 'unread') === pile)?.count ?? 0)
+        ])) as Record<Pile, number>;
 
         const rows = await this.matching(filters, status)
             .select(LIST_COLUMNS)
@@ -236,9 +251,8 @@ export class JobModel {
         }
 
         return {
-            rows, total, page, limit, counts,
+            rows, total, page, limit, counts, piles,
             totalPages: Math.ceil(total / limit),
-            hidden: Number(all.count) - total,
             ...facets as Pick<JobPage, keyof typeof FACETS
                 | keyof typeof LIST_FACETS>
         };

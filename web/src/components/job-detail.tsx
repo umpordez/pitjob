@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
 import { Field } from '@/components/field';
-import { ago, sortSkills, useFactsLine } from '@/components/job-facts';
+import { ago, payOf, sortSkills } from '@/components/job-facts';
 import { Posting } from '@/components/posting';
 import { TellSummary } from '@/components/tells';
 import { Button } from '@/components/ui/button';
@@ -40,20 +40,18 @@ import {
 
 const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
-export const TABS = ['fit', 'posting', 'apply', 'notes'] as const;
+export const TABS = ['read', 'apply', 'notes'] as const;
 
-/** fit: should I? posting: what it says. apply: what to paste. */
+/** read: should I, and what it says. apply: what to paste. */
 export type Tab = typeof TABS[number];
 
 const VERDICT_COLORS = { go: 'text-go', maybe: 'text-maybe', no: 'text-no' };
 
-/**
- * Everything about one job. `row` is what the list already has, shown
- * while the whole job (with the description) loads.
- */
-export function JobDetail({ id, row, mine, tab, onTab, tagSuggestions, onMove, onClose }: {
-    id: string;
-    row?: Job;
+interface Shared {
+    /** The same opening, posted for other places. */
+    versions: Job[];
+    onVersion: (id: string) => void;
+    onDropVersions: (versions: Job[]) => Promise<void>;
     /** The person's skills, to mark the ones a posting asks for. */
     mine: Set<string>;
     tab: Tab;
@@ -62,7 +60,16 @@ export function JobDetail({ id, row, mine, tab, onTab, tagSuggestions, onMove, o
     /** A change of status: the page moves on to the next job. */
     onMove: (job: Job, status: Status) => void;
     onClose: () => void;
-}) {
+}
+
+/**
+ * Everything about one job. `row` is what the list already has, shown
+ * while the whole job (with the description) loads.
+ */
+export function JobDetail({ id, row, ...rest }: {
+    id: string;
+    row?: Job;
+} & Shared) {
     const { data: full } = useJob(id);
     const job = full ?? row;
     if (!job) {
@@ -81,33 +88,23 @@ export function JobDetail({ id, row, mine, tab, onTab, tagSuggestions, onMove, o
             key={job.id}
             job={job}
             description={full?.description}
-            mine={mine}
-            tab={tab}
-            onTab={onTab}
-            tagSuggestions={tagSuggestions}
-            onMove={onMove}
-            onClose={onClose}
+            {...rest}
         />
     );
 }
 
-function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, onClose }: {
+function Detail({
+    job, description, versions, onVersion, onDropVersions, mine, tab, onTab,
+    tagSuggestions, onMove, onClose
+}: {
     job: Job;
     /** undefined while it loads. */
     description: string | undefined;
-    mine: Set<string>;
-    tab: Tab;
-    onTab: (tab: Tab) => void;
-    tagSuggestions: string[];
-    onMove: (job: Job, status: Status) => void;
-    onClose: () => void;
-}) {
+} & Shared) {
     const { t } = useTranslation();
     const save = useSaveJob();
     const { setOpen, leaveOut } = useAssistant();
-    const factsLine = useFactsLine();
     const link = linkTo(job.url);
-    const facts = factsLine(job);
 
     return (
         <article className="flex h-full flex-col">
@@ -124,9 +121,13 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
                     </Button>
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl font-semibold leading-snug">{job.title}</h2>
-                        <p className="text-muted-foreground">
-                            <span className="text-foreground">{job.company}</span>
-                            {facts && `, ${facts}`}
+                        <p>
+                            {job.company}
+                            {job.hirer === 'agency' && (
+                                <span className="text-muted-foreground" title={t('jobs.linkAgency')}>
+                                    {` (${t('hirers.agency').toLowerCase()})`}
+                                </span>
+                            )}
                         </p>
                     </div>
                     <p className={cn('shrink-0 text-right leading-tight', VERDICT_COLORS[job.verdict ?? 'no'])}>
@@ -204,14 +205,6 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
                     </Button>
                 </div>
 
-                {/* Where the button really leads: often not the employer. */}
-                {(link?.kind === 'board' || job.hirer === 'agency') && (
-                    <div className="mt-3 space-y-1 text-sm text-maybe">
-                        {link?.kind === 'board' && <p>{t('jobs.linkBoard')}</p>}
-                        {job.hirer === 'agency' && <p>{t('jobs.linkAgency')}</p>}
-                    </div>
-                )}
-
                 <div role="tablist" className="-mb-px mt-4 flex gap-5">
                     {TABS.map(option => (
                         <button
@@ -232,17 +225,15 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
-                {tab === 'fit' && <FitTab job={job} mine={mine} />}
-                {tab === 'posting' && (
-                    description === undefined
-                        ? (
-                            <div className="max-w-[68ch] space-y-3">
-                                {[1, 2, 3, 4, 5, 6].map(n => <Skeleton key={n} className="h-5" />)}
-                            </div>
-                        )
-                        : description
-                            ? <Posting text={description} />
-                            : <p className="text-muted-foreground">{t('jobs.noDescription')}</p>
+                {tab === 'read' && (
+                    <ReadTab
+                        job={job}
+                        description={description}
+                        mine={mine}
+                        versions={versions}
+                        onVersion={onVersion}
+                        onDropVersions={onDropVersions}
+                    />
                 )}
                 {tab === 'apply' && <ApplyTab job={job} />}
                 {tab === 'notes' && (
@@ -257,151 +248,296 @@ function Heading({ children }: { children: ReactNode }) {
     return <h3 className="pb-2 font-semibold">{children}</h3>;
 }
 
-/** Should I apply: the facts, what stops me, and why or why not. */
-function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
+/**
+ * One page, in the order people decide: the terms, the verdict, what
+ * to check, what is missing, and then the posting itself.
+ */
+function ReadTab({
+    job, description, mine, versions, onVersion, onDropVersions
+}: {
+    job: Job;
+    description: string | undefined;
+} & Pick<Shared, 'mine' | 'versions' | 'onVersion' | 'onDropVersions'>) {
     const { t } = useTranslation();
-    const score = useScoreJob();
-    const { data: profile } = useProfile();
-    const myAreas = new Set(profile?.known.areas);
     const scored = job.score !== null;
-    const link = linkTo(job.url);
-    const skills = sortSkills(job.skills, mine);
-    const have = skills.filter(skill => skill.mine).length;
-    const facts: [string, ReactNode][] = [
-        [t('facts.where'), job.location
-            || job.regions.map(region => t(`regions.${region}`)).join(', ')],
-        [t('facts.mode'), job.remote && t(`remote.${job.remote}`)],
-        [t('facts.contract'), job.contract && t(`contracts.${job.contract}`)],
-        [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
-        [t('facts.pay'), job.salary],
-        [t('facts.about'), job.areas.length > 0 && (
-            <span className="flex flex-wrap gap-x-3">
-                {job.areas.map(area => (
-                    <span
-                        key={area}
-                        title={myAreas.has(area) ? t('facts.aboutMine') : undefined}
-                        className={cn(
-                            'inline-flex items-center gap-1',
-                            !myAreas.has(area) && 'text-muted-foreground'
-                        )}
-                    >
-                        {myAreas.has(area) && <Check className="h-3 w-3 text-go" />}
-                        {area}
-                    </span>
-                ))}
-            </span>
-        )],
-        [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],
-        [t('facts.found'), [job.source, link && link.host !== job.source && link.host]
-            .filter(Boolean).join(', ')],
-        [t('facts.posted'), job.posted_on
-            && `${formatCalendarDate(job.posted_on)} (${ago(job.posted_on)})`]
-    ];
-
     return (
-        <div className="max-w-3xl space-y-7">
-            <Timing job={job} />
-            <HowToApply job={job} />
-            {job.eligible && (
-                <div
-                    className={cn(
-                        'border-l-2 pl-3',
-                        job.eligible === 'yes' && 'border-go',
-                        job.eligible === 'unclear' && 'border-maybe',
-                        job.eligible === 'no' && 'border-blocker'
-                    )}
-                >
-                    <p className="font-semibold">{t(`eligibleHints.${job.eligible}`)}</p>
-                    {job.blockers.map(blocker => (
-                        <p key={blocker} className="text-sm text-muted-foreground">{`"${blocker}"`}</p>
-                    ))}
+        <div className="max-w-[72ch] space-y-7">
+            <Terms job={job} />
+
+            {versions.length > 0 && (
+                <Versions
+                    versions={versions}
+                    onVersion={onVersion}
+                    onDropVersions={onDropVersions}
+                />
+            )}
+
+            {job.summary && <p className="text-lg leading-relaxed">{job.summary}</p>}
+            {!scored && (
+                <div className="space-y-2">
+                    <ScoreButton job={job} />
+                    <p className="text-sm text-muted-foreground">{t('jobs.notScoredHint')}</p>
                 </div>
             )}
 
-            {job.summary && <p className="max-w-[68ch] text-lg leading-relaxed">{job.summary}</p>}
+            <HowToApply job={job} />
 
-            {job.requirements.length > 0 && (
-                <section>
-                    <Heading>{t('fit.requires')}</Heading>
-                    <ul className="space-y-1.5">
-                        {job.requirements.map(({ text, has }) => (
-                            <li key={text} className="flex items-start gap-2">
-                                <Has has={has} />
-                                <span className={cn(has === 'no' && 'text-muted-foreground')}>
-                                    {text}
-                                    {has === 'partly' && (
-                                        <span className="ml-2 text-sm text-maybe">
-                                            {t('fit.close')}
-                                        </span>
-                                    )}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+            {job.blockers.length > 0 && (
+                <div className="border-l-2 border-blocker pl-3">
+                    <p className="font-semibold">{t('eligibleHints.no')}</p>
+                    {job.blockers.map(blocker => (
+                        <p key={blocker} className="text-muted-foreground">{`"${blocker}"`}</p>
+                    ))}
+                </div>
             )}
 
             {(job.pros.length > 0 || job.cons.length > 0) && (
                 <div className="grid gap-6 sm:grid-cols-2">
-                    <Points title={t('jobs.pros')} points={job.pros} mark="+" color="text-go" />
                     <Points title={t('jobs.cons')} points={job.cons} mark="−" color="text-maybe" />
+                    <Points title={t('jobs.pros')} points={job.pros} mark="+" color="text-go" />
                 </div>
             )}
 
-            <section>
-                <Heading>{t('facts.title')}</Heading>
-                <dl className="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-1.5">
-                    {facts.map(([name, value]) => (
-                        <div key={name} className="contents">
-                            <dt className="text-muted-foreground">{name}</dt>
-                            <dd className={cn(!value && 'text-muted-foreground')}>
-                                {value || t('facts.unknown')}
-                            </dd>
+            <Requirements job={job} />
+            <More job={job} mine={mine} />
+
+            <section className="border-t pt-6">
+                <h3 className="pb-4 text-xl font-semibold">{t('read.posting')}</h3>
+                {description === undefined
+                    ? (
+                        <div className="space-y-3">
+                            {[1, 2, 3, 4, 5, 6].map(n => <Skeleton key={n} className="h-5" />)}
                         </div>
-                    ))}
-                </dl>
+                    )
+                    : description
+                        ? <Posting text={description} />
+                        : <p className="text-muted-foreground">{t('jobs.noDescription')}</p>}
             </section>
+        </div>
+    );
+}
 
-            {job.skills.length > 0 && (
-                <section>
-                    <Heading>{t('facts.skills')}</Heading>
-                    <p className="flex flex-wrap gap-1.5">
-                        {skills.map(({ skill, mine: has }) => (
-                            <span
-                                key={skill}
-                                className={cn(
-                                    'inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-sm',
-                                    has ? 'border-go/50 text-foreground' : 'text-muted-foreground'
-                                )}
-                            >
-                                {has && <Check className="h-3 w-3 text-go" />}
-                                {skill}
-                            </span>
-                        ))}
-                    </p>
-                    <p className="pt-2 text-sm text-muted-foreground">
-                        {t('fit.haveSkills', { have, total: skills.length })}
-                    </p>
-                </section>
-            )}
+const ELIGIBLE_COLORS = { yes: 'text-go', unclear: 'text-maybe', no: 'text-blocker' };
 
-            <div className="flex items-center gap-3">
-                <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={score.isPending}
-                    onClick={() => score.mutate(job.id)}
+/** The four facts that settle most jobs before reading anything. */
+function Terms({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
+        || job.location;
+    const terms: { name: string; value: string; note?: string; color?: string }[] = [
+        { name: t('facts.pay'), value: payOf(job) },
+        { name: t('facts.contract'), value: job.contract && t(`contracts.${job.contract}`) },
+        {
+            name: t('facts.where'),
+            value: [
+                place,
+                (job.remote === 'hybrid' || job.remote === 'onsite') && t(`remote.${job.remote}`)
+            ].filter(Boolean).join(', '),
+            note: job.eligible ? t(`eligible.${job.eligible}`) : undefined,
+            color: job.eligible ? ELIGIBLE_COLORS[job.eligible] : undefined
+        },
+        {
+            name: t('facts.posted'),
+            value: job.posted_on
+                ? `${formatCalendarDate(job.posted_on)} (${ago(job.posted_on)})`
+                : '',
+            note: job.utc_closed_on
+                ? t('fit.closed')
+                : job.heat && job.heat !== 'warm' ? t(`fit.heat.${job.heat}`) : undefined,
+            color: job.utc_closed_on ? 'text-blocker' : job.heat ? HEAT_COLORS[job.heat] : undefined
+        }
+    ];
+    return (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b pb-5 xl:grid-cols-4">
+            {terms.map(({ name, value, note, color }) => (
+                <div key={name} className="min-w-0">
+                    <dt className="text-sm text-muted-foreground">{name}</dt>
+                    <dd>
+                        <span
+                            title={value || undefined}
+                            className={cn(
+                                'line-clamp-2 break-words',
+                                value ? 'font-semibold' : 'text-muted-foreground'
+                            )}
+                        >
+                            {value || t('facts.unknown')}
+                        </span>
+                        {note && <span className={cn('block text-sm', color)}>{note}</span>}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+/** "Bogota, Remote, FullTime" is "Bogota": the rest is said already. */
+const placeOf = (location: string) => location.split(',')
+    .map(part => part.trim())
+    .filter(part => part && !/^(remote|full[-_ ]?time|contract)$/i.test(part))
+    .join(', ');
+
+/** The same opening for other places: pick the right one, drop the rest. */
+function Versions({ versions, onVersion, onDropVersions }:
+    Pick<Shared, 'versions' | 'onVersion' | 'onDropVersions'>) {
+    const { t } = useTranslation();
+    const [dropping, setDropping] = useState(false);
+    return (
+        <div className="space-y-1 text-sm">
+            <p className="text-muted-foreground">{t('read.versions')}</p>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {versions.map(({ id, title, location }) => (
+                    <button
+                        key={id}
+                        type="button"
+                        title={title}
+                        className="max-w-64 truncate text-primary hover:underline"
+                        onClick={() => onVersion(id)}
+                    >
+                        {placeOf(location) || title}
+                    </button>
+                ))}
+                <button
+                    type="button"
+                    disabled={dropping}
+                    className="text-muted-foreground hover:text-foreground hover:underline"
+                    onClick={() => {
+                        setDropping(true);
+                        void onDropVersions(versions).finally(() => setDropping(false));
+                    }}
                 >
-                    <Sparkles />
-                    {score.isPending
-                        ? t('jobs.scoring')
-                        : t(scored ? 'jobs.scoreAgain' : 'jobs.score')}
-                </Button>
-                {!scored && (
-                    <p className="text-sm text-muted-foreground">{t('jobs.notScoredHint')}</p>
+                    {t('read.dropVersions')}
+                </button>
+            </p>
+        </div>
+    );
+}
+
+/** Only what is missing; what they have is a count until asked for. */
+function Requirements({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const [all, setAll] = useState(false);
+    const { requirements } = job;
+    if (!requirements.length) {
+        return null;
+    }
+    const gaps = requirements.filter(({ has }) => has !== 'yes');
+    const met = requirements.length - gaps.length;
+    const shown = all ? requirements : gaps;
+    return (
+        <section>
+            <div className="flex flex-wrap items-baseline gap-x-3 pb-2">
+                <h3 className="font-semibold">
+                    {t('read.meets', { met, total: requirements.length })}
+                </h3>
+                {met > 0 && (
+                    <button
+                        type="button"
+                        aria-expanded={all}
+                        className="text-sm text-primary hover:underline"
+                        onClick={() => setAll(!all)}
+                    >
+                        {t(all ? 'read.onlyGaps' : 'read.allRequirements')}
+                    </button>
                 )}
             </div>
-        </div>
+            <ul className="space-y-1.5">
+                {shown.map(({ text, has }) => (
+                    <li key={text} className="flex items-start gap-2">
+                        <Has has={has} />
+                        <span>
+                            {text}
+                            {has !== 'yes' && (
+                                <span
+                                    className={cn(
+                                        'ml-2 text-sm',
+                                        has === 'partly' ? 'text-maybe' : 'text-muted-foreground'
+                                    )}
+                                >
+                                    {t(`fit.has.${has}`)}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+function ScoreButton({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const score = useScoreJob();
+    return (
+        <Button
+            size="sm"
+            variant="outline"
+            disabled={score.isPending}
+            onClick={() => score.mutate(job.id)}
+        >
+            <Sparkles />
+            {score.isPending
+                ? t('jobs.scoring')
+                : t(job.score === null ? 'jobs.score' : 'jobs.scoreAgain')}
+        </Button>
+    );
+}
+
+/** True and sometimes useful, but not what decides: closed at first. */
+function More({ job, mine }: { job: Job; mine: Set<string> }) {
+    const { t } = useTranslation();
+    const { data: profile } = useProfile();
+    const myAreas = new Set(profile?.known.areas);
+    const link = linkTo(job.url);
+    const mark = (items: { name: string; has: boolean }[]) => items.length > 0 && (
+        <span className="flex flex-wrap gap-x-4">
+            {items.map(({ name, has }) => (
+                <span
+                    key={name}
+                    className={cn(
+                        'inline-flex items-center gap-1',
+                        !has && 'text-muted-foreground'
+                    )}
+                >
+                    {has && <Check className="h-3 w-3 text-go" />}
+                    {name}
+                </span>
+            ))}
+        </span>
+    );
+    const facts: [string, ReactNode][] = [
+        [t('facts.skills'), mark(sortSkills(job.skills, mine)
+            .map(({ skill, mine: has }) => ({ name: skill, has })))],
+        [t('facts.about'), mark(job.areas.map(name => ({ name, has: myAreas.has(name) })))],
+        [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
+        [t('facts.where'), job.location],
+        [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],
+        [t('facts.timing'), job.heat_why.length > 0 && job.heat_why.join('. ')],
+        [t('facts.found'), (
+            <>
+                {[job.source, link && link.host !== job.source && link.host]
+                    .filter(Boolean).join(', ')}
+                {/* Where the button really leads: often not the employer. */}
+                {link?.kind === 'board' && (
+                    <span className="block text-muted-foreground">{t('jobs.linkBoard')}</span>
+                )}
+            </>
+        )]
+    ];
+    return (
+        <details className="group">
+            <summary className="w-fit cursor-pointer text-sm text-primary hover:underline">
+                {t('read.more')}
+            </summary>
+            <dl className="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-2 pt-3 text-sm">
+                {facts.filter(([, value]) => value).map(([name, value]) => (
+                    <div key={name} className="contents">
+                        <dt className="text-muted-foreground">{name}</dt>
+                        <dd>{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {job.score !== null && <div className="pt-4"><ScoreButton job={job} /></div>}
+        </details>
     );
 }
 
@@ -437,35 +573,15 @@ const HEAT_COLORS = {
     ghost: 'text-blocker'
 };
 
-/** Whether it is worth the time today, and why. */
-function Timing({ job }: { job: Job }) {
-    const { t } = useTranslation();
-    if (job.utc_closed_on) {
-        return <p className="font-semibold text-blocker">{t('fit.closed')}</p>;
-    }
-    if (!job.heat) {
-        return null;
-    }
-    return (
-        <div>
-            <p className={cn('font-semibold', HEAT_COLORS[job.heat])}>
-                {t(`fit.heat.${job.heat}`)}
-            </p>
-            {job.heat_why.length > 0 && (
-                <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                    {job.heat_why.map(why => <li key={why}>{why}</li>)}
-                </ul>
-            )}
-        </div>
-    );
-}
-
 function Points({ title, points, mark, color }: {
     title: string;
     points: string[];
     mark: string;
     color: string;
 }) {
+    if (!points.length) {
+        return null;
+    }
     return (
         <section>
             <Heading>{title}</Heading>

@@ -143,7 +143,7 @@
 /* A posting, set to be read: short lines, room between them. */
 .prose-posting {
     max-width: 68ch;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.6;
 }
 
@@ -152,9 +152,19 @@
 }
 
 .prose-posting h4 {
-    margin-top: 1.6em;
-    font-size: 14.5px;
+    margin-top: 1.7em;
     font-weight: 600;
+}
+
+.prose-posting > h4:first-child {
+    margin-top: 0;
+}
+
+.prose-posting > h4 + * {
+    margin-top: 0.4em;
+}
+
+.prose-posting li::marker {
     color: var(--quiet);
 }
 

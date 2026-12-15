@@ -12,11 +12,13 @@ export function statsRoutes(db: Knex): Router {
     router.get('/', async (_req, res) => {
         const groups = await db('jobs')
             .select('status').groupBy('status')
-            // The inbox opens without what the AI said no to: the
-            // number next to it is what is there to read.
+            // The number next to the inbox is what is worth reading:
+            // what the AI picked, or all of it while it read nothing.
             .select(db.raw(
-                "count(*) FILTER (WHERE status <> 'new'"
-                + " OR verdict IS DISTINCT FROM 'no') AS count"
+                "CASE WHEN status <> 'new' OR count(verdict) = 0"
+                + ' THEN count(*)'
+                + " ELSE count(*) FILTER (WHERE verdict IN ('go', 'maybe'))"
+                + ' END AS count'
             )) as
             unknown as { status: Status; count: string }[];
         const counts = Object.fromEntries(STATUSES.map(s => [

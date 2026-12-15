@@ -169,3 +169,22 @@ test('boards: read from a link or a line, and taken out', async () => {
         withoutBoard(text, 'ashby:acme'), '# Mine\nlever:RyzLabs\nother:acme'
     );
 });
+
+test('versions: one job posted per country is one line', async () => {
+    const { groupVersions } = await import('../shared/versions.js');
+    const job = (
+        company: string, title: string, eligible: string | null = null
+    ) => ({ company, title, eligible }) as Parameters<
+        typeof groupVersions>[0][number];
+    const groups = groupVersions([
+        job('truelogic', 'Senior Engineer (Node) - Media - Colombia/Remote'),
+        job('Felix', 'Senior Engineer'),
+        job('truelogic', 'Senior Engineer (Node) - Media - Brazil/Remote', 'yes'),
+        job('truelogic', 'Senior Engineer (Java) - Media (Brazil)'),
+        job('Oowlish', 'Senior .NET Engineer (São Paulo)'),
+        job('Oowlish Technology', 'Senior .NET Engineer')
+    ]);
+    assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
+    // The one open to them is the one to read.
+    assert.match(groups[0][0].title, /Brazil/);
+});

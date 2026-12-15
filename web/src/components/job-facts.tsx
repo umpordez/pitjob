@@ -17,8 +17,9 @@ export function ago(day: string | null): string {
 }
 
 /**
- * The few words that place a job, in reading order: where, how, on
- * what contract, at what level, for how much.
+ * The few words that place a job: where, on what contract, for how
+ * much. Being remote is what everybody looks for, so only the
+ * exception is said.
  */
 export function useFactsLine() {
     const { t } = useTranslation();
@@ -26,12 +27,16 @@ export function useFactsLine() {
         job.regions.length
             ? job.regions.map(region => t(`regions.${region}`)).join(' / ')
             : job.location,
-        job.remote && job.remote !== 'unclear' && t(`remote.${job.remote}`),
+        (job.remote === 'hybrid' || job.remote === 'onsite')
+            && t(`remote.${job.remote}`),
         job.contract && t(`contracts.${job.contract}`),
-        job.seniority && t(`seniorities.${job.seniority}`),
-        // The AI sometimes writes "Not stated" where the pay would go.
-        /\d/.test(job.salary) && job.salary
+        payOf(job)
     ].filter(Boolean).join(', ');
+}
+
+/** The AI sometimes writes "Not stated" where the pay would go. */
+export function payOf(job: Job): string {
+    return /\d/.test(job.salary) ? job.salary : '';
 }
 
 /** Skills of a posting, the ones the person has first. */

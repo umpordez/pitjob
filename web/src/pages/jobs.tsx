@@ -13,7 +13,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Field } from '@/components/field';
 import { JobDetail, type Tab } from '@/components/job-detail';
-import { ago, mySkills, sortSkills, useFactsLine } from '@/components/job-facts';
+import { ago, mySkills, useFactsLine } from '@/components/job-facts';
 import { ActiveFilters, FilterMenu, type Picked } from '@/components/job-filters';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
@@ -40,13 +40,13 @@ import { useAddJobFromUrl, useJobs, useSaveJob, useSweep } from '@/hooks/use-job
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
 import { cn } from '@/lib/utils';
-import { SORTS, STATUSES, type Job, type Sort, type Status } from '@shared/jobs';
+import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
+import { groupVersions } from '@shared/versions';
 
 // "Archive everything under": the first is what the AI calls a "no".
 const SWEEP_SCORES = [55, 40, 70];
 const SHORTCUTS = ['j', 'k', 'o', 's', 'a', 'x', 'f', '/', '?'] as const;
 const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
-const MAX_SKILLS = 4;
 
 /** Keys only act on the list when nobody is typing. */
 function isTyping(target: EventTarget | null): boolean {
@@ -67,15 +67,19 @@ export default function JobsPage() {
     // The folder comes from the address, so the sidebar links to it.
     const folder = params.get('status');
     const status = STATUSES.find(option => option === folder) ?? 'new';
-    // The inbox opens without what the AI said no to.
-    const [hideNo, setHideNo] = useState(true);
+    const inbox = status === 'new';
+    // The inbox opens on the first pile with something in it, until
+    // another one is picked.
+    const [chosen, setChosen] = useState<Pile>();
+    const [firstPile, setFirstPile] = useState<Pile>('go');
+    const pile = chosen ?? firstPile;
     const [picked, setPicked] = useState<Picked>(() => {
         // Settings links here with the site already picked.
         const source = params.get('source');
         return source ? { source } : {};
     });
     const [sort, setSort] = useState<Sort>('score');
-    const [tab, setTab] = useState<Tab>('fit');
+    const [tab, setTab] = useState<Tab>('read');
     const [adding, setAdding] = useState(false);
     const [helping, setHelping] = useState(false);
     const save = useSaveJob();
@@ -86,12 +90,17 @@ export default function JobsPage() {
     const { data } = useJobs({
         ...paging.filters, ...picked, status, sort,
         favorite: picked.favorite || undefined,
-        hideNo: (status === 'new' && hideNo) || undefined
+        pile: inbox ? pile : undefined
     }, hunting);
 
     const selectedId = params.get('job');
-    const rows = data?.rows ?? [];
+    const groups = groupVersions(data?.rows ?? []);
+    // One line per job: its best version, or the one being read.
+    const rows = groups.map(group =>
+        group.find(job => job.id === selectedId) ?? group[0]);
     const selected = rows.find(job => job.id === selectedId);
+    const versions = groups.find(jobs =>
+        jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
     const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
     const filtered = !!paging.filters.search || Object.values(picked).some(Boolean);
     // In the words the facts of a job use, so they compare as they are.
@@ -119,7 +128,35 @@ export default function JobsPage() {
     // Another folder starts at its first page.
     useEffect(() => {
         paging.setPage(1);
+        setChosen(undefined);
     }, [status]);
+
+    const piles = data?.piles;
+    useEffect(() => {
+        if (piles) {
+            setFirstPile(PILES.find(option => piles[option] > 0) ?? 'go');
+        }
+    }, [piles]);
+
+    function pickPile(next: Pile) {
+        setChosen(next);
+        paging.setPage(1);
+        select(null);
+    }
+
+    /** Keeps the version being read and puts the others away. */
+    async function dropVersions(others: Job[]) {
+        for (const { id } of others) {
+            await save.mutateAsync({ id, status: 'archived' });
+        }
+        toast(t('jobs.versionsDropped', { count: others.length }), {
+            action: {
+                label: t('common.undo'),
+                onClick: () => others.forEach(({ id, status: from }) =>
+                    save.mutate({ id, status: from }))
+            }
+        });
+    }
 
     /**
      * Changes the status and goes on to the next job: the job leaves
@@ -216,14 +253,14 @@ export default function JobsPage() {
             <section
                 aria-label={t(`folders.${status}`)}
                 className={cn(
-                    'flex h-full w-full shrink-0 flex-col border-r lg:w-[27rem]',
+                    'flex h-full w-full shrink-0 flex-col border-r lg:w-[25rem]',
                     selectedId && 'hidden lg:flex'
                 )}
             >
                 <header className="relative space-y-2.5 border-b p-3">
                     <div className="flex items-baseline gap-2 px-1">
                         <h1 className="text-xl font-semibold">{t(`folders.${status}`)}</h1>
-                        {data && (
+                        {data && !inbox && (
                             <span className="text-sm tabular-nums text-muted-foreground">
                                 {data.total}
                             </span>
@@ -279,11 +316,6 @@ export default function JobsPage() {
                                     </DropdownMenuItem>
                                 ))}
                                 <DropdownMenuSeparator />
-                                {status === 'new' && (
-                                    <DropdownMenuItem onSelect={() => setHideNo(!hideNo)}>
-                                        {t(hideNo ? 'jobs.showNo' : 'jobs.hideNo')}
-                                    </DropdownMenuItem>
-                                )}
                                 {SWEEP_SCORES.map(score => (
                                     <DropdownMenuItem
                                         key={score}
@@ -303,6 +335,28 @@ export default function JobsPage() {
                         </DropdownMenu>
                     </div>
                     <ActiveFilters picked={picked} onChange={narrow} />
+                    {inbox && piles && (
+                        <div role="group" aria-label={t('jobs.piles')} className="-mb-3 flex gap-4 px-1">
+                            {PILES.map(option => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    aria-pressed={option === pile}
+                                    title={t(`pileHints.${option}`)}
+                                    onClick={() => pickPile(option)}
+                                    className={cn(
+                                        'whitespace-nowrap border-b-2 border-transparent pb-2 pt-1 text-sm text-muted-foreground hover:text-foreground',
+                                        option === pile && 'border-primary font-medium text-foreground'
+                                    )}
+                                >
+                                    {t(`piles.${option}`)}
+                                    <span className="ml-1 text-xs font-normal tabular-nums text-muted-foreground">
+                                        {piles[option]}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
@@ -313,69 +367,58 @@ export default function JobsPage() {
                     )}
                     {data && !rows.length && (
                         <Empty
-                            inbox={status === 'new' && !filtered}
-                            hidden={status === 'new' && hideNo ? data.hidden : 0}
-                            onShowHidden={() => setHideNo(false)}
+                            inbox={inbox && !filtered}
+                            unread={inbox ? data.piles.unread : 0}
+                            onUnread={() => pickPile('unread')}
                         />
                     )}
-                    {rows.map(job => (
+                    {inbox && pile === 'unread' && rows.length > 0 && (
+                        <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
+                            {t('jobs.unreadHint')}
+                            {' '}
+                            <Link to="/hunt" className="text-primary hover:underline">
+                                {t('jobs.unreadScore')}
+                            </Link>
+                        </p>
+                    )}
+                    {rows.map((job, at) => (
                         <JobRow
-                            key={job.id}
+                            key={groups[at][0].id}
                             job={job}
-                            mine={mine}
+                            others={groups[at].length - 1}
                             selected={job.id === selectedId}
                             onSelect={() => select(job.id)}
                         />
                     ))}
                 </div>
 
-                <footer className="flex items-center gap-3 border-t px-4 py-2 text-sm text-muted-foreground">
-                    {status === 'new' && hideNo && !!data?.hidden && (
-                        <button
-                            type="button"
-                            className="hover:text-foreground"
-                            onClick={() => setHideNo(false)}
+                {data && data.totalPages > 1 && (
+                    <footer className="flex items-center justify-end gap-1 border-t px-4 py-2 text-sm text-muted-foreground">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label={t('common.previousPage')}
+                            disabled={data.page <= 1}
+                            onClick={() => paging.setPage(data.page - 1)}
                         >
-                            {t('jobs.hidden', { count: data.hidden })}
-                        </button>
-                    )}
-                    {status === 'new' && !hideNo && (
-                        <button
-                            type="button"
-                            className="hover:text-foreground"
-                            onClick={() => setHideNo(true)}
-                        >
-                            {t('jobs.hideNo')}
-                        </button>
-                    )}
-                    {data && data.totalPages > 1 && (
-                        <span className="ml-auto flex items-center gap-1">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7"
-                                aria-label={t('common.previousPage')}
-                                disabled={data.page <= 1}
-                                onClick={() => paging.setPage(data.page - 1)}
-                            >
-                                <ChevronLeft />
-                            </Button>
-                            <span className="tabular-nums">
-                                {t('jobs.page', { page: data.page, pages: data.totalPages })}
-                            </span>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7"
-                                aria-label={t('common.nextPage')}
-                                disabled={data.page >= data.totalPages}
-                                onClick={() => paging.setPage(data.page + 1)}
-                            >
-                                <ChevronRight />
-                            </Button>
+                            <ChevronLeft />
+                        </Button>
+                        <span className="tabular-nums">
+                            {t('jobs.page', { page: data.page, pages: data.totalPages })}
                         </span>
-                    )}
-                </footer>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label={t('common.nextPage')}
+                            disabled={data.page >= data.totalPages}
+                            onClick={() => paging.setPage(data.page + 1)}
+                        >
+                            <ChevronRight />
+                        </Button>
+                    </footer>
+                )}
             </section>
 
             <section className={cn('h-full min-w-0 flex-1', !selectedId && 'hidden lg:block')}>
@@ -383,6 +426,9 @@ export default function JobsPage() {
                     <JobDetail
                         id={selectedId}
                         row={selected}
+                        versions={versions ?? []}
+                        onVersion={select}
+                        onDropVersions={dropVersions}
                         mine={mine}
                         tab={tab}
                         onTab={setTab}
@@ -434,20 +480,39 @@ export default function JobsPage() {
     );
 }
 
+/** The one thing to know before opening it, the worst first. */
+function useAlert(job: Job): { text: string; color: string } | null {
+    const { t } = useTranslation();
+    if (job.utc_closed_on) {
+        return { text: t('heats.closed'), color: 'text-muted-foreground' };
+    }
+    if (job.eligible === 'no') {
+        return { text: t('eligible.no'), color: 'text-blocker' };
+    }
+    if (job.heat === 'ghost') {
+        return { text: t('heats.ghost'), color: 'text-blocker' };
+    }
+    if (job.eligible === 'unclear') {
+        return { text: t('eligible.unclear'), color: 'text-maybe' };
+    }
+    return null;
+}
+
 /**
- * Read top to bottom, left to right: how good, what, where and on
- * what terms, and why. Chips are kept for what is a warning.
+ * What it takes to choose which one to open, and no more: the whole
+ * title, who, where and for how much. The rest is one click away.
  */
-function JobRow({ job, mine, selected, onSelect }: {
+function JobRow({ job, others, selected, onSelect }: {
     job: Job;
-    mine: Set<string>;
+    /** How many more versions of it there are. */
+    others: number;
     selected: boolean;
     onSelect: () => void;
 }) {
     const { t } = useTranslation();
     const factsLine = useFactsLine();
+    const alert = useAlert(job);
     const facts = factsLine(job);
-    const why = job.heat_why.join('. ');
     return (
         <button
             type="button"
@@ -460,91 +525,51 @@ function JobRow({ job, mine, selected, onSelect }: {
                 }
             }}
             className={cn(
-                'flex w-full items-start gap-3 border-b border-l-2 border-l-transparent py-3 pl-3 pr-4 text-left hover:bg-accent/50',
+                'flex w-full items-start gap-3 border-b border-l-2 border-l-transparent py-3.5 pl-3 pr-4 text-left hover:bg-accent/50 focus-visible:-outline-offset-2',
                 selected && 'border-l-primary bg-card'
             )}
         >
             <ScoreBadge job={job} className="pt-px" />
-            <div className="min-w-0 flex-1">
-                <p className="flex items-baseline gap-2">
-                    <span className="min-w-0 flex-1 truncate font-semibold">{job.title}</span>
-                    {job.favorite && <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />}
+            <span className="min-w-0 flex-1 space-y-1">
+                <span className="line-clamp-2 font-semibold leading-snug">{job.title}</span>
+                <span className="flex items-baseline gap-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{job.company}</span>
+                    {job.favorite && (
+                        <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />
+                    )}
                     <span
-                        title={job.heat === 'cold' ? why : undefined}
+                        title={job.heat_why.join('. ')}
                         className={cn(
-                            'shrink-0 text-xs tabular-nums text-muted-foreground',
-                            job.heat === 'cold' && 'opacity-60'
+                            'shrink-0 text-xs tabular-nums',
+                            job.heat === 'hot' ? 'font-medium text-go' : 'text-muted-foreground'
                         )}
                     >
                         {ago(job.posted_on)}
                     </span>
-                </p>
-                <p className="truncate text-sm text-muted-foreground">
-                    <span className="text-foreground">{job.company}</span>
-                    {facts && `, ${facts}`}
-                </p>
-                {job.summary && (
-                    <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{job.summary}</p>
+                </span>
+                {facts && (
+                    <span className="line-clamp-1 text-sm text-muted-foreground">{facts}</span>
                 )}
-                <p className="mt-1.5 flex flex-wrap gap-1 text-xs empty:hidden">
-                    {job.utc_closed_on
-                        ? (
-                            <span className="rounded-sm bg-accent px-1.5 text-muted-foreground">
-                                {t('heats.closed')}
-                            </span>
-                        )
-                        : (job.heat === 'hot' || job.heat === 'ghost') && (
-                            <span
-                                title={why}
-                                className={cn(
-                                    'rounded-sm px-1.5',
-                                    job.heat === 'hot'
-                                        ? 'bg-go/15 text-go'
-                                        : 'bg-blocker/15 text-blocker'
-                                )}
-                            >
-                                {t(`heats.${job.heat}`)}
+                {(alert || others > 0) && (
+                    <span className="flex gap-3 text-sm">
+                        {alert && <span className={alert.color}>{alert.text}</span>}
+                        {others > 0 && (
+                            <span className="text-muted-foreground">
+                                {t('jobs.versions', { count: others })}
                             </span>
                         )}
-                    {job.eligible === 'unclear' && <Warn>{t('eligible.unclear')}</Warn>}
-                    {job.hirer === 'agency' && <Warn>{t('hirers.agency')}</Warn>}
-                    {job.blockers.slice(0, 1).map(blocker => (
-                        <span
-                            key={blocker}
-                            title={blocker}
-                            className="max-w-full truncate rounded-sm bg-blocker/15 px-1.5 text-blocker"
-                        >
-                            {job.eligible === 'no' ? t('eligible.no') : blocker}
-                        </span>
-                    ))}
-                    {sortSkills(job.skills, mine).slice(0, MAX_SKILLS).map(({
-                        skill, mine: has
-                    }) => (
-                        <span
-                            key={skill}
-                            className={cn(
-                                'rounded-sm border px-1.5',
-                                has ? 'text-foreground' : 'border-transparent text-muted-foreground'
-                            )}
-                        >
-                            {skill}
-                        </span>
-                    ))}
-                </p>
-            </div>
+                    </span>
+                )}
+            </span>
         </button>
     );
 }
 
-function Warn({ children }: { children: string }) {
-    return <span className="rounded-sm bg-maybe/15 px-1.5 text-maybe">{children}</span>;
-}
-
 /** An empty list says what to do next. */
-function Empty({ inbox, hidden, onShowHidden }: {
+function Empty({ inbox, unread, onUnread }: {
     inbox: boolean;
-    hidden: number;
-    onShowHidden: () => void;
+    unread: number;
+    onUnread: () => void;
 }) {
     const { t } = useTranslation();
     if (!inbox) {
@@ -565,9 +590,9 @@ function Empty({ inbox, hidden, onShowHidden }: {
                         {t('hunt.now')}
                     </Link>
                 </Button>
-                {hidden > 0 && (
-                    <Button size="sm" variant="outline" onClick={onShowHidden}>
-                        {t('jobs.hidden', { count: hidden })}
+                {unread > 0 && (
+                    <Button size="sm" variant="outline" onClick={onUnread}>
+                        {t('jobs.seeUnread', { count: unread })}
                     </Button>
                 )}
             </div>

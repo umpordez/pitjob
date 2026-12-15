@@ -5,7 +5,7 @@ import { ELIGIBLE, HEATS, REMOTE } from '../../shared/jobs.js';
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { DRAFTS, SORTS, STATUSES } from '../../shared/jobs.js';
+import { DRAFTS, PILES, SORTS, STATUSES } from '../../shared/jobs.js';
 import { JobModel } from '../models/jobs.js';
 import { Work } from '../work.js';
 
@@ -51,6 +51,7 @@ const filters = z.object({
     remote: z.enum(REMOTE).optional(),
     eligible: z.enum(ELIGIBLE).optional(),
     hideNo: z.stringbool().optional(),
+    pile: z.enum(PILES).optional(),
     sort: z.enum(SORTS).default('score'),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(30)

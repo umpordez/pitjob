@@ -92,8 +92,7 @@ export default {
         archived: 'Archived'
     },
     tabs: {
-        fit: 'Fit',
-        posting: 'Posting',
+        read: 'Read',
         apply: 'Apply',
         notes: 'Notes'
     },
@@ -132,6 +131,7 @@ export default {
         hirer: 'Posted by',
         found: 'Found on',
         posted: 'Posted',
+        timing: 'Timing',
         unknown: 'Not stated',
         skills: 'Skills it names',
         skillsHint: 'Checked ones are in your profile.',
@@ -258,14 +258,18 @@ export default {
         linkAgency: 'Posted by a staffing firm. The client may be another company.',
         markApplied: 'I applied',
         tracking: 'Tracking',
-        showNo: 'Show what the AI skipped',
         notScoredHint: 'The AI reads the posting against your profile. About half a minute.',
         matchHint: 'By the facts, not yet read by the AI',
         pickKeys: 'j and k move through the list. ? shows every shortcut.',
         export: 'Export CSV',
-        hidden: 'Show {{count}} the AI skipped',
-        hidden_one: 'Show {{count}} the AI skipped',
-        hideNo: 'Hide what the AI skipped',
+        piles: 'What to show',
+        seeUnread: 'See {{count}} not read by the AI',
+        unreadHint: 'The AI has not read these. The closest to your profile come first.',
+        unreadScore: 'Score more',
+        versions_one: '+{{count}} version',
+        versions_other: '+{{count}} versions',
+        versionsDropped_one: '{{count}} version dismissed',
+        versionsDropped_other: '{{count}} versions dismissed',
         sweep: 'Archive new jobs scored under {{score}}...',
         sweepConfirm: 'Archive',
         sweepTitle: 'Archive low scores',
@@ -317,6 +321,27 @@ export default {
         jobTitle: 'Title',
         company: 'Company',
         url: 'Link'
+    },
+    piles: {
+        go: 'Apply',
+        maybe: 'Look closer',
+        unread: 'Not read',
+        no: 'Skipped'
+    },
+    pileHints: {
+        go: 'The AI read these and says to apply',
+        maybe: 'Good in part: something to check first',
+        unread: 'The AI has not read these yet',
+        no: 'The AI read these and says to skip'
+    },
+    read: {
+        posting: 'The posting',
+        versions: 'The same job is also posted for:',
+        dropVersions: 'Dismiss these',
+        meets: 'You meet {{met}} of {{total}} requirements',
+        allRequirements: 'Show all',
+        onlyGaps: 'Show only what is missing',
+        more: 'More about this job'
     },
     eligible: {
         yes: 'Open to you',

@@ -16,6 +16,14 @@ export const VERDICTS = ['go', 'maybe', 'no'] as const;
 
 export type Verdict = typeof VERDICTS[number];
 
+/**
+ * The inbox in four piles: what the AI said to apply to, what to look
+ * at closer, what it has not read, and what it skipped.
+ */
+export const PILES = ['go', 'maybe', 'unread', 'no'] as const;
+
+export type Pile = typeof PILES[number];
+
 /** Whether they can be hired from where they live. */
 export const ELIGIBLE = ['yes', 'unclear', 'no'] as const;
 
@@ -155,6 +163,7 @@ export interface JobFilters {
     eligible?: Eligible;
     /** Leave out what the AI said "no" to. */
     hideNo?: boolean;
+    pile?: Pile;
     sort: Sort;
     page: number;
     limit: number;
@@ -174,8 +183,8 @@ export interface JobPage {
     totalPages: number;
     /** How many match the other filters in each status. */
     counts: Record<Status, number>;
-    /** How many `hideNo` leaves out, in the status being shown. */
-    hidden: number;
+    /** How many in each pile, in the status being shown. */
+    piles: Record<Pile, number>;
     /**
      * What there is to filter by in the status being shown, most
      * common first.

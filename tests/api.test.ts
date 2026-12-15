@@ -266,3 +266,20 @@ test('settings: what each site brought', async () => {
     assert.deepEqual(of('lever:gone'),
         { id: 'lever:gone', jobs: 0, scored: 0, good: 0, error: 'timeout' });
 });
+
+test('the inbox comes in piles, by what the AI said', async () => {
+    const { data } = await call(
+        'GET', 'jobs?status=new&pile=go&search=x&page=1&limit=50'
+    );
+    assert.ok(data.rows.length > 0);
+    assert.ok(data.rows.every(
+        (job: { verdict: string }) => job.verdict === 'go'));
+    // The other piles are counted too, to go from one to the other.
+    assert.equal(data.piles.go, data.total);
+    assert.ok(data.piles.no > 0);
+    const unread = await call(
+        'GET', 'jobs?status=new&pile=unread&page=1&limit=50'
+    );
+    assert.ok(unread.data.rows.every(
+        (job: { verdict: string | null }) => job.verdict === null));
+});
