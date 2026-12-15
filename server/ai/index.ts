@@ -2,8 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { KEYED, type Keyed, type Provider } from '../../shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
-import { anthropic } from './anthropic.js';
-import { chat, chatModels } from './chat.js';
+import { anthropic, DEFAULT_MODEL, fail } from './anthropic.js';
+import { chat, CHATS, chatModels } from './chat.js';
 import { claudeCode } from './claude-code.js';
 import type { Ai } from './types.js';
 
@@ -55,7 +55,15 @@ export function aiFor(
 }
 
 // Short names the `claude` command takes; empty is its own default.
-const CLAUDE_CODE_MODELS = ['opus', 'sonnet', 'haiku'];
+const CLAUDE_CODE_MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
+
+/** The model used when none is picked; empty when it is not ours to say. */
+export function defaultModel(provider: Provider): string {
+    if (provider === 'anthropic') {
+        return DEFAULT_MODEL;
+    }
+    return isKeyed(provider) ? CHATS[provider].model : '';
+}
 
 /** What can go in "model" for a provider, asked to the provider. */
 export async function modelsFor(
@@ -65,14 +73,18 @@ export async function modelsFor(
         return CLAUDE_CODE_MODELS;
     }
     if (provider === 'anthropic') {
-        const client = new Anthropic({
-            apiKey: settings.anthropic_key || undefined
-        });
-        const ids: string[] = [];
-        for await (const model of client.models.list()) {
-            ids.push(model.id);
+        try {
+            const client = new Anthropic({
+                apiKey: settings.anthropic_key || undefined
+            });
+            const ids: string[] = [];
+            for await (const model of client.models.list()) {
+                ids.push(model.id);
+            }
+            return ids;
+        } catch (err) {
+            return fail(err);
         }
-        return ids;
     }
     if (isKeyed(provider)) {
         return chatModels(

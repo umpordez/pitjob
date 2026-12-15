@@ -173,7 +173,8 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
                             ))}
                         </select>
                     )}
-                    {job.status !== 'applied' && job.status !== 'new' && (
+                    {/* Also from the inbox: many apply without saving first. */}
+                    {['new', 'saved', 'archived'].includes(job.status) && (
                         <Button size="sm" variant="outline" onClick={() => onMove(job, 'applied')}>
                             <Check />
                             {t('jobs.markApplied')}

@@ -33,6 +33,12 @@ const reply = z.object({
     })).min(1)
 });
 
+// Some providers list everything they host: images, voice, vectors.
+const NOT_CHAT = new RegExp([
+    'embed', 'whisper', 'tts', 'dall-e', 'image', 'audio', 'realtime',
+    'moderation', 'transcribe', 'sora', 'veo', 'davinci', 'babbage'
+].join('|'), 'i');
+
 const modelList = z.object({ data: z.array(z.object({ id: z.string() })) });
 
 async function call(
@@ -103,7 +109,7 @@ export function chat(
     };
 }
 
-/** The models this key can use, as the provider names them. */
+/** The chat models this key can use, as the provider names them. */
 export async function chatModels(
     kind: Chat, key: string, url = ''
 ): Promise<string[]> {
@@ -113,5 +119,6 @@ export async function chatModels(
     );
     return modelList.parse(data).data
         // Gemini lists them as "models/gemini-...".
-        .map(({ id }) => id.replace(/^models\//, '')).sort();
+        .map(({ id }) => id.replace(/^models\//, ''))
+        .filter(id => !NOT_CHAT.test(id)).sort();
 }

@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import {
+    BOARD_KINDS, boardOfLink, readBoard, readBoards
+} from '../../shared/boards.js';
+import type { Profile } from '../../shared/profile.js';
+import type { BoardFound } from '../../shared/settings.js';
 import { getJson, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-// The career pages of one company, on the four systems with an open
+// The career pages of one company, on the systems with an open
 // API. `slug` is the company's name in the address of its job board.
 
 const greenhouseJob = z.object({
@@ -235,64 +240,80 @@ const KINDS = {
     gem: {
         api: (slug: string) =>
             `https://api.gem.com/job_board/v0/${slug}/job_posts/`,
-        page: (slug: string) => `https://jobs.gem.com/${slug}`,
         parse: parseGem
     },
     workable: {
         api: (slug: string) => 'https://apply.workable.com/api/v1/widget/'
             + `accounts/${slug}?details=true`,
-        page: (slug: string) => `https://apply.workable.com/${slug}`,
         parse: parseWorkable
     },
     recruitee: {
         api: (slug: string) => `https://${slug}.recruitee.com/api/offers/`,
-        page: (slug: string) => `https://${slug}.recruitee.com`,
         parse: parseRecruitee
     },
     greenhouse: {
         api: (slug: string) => 'https://boards-api.greenhouse.io/v1/boards/'
             + `${slug}/jobs?content=true`,
-        page: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
         parse: parseGreenhouse
     },
     lever: {
         api: (slug: string) =>
             `https://api.lever.co/v0/postings/${slug}?mode=json`,
-        page: (slug: string) => `https://jobs.lever.co/${slug}`,
         parse: parseLever
     },
     ashby: {
         api: (slug: string) => 'https://api.ashbyhq.com/posting-api/'
             + `job-board/${slug}?includeCompensation=true`,
-        page: (slug: string) => `https://jobs.ashbyhq.com/${slug}`,
         parse: parseAshby
     }
 };
 
-/**
- * The text of Settings, one board per line: "greenhouse:acme",
- * "lever:acme", "ashby:acme", "recruitee:acme", "workable:acme" or
- * "gem:acme". Lines with # are notes.
- */
+/** The boards followed in Settings, see readBoards. */
 export function boardSources(boards: string): Source[] {
-    const sources = new Map<string, Source>();
-    for (const line of boards.split('\n')) {
-        const [, name, slug] = /^\s*(\w+)\s*:\s*([\w.-]+)\s*$/.exec(line) ?? [];
-        const kind = KINDS[name?.toLowerCase() as keyof typeof KINDS];
-        if (!kind) {
-            continue;
+    return readBoards(boards).map(({ id, kind, slug, url }) => ({
+        id,
+        label: `${slug} (${kind})`,
+        url,
+        complete: true,
+        find: async (_profile, signal) => KINDS[kind].parse(
+            await getJson(KINDS[kind].api(encodeURIComponent(slug)), signal),
+            slug
+        )
+    }));
+}
+
+/** How many boards one name may be tried on: 6 services, 2 spellings. */
+const SPELLINGS = 2;
+
+/**
+ * The boards of a company, by its name, by a link to its jobs, or as
+ * "kind:slug". A name is tried on every service; only boards with an
+ * open job come back, the fullest first.
+ */
+export async function findBoards(
+    text: string, signal: AbortSignal
+): Promise<BoardFound[]> {
+    const exact = readBoard(text) ?? boardOfLink(text);
+    const name = text.trim().toLowerCase();
+    const slugs = [
+        name.replace(/[^a-z0-9.]+/g, ''),
+        name.replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '')
+    ].filter(Boolean).slice(0, SPELLINGS);
+    const tries = exact
+        ? [exact.id]
+        : slugs.flatMap(slug => BOARD_KINDS.map(kind => `${kind}:${slug}`));
+
+    const found = await Promise.all(boardSources(tries.join('\n')).map(
+        async ({ id, url, find }) => {
+            try {
+                const jobs = await find({} as Profile, signal);
+                return { id, url, jobs: jobs.length };
+            } catch {
+                // Most services don't have the company: that is the answer.
+                return { id, url, jobs: 0 };
+            }
         }
-        const id = `${name.toLowerCase()}:${slug}`;
-        sources.set(id, {
-            id,
-            label: `${slug} (${name.toLowerCase()})`,
-            url: kind.page(slug),
-            complete: true,
-            find: async (_profile, signal) => kind.parse(
-                await getJson(kind.api(encodeURIComponent(slug)), signal),
-                slug
-            )
-        });
-    }
-    return [...sources.values()];
+    ));
+    return found.filter(({ jobs }) => jobs > 0)
+        .sort((a, b) => b.jobs - a.jobs);
 }

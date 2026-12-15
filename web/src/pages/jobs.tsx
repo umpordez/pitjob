@@ -69,7 +69,11 @@ export default function JobsPage() {
     const status = STATUSES.find(option => option === folder) ?? 'new';
     // The inbox opens without what the AI said no to.
     const [hideNo, setHideNo] = useState(true);
-    const [picked, setPicked] = useState<Picked>({});
+    const [picked, setPicked] = useState<Picked>(() => {
+        // Settings links here with the site already picked.
+        const source = params.get('source');
+        return source ? { source } : {};
+    });
     const [sort, setSort] = useState<Sort>('score');
     const [tab, setTab] = useState<Tab>('fit');
     const [adding, setAdding] = useState(false);

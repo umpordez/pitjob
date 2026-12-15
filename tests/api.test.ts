@@ -224,3 +224,45 @@ test('seen: what left the board is closed, what came back is a repost',
         assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
         assert.equal((await read('Backend Engineer')).utc_closed_on, null);
     });
+
+test('settings: a key is saved only after it was checked', async () => {
+    await call('PATCH', 'settings', { provider: 'none', custom_url: '' });
+    // Nothing listens on port 9, so the check fails.
+    const custom = {
+        provider: 'custom', custom_url: 'http://127.0.0.1:9/v1', use: true
+    };
+    const failed = await call('POST', 'settings/connect', custom);
+    assert.equal(failed.status, 502);
+    const { data } = await call('GET', 'settings');
+    assert.equal(data.settings.custom_url, '');
+
+    const kept = await call(
+        'POST', 'settings/connect', { ...custom, unchecked: true }
+    );
+    assert.equal(kept.data.settings.custom_url, custom.custom_url);
+    // It still needs a model, so it is not in use yet.
+    assert.equal(kept.data.settings.provider, 'none');
+    await call('PATCH', 'settings', { custom_url: '' });
+});
+
+test('settings: what each site brought', async () => {
+    await db('jobs').insert([
+        { source: 'lever:acme', external_id: 's1', verdict: 'go' },
+        { source: 'lever:acme', external_id: 's2', verdict: 'no' }
+    ].map(job => ({
+        ...job, title: 'x', company: 'x',
+        url: `https://example.com/${job.external_id}`
+    })));
+    await db('hunts').insert({
+        sources: JSON.stringify([
+            { id: 'lever:gone', read: 0, kept: 0, error: 'timeout' }
+        ])
+    });
+    const { data } = await call('GET', 'settings/sources');
+    const of = (id: string) => data.sources.find(
+        (source: { id: string }) => source.id === id);
+    assert.deepEqual(of('lever:acme'),
+        { id: 'lever:acme', jobs: 2, scored: 2, good: 1, error: '' });
+    assert.deepEqual(of('lever:gone'),
+        { id: 'lever:gone', jobs: 0, scored: 0, good: 0, error: 'timeout' });
+});

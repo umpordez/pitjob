@@ -24,7 +24,7 @@ function fallback(model: string) {
         : {};
 }
 
-function fail(err: unknown): never {
+export function fail(err: unknown): never {
     if (err instanceof HttpError) {
         throw err;
     }

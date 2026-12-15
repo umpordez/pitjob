@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
-import { isKeyed, KeyField, ModelField, type Keys } from '@/components/ai-fields';
+import { isKeyed, KeyField, type Keys } from '@/components/ai-fields';
+import { ModelPicker } from '@/components/model-picker';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -425,13 +426,16 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
                     onChange={setKeys}
                 />
             )}
-            {provider !== 'none' && (
-                <ModelField
-                    provider={provider}
-                    ready={provider === 'claudeCode' && setup.found.claude_code}
+            {provider === 'custom' && (
+                <Field
+                    label={t('settings.model')}
+                    placeholder={t('settings.modelCustom')}
                     value={model}
-                    onChange={setModel}
+                    onChange={e => setModel(e.target.value)}
                 />
+            )}
+            {provider === 'claudeCode' && (
+                <ModelPicker provider={provider} value={model} onChange={setModel} />
             )}
             <div className="flex items-center gap-3">
                 <Button

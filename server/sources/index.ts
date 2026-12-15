@@ -14,7 +14,7 @@ import type { Source } from './types.js';
 import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
 
-export { boardSources } from './boards.js';
+export { boardSources, findBoards } from './boards.js';
 export { fits, relevance } from './fits.js';
 export { toText } from './text.js';
 export type { FoundJob, Source } from './types.js';

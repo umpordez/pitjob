@@ -56,6 +56,33 @@ export interface SourceInfo {
     url: string;
 }
 
+/** What a job site or a company board has brought so far. */
+export interface SourceStats {
+    /** As in jobs.source: "remotive", "greenhouse:acme". */
+    id: string;
+    jobs: number;
+    /** Of those, the ones the AI has read. */
+    scored: number;
+    /** Of those, the ones it said to apply to. */
+    good: number;
+    /** Why the last hunt could not read it. Empty when it could. */
+    error: string;
+}
+
+/** A company board that answered, to follow or not. */
+export interface BoardFound {
+    id: string;
+    url: string;
+    /** Open jobs on it now. */
+    jobs: number;
+}
+
+export interface ModelList {
+    models: string[];
+    /** Used when no model is picked. Empty when the provider decides. */
+    fallback: string;
+}
+
 export interface Settings extends SettingsInput {
     /** A key is saved, or set in the environment. */
     has_key: Record<Keyed, boolean>;

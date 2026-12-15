@@ -1,6 +1,7 @@
 import { readPage } from './page.js';
 import { boardSources } from './sources/index.js';
 import type { FoundJob } from './sources/types.js';
+import { boardOfLink, type BoardKind } from '../shared/boards.js';
 import type { Profile } from '../shared/profile.js';
 import { errorText, inParallel } from './util.js';
 
@@ -8,22 +9,15 @@ import { errorText, inParallel } from './util.js';
 // each one is opened, without an AI, to drop the dead ones and to get
 // the whole text for the scoring.
 
-const BOARDS: [string, RegExp][] = [
-    ['greenhouse', /^(?:job-)?boards(?:\.eu)?\.greenhouse\.io\/([\w.-]+)/],
-    ['lever', /^jobs(?:\.eu)?\.lever\.co\/([\w.-]+)/],
-    ['ashby', /^jobs\.ashbyhq\.com\/([\w.-]+)/]
-];
+// The ones whose job links carry the id their API gives.
+const KINDS: BoardKind[] = ['greenhouse', 'lever', 'ashby'];
 
 /** "greenhouse:acme" for a link into a job board we can read whole. */
 export function boardOf(url: string): string | null {
-    const address = url.replace(/^https?:\/\/(www\.)?/i, '');
-    for (const [kind, pattern] of BOARDS) {
-        const slug = pattern.exec(address)?.[1];
-        if (slug && slug !== 'embed') {
-            return `${kind}:${slug.toLowerCase()}`;
-        }
-    }
-    return null;
+    const board = boardOfLink(url);
+    return board && KINDS.includes(board.kind)
+        ? board.id.toLowerCase()
+        : null;
 }
 
 /** Without the tracking part, so the same job is the same link. */

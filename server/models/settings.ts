@@ -4,7 +4,8 @@ import {
     type Keyed,
     type Settings,
     type SettingsChanges,
-    type SettingsInput
+    type SettingsInput,
+    type SourceStats
 } from '../../shared/settings.js';
 import { STARTER_BOARDS } from '../../shared/boards.js';
 import { hasClaudeCode } from '../ai/claude-code.js';
@@ -44,6 +45,27 @@ export class SettingsModel {
             utc_updated_on: this.db.fn.now()
         }).returning('*');
         return row;
+    }
+
+    async sourceStats(): Promise<SourceStats[]> {
+        const { rows } = await this.db.raw<{ rows: SourceStats[] }>(`
+            WITH last AS (
+                SELECT DISTINCT ON (read->>'id')
+                    read->>'id' AS id, read->>'error' AS error
+                FROM hunts, jsonb_array_elements(sources) AS read
+                ORDER BY read->>'id', hunts.utc_created_on DESC
+            ), found AS (
+                SELECT source AS id, count(*)::int AS jobs,
+                    count(verdict)::int AS scored,
+                    (count(*) FILTER (WHERE verdict = 'go'))::int AS good
+                FROM jobs GROUP BY source
+            )
+            SELECT id, COALESCE(jobs, 0) AS jobs,
+                COALESCE(scored, 0) AS scored, COALESCE(good, 0) AS good,
+                COALESCE(error, '') AS error
+            FROM last FULL JOIN found USING (id)
+        `);
+        return rows;
     }
 
     /** What the web app may see. */

@@ -92,3 +92,73 @@ workable:workana-premium
 workable:bolderapps
 workable:devpro
 workable:surglobal`;
+
+/** The job board services we can read whole, and where each one lives. */
+export const BOARD_PAGES = {
+    greenhouse: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
+    lever: (slug: string) => `https://jobs.lever.co/${slug}`,
+    ashby: (slug: string) => `https://jobs.ashbyhq.com/${slug}`,
+    workable: (slug: string) => `https://apply.workable.com/${slug}`,
+    recruitee: (slug: string) => `https://${slug}.recruitee.com`,
+    gem: (slug: string) => `https://jobs.gem.com/${slug}`
+};
+
+export type BoardKind = keyof typeof BOARD_PAGES;
+
+export const BOARD_KINDS = Object.keys(BOARD_PAGES) as BoardKind[];
+
+export interface Board {
+    /** "greenhouse:acme", as in jobs.source. */
+    id: string;
+    kind: BoardKind;
+    slug: string;
+    url: string;
+}
+
+/** One line of Settings, or null for a note or a service we don't read. */
+export function readBoard(line: string): Board | null {
+    const [, name, slug] = /^\s*(\w+)\s*:\s*([\w.-]+)\s*$/.exec(line) ?? [];
+    const kind = name?.toLowerCase() as BoardKind;
+    return BOARD_KINDS.includes(kind)
+        ? { id: `${kind}:${slug}`, kind, slug, url: BOARD_PAGES[kind](slug) }
+        : null;
+}
+
+/** The text of Settings, one board per line. Lines with # are notes. */
+export function readBoards(text: string): Board[] {
+    const boards = new Map<string, Board>();
+    for (const line of text.split('\n')) {
+        const board = readBoard(line);
+        if (board) {
+            boards.set(board.id, board);
+        }
+    }
+    return [...boards.values()];
+}
+
+/** The same text without one board; the notes stay. */
+export function withoutBoard(text: string, id: string): string {
+    return text.split('\n')
+        .filter(line => readBoard(line)?.id !== id).join('\n');
+}
+
+const LINKS: [BoardKind, RegExp][] = [
+    ['greenhouse', /^(?:job-)?boards(?:\.eu)?\.greenhouse\.io\/([\w.-]+)/i],
+    ['lever', /^jobs(?:\.eu)?\.lever\.co\/([\w.-]+)/i],
+    ['ashby', /^jobs\.ashbyhq\.com\/([\w.-]+)/i],
+    ['workable', /^apply\.workable\.com\/(?!j\/|api\/)([\w.-]+)/i],
+    ['recruitee', /^(?!www\.)([\w-]+)\.recruitee\.com/i],
+    ['gem', /^jobs\.gem\.com\/([\w.-]+)/i]
+];
+
+/** The board a link points into: a company's page or one of its jobs. */
+export function boardOfLink(url: string): Board | null {
+    const address = url.trim().replace(/^https?:\/\/(www\.)?/i, '');
+    for (const [kind, pattern] of LINKS) {
+        const slug = pattern.exec(address)?.[1];
+        if (slug && slug !== 'embed') {
+            return readBoard(`${kind}:${slug}`);
+        }
+    }
+    return null;
+}

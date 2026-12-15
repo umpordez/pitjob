@@ -147,3 +147,25 @@ test('match: how much a posting looks like the profile', async () => {
         description: 'Checkout and billing for online courses.'
     }).areas, ['Payments', 'Edtech']);
 });
+
+test('boards: read from a link or a line, and taken out', async () => {
+    const { boardOfLink, readBoards, withoutBoard } =
+        await import('../shared/boards.js');
+    assert.equal(
+        boardOfLink('https://apply.workable.com/acme/j/1A2B/')?.id,
+        'workable:acme'
+    );
+    assert.equal(boardOfLink('https://apply.workable.com/j/1A2B'), null);
+    assert.equal(
+        boardOfLink('acme.recruitee.com/o/dev')?.id, 'recruitee:acme'
+    );
+    assert.equal(boardOfLink('https://acme.com/careers'), null);
+
+    const text = '# Mine\nlever:RyzLabs\nashby:acme\nother:acme';
+    assert.deepEqual(
+        readBoards(text).map(({ id }) => id), ['lever:RyzLabs', 'ashby:acme']
+    );
+    assert.equal(
+        withoutBoard(text, 'ashby:acme'), '# Mine\nlever:RyzLabs\nother:acme'
+    );
+});
