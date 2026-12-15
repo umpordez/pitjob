@@ -1,86 +1,156 @@
-# Jobpit
+# Pitjob
 
-A cockpit for a job search, on your own computer. You give it your
-resume and what you are looking for; it reads the job sites, has an AI
-search the web, scores every posting against your profile, and keeps
-all of it on one board.
+**A cockpit for your job search, running on your own computer.**
+
+Give it your resume. It reads more than a hundred job sites and company
+pages, has an AI search the web for the rest, scores every posting
+against your profile, and keeps the whole search in one place, from the
+first look to the offer.
+
+![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
+
+<sub>The people, companies and jobs in these pictures are made up.</sub>
+
+## Why
+
+Looking for a job is mostly reading: the same posting on five sites,
+jobs that closed a month ago, "remote" that means one country. Pitjob
+does that reading and leaves you with the part that needs you.
+
+- **It says why, not just how much.** Each job gets a score, what fits,
+  what to watch out for, and its requirements checked against your
+  resume, one by one.
+- **It knows what is still worth it.** A job posted yesterday is hot.
+  One that keeps coming back for months may be a ghost, and is marked
+  as one.
+- **It checks if you can be hired.** "Remote" is compared with where you
+  live, and a job closed to you says so.
+- **It writes one text at a time.** A cover letter, a form answer, a
+  note to the recruiter: you ask for the one this job wants. It works
+  from your resume and tells you which facts are missing.
+- **It stays with you.** Your data is in a PostgreSQL database on your
+  machine. There is no account and no tracking.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 22.12 or newer and
+[PostgreSQL](https://www.postgresql.org) running on your machine.
 
 ```bash
-nvm use            # Node 26
+git clone https://github.com/umpordez/pitjob.git
+cd pitjob
 npm install
 npm run build && npm link
-jobpit             # asks which AI to use, opens http://localhost:5858
+pitjob
 ```
 
-The data lives in a PostgreSQL database named `jobpit` on localhost,
-created on the first run. Nothing leaves the computer except what goes
-to the job sites and to the AI you picked.
+It creates the `pitjob` database, asks which AI to use and opens
+http://localhost:5858. Paste your resume, check the job titles it
+suggests, and start the first search.
 
-## What is in it
+## How a search works
 
-| Page | For |
+![Find jobs: a quick update, a deep search, and the best of the last one](doc/img/find-jobs.jpg)
+
+1. **Read the job sites.** Public feeds and APIs, and the pages of the
+   companies you follow. A filter by title and skills drops what is
+   clearly not for you, at no cost.
+2. **Search the web** (deep search only). The AI plans several angles
+   for your profile and follows them side by side, opening a posting
+   before it lists it.
+3. **Score.** The AI reads each new posting against your profile, the
+   likely fits first: 0 to 100, with the reasons.
+
+| | Steps | Takes | Good for |
+|---|---|---|---|
+| **Quick update** | 1 and 3 | a few minutes | every day |
+| **Deep search** | 1, 2 and 3 | up to an hour | once or twice a week |
+
+Settings can also repeat the quick update every few hours while the app
+is open.
+
+### Where it looks
+
+- **Job sites:** Himalayas, Get on Board, freehire, Workable,
+  RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
+  Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
+  Real Work From Anywhere, Working Nomads, Remotive, Vagas BR on GitHub
+  and a few smaller feeds.
+- **Company pages:** any board on Greenhouse, Lever, Ashby and similar
+  systems, written as `greenhouse:acme`. When a company has a good job on
+  another site, Pitjob looks for its page and follows it.
+- **LinkedIn:** it does not let programs read its pages, so Pitjob does
+  not. A deep search uses what search engines show, and Find jobs has
+  links that open LinkedIn's own search, already filtered, in your
+  browser.
+
+Only public feeds and APIs: no login to other sites, no scraping.
+
+## Applying and keeping track
+
+![Applications: a board from saved to offer](doc/img/applications.jpg)
+
+| Page | What it is for |
 |---|---|
-| Jobs | Every posting, best fit first. Filters, tags, notes, the AI's verdict, and drafts: cover letter, form answers, a message to the recruiter, the resume reworked for that job |
-| Pipeline | Saved, applied, interview, offer, rejected: drag a card to move it |
-| Hunt | Start a search, watch it work, see what each site gave |
-| Profile | Your resume and what a good job looks like. The AI reads all of it |
-| Resume | Three reviewers (recruiter, hiring engineer, editor) and rewrites that take out what reads as written by an AI |
-| Settings | Which AI, its key, which sites, which career pages to watch |
+| **Find jobs** | Start a search, watch it, open the best of what it found |
+| **Inbox** | New jobs in four piles: good fit, maybe, not scored, poor fit |
+| **Applications** | A board from saved to offer, with who to follow up |
+| **Profile** | Your resume and what a good job looks like to you |
+| **Resume** | Three reviewers, and rewrites that take out what reads as AI |
+| **Answers** | The questions every form asks, answered once |
+| **Ask** | An assistant that knows your jobs and your profile |
+| **Settings** | The AI, its key, the sites and the companies to follow |
 
-## The AI
+The inbox works from the keyboard: `j` and `k` move, `s` saves, `a`
+marks as applied, `x` archives, and `?` shows the rest.
 
-| Choice | Needs | Searches the web |
+## Pick your AI
+
+| AI | What it needs | Searches the web |
 |---|---|---|
 | Claude Code | the `claude` command, signed in | yes |
 | Claude API | a key, or `ANTHROPIC_API_KEY` | yes |
 | ChatGPT | a key, or `OPENAI_API_KEY` | no |
 | Gemini | a key, or `GEMINI_API_KEY` | no |
 | DeepSeek | a key, or `DEEPSEEK_API_KEY` | no |
-| Another one | the address of an OpenAI-style API (OpenRouter, Groq, Ollama) | no |
+| Any other | the address of an OpenAI-style API: OpenRouter, Groq, Ollama | no |
 
-The model is picked in Settings, from the list the provider gives.
+Choose the model in Settings. With Claude and a DeepSeek key, DeepSeek
+can do the scoring, which costs less, while Claude searches and writes.
+Without an AI, Pitjob still reads the job sites and keeps the board.
 
-`jobpit setup` asks again. With Claude and a DeepSeek key, scoring can go
-to DeepSeek, which costs less, while Claude searches and writes.
+## Your data
 
-Without an AI the app still reads the job sites and keeps the board; it
-only has no scores, no web search and no drafts.
-
-## A search
-
-1. **Job sites**: public feeds and APIs (Himalayas, Jobicy, We Work
-   Remotely, Remote OK, Hacker News "Who is hiring?", Working Nomads,
-   Remotive, Real Work From Anywhere, Vagas BR on GitHub) and the career
-   pages listed in Settings (`greenhouse:acme`, `lever:acme`,
-   `ashby:acme`). No login, no scraping. A cheap filter by title and
-   skills drops what is clearly not for you.
-2. **Web**: the AI plans eight angles for your profile and runs them side
-   by side, opening each posting before it lists it.
-3. **Score**: the AI reads each new posting against your profile: 0 to
-   100, go / maybe / no, why, and tags. Up to 240 per search, the most
-   likely fits first; the rest waits for the next one.
-
-`jobpit hunt` runs the same search in the terminal (`--web` adds step 2),
-and Settings can repeat steps 1 and 3 every few hours while the app is
-open.
+Pitjob listens only on `127.0.0.1`. What leaves your computer is the
+requests to the job sites and what the AI you picked needs to work: your
+profile and the postings. With Ollama, that stays on your machine too.
 
 ## Commands
 
 ```
-jobpit                open the cockpit
-jobpit setup          pick the AI and its key
-jobpit hunt [--web]   search now, without the browser
-jobpit --port 6000    another port
-jobpit --db <url>     another PostgreSQL (or JOBPIT_DATABASE_URL)
+pitjob                open the cockpit
+pitjob setup          pick the AI and its key
+pitjob hunt           quick update, in the terminal
+pitjob hunt --web     deep search, in the terminal
+pitjob --port 6000    use another port
+pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```
 
-## Working on it
+## Contributing
 
 ```bash
-npm run dev          # port 5858, reloads server and UI
-npm run typecheck && npm run lint && npm test
+npm run dev                                     # reloads server and UI
+npm run typecheck && npm run lint && npm test   # before a pull request
 ```
 
-[AGENTS.md](./AGENTS.md) has the map of the code and how to add a job
-site, a page or a field. Made with
-[umpordez](https://github.com/umpordez/cli) (`--preset local-web`).
+TypeScript from end to end: Express and Knex on the server, React and
+Tailwind in the browser. [AGENTS.md](./AGENTS.md) has the map of the
+code and short recipes to add a job site, an AI, a field or a page. The
+tests never call an AI or a job site.
+
+Before you sell or host Pitjob for other people, read the terms of each
+job site: some of these feeds are for personal use only.
+
+## License
+
+[MIT](./LICENSE)

@@ -1,10 +1,12 @@
 {
-    "name": "jobpit",
+    "name": "pitjob",
     "version": "0.1.0",
     "description": "Job search cockpit: your profile, an AI that hunts the web, one board for every lead",
+    "license": "MIT",
+    "repository": "github:umpordez/pitjob",
     "type": "module",
     "bin": {
-        "jobpit": "dist/cli.js"
+        "pitjob": "dist/cli.js"
     },
     "files": [
         "dist",
