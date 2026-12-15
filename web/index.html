@@ -6,7 +6,7 @@
     <title>Jobpit</title>
     <script>
         (function() {
-            var t = localStorage.getItem('ui-theme') || 'light';
+            var t = localStorage.getItem('ui-theme') || 'dark';
             if (t === 'system') {
                 t = window.matchMedia('(prefers-color-scheme: dark)').matches
                     ? 'dark' : 'light';

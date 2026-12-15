@@ -1,0 +1,85 @@
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import fetchApi from '@/lib/fetch-api';
+import { invalidate } from '@/lib/query-client';
+import type {
+    DraftInput,
+    Job,
+    JobFilters,
+    JobInput,
+    JobPage
+} from '@shared/jobs';
+
+const KEY = ['jobs'];
+const refresh = () => invalidate(KEY);
+
+/** `live` asks again every few seconds: a hunt is adding jobs. */
+export function useJobs(filters: JobFilters, live = false) {
+    return useQuery({
+        queryKey: [...KEY, 'list', filters],
+        placeholderData: keepPreviousData,
+        refetchInterval: live ? 4000 : false,
+        queryFn: () => fetchApi<JobPage>('jobs', filters)
+    });
+}
+
+/** The whole job: the list comes without the description. */
+export function useJob(id: string | null) {
+    return useQuery({
+        queryKey: [...KEY, 'one', id],
+        enabled: !!id,
+        queryFn: async () => (await fetchApi<{ job: Job }>(`jobs/${id}`)).job
+    });
+}
+
+/** Creates without an id, changes with one. */
+export function useSaveJob() {
+    return useMutation({
+        mutationFn: ({ id, ...data }: Partial<JobInput> & { id?: string }) =>
+            id
+                ? fetchApi<{ job: Job }>(`jobs/${id}`, data, 'PATCH')
+                : fetchApi<{ job: Job }>('jobs', data, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+/** The AI reads the page and fills the job. */
+export function useAddJobFromUrl() {
+    return useMutation({
+        mutationFn: (url: string) =>
+            fetchApi<{ job: Job }>('jobs/from-url', { url }, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+export function useDeleteJob() {
+    return useMutation({
+        mutationFn: (id: string) => fetchApi(`jobs/${id}`, undefined, 'DELETE'),
+        onSuccess: refresh
+    });
+}
+
+export function useScoreJob() {
+    return useMutation({
+        mutationFn: (id: string) =>
+            fetchApi<{ job: Job }>(`jobs/${id}/score`, {}, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+export function useDraft() {
+    return useMutation({
+        mutationFn: ({ id, ...input }: DraftInput & { id: string }) =>
+            fetchApi<{ text: string; missing: string[] }>(
+                `jobs/${id}/draft`, input, 'POST'
+            )
+    });
+}
+
+/** Archives what is new and scored under `maxScore`. */
+export function useSweep() {
+    return useMutation({
+        mutationFn: (maxScore: number) =>
+            fetchApi<{ archived: number }>('jobs/sweep', { maxScore }, 'POST'),
+        onSuccess: refresh
+    });
+}
