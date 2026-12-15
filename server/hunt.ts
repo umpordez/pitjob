@@ -172,7 +172,7 @@ export class Hunter {
                     );
                 }
             } else {
-                await say(`${ai.name} cannot search the web: skipped`, true);
+                await say(`${ai.name} has no search key in Settings: web search skipped`, true);
             }
         }
         // What came in is read by its words before the AI sees it.

@@ -1,4 +1,4 @@
-import { readPage } from './page.js';
+import { isLinkedIn, readPage } from './page.js';
 import { boardSources } from './sources/index.js';
 import type { FoundJob } from './sources/types.js';
 import { boardOfLink, type BoardKind } from '../shared/boards.js';
@@ -43,10 +43,6 @@ export interface Verified {
 
 const PAGES_AT_ONCE = 4;
 
-// Refuses programs: what the search showed of it is what there is.
-const isLinkedIn = (url: string) =>
-    /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
-
 export async function verify(
     leads: FoundJob[], profile: Profile, signal: AbortSignal
 ): Promise<Verified> {
@@ -87,6 +83,7 @@ export async function verify(
 
     await inParallel(byBoard.get('') ?? [], PAGES_AT_ONCE, async lead => {
         signal.throwIfAborted();
+        // What the search showed of it is what there is.
         if (isLinkedIn(lead.url)) {
             jobs.push(lead);
             return;

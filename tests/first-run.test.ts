@@ -1,0 +1,90 @@
+import { afterEach, mock, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fixesFor, isFixable, isRefused, type Found } from '../server/database-setup.js';
+import { isPublic, linksIn, readSite } from '../server/page.js';
+
+const MAC: Found = {
+    platform: 'darwin', user: 'sam', brew: true, formula: '', apt: false,
+    server: false, docker: 'missing', container: false
+};
+const LINUX: Found = { ...MAC, platform: 'linux', brew: false, apt: true };
+
+const commands = (found: Found, refused = false) =>
+    fixesFor(found, refused, 'secret').map(fix =>
+        fix.commands.map(one => one.join(' ')));
+
+afterEach(() => mock.restoreAll());
+
+test('database: starts what is there before installing another', () => {
+    assert.deepEqual(commands({ ...MAC, formula: 'postgresql@16' }), [
+        ['brew services start postgresql@16']
+    ]);
+    assert.deepEqual(commands(MAC), [
+        ['brew install postgresql@18', 'brew services start postgresql@18']
+    ]);
+    assert.deepEqual(commands({ ...LINUX, server: true })[0], [
+        'sudo systemctl start postgresql',
+        'sudo -u postgres createuser --createdb sam'
+    ]);
+    assert.deepEqual(commands({ ...MAC, brew: false }), []);
+});
+
+test('database: docker keeps the password out of the screen', () => {
+    const [, docker] = fixesFor({ ...MAC, docker: 'running' }, false, 'secret');
+    assert.ok(!docker.commands[0].join(' ').includes('secret'));
+    assert.equal(docker.env?.POSTGRES_PASSWORD, 'secret');
+    assert.match(docker.db!, /^postgres:\/\/postgres:secret@127\.0\.0\.1:/);
+    // Made before: it is started, and comes first.
+    assert.deepEqual(commands({
+        ...MAC, docker: 'running', container: true
+    })[0], ['docker start pitjob-db']);
+});
+
+test('database: tells a refused login from a server that is off', () => {
+    const off = Object.assign(new Error(''), { code: 'ECONNREFUSED' });
+    const password = Object.assign(new Error('no'), { code: '28P01' });
+    const none = new Error(
+        'SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string'
+    );
+    assert.ok(isFixable(off) && !isRefused(off));
+    assert.ok(isRefused(password) && isRefused(none));
+    assert.ok(!isFixable(new Error('syntax error')));
+    assert.deepEqual(commands(LINUX, true), [
+        ['sudo -u postgres createuser --createdb sam']
+    ]);
+});
+
+test('pages: only the public web', () => {
+    assert.ok(isPublic('https://acme.com/jobs'));
+    for (const url of [
+        'http://localhost:5858', 'http://127.0.0.1', 'http://192.168.0.1',
+        'http://[::1]/', 'http://router.local', 'file:///etc/passwd', 'nope'
+    ]) {
+        assert.ok(!isPublic(url), url);
+    }
+    assert.deepEqual(linksIn(
+        '<a class="x" href="/a?b=1&amp;c=2"><b>One</b></a>'
+        + '<a href="#top">Top</a><a href="mailto:a@b.co">Mail</a>',
+        'https://acme.com/x'
+    ), [{ text: 'One', url: 'https://acme.com/a?b=1&c=2' }]);
+});
+
+test('a site as a resume: the home, and the pages about them', async () => {
+    const long = 'Built things with Node.js. '.repeat(30);
+    const pages: Record<string, string> = {
+        'https://sam.dev/': `<p>Sam</p><p>${long}</p><a href="/about">About me</a>
+            <a href="/blog">Blog</a><a href="https://x.com/about">About X</a>`,
+        'https://sam.dev/about': '<p>Ten years at Acme.</p>'
+    };
+    const asked: string[] = [];
+    mock.method(globalThis, 'fetch', async (url: string) => {
+        asked.push(url);
+        return new Response(pages[url], {
+            headers: { 'content-type': 'text/html' }
+        });
+    });
+    const { text } = await readSite('https://sam.dev/');
+    assert.match(text, /^Sam/);
+    assert.match(text, /Ten years at Acme/);
+    assert.deepEqual(asked, ['https://sam.dev/', 'https://sam.dev/about']);
+});

@@ -22,7 +22,8 @@ const changes = z.object({
     openai_key: key,
     gemini_key: key,
     deepseek_key: key,
-    custom_key: key
+    custom_key: key,
+    search_key: key
 }).partial();
 
 const modelsQuery = z.object({ provider: z.enum(PROVIDERS) });

@@ -9,18 +9,22 @@ import {
 } from '../../shared/review.js';
 import type { Profile } from '../../shared/profile.js';
 import { findTells } from '../../shared/tells.js';
-import { aiFor, type Ai } from '../ai/index.js';
+import { aiFor, canSearch, type Ai } from '../ai/index.js';
+import { HttpError } from '../errors.js';
 import { addedFacts, locate } from '../guard.js';
 import { JobModel } from '../models/jobs.js';
 import { ProfileModel } from '../models/profile.js';
 import { SettingsModel } from '../models/settings.js';
+import { isLinkedIn, readSite } from '../page.js';
 import {
     guessAnswer,
     guessPrompt,
     reviewAnswer,
     reviewPrompt,
     rewriteAnswer,
-    rewritePrompt
+    rewritePrompt,
+    siteAnswer,
+    sitePrompt
 } from '../prompts.js';
 import { errorText } from '../util.js';
 
@@ -47,6 +51,12 @@ const profileInput = z.object({
 
 const resume = z.string().trim().min(50).max(60_000);
 const guessInput = z.object({ resume });
+// People type an address without the start.
+const siteInput = z.object({
+    url: z.string().trim().min(4).max(500)
+        .transform(url => /^https?:\/\//i.test(url) ? url : `https://${url}`)
+        .pipe(z.url({ protocol: /^https?$/ }))
+});
 const rewriteInput = z.object({ resume, mode: z.enum(REWRITES) });
 
 const MAX_FINDINGS = 12;
@@ -108,6 +118,26 @@ export function profileRoutes(db: Knex): Router {
             prompt: guessPrompt(resume), schema: guessAnswer
         });
         res.json({ ok: true, guess });
+    });
+
+    // A resume on the web: the text, or the file when it is a PDF, which
+    // the browser reads like one picked from the computer.
+    router.post('/from-url', async (req, res) => {
+        const { url } = siteInput.parse(req.body);
+        if (isLinkedIn(url)) {
+            throw new HttpError('linkedIn', 422);
+        }
+        const site = await readSite(url);
+        const stored = await settings.get();
+        if (!site.text && !site.pdf && canSearch(stored)) {
+            site.text = (await aiFor(stored).ask({
+                prompt: sitePrompt(url), schema: siteAnswer, web: true
+            })).text.trim();
+        }
+        if (!site.text && !site.pdf) {
+            throw new HttpError('noText', 422, `${url} has no text`);
+        }
+        res.json({ ok: true, site });
     });
 
     // Three readers at once, each with its own eye.

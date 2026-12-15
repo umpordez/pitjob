@@ -14,7 +14,6 @@ import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { Hunt, HuntStatus } from '@shared/hunts';
-import { SEARCHERS } from '@shared/settings';
 
 const STATUS_COLORS: Record<HuntStatus, string> = {
     running: 'bg-primary/15 text-primary',
@@ -50,7 +49,7 @@ export default function HuntPage() {
     const shown = polled ?? data?.rows.find(hunt => hunt.id === shownId);
 
     const hasAi = !!settings && settings.provider !== 'none';
-    const canWeb = hasAi && SEARCHERS.includes(settings.provider);
+    const canWeb = !!settings?.can_search;
     const running = data?.running || shown?.status === 'running';
 
     // When a hunt ends there are new jobs, and the history changed.

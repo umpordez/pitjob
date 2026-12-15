@@ -361,3 +361,21 @@ test('each text of the application is kept on its own', async () => {
     const wrong = await call('PATCH', path, { kit: { other: 'x' } });
     assert.equal(wrong.status, 400);
 });
+
+test('a resume from a site: linkedin is refused, with a way out', async () => {
+    const { status, data } = await call('POST', 'profile/from-url', {
+        url: 'www.linkedin.com/in/someone'
+    });
+    assert.equal(status, 422);
+    assert.equal(data.code, 'linkedIn');
+});
+
+test('the search key goes in and never comes out', async () => {
+    const { data } = await call('PATCH', 'settings', {
+        provider: 'custom', custom_url: 'http://localhost:11434/v1',
+        model: 'm', search_key: 'tvly-secret'
+    });
+    assert.equal(data.settings.can_search, true);
+    assert.equal(data.settings.has_search_key, true);
+    assert.ok(!JSON.stringify(data).includes('tvly-secret'));
+});

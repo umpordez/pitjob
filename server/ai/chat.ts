@@ -1,10 +1,15 @@
+import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import type { Keyed } from '../../shared/settings.js';
 import { HttpError } from '../errors.js';
+import { deepseekSearch, tavily, type Engine } from './engines.js';
+import { research } from './researcher.js';
 import { askForJson, readJson, type Ai, type Question } from './types.js';
 
 // ChatGPT, Gemini, DeepSeek and most others answer to the same chat
-// API, each at its own address. None of them searches the web here.
+// API, each at its own address. Searching the web is where they differ:
+// ChatGPT and Gemini do it on their side, through another address, and
+// for the rest the program searches (researcher.ts).
 
 type Chat = Exclude<Keyed, 'anthropic'>;
 
@@ -12,16 +17,16 @@ export const CHATS: Record<Chat, {
     name: string; url: string; model: string;
 }> = {
     openai: {
-        name: 'ChatGPT', url: 'https://api.openai.com/v1', model: 'gpt-5'
+        name: 'ChatGPT', url: 'https://api.openai.com/v1', model: 'gpt-6.3-astra'
     },
     gemini: {
         name: 'Gemini',
         url: 'https://generativelanguage.googleapis.com/v1beta/openai',
-        model: 'gemini-2.5-flash'
+        model: 'gemini-4-hydrogen'
     },
     deepseek: {
         name: 'DeepSeek', url: 'https://api.deepseek.com',
-        model: 'deepseek-chat'
+        model: 'deepseek-flash'
     },
     // The address and the model come from Settings.
     custom: { name: 'Custom AI', url: '', model: '' }
@@ -42,7 +47,8 @@ const NOT_CHAT = new RegExp([
 const modelList = z.object({ data: z.array(z.object({ id: z.string() })) });
 
 async function call(
-    name: string, url: string, key: string, init: RequestInit
+    name: string, url: string, key: string, init: RequestInit,
+    headers: Record<string, string> = {}
 ): Promise<unknown> {
     let response: Response;
     try {
@@ -51,7 +57,8 @@ async function call(
             headers: {
                 'Content-Type': 'application/json',
                 // A server on this computer takes no key.
-                ...key && { Authorization: `Bearer ${key}` }
+                ...key && { Authorization: `Bearer ${key}` },
+                ...headers
             }
         });
     } catch (err) {
@@ -78,23 +85,143 @@ function base(kind: Chat, url: string): string {
     return address;
 }
 
-export function chat(
-    kind: Chat, key: string, model: string, url = ''
-): Ai {
+const openaiAnswer = z.object({
+    id: z.string(),
+    status: z.string(),
+    error: z.object({ message: z.string() }).nullish(),
+    output: z.array(z.object({
+        type: z.string(),
+        content: z.array(z.object({ text: z.string().nullish() })).nullish()
+    })).default([])
+});
+
+const MAX_SEARCHES = 50;
+const POLL = 3000;
+
+/**
+ * ChatGPT searching on its side. It takes minutes, longer than a
+ * connection stays open, so it works in the background and is asked.
+ */
+async function askOpenai(
+    key: string, model: string, prompt: string,
+    effort: Question<unknown>['effort'], signal?: AbortSignal
+): Promise<string> {
+    const { name, url } = CHATS.openai;
+    const at = `${url}/responses`;
+    let answer = openaiAnswer.parse(await call(name, at, key, {
+        method: 'POST',
+        signal,
+        body: JSON.stringify({
+            model,
+            input: prompt,
+            tools: [{ type: 'web_search' }],
+            max_tool_calls: MAX_SEARCHES,
+            background: true,
+            ...effort && { reasoning: { effort } }
+        })
+    }));
+    try {
+        while (['queued', 'in_progress'].includes(answer.status)) {
+            await setTimeout(POLL, undefined, { signal });
+            answer = openaiAnswer.parse(
+                await call(name, `${at}/${answer.id}`, key, { signal })
+            );
+        }
+    } catch (err) {
+        if (signal?.aborted) {
+            // It would go on, and be paid for, without anyone waiting.
+            await call(name, `${at}/${answer.id}/cancel`, key, {
+                method: 'POST'
+            }).catch(error => console.warn('[ai] cancel failed', error));
+        }
+        throw err;
+    }
+    if (answer.status !== 'completed') {
+        throw new HttpError('aiFailed', 502,
+            `${name}: ${answer.error?.message ?? answer.status}`);
+    }
+    return answer.output.filter(({ type }) => type === 'message')
+        .flatMap(({ content }) => content ?? [])
+        .map(({ text }) => text ?? '').join('');
+}
+
+const geminiAnswer = z.object({
+    steps: z.array(z.object({
+        type: z.string(),
+        content: z.array(z.object({ text: z.string().nullish() })).nullish()
+    }))
+});
+
+/** Gemini searching and opening pages on its side. */
+async function askGemini(
+    key: string, model: string, prompt: string, signal?: AbortSignal
+): Promise<string> {
+    const data = await call(
+        CHATS.gemini.name,
+        'https://generativelanguage.googleapis.com/v1beta/interactions', '', {
+            method: 'POST',
+            signal,
+            body: JSON.stringify({
+                model,
+                input: prompt,
+                tools: [{ type: 'google_search' }, { type: 'url_context' }]
+            })
+        }, { 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' }
+    );
+    return geminiAnswer.parse(data).steps
+        .filter(({ type }) => type === 'model_output')
+        .flatMap(({ content }) => content ?? [])
+        .map(({ text }) => text ?? '').join('');
+}
+
+/** What searches for the AIs that cannot do it on their side. */
+function engineFor(
+    kind: Chat, key: string, searchKey: string
+): Engine | undefined {
+    if (kind === 'deepseek') {
+        return deepseekSearch(key);
+    }
+    return searchKey ? tavily(searchKey) : undefined;
+}
+
+export function chat(kind: Chat, { key, model: picked, url = '', searchKey = '' }: {
+    key: string;
+    model: string;
+    /** For a server of your own. */
+    url?: string;
+    /** Of Tavily, for the ones with no search of their own. */
+    searchKey?: string;
+}): Ai {
     const { name } = CHATS[kind];
+    const model = picked || CHATS[kind].model;
+    const engine = engineFor(kind, key, searchKey);
+    const onTheirSide = kind === 'openai' || kind === 'gemini';
+
     return {
         name,
-        canSearch: false,
-        async ask<T>({ prompt, schema, signal }: Question<T>) {
-            if (!(model || CHATS[kind].model)) {
+        canSearch: onTheirSide || !!engine,
+        async ask<T>(question: Question<T>): Promise<T> {
+            const { prompt, schema, effort, signal, web } = question;
+            if (!model) {
                 throw new HttpError('noAi', 409, `${name} needs a model`);
+            }
+            if (web && onTheirSide) {
+                const asked = askForJson(prompt, schema);
+                return readJson(await (kind === 'openai'
+                    ? askOpenai(key, model, asked, effort, signal)
+                    : askGemini(key, model, asked, signal)), schema);
+            }
+            if (web && engine) {
+                return research(
+                    next => this.ask(next), engine, { ...question, web: false }
+                );
             }
             const data = await call(
                 name, `${base(kind, url)}/chat/completions`, key, {
                     method: 'POST',
                     signal,
                     body: JSON.stringify({
-                        model: model || CHATS[kind].model,
+                        model,
                         response_format: { type: 'json_object' },
                         messages: [{
                             role: 'user',

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
+import { readPdfText } from '@/lib/read-file';
 import type { Profile, ProfileGuess, ProfileInput } from '@shared/profile';
 import type { ResumeReview, Rewrite } from '@shared/review';
 
@@ -28,6 +29,18 @@ export function useGuessProfile() {
         mutationFn: async (resume: string) => (await fetchApi<{ guess: ProfileGuess }>(
             'profile/guess', { resume }, 'POST'
         )).guess
+    });
+}
+
+/** The text of a site, or of the PDF at that address. */
+export function useReadSite() {
+    return useMutation({
+        mutationFn: async (url: string) => {
+            const { site } = await fetchApi<{ site: { text: string; pdf?: string } }>(
+                'profile/from-url', { url }, 'POST'
+            );
+            return site.pdf ? readPdfText(site.pdf) : site.text;
+        }
     });
 }
 

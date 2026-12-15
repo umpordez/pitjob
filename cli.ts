@@ -3,6 +3,8 @@
 import { parseArgs, styleText } from 'node:util';
 import type { Knex } from 'knex';
 import open from 'open';
+import { readConfig } from './server/config.js';
+import { isFixable, setUpDatabase } from './server/database-setup.js';
 import { openDatabase } from './server/db.js';
 import { VERSION } from './server/root.js';
 import { startServer } from './server/app.js';
@@ -17,13 +19,14 @@ const HELP = `Pitjob
 Usage: pitjob [command] [options]
 
   pitjob          open the cockpit in the browser
-  pitjob setup    pick the AI (Claude, DeepSeek) and its key
+  pitjob setup    pick the AI (Claude, ChatGPT, Gemini...) and its key
   pitjob hunt     search for jobs now, without the browser
 
   --web           with hunt: also let the AI search the web
   --port <port>   default 5858
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}
-                  default: "pitjob" on localhost, created if missing
+                  default: "pitjob" on localhost, created if missing.
+                  If there is no PostgreSQL, it helps you install one
   --no-open       don't open the browser
   --version
   --help
@@ -55,13 +58,31 @@ function explain(err: unknown, port?: string): string {
                 + 'Otherwise pick another one with --port.';
         case 'ECONNREFUSED':
             return 'PostgreSQL is not answering. Start it, or point to '
-                + `another one with --db or ${DB_ENV}.`;
+                + `another one with --db or ${DB_ENV}. Run "pitjob" in a `
+                + 'terminal, without --db, to get help with it.';
         case '28P01':
         case '28000':
             return `PostgreSQL refused the login: ${message}\n`
                 + 'Use --db postgres://user:password@localhost/pitjob';
         default:
             return message;
+    }
+}
+
+/**
+ * Opens the database, and when there is none to open, helps to get one.
+ * An address given by hand is not replaced: what is wrong with it is
+ * for the person to see.
+ */
+async function connect(given?: string): Promise<Knex> {
+    const url = given || readConfig().db;
+    try {
+        return await openDatabase(url);
+    } catch (err) {
+        if (given || !process.stdin.isTTY || !isFixable(err)) {
+            throw err;
+        }
+        return openDatabase(await setUpDatabase(err, url));
     }
 }
 
@@ -88,14 +109,14 @@ async function main(): Promise<void> {
     }
 
     try {
-        const db = await openDatabase(flags.db);
+        const db = await connect(flags.db);
         const { provider } = await new SettingsModel(db).get();
-        // The first time, and whenever asked. Not under `npm run dev`:
-        // it restarts on every save.
-        const isFirstRun = provider === 'none'
-            && !flags.dev
+        // The browser asks on its own the first time. A search in the
+        // terminal has no browser, so it asks here.
+        const isMissing = command === 'hunt'
+            && provider === 'none'
             && process.stdin.isTTY;
-        if (command === 'setup' || isFirstRun) {
+        if (command === 'setup' || isMissing) {
             await askForAi(db);
         }
         if (command === 'setup' || command === 'hunt') {

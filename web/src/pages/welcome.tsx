@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, FileUp, Radar } from 'lucide-react';
+import { Check, Radar, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { Cases } from '@/components/cases';
 import { ChipInput } from '@/components/chips';
-import { isKeyed, KeyField, type Keys } from '@/components/ai-fields';
+import { isKeyed, KeyField, SearchKey, type Keys } from '@/components/ai-fields';
 import { ModelPicker } from '@/components/model-picker';
 import { Field } from '@/components/field';
+import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { useAnswers, useSaveAnswer } from '@/hooks/use-answers';
 import { useHunt, useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useJobs } from '@/hooks/use-jobs';
 import { useGuessProfile, useProfile, useSaveProfile } from '@/hooks/use-profile';
@@ -18,11 +21,11 @@ import { useSaveSettings, useSettings } from '@/hooks/use-settings';
 import { SETUP_KEY, useSetup } from '@/hooks/use-setup';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
-import { readResume } from '@/lib/read-file';
 import { cn } from '@/lib/utils';
 import type { JobPage } from '@shared/jobs';
+import type { AnswerInput } from '@shared/answers';
 import type { Profile, ProfileInput } from '@shared/profile';
-import { PROVIDERS, SEARCHERS, type Provider, type Settings } from '@shared/settings';
+import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
 import type { Setup } from '@shared/setup';
 
 const SKIP_KEY = 'pitjob.welcomeDone';
@@ -36,8 +39,6 @@ type Step = typeof STEPS[number];
 export function hasSkippedWelcome(): boolean {
     return localStorage.getItem(SKIP_KEY) === '1';
 }
-
-const canSearch = (provider: Provider) => SEARCHERS.includes(provider);
 
 export default function WelcomePage() {
     const { t } = useTranslation();
@@ -78,10 +79,12 @@ function Wizard({ setup, profile, settings }: {
     settings: Settings;
 }) {
     const { t } = useTranslation();
-    const fileInput = useRef<HTMLInputElement>(null);
     const textarea = useRef<HTMLTextAreaElement>(null);
     const guess = useGuessProfile();
     const save = useSaveProfile();
+    const saveAnswer = useSaveAnswer();
+    const { data: saved } = useAnswers();
+    const [answers, setAnswers] = useState<AnswerInput[]>([]);
     const [step, setStep] = useState<Step>('resume');
     const [web, setWeb] = useState(true);
     const [values, setValues] = useState<ProfileInput>(() => {
@@ -98,7 +101,7 @@ function Wizard({ setup, profile, settings }: {
         setValues(current => ({ ...current, ...changes }));
 
     const hasAi = settings.provider !== 'none';
-    const searches = canSearch(settings.provider);
+    const searches = settings.can_search;
     const longEnough = values.resume.trim().length >= MIN_RESUME;
 
     /** Straight to the review: the fields fill in when the AI answers. */
@@ -109,31 +112,29 @@ function Wizard({ setup, profile, settings }: {
         }
         guess.mutate(resume, {
             // Only what is still empty: they may have typed meanwhile.
-            onSuccess: found => setValues(current => ({
-                ...current,
-                ...Object.fromEntries(Object.entries(found).filter(([field]) =>
-                    !current[field as keyof ProfileInput].length))
-            }))
+            onSuccess: ({ answers: found, ...fields }) => {
+                setAnswers(found);
+                setValues(current => ({
+                    ...current,
+                    ...Object.fromEntries(Object.entries(fields).filter(([field]) =>
+                        !current[field as keyof ProfileInput].length))
+                }));
+            }
         });
     }
 
-    async function handleFile(file: File | undefined) {
-        if (!file) {
-            return;
-        }
-        try {
-            const resume = await readResume(file);
-            change({ resume });
-            read(resume);
-        } catch (err) {
-            console.error('[welcome] import failed', err);
-            toast.error(t('profile.importFailed'));
-        }
-    }
-
     function handleSave() {
-        save.mutate(values, {
-            onSuccess: () => {
+        // A case with no title is a row that was added and left.
+        const cases = values.cases.filter(one => one.title.trim());
+        save.mutate({ ...values, cases }, {
+            onSuccess: async () => {
+                for (const answer of answers) {
+                    // Someone who comes back here has some already.
+                    const has = saved?.some(one => one.question === answer.question);
+                    if (!has && answer.question.trim() && answer.answer.trim()) {
+                        await saveAnswer.mutateAsync(answer);
+                    }
+                }
                 // From here on the app is set up: no more sending back.
                 localStorage.setItem(SKIP_KEY, '1');
                 invalidate(SETUP_KEY);
@@ -166,34 +167,23 @@ function Wizard({ setup, profile, settings }: {
 
             {step === 'resume' && (
                 <section className="space-y-3 rounded-md bg-card p-5">
-                    <div className="flex flex-wrap items-end gap-2">
-                        <div className="flex-1">
-                            <Label htmlFor="welcome-resume">{t('welcome.resume')}</Label>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {t(hasAi ? 'welcome.resumeHint' : 'welcome.resumeHintNoAi')}
-                            </p>
-                        </div>
-                        <input
-                            ref={fileInput}
-                            type="file"
-                            accept=".txt,.md,.pdf"
-                            className="hidden"
-                            onChange={e => {
-                                void handleFile(e.target.files?.[0]);
-                                // The same file can be picked again.
-                                e.target.value = '';
-                            }}
-                        />
-                        <Button size="sm" onClick={() => fileInput.current?.click()}>
-                            <FileUp />
-                            {t('profile.import')}
-                        </Button>
+                    <div>
+                        <h2 className="font-semibold">{t('welcome.resume')}</h2>
+                        <p className="text-sm text-muted-foreground">
+                            {t(hasAi ? 'welcome.resumeHint' : 'welcome.resumeHintNoAi')}
+                        </p>
                     </div>
+                    <ResumeImport
+                        onText={resume => {
+                            change({ resume });
+                            read(resume);
+                        }}
+                    />
+                    <Label htmlFor="welcome-resume">{t('welcome.paste')}</Label>
                     <Textarea
                         id="welcome-resume"
                         ref={textarea}
-                        rows={12}
-                        autoFocus
+                        rows={10}
                         placeholder={t('welcome.resumePlaceholder')}
                         value={values.resume}
                         onChange={e => change({ resume: e.target.value })}
@@ -282,6 +272,42 @@ function Wizard({ setup, profile, settings }: {
                             />
                         </div>
                     ))}
+                    <Cases value={values.cases} onChange={cases => change({ cases })} />
+                    {answers.length > 0 && (
+                        <div className="space-y-2">
+                            <p className="text-sm font-medium leading-none">
+                                {t('welcome.answers')}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {t('welcome.answersHint')}
+                            </p>
+                            {answers.map((one, index) => (
+                                <div key={one.question} className="flex items-center gap-2">
+                                    <label className="grid flex-1 items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-2">
+                                        {one.question}
+                                        <Input
+                                            value={one.answer}
+                                            onChange={e => setAnswers(answers.map((other, at) =>
+                                                at === index
+                                                    ? { ...other, answer: e.target.value }
+                                                    : other))}
+                                        />
+                                    </label>
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        aria-label={t('profile.caseRemove')}
+                                        onClick={() => setAnswers(
+                                            answers.filter((_, at) => at !== index)
+                                        )}
+                                    >
+                                        <Trash2 />
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                     {searches && (
                         <label className="flex items-start gap-3 text-sm">
                             <input
@@ -301,7 +327,7 @@ function Wizard({ setup, profile, settings }: {
                     <div className="flex items-center gap-3">
                         <Button
                             disabled={
-                                save.isPending || guess.isPending
+                                save.isPending || saveAnswer.isPending || guess.isPending
                                 || !(longEnough || (values.titles.length && values.skills.length))
                             }
                             onClick={handleSave}
@@ -352,23 +378,26 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     }
     if (settings.provider !== 'none' && !changing) {
         return (
-            <p className="flex flex-wrap items-center gap-2 py-1 text-sm">
-                <Check className="h-4 w-4 text-go" />
-                <span>
-                    {t('welcome.using', { provider: t(`providers.${settings.provider}`) })}
-                    {settings.provider === setup.suggested && ` ${t('welcome.found')}`}
-                </span>
-                {!canSearch(settings.provider) && (
-                    <span className="text-xs text-muted-foreground">{t('welcome.noSearch')}</span>
-                )}
-                <button
-                    type="button"
-                    className="ml-auto text-primary hover:underline"
-                    onClick={() => setChanging(true)}
-                >
-                    {t('welcome.change')}
-                </button>
-            </p>
+            <div className="space-y-2">
+                <p className="flex flex-wrap items-center gap-2 py-1 text-sm">
+                    <Check className="h-4 w-4 text-go" />
+                    <span>
+                        {t('welcome.using', { provider: t(`providers.${settings.provider}`) })}
+                        {settings.provider === setup.suggested && ` ${t('welcome.found')}`}
+                    </span>
+                    {!settings.can_search && (
+                        <span className="text-xs text-muted-foreground">{t('welcome.noSearch')}</span>
+                    )}
+                    <button
+                        type="button"
+                        className="ml-auto text-primary hover:underline"
+                        onClick={() => setChanging(true)}
+                    >
+                        {t('welcome.change')}
+                    </button>
+                </p>
+                {!settings.can_search && <SearchKey settings={settings} />}
+            </div>
         );
     }
 

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { isKeyed } from '@/components/ai-fields';
+import { isKeyed, SearchKey } from '@/components/ai-fields';
 import { ConnectForm } from '@/components/connect-form';
 import { ModelPicker } from '@/components/model-picker';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useChangeSettings, useSaveSettings, useTestAi } from '@/hooks/use-settings';
 import { cn } from '@/lib/utils';
-import { PROVIDERS, SEARCHERS, type Provider, type Settings } from '@shared/settings';
+import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
 
 // "No AI" is the way out, so it goes last.
 const ORDER = [...PROVIDERS.filter(provider => provider !== 'none'), 'none'] as Provider[];
@@ -127,7 +127,10 @@ export function AiSettings({ settings }: { settings: Settings }) {
                                         change.mutate({ provider, model });
                                     }}
                                 />
-                                {used && SEARCHERS.includes(provider) && (
+                                {used && provider === 'custom' && (
+                                    <SearchKey settings={settings} />
+                                )}
+                                {used && provider !== 'deepseek' && (
                                     <Scorer settings={settings} />
                                 )}
                                 {used && (
@@ -269,7 +272,7 @@ function Scorer({ settings }: { settings: Settings }) {
                         change.mutate({ deepseek_scores: false });
                     }}
                 />
-                {t('settings.scorerSame')}
+                {t('settings.scorerSame', { provider: t(`providers.${settings.provider}`) })}
             </label>
             <label className="flex items-center gap-2">
                 <input

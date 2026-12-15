@@ -1,29 +1,184 @@
+import { renderPage } from './browser.js';
 import { HttpError } from './errors.js';
 import { toText } from './sources/index.js';
 
 const MAX_CHARS = 30_000;
+const MAX_BYTES = 10_000_000;
+// What one page of a search adds to the conversation with the AI.
+const MAX_READ = 8000;
+const MAX_LINKS = 80;
+// Less than this is a page that fills in with JavaScript.
+const MIN_TEXT = 600;
+// The other pages of a personal site worth reading.
+const ABOUT_THEM = new RegExp([
+    'resume', 'résumé', '\\bcv\\b', 'curr[ií]culo', 'about', 'sobre',
+    'project', 'projeto', 'portfolio', 'experience', 'experi[eê]ncia', 'work'
+].join('|'), 'i');
+const MAX_ABOUT = 5;
+
+interface Fetched {
+    /** After the redirects. */
+    url: string;
+    type: string;
+    body: Buffer;
+}
+
+async function get(url: string, signal?: AbortSignal): Promise<Fetched | null> {
+    const timeout = AbortSignal.timeout(20_000);
+    try {
+        const response = await fetch(url, {
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            headers: { 'User-Agent': 'pitjob' }
+        });
+        if (!response.ok) {
+            if (response.status === 404 || response.status === 410) {
+                throw new HttpError('unreachable', 422, `${url} is gone`);
+            }
+            return null;
+        }
+        const size = Number(response.headers.get('content-length') ?? 0);
+        const body = size > MAX_BYTES
+            ? null
+            : Buffer.from(await response.arrayBuffer());
+        return body && body.length <= MAX_BYTES
+            ? {
+                url: response.url || url,
+                type: response.headers.get('content-type') ?? '',
+                body
+            }
+            : null;
+    } catch (err) {
+        if (err instanceof HttpError) {
+            throw err;
+        }
+        signal?.throwIfAborted();
+        console.warn(`[page] ${url} did not answer`, err);
+        return null;
+    }
+}
 
 /**
  * The text of a page, or '' when it has close to none: many career
  * pages only fill in with JavaScript.
  */
 export async function readPage(url: string): Promise<string> {
-    let response: Response;
-    try {
-        response = await fetch(url, {
-            signal: AbortSignal.timeout(20_000),
-            headers: { 'User-Agent': 'pitjob' }
-        });
-    } catch (err) {
-        console.warn(`[page] ${url} did not answer`, err);
-        return '';
+    const page = await get(url);
+    const text = page ? toText(page.body.toString()).slice(0, MAX_CHARS) : '';
+    return text.length > MIN_TEXT ? text : '';
+}
+
+/** Refuses programs, so it is never fetched. */
+export const isLinkedIn = (url: string): boolean =>
+    /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
+
+/** On the web, and not on this computer or its network. */
+export function isPublic(url: string): boolean {
+    if (!URL.canParse(url)) {
+        return false;
     }
-    if (!response.ok) {
-        if (response.status === 404 || response.status === 410) {
-            throw new HttpError('unreachable', 422, `${url} is gone`);
+    const { protocol, hostname } = new URL(url);
+    return /^https?:$/.test(protocol)
+        && hostname.includes('.')
+        && !/^[\d.]+$|\.(local|internal|lan|home|localhost)$/i.test(hostname);
+}
+
+interface Link {
+    text: string;
+    url: string;
+}
+
+/** The links of a page, whole, each address once. */
+export function linksIn(html: string, base: string): Link[] {
+    const links = new Map<string, Link>();
+    for (const [, href, inside] of html.matchAll(
+        /<a\b[^>]*?\bhref=["']([^"'#]+)[^>]*>([\s\S]*?)<\/a>/gi
+    )) {
+        const address = toText(href);
+        if (URL.canParse(address, base)) {
+            const url = new URL(address, base).href;
+            const text = toText(inside).replace(/\s+/g, ' ').slice(0, 100);
+            if (isPublic(url) && text && !links.has(url)) {
+                links.set(url, { text, url });
+            }
         }
-        return '';
     }
-    const text = toText(await response.text()).slice(0, MAX_CHARS);
-    return text.length > 600 ? text : '';
+    return [...links.values()];
+}
+
+/** A page for the AI to read in a search, with where it can go next. */
+export async function readLinks(
+    url: string, signal?: AbortSignal
+): Promise<{ text: string; links: Link[] } | null> {
+    if (isLinkedIn(url)) {
+        return null;
+    }
+    try {
+        const page = await get(url, signal);
+        if (!page || !/html|text|^$/.test(page.type)) {
+            return null;
+        }
+        const html = page.body.toString();
+        return {
+            text: toText(html).slice(0, MAX_READ),
+            links: linksIn(html, page.url).slice(0, MAX_LINKS)
+        };
+    } catch (err) {
+        signal?.throwIfAborted();
+        console.warn(`[page] ${url}`, err);
+        return null;
+    }
+}
+
+/** What a resume on the web turned out to be. */
+export interface Site {
+    /** Empty when the page has no text of its own. */
+    text: string;
+    /** The file in base64, when the address is of a PDF. */
+    pdf?: string;
+}
+
+/**
+ * Someone's own site: the page, and the ones it links to about them and
+ * their work.
+ */
+export async function readSite(url: string): Promise<Site> {
+    let home: Fetched | null = null;
+    try {
+        home = await get(url);
+    } catch (err) {
+        console.warn(`[page] ${url}`, err);
+    }
+    if (!home) {
+        return { text: '' };
+    }
+    if (home.type.includes('pdf')) {
+        return { text: '', pdf: home.body.toString('base64') };
+    }
+    // Half empty without scripts: the browser shows it as it is.
+    const plain = home.body.toString();
+    const needsBrowser = toText(plain).length < MIN_TEXT;
+    const html = needsBrowser ? await renderPage(home.url) || plain : plain;
+    const { origin } = new URL(home.url);
+    const more = linksIn(html, home.url).filter(link =>
+        new URL(link.url).origin === origin
+        && link.url !== home.url
+        && !/\.(pdf|docx?|zip|png|jpe?g)$/i.test(link.url)
+        && ABOUT_THEM.test(`${link.text} ${new URL(link.url).pathname}`)
+    ).slice(0, MAX_ABOUT);
+    const others = await Promise.all(more.map(async link => {
+        try {
+            if (needsBrowser) {
+                return toText(await renderPage(link.url));
+            }
+            const page = await get(link.url);
+            return page ? toText(page.body.toString()) : '';
+        } catch (err) {
+            console.warn(`[page] ${link.url}`, err);
+            return '';
+        }
+    }));
+    // A site with one page gives the same text at every address.
+    const text = [...new Set([toText(html), ...others])]
+        .filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
+    return { text: text.length > MIN_TEXT ? text : '' };
 }

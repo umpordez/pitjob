@@ -22,6 +22,11 @@ export function keyOf(settings: StoredSettings, provider: Keyed): string {
     return settings[`${provider}_key`] || process.env[ENV[provider]] || '';
 }
 
+/** The key of Tavily, from Settings or from the environment. */
+export function searchKeyOf(settings: StoredSettings): string {
+    return settings.search_key || process.env.TAVILY_API_KEY || '';
+}
+
 const isKeyed = (provider: Provider): provider is Keyed =>
     (KEYED as readonly string[]).includes(provider);
 
@@ -36,7 +41,7 @@ export function aiFor(
     const deepseekKey = keyOf(settings, 'deepseek');
 
     if (task === 'score' && settings.deepseek_scores && deepseekKey) {
-        return chat('deepseek', deepseekKey, '');
+        return chat('deepseek', { key: deepseekKey, model: '' });
     }
     if (provider === 'claudeCode') {
         return claudeCode(model);
@@ -47,11 +52,27 @@ export function aiFor(
     }
     // A custom server, like one on this computer, may take no key.
     if (isKeyed(provider) && (keyOf(settings, provider) || provider === 'custom')) {
-        return chat(
-            provider, keyOf(settings, provider), model, settings.custom_url
-        );
+        return chat(provider, {
+            key: keyOf(settings, provider),
+            model,
+            url: settings.custom_url,
+            searchKey: searchKeyOf(settings)
+        });
     }
     throw new HttpError('noAi', 409, 'No AI is set up');
+}
+
+/** The AI in use can search the web. */
+export function canSearch(settings: StoredSettings): boolean {
+    try {
+        return aiFor(settings).canSearch;
+    } catch (err) {
+        // None is set up, which is also an answer.
+        if (err instanceof HttpError) {
+            return false;
+        }
+        throw err;
+    }
 }
 
 // Short names the `claude` command takes; empty is its own default.

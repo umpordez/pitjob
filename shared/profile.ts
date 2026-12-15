@@ -1,3 +1,4 @@
+import type { AnswerInput } from './answers.js';
 import type { Known } from './facts.js';
 
 /** Who is looking and for what. The AI reads all of it. */
@@ -48,5 +49,8 @@ export interface Profile extends ProfileInput {
 export type ProfileGuess = Pick<
     ProfileInput,
     | 'name' | 'headline' | 'location' | 'titles' | 'skills' | 'terms'
-    | 'wants' | 'avoid'
->;
+    | 'wants' | 'avoid' | 'cases'
+> & {
+    /** What forms ask and the resume already answers. */
+    answers: AnswerInput[];
+};

@@ -52,6 +52,7 @@
         "eslint": "^10.17.0",
         "i18next": "^27.2.13",
         "lucide-react": "^1.92.0",
+        "mammoth": "^1.13.1",
         "pdfjs-dist": "^6.5.438",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

@@ -13,4 +13,8 @@ export type ErrorCode =
     // A search is already running.
     | 'busy'
     // The page of a job could not be read.
-    | 'unreachable';
+    | 'unreachable'
+    // A site with a resume could not be read.
+    | 'noText'
+    // LinkedIn refuses programs.
+    | 'linkedIn';

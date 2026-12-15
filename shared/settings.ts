@@ -1,7 +1,7 @@
 /**
  * claudeCode: the `claude` command of this computer, no key needed.
  * anthropic: the Claude API, with a key.
- * openai, gemini, deepseek: with a key; they cannot search the web.
+ * openai, gemini, deepseek: with a key.
  * custom: any server that speaks the OpenAI chat API, by its address
  * (OpenRouter, Groq, Ollama on this computer...).
  */
@@ -16,9 +16,6 @@ export const KEYED = [
 ] as const;
 
 export type Keyed = typeof KEYED[number];
-
-/** Only Claude searches the web. */
-export const SEARCHERS: readonly Provider[] = ['claudeCode', 'anthropic'];
 
 export type Provider = typeof PROVIDERS[number];
 
@@ -48,6 +45,8 @@ export interface SettingsChanges extends Partial<SettingsInput> {
     gemini_key?: string;
     deepseek_key?: string;
     custom_key?: string;
+    /** Of Tavily: searches the web for a custom AI. */
+    search_key?: string;
 }
 
 export interface SourceInfo {
@@ -88,6 +87,10 @@ export interface ModelList {
 export interface Settings extends SettingsInput {
     /** A key is saved, or set in the environment. */
     has_key: Record<Keyed, boolean>;
+    /** The AI in use can search the web. */
+    can_search: boolean;
+    /** The search service has a key. */
+    has_search_key: boolean;
     /** The `claude` command was found on this computer. */
     has_claude_code: boolean;
     /** Every job site the app knows. */

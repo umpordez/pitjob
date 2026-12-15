@@ -22,8 +22,13 @@ server/hunt.ts            a search: job sites, web, scoring
 server/prompts.ts         every text sent to the AI, and the shape back
 server/scoring.ts         the AI reads jobs against the profile
 server/ai/                one file per AI; index.ts picks by Settings
+server/ai/researcher.ts   web search for the AIs that have none
 server/sources/           one file per job site; index.ts lists them
 server/setup.ts           the questions of `pitjob setup`
+server/database-setup.ts  helps to get a PostgreSQL when none answers
+server/config.ts          the address of the database, outside of it
+server/page.ts            reads web pages: postings, a site as a resume
+server/browser.ts         the same, for pages that need JavaScript
 shared/<name>.ts          types and constants of both sides
 shared/tells.ts           signs of AI wording, found without an AI
 migrations/NNNN-x.sql     run once each, in name order, on start
@@ -66,11 +71,12 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
-| `POST /api/profile/guess` | `resume` | `guess`: titles, skills, terms |
+| `POST /api/profile/from-url` | `url` | `site`: its `text`, or a `pdf` in base64 |
+| `POST /api/profile/guess` | `resume` | `guess`: the whole profile, cases and form answers. Saves nothing |
 | `POST /api/profile/review` | `resume` | `review`: one report per reviewer |
 | `POST /api/profile/rewrite` | `resume`, `mode` | `text` |
 | `GET /api/settings` | | `settings`, never the keys |
-| `PATCH /api/settings` | any field, `anthropic_key`, `deepseek_key` | `settings` |
+| `PATCH /api/settings` | any field, `anthropic_key`, `search_key`... | `settings` |
 | `POST /api/settings/test` | | `answer` |
 | `GET /api/hunts` | | `rows`, `running` |
 | `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
@@ -123,6 +129,8 @@ and its texts under `settings` in i18n.
 - The server listens only on `127.0.0.1` and checks the `Host` header.
   That is what protects the data without a login: don't open it to the
   network and don't enable CORS.
+- A web search opens only public addresses that a result or an opened
+  page showed (`researcher.ts`): the text of a page is not trusted.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.
 - The AI never gets the person's name in a web search: see the end of

@@ -290,7 +290,8 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 const ai = aiFor(await settings.get());
                 if (!ai.canSearch) {
                     throw new HttpError('noAi', 409,
-                        `${ai.name} cannot search the web: only Claude can`);
+                        `${ai.name} cannot search the web without a search`
+                        + ' key: add one in Settings');
                 }
                 return ai.ask({
                     prompt: `Look this up on the web and answer in under 250 words,

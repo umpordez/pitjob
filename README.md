@@ -33,8 +33,7 @@ does that reading and leaves you with the part that needs you.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.12 or newer and
-[PostgreSQL](https://www.postgresql.org) running on your machine.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```bash
 git clone https://github.com/umpordez/pitjob.git
@@ -44,9 +43,21 @@ npm run build && npm link
 pitjob
 ```
 
-It creates the `pitjob` database, asks which AI to use and opens
-http://localhost:5858. Paste your resume, check the job titles it
-suggests, and start the first search.
+The first run takes you through the rest:
+
+1. **Database.** Pitjob keeps your jobs in
+   [PostgreSQL](https://www.postgresql.org). If it is not running, the
+   terminal offers what your computer can do: start it, install it with
+   Homebrew or apt, or run it in Docker. You see each command before it
+   runs. On Windows it tells you where to get it.
+2. **AI.** The browser opens at http://localhost:5858 and uses the AI it
+   finds on your computer, or lets you pick one.
+3. **Resume.** Drop a PDF or a Word file, give the address of your own
+   site, or paste the text. The AI fills your profile from it: job
+   titles, skills, what you want, the projects worth telling and the
+   answers that application forms always ask. You check all of it
+   before it is saved.
+4. **First search.** You land on the best job it found.
 
 ## How a search works
 
@@ -108,22 +119,26 @@ marks as applied, `x` archives, and `?` shows the rest.
 
 | AI | What it needs | Searches the web |
 |---|---|---|
-| Claude Code | the `claude` command, signed in | yes |
-| Claude API | a key, or `ANTHROPIC_API_KEY` | yes |
-| ChatGPT | a key, or `OPENAI_API_KEY` | no |
-| Gemini | a key, or `GEMINI_API_KEY` | no |
-| DeepSeek | a key, or `DEEPSEEK_API_KEY` | no |
-| Any other | the address of an OpenAI-style API: OpenRouter, Groq, Ollama | no |
+| Claude Code | the `claude` command, signed in | on its own |
+| Claude API | a key, or `ANTHROPIC_API_KEY` | on its own |
+| ChatGPT | a key, or `OPENAI_API_KEY` | on its own |
+| Gemini | a key, or `GEMINI_API_KEY` | on its own |
+| DeepSeek | a key, or `DEEPSEEK_API_KEY` | with DeepSeek's search, same key |
+| Any other | the address of an OpenAI-style API: OpenRouter, Groq, Ollama | with a [Tavily](https://tavily.com) key, or `TAVILY_API_KEY` |
 
-Choose the model in Settings. With Claude and a DeepSeek key, DeepSeek
-can do the scoring, which costs less, while Claude searches and writes.
+An AI with no search of its own still does a deep search: it says what
+to look up and which pages to open, and Pitjob does that for it.
+
+Choose the model in Settings. With a DeepSeek key, DeepSeek can do the
+scoring, which costs less, while another AI searches and writes.
 Without an AI, Pitjob still reads the job sites and keeps the board.
 
 ## Your data
 
 Pitjob listens only on `127.0.0.1`. What leaves your computer is the
 requests to the job sites and what the AI you picked needs to work: your
-profile and the postings. With Ollama, that stays on your machine too.
+profile and the postings. With Ollama, that stays on your machine too,
+except for the web searches, which go to Tavily without your name.
 
 ## Commands
 
