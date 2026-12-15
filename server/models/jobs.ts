@@ -25,9 +25,7 @@ import {
     type Seniority
 } from '../../shared/facts.js';
 import { heatOf } from '../../shared/heat.js';
-import type { Profile } from '../../shared/profile.js';
 import { HttpError } from '../errors.js';
-import { relevance } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
 
 // The list leaves the description out: it is most of the weight.
@@ -527,15 +525,18 @@ export class JobModel {
         return rows.map(job => `${job.company}: ${job.title}`);
     }
 
-    /** New jobs the AI has not read yet, the most likely fits first. */
-    async unscored(profile: Profile, limit: number): Promise<Job[]> {
-        const waiting = await this.db<Job>('jobs')
-            .whereNull('score').where({ status: 'new' });
-        const points = new Map(waiting.map(job =>
-            [job.id, relevance(job, profile)]));
-        return waiting
-            .sort((a, b) => points.get(b.id)! - points.get(a.id)!)
-            .slice(0, limit);
+    /**
+     * New jobs the AI has not read yet, the most likely fits first.
+     * Closed ones never, likely ghosts only when nothing else is left.
+     */
+    async unscored(limit: number): Promise<Job[]> {
+        return this.db<Job>('jobs')
+            .whereNull('score').whereNull('utc_closed_on')
+            .where({ status: 'new' })
+            .orderByRaw("(heat = 'ghost') NULLS FIRST, "
+                + 'match DESC NULLS LAST, '
+                + "array_position('{hot,warm,cold}', heat), id")
+            .limit(limit);
     }
 
     async saveScore(job: Job, score: Score): Promise<Job> {

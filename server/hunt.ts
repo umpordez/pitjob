@@ -289,7 +289,7 @@ export class Hunter {
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<void> {
-        const waiting = await this.jobs.unscored(profile, SCORE_LIMIT);
+        const waiting = await this.jobs.unscored(SCORE_LIMIT);
         if (!waiting.length) {
             await say('Nothing new to score');
             return;
