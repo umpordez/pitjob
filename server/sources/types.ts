@@ -15,6 +15,8 @@ export interface FoundJob {
     posted_on: string | null;
     /** The site marks it as a talent pool, not an opening. */
     pool?: boolean;
+    /** The company's own board, "ashby:acme", when the site says it. */
+    board?: string;
 }
 
 /** A job site with a public API or feed: no login, no scraping. */

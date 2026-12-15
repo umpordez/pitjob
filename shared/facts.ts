@@ -289,6 +289,8 @@ export interface Known {
     regions: Region[];
     /** Languages they do not want as the main one. */
     avoid: string[];
+    /** They only want to work remotely. */
+    remote: boolean;
 }
 
 const TITLE_NOISE =
@@ -320,6 +322,11 @@ const BACKENDS = [
 ];
 const AVOIDED = 35;
 
+/** The place says office, and does not say remote too. */
+const isOnSite = (location: string) =>
+    /\b(?:on-?site|in-office|hybrid|presencial|h[íi]brido)\b/i.test(location)
+    && !/remot/i.test(location);
+
 /** The main language of the job is one they ruled out. */
 function isAvoided(
     job: Pick<Facts, 'skills'> & { title: string }, known: Known
@@ -335,7 +342,7 @@ function isAvoided(
 
 export function matchOf(
     job: Pick<Facts, 'skills' | 'areas' | 'regions' | 'seniority'>
-        & { title: string },
+        & { title: string; location: string },
     known: Known
 ): number {
     const have = job.skills.filter(skill => known.skills.includes(skill));
@@ -367,5 +374,6 @@ export function matchOf(
     return Math.max(0, Math.round(skills * SKILL_POINTS
         + title * TITLE_POINTS + region * REGION_POINTS
         + area * AREA_POINTS + level * LEVEL_POINTS
-        - (isAvoided(job, known) ? AVOIDED : 0)));
+        - (isAvoided(job, known) ? AVOIDED : 0)
+        - (known.remote && isOnSite(job.location) ? AVOIDED : 0)));
 }

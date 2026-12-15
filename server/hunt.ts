@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { boardOfLink } from '../shared/boards.js';
 import type { Hunt, HuntInput } from '../shared/hunts.js';
 import type { Profile } from '../shared/profile.js';
 import { aiFor, type Ai } from './ai/index.js';
@@ -6,7 +7,7 @@ import { HttpError } from './errors.js';
 import { HuntModel } from './models/hunts.js';
 import { JobModel } from './models/jobs.js';
 import { isFilled, ProfileModel } from './models/profile.js';
-import { SettingsModel, type StoredSettings } from './models/settings.js';
+import { SettingsModel } from './models/settings.js';
 import {
     fixedAngles,
     planAnswer,
@@ -15,7 +16,7 @@ import {
     searchPrompt
 } from './prompts.js';
 import { SCORE_BATCH, scoreJobs } from './scoring.js';
-import { boardSources, fits, SOURCES } from './sources/index.js';
+import { boardSources, fits, ownBoard, SOURCES } from './sources/index.js';
 import type { Source } from './sources/types.js';
 import { chunks, errorText, inParallel, toDay } from './util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
@@ -23,13 +24,23 @@ import { boardOf, cleanUrl, verify } from './verify.js';
 const SITES_AT_ONCE = 4;
 // On top of the fixed ones, that sweep the applicant systems.
 const ANGLES = 6;
-// Boards the search came across, followed from then on.
-const NEW_BOARDS = 15;
+// Boards a search came across, followed from then on.
+const NEW_BOARDS = 20;
 // Each one is an AI opening pages for minutes: more at once gets
 // rate limited.
 const AI_AT_ONCE = 3;
 // A first run finds hundreds; the rest is scored on the next one.
 const SCORE_LIMIT = 240;
+// Under this the AI is wasted: of 202 such jobs it read, two were
+// worth a look. "Score" on the job itself still works.
+const MIN_MATCH = 60;
+// A profile with fewer known skills than this is of another trade, and
+// its match says little.
+const SKILLS_TO_MATCH = 3;
+// Companies to look the board of on each search: each is up to twelve
+// requests.
+const LOOKUPS = 12;
+const LOOKUPS_AT_ONCE = 2;
 const KNOWN_LIMIT = 150;
 const CHECK_EVERY = 10 * 60 * 1000;
 
@@ -135,7 +146,18 @@ export class Hunter {
         const settings = await this.settings.get();
 
         if (input.sources) {
-            await this.readSites(id, profile, settings, say, signal);
+            const picked = SOURCES.filter(({ id: site }) =>
+                !settings.sources.length || settings.sources.includes(site));
+            await this.readSites(id, profile, [
+                ...picked, ...boardSources(settings.boards)
+            ], say, signal);
+            // After the sites: some of them say where the board is.
+            const boards = await this.discover(say, signal);
+            if (boards.length) {
+                await this.readSites(
+                    id, profile, boardSources(boards.join('\n')), say, signal
+                );
+            }
         }
         if (input.web) {
             const ai = aiFor(settings);
@@ -152,16 +174,43 @@ export class Hunter {
         }
     }
 
+    /**
+     * A company with a good job on some other site has its own page,
+     * with the rest of its jobs and first: finds it, to follow.
+     */
+    private async discover(
+        say: (text: string, isError?: boolean) => Promise<void>,
+        signal: AbortSignal
+    ): Promise<string[]> {
+        const companies = await this.jobs.boardless(LOOKUPS);
+        if (!companies.length) {
+            return [];
+        }
+        await say(`Looking for the job pages of ${companies.length} companies`
+            + ' with a good job');
+        const boards = new Set<string>();
+        await inParallel(companies, LOOKUPS_AT_ONCE, async one => {
+            signal.throwIfAborted();
+            const { company, urls, titles } = one;
+            const known = one.board
+                || urls.find(url => boardOfLink(url)) || '';
+            const board = await ownBoard(company, known, titles, signal);
+            signal.throwIfAborted();
+            if (board) {
+                boards.add(board);
+            }
+            await this.jobs.boardChecked(company);
+        });
+        return this.follow([...boards], say);
+    }
+
     private async readSites(
         id: string,
         profile: Profile,
-        settings: StoredSettings,
+        sites: Source[],
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<void> {
-        const picked = SOURCES.filter(({ id: site }) =>
-            !settings.sources.length || settings.sources.includes(site));
-        const sites: Source[] = [...picked, ...boardSources(settings.boards)];
         await say(`Reading ${sites.length} job sites`);
 
         await inParallel(sites, SITES_AT_ONCE, async site => {
@@ -264,15 +313,16 @@ export class Hunter {
     private async follow(
         found: string[],
         say: (text: string, isError?: boolean) => Promise<void>
-    ): Promise<void> {
+    ): Promise<string[]> {
         const settings = await this.settings.get();
         const following = new Set(
-            boardSources(settings.boards).map(board => board.id)
+            boardSources(settings.boards).map(board =>
+                board.id.toLowerCase())
         );
-        const fresh = found.filter(board => !following.has(board))
-            .slice(0, NEW_BOARDS);
+        const fresh = found.filter(board =>
+            !following.has(board.toLowerCase())).slice(0, NEW_BOARDS);
         if (!fresh.length) {
-            return;
+            return [];
         }
         await this.settings.update({
             boards: [settings.boards.trim(), ...fresh].filter(Boolean)
@@ -280,6 +330,7 @@ export class Hunter {
         });
         await say(`Now following ${fresh.length} company boards: `
             + fresh.join(', '));
+        return fresh;
     }
 
     private async score(
@@ -289,7 +340,10 @@ export class Hunter {
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<void> {
-        const waiting = await this.jobs.unscored(SCORE_LIMIT);
+        const waiting = await this.jobs.unscored(
+            SCORE_LIMIT,
+            profile.known.skills.length < SKILLS_TO_MATCH ? 0 : MIN_MATCH
+        );
         if (!waiting.length) {
             await say('Nothing new to score');
             return;

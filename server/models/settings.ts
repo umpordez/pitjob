@@ -57,11 +57,13 @@ export class SettingsModel {
             ), found AS (
                 SELECT source AS id, count(*)::int AS jobs,
                     count(verdict)::int AS scored,
-                    (count(*) FILTER (WHERE verdict = 'go'))::int AS good
+                    (count(*) FILTER (WHERE verdict = 'go'))::int AS good,
+                    (count(*) FILTER (WHERE verdict = 'maybe'))::int AS maybe
                 FROM jobs GROUP BY source
             )
             SELECT id, COALESCE(jobs, 0) AS jobs,
                 COALESCE(scored, 0) AS scored, COALESCE(good, 0) AS good,
+                COALESCE(maybe, 0) AS maybe,
                 COALESCE(error, '') AS error
             FROM last FULL JOIN found USING (id)
         `);

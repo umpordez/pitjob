@@ -24,6 +24,12 @@ export const PILES = ['go', 'maybe', 'unread', 'no'] as const;
 
 export type Pile = typeof PILES[number];
 
+/** The statuses of a job that was applied to and is not over. */
+export const APPLIED = ['applied', 'interview', 'offer'] as const;
+
+/** Another job of the same company, already applied to. */
+export type Applied = Pick<Job, 'id' | 'title' | 'status' | 'applied_on'>;
+
 /** Whether they can be hired from where they live. */
 export const ELIGIBLE = ['yes', 'unclear', 'no'] as const;
 

@@ -32,6 +32,7 @@ import {
     DRAFTS,
     KIT_FIELDS,
     STATUSES,
+    type Applied,
     type DraftKind,
     type Job,
     type Kit,
@@ -70,7 +71,8 @@ export function JobDetail({ id, row, ...rest }: {
     id: string;
     row?: Job;
 } & Shared) {
-    const { data: full } = useJob(id);
+    const { data } = useJob(id);
+    const full = data?.job;
     const job = full ?? row;
     if (!job) {
         return (
@@ -88,18 +90,21 @@ export function JobDetail({ id, row, ...rest }: {
             key={job.id}
             job={job}
             description={full?.description}
+            applied={data?.applied ?? []}
             {...rest}
         />
     );
 }
 
 function Detail({
-    job, description, versions, onVersion, onDropVersions, mine, tab, onTab,
+    job, description, applied, versions, onVersion, onDropVersions, mine, tab, onTab,
     tagSuggestions, onMove, onClose
 }: {
     job: Job;
     /** undefined while it loads. */
     description: string | undefined;
+    /** Where they applied in the same company. */
+    applied: Applied[];
 } & Shared) {
     const { t } = useTranslation();
     const save = useSaveJob();
@@ -129,6 +134,20 @@ function Detail({
                                 </span>
                             )}
                         </p>
+                        {applied.map(other => (
+                            <button
+                                key={other.id}
+                                type="button"
+                                onClick={() => onVersion(other.id)}
+                                className="block text-left text-sm text-maybe hover:underline"
+                            >
+                                {t('jobs.appliedHere', {
+                                    title: other.title,
+                                    date: other.applied_on
+                                        && formatCalendarDate(other.applied_on)
+                                })}
+                            </button>
+                        ))}
                     </div>
                     <p className={cn('shrink-0 text-right leading-tight', VERDICT_COLORS[job.verdict ?? 'no'])}>
                         <span className="block text-2xl font-semibold tabular-nums">

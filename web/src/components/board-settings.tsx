@@ -11,6 +11,8 @@ import { readBoard, readBoards, withoutBoard } from '@shared/boards';
 import type { Settings } from '@shared/settings';
 
 const FEW = 8;
+// Enough read to say a company is not hiring for this profile.
+const ENOUGH = 20;
 
 /** The companies whose own job pages are read on every hunt. */
 export function BoardSettings({ settings }: { settings: Settings }) {
@@ -62,8 +64,13 @@ export function BoardSettings({ settings }: { settings: Settings }) {
         id.toLowerCase().includes(filter.trim().toLowerCase()));
     const shown = all || filter ? sorted : sorted.slice(0, FEW);
 
-    function remove(id: string, name: string) {
-        change.mutate({ boards: withoutBoard(boards, id) });
+    const useless = following.filter(({ id }) => {
+        const found = stats?.get(id);
+        return found && found.scored >= ENOUGH && !found.good && !found.maybe;
+    });
+
+    function remove(ids: string[], name: string) {
+        change.mutate({ boards: ids.reduce(withoutBoard, boards) });
         toast(t('settings.boardRemoved', { name }), {
             action: {
                 label: t('common.undo'),
@@ -97,6 +104,27 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                     />
                 )}
             </div>
+            {useless.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l-2 border-maybe pl-3 text-sm">
+                    <p className="min-w-0 flex-1 basis-60">
+                        {t('settings.boardsUseless', {
+                            count: useless.length,
+                            names: useless.map(({ slug }) => slug).join(', ')
+                        })}
+                    </p>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => remove(
+                            useless.map(({ id }) => id),
+                            useless.map(({ slug }) => slug).join(', ')
+                        )}
+                    >
+                        {t('settings.boardsDrop')}
+                    </Button>
+                </div>
+            )}
             {shown.length ? (
                 <SourceTable
                     title={t('settings.company')}
@@ -109,7 +137,7 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                             type="button"
                             aria-label={t('common.removeChip', { chip: name })}
                             className="rounded-sm p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
-                            onClick={() => remove(id, name)}
+                            onClick={() => remove([id], name)}
                         >
                             <X className="h-4 w-4" />
                         </button>

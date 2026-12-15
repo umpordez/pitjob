@@ -7,6 +7,7 @@ import { himalayas } from './himalayas.js';
 import { jobicy } from './jobicy.js';
 import { remotar } from './remotar.js';
 import { remotefirstjobs } from './remotefirstjobs.js';
+import { remotejobs } from './remotejobs.js';
 import { remoteok } from './remoteok.js';
 import { remotive } from './remotive.js';
 import { FEEDS, realworkfromanywhere, weworkremotely } from './rss.js';
@@ -14,7 +15,7 @@ import type { Source } from './types.js';
 import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
 
-export { boardSources, findBoards } from './boards.js';
+export { boardSources, findBoards, ownBoard } from './boards.js';
 export { fits, relevance } from './fits.js';
 export { toText } from './text.js';
 export type { FoundJob, Source } from './types.js';
@@ -25,6 +26,7 @@ export const SOURCES: Source[] = [
     getonbrd,
     freehire,
     workable,
+    remotejobs,
     remotefirstjobs,
     braintrust,
     ycombinator,

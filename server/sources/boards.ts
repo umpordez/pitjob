@@ -282,9 +282,6 @@ export function boardSources(boards: string): Source[] {
     }));
 }
 
-/** How many boards one name may be tried on: 6 services, 2 spellings. */
-const SPELLINGS = 2;
-
 /**
  * The boards of a company, by its name, by a link to its jobs, or as
  * "kind:slug". A name is tried on every service; only boards with an
@@ -294,26 +291,65 @@ export async function findBoards(
     text: string, signal: AbortSignal
 ): Promise<BoardFound[]> {
     const exact = readBoard(text) ?? boardOfLink(text);
-    const name = text.trim().toLowerCase();
+    const found = await read(exact ? [exact.id] : namedLike(text), signal);
+    return found.map(({ id, url, jobs }) => ({ id, url, jobs: jobs.length }));
+}
+
+/** A name on every service, in one word and with dashes. */
+function namedLike(company: string): string[] {
+    const name = company.trim().toLowerCase();
     const slugs = [
         name.replace(/[^a-z0-9.]+/g, ''),
         name.replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '')
-    ].filter(Boolean).slice(0, SPELLINGS);
-    const tries = exact
-        ? [exact.id]
-        : slugs.flatMap(slug => BOARD_KINDS.map(kind => `${kind}:${slug}`));
+    ].filter(Boolean);
+    return slugs.flatMap(slug => BOARD_KINDS.map(kind => `${kind}:${slug}`));
+}
 
-    const found = await Promise.all(boardSources(tries.join('\n')).map(
+/** The boards that answer with an open job, the fullest first. */
+async function read(
+    ids: string[], signal: AbortSignal
+): Promise<{ id: string; url: string; jobs: FoundJob[] }[]> {
+    const found = await Promise.all(boardSources(ids.join('\n')).map(
         async ({ id, url, find }) => {
             try {
-                const jobs = await find({} as Profile, signal);
-                return { id, url, jobs: jobs.length };
+                return { id, url, jobs: await find({} as Profile, signal) };
             } catch {
                 // Most services don't have the company: that is the answer.
-                return { id, url, jobs: 0 };
+                return { id, url, jobs: [] };
             }
         }
     ));
-    return found.filter(({ jobs }) => jobs > 0)
-        .sort((a, b) => b.jobs - a.jobs);
+    return found.filter(({ jobs }) => jobs.length > 0)
+        .sort((a, b) => b.jobs.length - a.jobs.length);
+}
+
+/** "Senior Engineer (Remote, LATAM)" and "Senior Engineer" are one. */
+const plain = (title: string) => title.toLowerCase()
+    .replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
+
+/**
+ * The company's own board, for one whose jobs were seen on another
+ * site. `known` is a board or a link when there is one, and then it
+ * is enough that it has open jobs. Found by the name alone it can be
+ * another company: it has to list one of the same jobs.
+ */
+export async function ownBoard(
+    company: string, known: string, titles: string[], signal: AbortSignal
+): Promise<string | null> {
+    const exact = readBoard(known) ?? boardOfLink(known);
+    if (exact) {
+        return (await read([exact.id], signal))[0]?.id ?? null;
+    }
+    const wanted = new Set(titles.map(plain));
+    const guesses = namedLike(
+        company.replace(/[,.]?\s+(?:inc|llc|ltd|corp)\.?$/i, '')
+    );
+    // Workable stops answering after some forty requests, and the
+    // boards followed there need them: only its usual spelling.
+    const usual = guesses.filter(id =>
+        id.startsWith('workable:')).at(-1);
+    const found = await read(guesses.filter(id =>
+        !id.startsWith('workable:') || id === usual), signal);
+    return found.find(({ jobs }) =>
+        jobs.some(({ title }) => wanted.has(plain(title))))?.id ?? null;
 }

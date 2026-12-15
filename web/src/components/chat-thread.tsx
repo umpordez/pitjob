@@ -32,7 +32,7 @@ function useJobOnScreen(): Job | undefined {
     const { leftOut } = useAssistant();
     const id = pathname === '/jobs' ? params.get('job') : null;
     const { data } = useJob(id);
-    return id && id !== leftOut ? data : undefined;
+    return id && id !== leftOut ? data?.job : undefined;
 }
 
 /**

@@ -65,6 +65,8 @@ export interface SourceStats {
     scored: number;
     /** Of those, the ones it said to apply to. */
     good: number;
+    /** And the ones worth a closer look. */
+    maybe: number;
     /** Why the last hunt could not read it. Empty when it could. */
     error: string;
 }

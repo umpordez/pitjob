@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
 import type {
+    Applied,
     DraftInput,
     Job,
     JobFilters,
@@ -27,7 +28,8 @@ export function useJob(id: string | null) {
     return useQuery({
         queryKey: [...KEY, 'one', id],
         enabled: !!id,
-        queryFn: async () => (await fetchApi<{ job: Job }>(`jobs/${id}`)).job
+        queryFn: () =>
+            fetchApi<{ job: Job; applied: Applied[] }>(`jobs/${id}`)
     });
 }
 

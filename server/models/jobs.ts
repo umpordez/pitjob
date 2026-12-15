@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import {
+    APPLIED,
     PILES,
     STATUSES,
     FOLLOW_UP_DAYS,
+    type Applied,
     type Eligible,
     type Facet,
     type Job,
@@ -103,6 +105,20 @@ function factColumns(job: Readable) {
         regions: JSON.stringify(regions),
         areas: JSON.stringify(areas)
     };
+}
+
+/** "Oowlish Technology" and "Oowlish, Inc." are one company. */
+function plainName(company: string): string {
+    return company.toLowerCase()
+        .replace(/\b(?:inc|llc|ltd|corp|technology|technologies|labs)\b/g, '')
+        .replace(/[^a-z0-9]+/g, '');
+}
+
+export interface Boardless {
+    company: string;
+    board: string;
+    urls: string[];
+    titles: string[];
 }
 
 const FACETS = {
@@ -408,6 +424,7 @@ export class JobModel {
                 utc_closed_on: null,
                 utc_missing_on: null,
                 pool: !!now.pool,
+                ...now.board && { board: now.board },
                 ...now.posted_on && {
                     posted_on: now.posted_on,
                     first_posted_on: [job.first_posted_on, now.posted_on]
@@ -507,14 +524,52 @@ export class JobModel {
     /** Works out again how much each job looks like the profile. */
     async rematch(known: Known): Promise<void> {
         const jobs = await this.db<Job>('jobs')
-            .select('id', 'title', 'skills', 'areas', 'regions', 'seniority',
-                'match');
+            .select('id', 'title', 'location', 'skills', 'areas', 'regions',
+                'seniority', 'match');
         for (const job of jobs) {
             const match = matchOf(job, known);
             if (match !== job.match) {
                 await this.db('jobs').where({ id: job.id }).update({ match });
             }
         }
+    }
+
+    /**
+     * Companies with a job worth a look that came from some other site,
+     * and whose own board was not looked for yet. The best first.
+     */
+    async boardless(limit: number): Promise<Boardless[]> {
+        const { rows } = await this.db.raw<{ rows: Boardless[] }>(`
+            SELECT company, max(board) AS board,
+                json_agg(url) AS urls, json_agg(title) AS titles
+            FROM jobs
+            WHERE verdict IN ('go', 'maybe') AND source NOT LIKE '%:%'
+                AND company <> '' AND utc_closed_on IS NULL
+            GROUP BY company
+            HAVING count(utc_board_on) = 0
+            ORDER BY max(score) DESC, company
+            LIMIT ?
+        `, [limit]);
+        return rows;
+    }
+
+    async boardChecked(company: string): Promise<void> {
+        await this.db('jobs').where({ company })
+            .update({ utc_board_on: this.db.fn.now() });
+    }
+
+    /** Where this person already applied in the same company. */
+    async appliedAt(job: Job): Promise<Applied[]> {
+        const name = plainName(job.company);
+        if (!name) {
+            return [];
+        }
+        const applied = await this.db<Job>('jobs')
+            .whereIn('status', [...APPLIED]).whereNot({ id: job.id })
+            .select('id', 'title', 'company', 'status', 'applied_on')
+            .orderBy('applied_on', 'desc');
+        return applied.filter(({ company }) => plainName(company) === name)
+            .map(({ company: _company, ...rest }) => rest);
     }
 
     /** Archives what is new and scored low. Says how many. */
@@ -542,11 +597,13 @@ export class JobModel {
     /**
      * New jobs the AI has not read yet, the most likely fits first.
      * Closed ones never, likely ghosts only when nothing else is left.
+     * What has less than `minMatch` is left out: see MIN_MATCH.
      */
-    async unscored(limit: number): Promise<Job[]> {
+    async unscored(limit: number, minMatch = 0): Promise<Job[]> {
         return this.db<Job>('jobs')
             .whereNull('score').whereNull('utc_closed_on')
             .where({ status: 'new' })
+            .whereRaw('coalesce(match, 100) >= ?', [minMatch])
             .orderByRaw("(heat = 'ghost') NULLS FIRST, "
                 + 'match DESC NULLS LAST, '
                 + "array_position('{hot,warm,cold}', heat), id")

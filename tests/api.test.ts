@@ -262,9 +262,15 @@ test('settings: what each site brought', async () => {
     const of = (id: string) => data.sources.find(
         (source: { id: string }) => source.id === id);
     assert.deepEqual(of('lever:acme'),
-        { id: 'lever:acme', jobs: 2, scored: 2, good: 1, error: '' });
+        {
+            id: 'lever:acme', jobs: 2, scored: 2, good: 1, maybe: 0,
+            error: ''
+        });
     assert.deepEqual(of('lever:gone'),
-        { id: 'lever:gone', jobs: 0, scored: 0, good: 0, error: 'timeout' });
+        {
+            id: 'lever:gone', jobs: 0, scored: 0, good: 0, maybe: 0,
+            error: 'timeout'
+        });
 });
 
 test('the inbox comes in piles, by what the AI said', async () => {
@@ -282,4 +288,64 @@ test('the inbox comes in piles, by what the AI said', async () => {
     );
     assert.ok(unread.data.rows.every(
         (job: { verdict: string | null }) => job.verdict === null));
+});
+
+test('companies to look the board of: good jobs from other sites', async () => {
+    const jobs = new JobModel(db);
+    const row = (id: string, more: object) => ({
+        source: 'remotive', external_id: id, title: `Role ${id}`,
+        url: `https://example.com/${id}`, ...more
+    });
+    await db('jobs').insert([
+        row('b1', { company: 'Best Co', verdict: 'go', score: 99 }),
+        row('b2', {
+            company: 'Best Co', verdict: 'maybe', score: 60,
+            board: 'ashby:best'
+        }),
+        row('b3', { company: 'Bad Co', verdict: 'no', score: 10 }),
+        row('b4', {
+            company: 'Read Co', verdict: 'go', score: 98,
+            source: 'lever:read'
+        })
+    ]);
+    const found = await jobs.boardless(50);
+    assert.equal(found[0].company, 'Best Co');
+    assert.equal(found[0].board, 'ashby:best');
+    assert.deepEqual(found[0].titles.sort(), ['Role b1', 'Role b2']);
+    const names = found.map(({ company }) => company);
+    assert.ok(!names.includes('Bad Co') && !names.includes('Read Co'));
+
+    await jobs.boardChecked('Best Co');
+    assert.ok(!(await jobs.boardless(50)).some(
+        ({ company }) => company === 'Best Co'));
+});
+
+test('a low match is not sent to the AI, an unknown one is', async () => {
+    const jobs = new JobModel(db);
+    await db('jobs').insert([30, 80, null].map(match => ({
+        source: 'remotive', external_id: `m${match}`, match,
+        title: `m${match}`, url: `https://example.com/m${match}`
+    })));
+    const titles = (await jobs.unscored(500, 60)).map(job => job.title);
+    assert.ok(titles.includes('m80') && titles.includes('mnull'));
+    assert.ok(!titles.includes('m30'));
+    assert.ok((await jobs.unscored(500)).some(job => job.title === 'm30'));
+});
+
+test('a job says when they applied to the same company', async () => {
+    const [first, second] = await db('jobs').insert([
+        { external_id: 'o1', company: 'Oowl Technology', status: 'applied',
+            applied_on: '2026-12-15' },
+        { external_id: 'o2', company: 'Oowl', status: 'new' }
+    ].map(job => ({
+        ...job, source: 'remotive', title: `Role ${job.external_id}`,
+        url: `https://example.com/${job.external_id}`
+    }))).returning('id');
+    const { data } = await call('GET', `jobs/${second.id}`);
+    assert.deepEqual(data.applied, [{
+        id: first.id, title: 'Role o1', status: 'applied',
+        applied_on: '2026-12-15'
+    }]);
+    assert.deepEqual(
+        (await call('GET', `jobs/${first.id}`)).data.applied, []);
 });

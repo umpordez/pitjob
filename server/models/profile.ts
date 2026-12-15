@@ -38,7 +38,8 @@ export function knownOf(profile: Stored): Known {
         ])],
         titles: profile.titles,
         regions: [...home?.[1] ?? [], 'worldwide'],
-        avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one))
+        avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one)),
+        remote: /remot/i.test(profile.wants)
     };
 }
 

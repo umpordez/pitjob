@@ -113,7 +113,8 @@ export function jobRoutes(db: Knex): Router {
 
     router.get('/:id', async (req, res) => {
         const { id } = params.parse(req.params);
-        res.json({ ok: true, job: await jobs.get(id) });
+        const job = await jobs.get(id);
+        res.json({ ok: true, job, applied: await jobs.appliedAt(job) });
     });
 
     router.patch('/:id', async (req, res) => {

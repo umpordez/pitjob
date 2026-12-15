@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Profile } from '../shared/profile.js';
 import {
     boardSources,
+    ownBoard,
     parseAshby,
     parseGreenhouse,
     parseLever,
@@ -24,6 +25,7 @@ import { toDate, toSalary, toText } from '../server/sources/text.js';
 import type { FoundJob } from '../server/sources/types.js';
 import { readFacts } from '../shared/facts.js';
 import * as braintrust from '../server/sources/braintrust.js';
+import * as remotejobs from '../server/sources/remotejobs.js';
 import * as remotar from '../server/sources/remotar.js';
 import * as workable from '../server/sources/workable.js';
 import * as workingnomads from '../server/sources/workingnomads.js';
@@ -576,4 +578,56 @@ test('freehire: regions in words, closed jobs out', () => {
     }] });
     assert.equal(onlyPeru.location, 'Remote, Peru');
     assert.equal(found[0].salary, 'USD 5,000 - 7,000 / month');
+});
+
+test('freehire: the board of the company comes out of their id', () => {
+    const [onBoard, other] = freehire.parse({
+        data: [
+            { source: 'ashby', external_id: 'acme:11-22' },
+            { source: 'torre', external_id: '99' }
+        ].map((more, at) => ({
+            public_slug: `job-${at}`, title: 'Engineer',
+            apply_url: 'https://freehire.me/x', ...more
+        }))
+    });
+    assert.equal(onBoard.board, 'ashby:acme');
+    assert.equal(other.board, '');
+});
+
+test('remotejobs: names without entities, and the country code', () => {
+    const [found] = remotejobs.parse({
+        data: [{
+            id: 'a1', title: 'Senior NodeJS Backend Developer, Brazil',
+            url: 'https://remotejobs.org/remote-jobs/x',
+            company: { name: 'Ci&amp;t' }, location: 'Brazil',
+            salary_text: null, type: 'Full-time',
+            description: '<p>Node.js</p>',
+            posted_at: '2026-12-10T13:02:25+00:00'
+        }]
+    });
+    assert.equal(found.company, 'Ci&t');
+    assert.equal(found.location, 'Remote, Brazil');
+    assert.equal(found.description, 'Employment: Full-time\n\nNode.js');
+    assert.equal(found.posted_on, '2026-12-10');
+    assert.equal(remotejobs.countryCode('Brazil, UTC-3'), 'BR');
+    assert.equal(remotejobs.countryCode('Somewhere'), '');
+});
+
+test('ownBoard: by name, only with one of the same jobs', async t => {
+    t.mock.method(globalThis, 'fetch', async (url: string) =>
+        url.includes('ashbyhq') && url.includes('/acme?')
+            ? Response.json({
+                jobs: [{
+                    id: '1', title: 'Backend Engineer (Remote)',
+                    jobUrl: 'https://jobs.ashbyhq.com/acme/1'
+                }]
+            })
+            : new Response('', { status: 404 }));
+    const { signal } = new AbortController();
+    const look = (known: string, title: string) =>
+        ownBoard('Acme, Inc.', known, [title], signal);
+    assert.equal(await look('', 'Backend Engineer'), 'ashby:acme');
+    assert.equal(await look('', 'Florist'), null);
+    // Said by the site that brought it: no need to compare.
+    assert.equal(await look('ashby:acme', 'Florist'), 'ashby:acme');
 });

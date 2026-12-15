@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { readBoard } from '../../shared/boards.js';
 import type { Profile } from '../../shared/profile.js';
 import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
@@ -28,6 +29,7 @@ const job = z.object({
     description: z.string().nullish(),
     apply_url: z.string(),
     source: z.string().nullish(),
+    external_id: z.string().nullish(),
     regions: z.array(z.string()).nullish(),
     countries: z.array(z.string()).nullish(),
     posted_at: z.string().nullish(),
@@ -44,6 +46,12 @@ const job = z.object({
 const REGIONS: Record<string, string> = {
     latam: 'Latin America', global: 'Worldwide'
 };
+
+/** Their id for a job on a company's board is "<board>:<job>". */
+function boardOf({ source, external_id }: z.infer<typeof job>): string {
+    const [slug, id] = external_id?.split(':') ?? [];
+    return (source && id && readBoard(`${source}:${slug}`)?.id) || '';
+}
 
 export function parse(data: unknown): FoundJob[] {
     const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
@@ -72,7 +80,8 @@ export function parse(data: unknown): FoundJob[] {
                 more?.employment_type && `Employment: ${more.employment_type}`,
                 toText(found.description ?? '')
             ].filter(Boolean).join('\n\n').slice(0, 12_000),
-            posted_on: toDate(found.posted_at)
+            posted_on: toDate(found.posted_at),
+            board: boardOf(found)
         };
     });
 }
