@@ -239,7 +239,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
                 <div className="p-4">
                     <Textarea
                         rows={5}
-                        className="font-mono"
+                        className="text-sm"
                         aria-label={t('settings.boards')}
                         placeholder={'greenhouse:acme\nlever:acme\nashby:acme'}
                         value={values.boards}

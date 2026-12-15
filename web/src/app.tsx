@@ -1,26 +1,30 @@
 import {
-    Briefcase,
     Columns3,
     FileText,
     MessageSquareText,
     Radar,
     Settings,
-    User
+    User,
+    type LucideIcon
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     BrowserRouter,
+    Link,
     Navigate,
     NavLink,
     Route,
     Routes,
-    useLocation
+    useLocation,
+    useSearchParams
 } from 'react-router-dom';
-import { LanguageMenu } from '@/components/language-menu';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Toaster } from '@/components/ui/sonner';
+import { useHunts } from '@/hooks/use-hunts';
 import { useSetup } from '@/hooks/use-setup';
+import { useStats } from '@/hooks/use-stats';
 import { cn } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
 import HuntPage from '@/pages/hunt';
@@ -30,36 +34,55 @@ import ProfilePage from '@/pages/profile';
 import ResumePage from '@/pages/resume';
 import SettingsPage from '@/pages/settings';
 import WelcomePage, { hasSkippedWelcome } from '@/pages/welcome';
+import { STATUSES } from '@shared/jobs';
 
-// A new page is one line here and its name under `nav` in i18n.
+// Pages that are read, not triaged: a column of text in the middle.
 const PAGES = [
-    { path: '/jobs', label: 'nav.jobs', icon: Briefcase, Page: JobsPage },
-    { path: '/pipeline', label: 'nav.pipeline', icon: Columns3, Page: PipelinePage },
-    { path: '/hunt', label: 'nav.hunt', icon: Radar, Page: HuntPage },
-    { path: '/profile', label: 'nav.profile', icon: User, Page: ProfilePage },
-    { path: '/resume', label: 'nav.resume', icon: FileText, Page: ResumePage },
-    { path: '/answers', label: 'nav.answers', icon: MessageSquareText, Page: AnswersPage },
-    { path: '/settings', label: 'nav.settings', icon: Settings, Page: SettingsPage }
-] as const;
+    { path: '/pipeline', Page: PipelinePage, wide: true },
+    { path: '/hunt', Page: HuntPage },
+    { path: '/profile', Page: ProfilePage },
+    { path: '/resume', Page: ResumePage, wide: true },
+    { path: '/answers', Page: AnswersPage },
+    { path: '/settings', Page: SettingsPage },
+    { path: '/welcome', Page: WelcomePage }
+];
 
 export default function App() {
     return (
         <ThemeProvider defaultTheme="dark">
             <BrowserRouter>
-                <Header />
                 <FirstRun />
-                <main className="mx-auto max-w-[1600px] p-6">
-                    <Routes>
-                        <Route path="/welcome" element={<WelcomePage />} />
-                        {PAGES.map(({ path, Page }) => (
-                            <Route key={path} path={path} element={<Page />} />
-                        ))}
-                        <Route path="*" element={<Navigate to={PAGES[0].path} replace />} />
-                    </Routes>
-                </main>
+                <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
+                    <Sidebar />
+                    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                        <Routes>
+                            <Route path="/jobs" element={<JobsPage />} />
+                            {PAGES.map(({ path, Page, wide }) => (
+                                <Route
+                                    key={path}
+                                    path={path}
+                                    element={(
+                                        <Column wide={wide}>
+                                            <Page />
+                                        </Column>
+                                    )}
+                                />
+                            ))}
+                            <Route path="*" element={<Navigate to="/jobs" replace />} />
+                        </Routes>
+                    </main>
+                </div>
             </BrowserRouter>
             <Toaster />
         </ThemeProvider>
+    );
+}
+
+function Column({ wide, children }: { wide?: boolean; children: ReactNode }) {
+    return (
+        <div className={cn('mx-auto px-5 py-8 md:px-10', wide ? 'max-w-7xl' : 'max-w-3xl')}>
+            {children}
+        </div>
     );
 }
 
@@ -74,34 +97,97 @@ function FirstRun() {
     return <Navigate to="/welcome" replace />;
 }
 
-function Header() {
+const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm '
+    + 'text-muted-foreground hover:bg-accent hover:text-foreground';
+const CURRENT = 'bg-accent text-foreground font-semibold';
+
+/**
+ * Like a mail client: each status is a folder, then the tools, then
+ * what is about the person.
+ */
+function Sidebar() {
     const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const [params] = useSearchParams();
+    const { data: stats } = useStats();
+    const { data: hunts } = useHunts();
+    const onJobs = pathname === '/jobs';
+    const folder = params.get('status') ?? 'new';
+    const due = stats?.follow_ups.length ?? 0;
+
     return (
-        <header className="border-b">
-            <div className="mx-auto max-w-[1600px] px-6 h-14 flex items-center gap-6">
-                <span className="font-bold">{'Jobpit'}</span>
-                <nav className="flex flex-1 gap-1">
-                    {PAGES.map(({ path, label, icon: Icon }) => (
-                        <NavLink
-                            key={path}
-                            to={path}
-                            className={({ isActive }) => cn(
-                                'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm',
-                                isActive
-                                    ? 'bg-muted font-medium'
-                                    : 'text-muted-foreground hover:text-foreground'
-                            )}
+        <nav
+            aria-label={t('nav.label')}
+            className={cn(
+                'flex shrink-0 gap-0.5 overflow-x-auto border-b p-2',
+                'md:w-52 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-3'
+            )}
+        >
+            <Link to="/jobs" className="hidden px-2.5 pb-3 pt-1 text-lg font-semibold md:block">
+                {'Jobpit'}
+            </Link>
+
+            {STATUSES.map(status => (
+                <Link
+                    key={status}
+                    to={status === 'new' ? '/jobs' : `/jobs?status=${status}`}
+                    aria-current={onJobs && folder === status ? 'page' : undefined}
+                    className={cn(ITEM, onJobs && folder === status && CURRENT)}
+                >
+                    <span className="flex-1">{t(`folders.${status}`)}</span>
+                    {status === 'applied' && due > 0 && (
+                        <span
+                            title={t('nav.followUps', { count: due })}
+                            className="rounded-sm bg-maybe/20 px-1.5 text-xs tabular-nums text-maybe"
                         >
-                            <Icon className="h-4 w-4" />
-                            {t(label)}
-                        </NavLink>
-                    ))}
-                </nav>
-                <div className="flex gap-2">
-                    <LanguageMenu />
-                    <ThemeToggle />
-                </div>
+                            {due}
+                        </span>
+                    )}
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                        {stats?.counts[status] || ''}
+                    </span>
+                </Link>
+            ))}
+
+            <Rule />
+            <Item to="/pipeline" icon={Columns3} label={t('nav.pipeline')} />
+            <Item to="/hunt" icon={Radar} label={t('nav.hunt')}>
+                {hunts?.running && (
+                    <span
+                        title={t('hunt.running')}
+                        className="h-2 w-2 animate-pulse rounded-full bg-primary"
+                    />
+                )}
+            </Item>
+
+            <Rule />
+            <Item to="/profile" icon={User} label={t('nav.profile')} />
+            <Item to="/resume" icon={FileText} label={t('nav.resume')} />
+            <Item to="/answers" icon={MessageSquareText} label={t('nav.answers')} />
+            <Item to="/settings" icon={Settings} label={t('nav.settings')} />
+
+            <div className="md:mt-auto md:pt-3">
+                <ThemeToggle />
             </div>
-        </header>
+        </nav>
+    );
+}
+
+function Rule() {
+    return <div className="mx-1 w-px shrink-0 bg-border md:mx-2.5 md:my-2 md:h-px md:w-auto" />;
+}
+
+function Item({ to, icon: Icon, label, children }: {
+    to: string;
+    icon: LucideIcon;
+    label: string;
+    children?: ReactNode;
+}) {
+    return (
+        <NavLink to={to} className={({ isActive }) => cn(ITEM, isActive && CURRENT)}>
+            <Icon className="h-4 w-4" />
+            <span className="flex-1">{label}</span>
+            {children}
+        </NavLink>
     );
 }

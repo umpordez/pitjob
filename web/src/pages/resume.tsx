@@ -24,9 +24,9 @@ import {
 import { findTells, TELL_KINDS, tellLevel, type Tell } from '@shared/tells';
 
 const SEVERITY_COLORS: Record<Severity, string> = {
-    high: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
-    medium: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-    low: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
+    high: 'bg-blocker/15 text-blocker',
+    medium: 'bg-maybe/15 text-maybe',
+    low: 'bg-accent text-muted-foreground'
 };
 
 export default function ResumePage() {
@@ -89,7 +89,7 @@ function Workbench({ saved }: { saved: string }) {
                 <Textarea
                     ref={textarea}
                     rows={28}
-                    className="font-mono text-xs md:text-xs"
+                    className="text-sm leading-relaxed md:text-sm"
                     aria-label={t('resume.text')}
                     value={text}
                     onChange={e => setText(e.target.value)}
@@ -152,15 +152,15 @@ function Workbench({ saved }: { saved: string }) {
                     >
                         <div className="space-y-3 p-3">
                             {added.length > 0 && (
-                                <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+                                <div className="rounded-md border border-maybe/50 bg-maybe/10 p-3 text-sm">
                                     <p className="font-medium">{t('resume.added')}</p>
-                                    <p className="mt-1 font-mono text-xs">{added.join(', ')}</p>
+                                    <p className="mt-1 text-sm">{added.join(', ')}</p>
                                 </div>
                             )}
                             <Textarea
                                 readOnly
                                 rows={20}
-                                className="font-mono text-xs md:text-xs"
+                                className="text-sm leading-relaxed md:text-sm"
                                 aria-label={t('resume.proposed')}
                                 value={proposed}
                             />
@@ -196,7 +196,7 @@ function Workbench({ saved }: { saved: string }) {
                     action={(
                         <span className="text-sm tabular-nums text-muted-foreground">
                             {t(`tellLevels.${tellLevel(text, tells)}`)}
-                            {tells.length > 0 && ` · ${tells.length}`}
+                            {tells.length > 0 && `: ${tells.length}`}
                         </span>
                     )}
                 >
@@ -279,7 +279,7 @@ function TellLine({ tell, text }: { tell: Tell; text: string }) {
     return (
         <>
             {tell.line.slice(0, at)}
-            <mark className="rounded bg-amber-200/60 px-0.5 text-inherit dark:bg-amber-900/50">
+            <mark className="rounded-sm bg-maybe/25 px-0.5 text-inherit">
                 {tell.quote}
             </mark>
             {tell.line.slice(at + tell.quote.length)}
@@ -323,7 +323,7 @@ function ReportCard({ report, text, onApply, onDismiss }: {
                         <div className="flex items-start gap-2">
                             <span
                                 className={cn(
-                                    'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                                    'shrink-0 rounded-sm px-2 py-0.5 text-xs',
                                     SEVERITY_COLORS[finding.severity]
                                 )}
                             >
@@ -332,7 +332,7 @@ function ReportCard({ report, text, onApply, onDismiss }: {
                             <p className="flex-1">{finding.problem}</p>
                         </div>
                         {finding.quote && (
-                            <p className="whitespace-pre-wrap border-l-2 pl-2 font-mono text-xs text-muted-foreground">
+                            <p className="whitespace-pre-wrap border-l-2 pl-2 text-sm text-muted-foreground">
                                 {finding.quote}
                             </p>
                         )}
@@ -341,7 +341,7 @@ function ReportCard({ report, text, onApply, onDismiss }: {
                                 <p className="text-xs font-medium text-muted-foreground">
                                     {t(finding.quote ? 'resume.write' : 'resume.advice')}
                                 </p>
-                                <p className="whitespace-pre-wrap font-mono text-xs">{finding.fix}</p>
+                                <p className="whitespace-pre-wrap text-sm">{finding.fix}</p>
                             </div>
                         )}
                         <div className="flex flex-wrap items-center gap-2">

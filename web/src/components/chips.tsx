@@ -38,7 +38,7 @@ export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
                     {value.map(chip => (
                         <span
                             key={chip}
-                            className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"
+                            className="inline-flex items-center gap-1 rounded-sm bg-accent px-2 py-0.5 text-sm"
                         >
                             {chip}
                             <button

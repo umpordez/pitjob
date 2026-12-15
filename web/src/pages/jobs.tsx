@@ -1,12 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Download, Plus, Radar, Star } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Ellipsis,
+    Plus,
+    Radar,
+    Search,
+    Star
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { SearchInput } from '@/components/data-table';
 import { Field } from '@/components/field';
-import { EligibleChip, JobDetail } from '@/components/job-detail';
-import { PageHeader } from '@/components/page';
+import { JobDetail, type Tab } from '@/components/job-detail';
+import { ago, mySkills, sortSkills, useFactsLine } from '@/components/job-facts';
+import { ActiveFilters, FilterMenu, type Picked } from '@/components/job-filters';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +24,13 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,15 +38,15 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { useHunts } from '@/hooks/use-hunts';
 import { useAddJobFromUrl, useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { usePagedSearch } from '@/hooks/use-paged-search';
-import { cn, formatCalendarDate } from '@/lib/utils';
+import { useProfile } from '@/hooks/use-profile';
+import { cn } from '@/lib/utils';
 import { SORTS, STATUSES, type Job, type Sort, type Status } from '@shared/jobs';
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
-const MIN_SCORES = [55, 70, 78];
 // "Archive everything under": the first is what the AI calls a "no".
 const SWEEP_SCORES = [55, 40, 70];
-const SHORTCUTS = ['j', 'k', 'o', 's', 'a', 'x', 'f'] as const;
+const SHORTCUTS = ['j', 'k', 'o', 's', 'a', 'x', 'f', '/', '?'] as const;
 const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
+const MAX_SKILLS = 4;
 
 /** Keys only act on the list when nobody is typing. */
 function isTyping(target: EventTarget | null): boolean {
@@ -39,53 +54,70 @@ function isTyping(target: EventTarget | null): boolean {
     return !!element?.closest('input, textarea, select, [contenteditable], [role="dialog"]');
 }
 
+/**
+ * Three panes, like mail: the folders are in the sidebar, the list is
+ * here on the left, and the job being read on the right.
+ */
 export default function JobsPage() {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const paging = usePagedSearch();
     const [params, setParams] = useSearchParams();
-    // It opens as an inbox: what is new, without what the AI said no to.
-    const [status, setStatus] = useState<Status | undefined>('new');
+    const searchBox = useRef<HTMLInputElement>(null);
+    // The folder comes from the address, so the sidebar links to it.
+    const folder = params.get('status');
+    const status = STATUSES.find(option => option === folder) ?? 'new';
+    // The inbox opens without what the AI said no to.
     const [hideNo, setHideNo] = useState(true);
-    const [minScore, setMinScore] = useState<number>();
-    const [tag, setTag] = useState<string>();
-    const [source, setSource] = useState<string>();
-    const [favorite, setFavorite] = useState(false);
+    const [picked, setPicked] = useState<Picked>({});
     const [sort, setSort] = useState<Sort>('score');
-    const [sweepScore, setSweepScore] = useState(SWEEP_SCORES[0]);
+    const [tab, setTab] = useState<Tab>('fit');
     const [adding, setAdding] = useState(false);
+    const [helping, setHelping] = useState(false);
     const save = useSaveJob();
     const sweep = useSweep();
     const { data: hunts } = useHunts();
+    const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
     const { data } = useJobs({
-        ...paging.filters, status, minScore, tag, source, sort,
-        favorite: favorite || undefined,
-        hideNo: hideNo || undefined
+        ...paging.filters, ...picked, status, sort,
+        favorite: picked.favorite || undefined,
+        hideNo: (status === 'new' && hideNo) || undefined
     }, hunting);
 
     const selectedId = params.get('job');
     const rows = data?.rows ?? [];
     const selected = rows.find(job => job.id === selectedId);
     const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
-    const filtered = !!paging.filters.search || minScore !== undefined
-        || !!tag || !!source || favorite;
+    const filtered = !!paging.filters.search || Object.values(picked).some(Boolean);
+    const mine = mySkills(profile?.skills);
 
     function select(id: string | null) {
-        setParams(id ? { job: id } : {}, { replace: true });
+        setParams(current => {
+            const next = new URLSearchParams(current);
+            if (id) {
+                next.set('job', id);
+            } else {
+                next.delete('job');
+            }
+            return next;
+        }, { replace: true });
     }
 
     /** Any filter change goes back to the first page. */
-    function filter<T>(set: (value: T) => void) {
-        return (value: T) => {
-            set(value);
-            paging.setPage(1);
-        };
+    function narrow(next: Picked) {
+        setPicked(next);
+        paging.setPage(1);
     }
 
+    // Another folder starts at its first page.
+    useEffect(() => {
+        paging.setPage(1);
+    }, [status]);
+
     /**
-     * Changes the status and goes on to the next job: in a list of one
-     * status the job leaves, and the hand stays on the keys.
+     * Changes the status and goes on to the next job: the job leaves
+     * the folder, and the hand stays on the keys.
      */
     function move(job: Job, to: Status) {
         if (job.status === to) {
@@ -96,7 +128,7 @@ export default function JobsPage() {
         const { id, status: from, applied_on, follow_up_on } = job;
         save.mutate({ id, status: to }, {
             onSuccess: () => {
-                if (status && index >= 0) {
+                if (index >= 0) {
                     select(next?.id ?? null);
                 }
                 toast(t('jobs.moved', { title: job.title, status: t(`status.${to}`) }), {
@@ -112,14 +144,14 @@ export default function JobsPage() {
         });
     }
 
-    async function handleSweep() {
+    async function handleSweep(score: number) {
         const ok = await confirm({
             title: t('jobs.sweepTitle'),
-            description: t('jobs.sweepBody', { score: sweepScore }),
+            description: t('jobs.sweepBody', { score }),
             confirmLabel: t('jobs.sweepConfirm')
         });
         if (ok) {
-            sweep.mutate(sweepScore, {
+            sweep.mutate(score, {
                 onSuccess: ({ archived }) =>
                     toast.success(t('jobs.swept', { count: archived }))
             });
@@ -128,7 +160,19 @@ export default function JobsPage() {
 
     useEffect(() => {
         function handleKey(e: KeyboardEvent) {
-            if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || !rows.length) {
+            if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) {
+                return;
+            }
+            if (e.key === '/') {
+                e.preventDefault();
+                searchBox.current?.focus();
+                return;
+            }
+            if (e.key === '?') {
+                setHelping(true);
+                return;
+            }
+            if (!rows.length) {
                 return;
             }
             const index = rows.findIndex(job => job.id === selectedId);
@@ -153,231 +197,196 @@ export default function JobsPage() {
         return () => window.removeEventListener('keydown', handleKey);
     });
 
+    if (data && all === 0 && !filtered && !Object.values(data.counts).some(Boolean)) {
+        return (
+            <div className="mx-auto max-w-xl p-10">
+                <NoJobs />
+            </div>
+        );
+    }
+
     return (
-        <div className="space-y-4">
-            <PageHeader
-                title={t('jobs.title')}
-                subtitle={hunting ? t('jobs.hunting') : undefined}
+        <div className="flex h-full">
+            <section
+                aria-label={t(`folders.${status}`)}
+                className={cn(
+                    'flex h-full w-full shrink-0 flex-col border-r lg:w-[27rem]',
+                    selectedId && 'hidden lg:flex'
+                )}
             >
-                <div className="flex gap-2">
-                    <Button asChild size="sm" variant="outline">
-                        <a href="/api/jobs/export.csv" download>
-                            <Download />
-                            {t('jobs.export')}
-                        </a>
-                    </Button>
-                    <Button size="sm" onClick={() => setAdding(true)}>
-                        <Plus />
-                        {t('jobs.add')}
-                    </Button>
-                </div>
-            </PageHeader>
-
-            {data && all === 0 && !filtered ? <NoJobs /> : (
-                <>
-                    <div className="flex flex-wrap gap-2">
-                        {[...STATUSES, undefined].map(option => (
-                            <Button
-                                key={option ?? 'all'}
-                                size="sm"
-                                variant={option === status ? 'default' : 'outline'}
-                                aria-pressed={option === status}
-                                onClick={() => filter(setStatus)(option)}
-                            >
-                                {option ? t(`status.${option}`) : t('jobs.all')}
-                                <span className="tabular-nums opacity-70">
-                                    {option ? data?.counts[option] : all}
-                                </span>
-                            </Button>
-                        ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        <SearchInput
-                            value={paging.search}
-                            onChange={paging.setSearch}
-                            placeholder={t('jobs.search')}
-                            className="w-64 [&_input]:h-9"
-                        />
-                        <select
-                            aria-label={t('jobs.minScore')}
-                            value={minScore ?? ''}
-                            onChange={e => filter(setMinScore)(Number(e.target.value) || undefined)}
-                            className={SELECT}
-                        >
-                            <option value="">{t('jobs.anyScore')}</option>
-                            {MIN_SCORES.map(score => (
-                                <option key={score} value={score}>
-                                    {t('jobs.scoreFrom', { score })}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            aria-label={t('jobs.tag')}
-                            value={tag ?? ''}
-                            onChange={e => filter(setTag)(e.target.value || undefined)}
-                            className={SELECT}
-                        >
-                            <option value="">{t('jobs.anyTag')}</option>
-                            {data?.tags.map(({ value, count }) => (
-                                <option key={value} value={value}>{`${value} (${count})`}</option>
-                            ))}
-                        </select>
-                        <select
-                            aria-label={t('jobs.source')}
-                            value={source ?? ''}
-                            onChange={e => filter(setSource)(e.target.value || undefined)}
-                            className={SELECT}
-                        >
-                            <option value="">{t('jobs.anySource')}</option>
-                            {data?.sources.map(({ value, count }) => (
-                                <option key={value} value={value}>{`${value} (${count})`}</option>
-                            ))}
-                        </select>
-                        <Button
-                            size="sm"
-                            variant={favorite ? 'default' : 'outline'}
-                            aria-pressed={favorite}
-                            onClick={() => filter(setFavorite)(!favorite)}
-                        >
-                            <Star />
-                            {t('jobs.favorites')}
-                        </Button>
-                        <select
-                            aria-label={t('jobs.sort')}
-                            value={sort}
-                            onChange={e => filter(setSort)(e.target.value as Sort)}
-                            className={cn(SELECT, 'ml-auto')}
-                        >
-                            {SORTS.map(option => (
-                                <option key={option} value={option}>{t(`sort.${option}`)}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                <header className="relative space-y-2.5 border-b p-3">
+                    <div className="flex items-baseline gap-2 px-1">
+                        <h1 className="text-xl font-semibold">{t(`folders.${status}`)}</h1>
                         {data && (
-                            <p className="text-muted-foreground">
-                                {t('jobs.count', { count: data.total })}
-                            </p>
-                        )}
-                        {hideNo && !!data?.hidden && (
-                            <button
-                                type="button"
-                                className="text-primary hover:underline"
-                                onClick={() => filter(setHideNo)(false)}
-                            >
-                                {t('jobs.hidden', { count: data.hidden })}
-                            </button>
-                        )}
-                        {!hideNo && (
-                            <button
-                                type="button"
-                                className="text-primary hover:underline"
-                                onClick={() => filter(setHideNo)(true)}
-                            >
-                                {t('jobs.hideNo')}
-                            </button>
-                        )}
-                        {!!data?.counts.new && (
-                            <span className="ml-auto flex items-center gap-2">
-                                <span className="text-muted-foreground">{t('jobs.sweep')}</span>
-                                <select
-                                    aria-label={t('jobs.sweep')}
-                                    value={sweepScore}
-                                    onChange={e => setSweepScore(Number(e.target.value))}
-                                    className={cn(SELECT, 'h-8')}
-                                >
-                                    {SWEEP_SCORES.map(score => (
-                                        <option key={score} value={score}>{score}</option>
-                                    ))}
-                                </select>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={sweep.isPending}
-                                    onClick={handleSweep}
-                                >
-                                    {t('jobs.sweepConfirm')}
-                                </Button>
+                            <span className="text-sm tabular-nums text-muted-foreground">
+                                {data.total}
                             </span>
                         )}
+                        {hunting && (
+                            <Link to="/hunt" className="ml-auto text-sm text-primary">
+                                {t('jobs.hunting')}
+                            </Link>
+                        )}
                     </div>
-
-                    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                        <div className="space-y-3">
-                            <div className="overflow-hidden rounded-lg border">
-                                {!data && <Skeleton className="h-64" />}
-                                {data && !rows.length && (
-                                    <Empty
-                                        inbox={status === 'new' && !filtered}
-                                        hidden={hideNo ? data.hidden : 0}
-                                        onShowHidden={() => filter(setHideNo)(false)}
-                                    />
+                    <div className="flex gap-2">
+                        <div className="relative min-w-0 flex-1">
+                            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                ref={searchBox}
+                                value={paging.search}
+                                onChange={e => paging.setSearch(e.target.value)}
+                                onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()}
+                                placeholder={t('jobs.search')}
+                                aria-label={t('jobs.search')}
+                                className="h-9 w-full rounded-md border bg-transparent pl-8 pr-2 text-sm placeholder:text-muted-foreground"
+                            />
+                        </div>
+                        <FilterMenu page={data} picked={picked} mine={mine} onChange={narrow} />
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" aria-label={t('jobs.more')}>
+                                    <Ellipsis />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onSelect={() => setAdding(true)}>
+                                    <Plus />
+                                    {t('jobs.add')}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {SORTS.map(option => (
+                                    <DropdownMenuItem
+                                        key={option}
+                                        onSelect={() => {
+                                            setSort(option);
+                                            paging.setPage(1);
+                                        }}
+                                    >
+                                        {t(`sort.${option}`)}
+                                        {option === sort && ' ✓'}
+                                    </DropdownMenuItem>
+                                ))}
+                                <DropdownMenuSeparator />
+                                {status === 'new' && (
+                                    <DropdownMenuItem onSelect={() => setHideNo(!hideNo)}>
+                                        {t(hideNo ? 'jobs.showNo' : 'jobs.hideNo')}
+                                    </DropdownMenuItem>
                                 )}
-                                {rows.map(job => (
-                                    <JobRow
-                                        key={job.id}
-                                        job={job}
-                                        selected={job.id === selectedId}
-                                        onSelect={() => select(job.id)}
-                                    />
-                                ))}
-                            </div>
-                            {data && data.totalPages > 1 && (
-                                <div className="flex items-center justify-end gap-2 text-sm">
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        aria-label={t('common.previousPage')}
-                                        disabled={data.page <= 1}
-                                        onClick={() => paging.setPage(data.page - 1)}
+                                {SWEEP_SCORES.map(score => (
+                                    <DropdownMenuItem
+                                        key={score}
+                                        onSelect={() => void handleSweep(score)}
                                     >
-                                        <ChevronLeft />
-                                    </Button>
-                                    <span className="tabular-nums">
-                                        {data.page} / {data.totalPages}
-                                    </span>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        aria-label={t('common.nextPage')}
-                                        disabled={data.page >= data.totalPages}
-                                        onClick={() => paging.setPage(data.page + 1)}
-                                    >
-                                        <ChevronRight />
-                                    </Button>
-                                </div>
-                            )}
-                            <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                {SHORTCUTS.map(key => (
-                                    <span key={key}>
-                                        <kbd className="rounded border px-1 font-mono">{key}</kbd>
-                                        {' '}
-                                        {t(`shortcuts.${key}`)}
-                                    </span>
+                                        {t('jobs.sweep', { score })}
+                                    </DropdownMenuItem>
                                 ))}
-                            </p>
-                        </div>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem asChild>
+                                    <a href="/api/jobs/export.csv" download>{t('jobs.export')}</a>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setHelping(true)}>
+                                    {t('jobs.shortcuts')}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                    <ActiveFilters picked={picked} onChange={narrow} />
+                </header>
 
-                        <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
-                            {selectedId ? (
-                                <JobDetail
-                                    id={selectedId}
-                                    row={selected}
-                                    tagSuggestions={data?.tags.map(({ value }) => value) ?? []}
-                                    onMove={move}
-                                    onDeleted={() => select(null)}
-                                />
-                            ) : (
-                                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                    {t('jobs.pick')}
-                                </p>
-                            )}
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                    {!data && (
+                        <div className="space-y-4 p-4">
+                            {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-14" />)}
+                        </div>
+                    )}
+                    {data && !rows.length && (
+                        <Empty
+                            inbox={status === 'new' && !filtered}
+                            hidden={status === 'new' && hideNo ? data.hidden : 0}
+                            onShowHidden={() => setHideNo(false)}
+                        />
+                    )}
+                    {rows.map(job => (
+                        <JobRow
+                            key={job.id}
+                            job={job}
+                            mine={mine}
+                            selected={job.id === selectedId}
+                            onSelect={() => select(job.id)}
+                        />
+                    ))}
+                </div>
+
+                <footer className="flex items-center gap-3 border-t px-4 py-2 text-sm text-muted-foreground">
+                    {status === 'new' && hideNo && !!data?.hidden && (
+                        <button
+                            type="button"
+                            className="hover:text-foreground"
+                            onClick={() => setHideNo(false)}
+                        >
+                            {t('jobs.hidden', { count: data.hidden })}
+                        </button>
+                    )}
+                    {status === 'new' && !hideNo && (
+                        <button
+                            type="button"
+                            className="hover:text-foreground"
+                            onClick={() => setHideNo(true)}
+                        >
+                            {t('jobs.hideNo')}
+                        </button>
+                    )}
+                    {data && data.totalPages > 1 && (
+                        <span className="ml-auto flex items-center gap-1">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                aria-label={t('common.previousPage')}
+                                disabled={data.page <= 1}
+                                onClick={() => paging.setPage(data.page - 1)}
+                            >
+                                <ChevronLeft />
+                            </Button>
+                            <span className="tabular-nums">
+                                {t('jobs.page', { page: data.page, pages: data.totalPages })}
+                            </span>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                aria-label={t('common.nextPage')}
+                                disabled={data.page >= data.totalPages}
+                                onClick={() => paging.setPage(data.page + 1)}
+                            >
+                                <ChevronRight />
+                            </Button>
+                        </span>
+                    )}
+                </footer>
+            </section>
+
+            <section className={cn('h-full min-w-0 flex-1', !selectedId && 'hidden lg:block')}>
+                {selectedId ? (
+                    <JobDetail
+                        id={selectedId}
+                        row={selected}
+                        mine={mine}
+                        tab={tab}
+                        onTab={setTab}
+                        tagSuggestions={data?.tags.map(({ value }) => value) ?? []}
+                        onMove={move}
+                        onClose={() => select(null)}
+                    />
+                ) : (
+                    <div className="flex h-full items-center justify-center p-10 text-center text-muted-foreground">
+                        <div className="max-w-sm space-y-2">
+                            <p>{t('jobs.pick')}</p>
+                            <p className="text-sm">{t('jobs.pickKeys')}</p>
                         </div>
                     </div>
-                </>
-            )}
+                )}
+            </section>
 
             <Dialog open={adding} onOpenChange={setAdding}>
                 {adding && (
@@ -386,22 +395,46 @@ export default function JobsPage() {
                         onAdded={job => {
                             setAdding(false);
                             // A job added by hand is saved, not new.
-                            setStatus(undefined);
-                            select(job.id);
+                            setParams({ status: 'saved', job: job.id });
                         }}
                     />
                 )}
+            </Dialog>
+
+            <Dialog open={helping} onOpenChange={setHelping}>
+                <DialogContent className="max-w-sm" aria-describedby={undefined}>
+                    <DialogHeader>
+                        <DialogTitle>{t('jobs.shortcuts')}</DialogTitle>
+                    </DialogHeader>
+                    <dl className="grid grid-cols-[2.5rem_1fr] gap-y-2 text-sm">
+                        {SHORTCUTS.map(key => (
+                            <div key={key} className="contents">
+                                <dt>
+                                    <kbd className="rounded-sm border px-1.5 py-0.5">{key}</kbd>
+                                </dt>
+                                <dd>{t(`shortcuts.${key === '/' ? 'slash' : key === '?' ? 'help' : key}`)}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </DialogContent>
             </Dialog>
         </div>
     );
 }
 
-function JobRow({ job, selected, onSelect }: {
+/**
+ * Read top to bottom, left to right: how good, what, where and on
+ * what terms, and why. Chips are kept for what is a warning.
+ */
+function JobRow({ job, mine, selected, onSelect }: {
     job: Job;
+    mine: Set<string>;
     selected: boolean;
     onSelect: () => void;
 }) {
     const { t } = useTranslation();
+    const factsLine = useFactsLine();
+    const facts = factsLine(job);
     return (
         <button
             type="button"
@@ -414,42 +447,59 @@ function JobRow({ job, selected, onSelect }: {
                 }
             }}
             className={cn(
-                'flex w-full items-start gap-3 border-b p-3 text-left last:border-0 hover:bg-muted/40',
-                selected && 'bg-muted'
+                'flex w-full items-start gap-3 border-b border-l-2 border-l-transparent py-3 pl-3 pr-4 text-left hover:bg-accent/50',
+                selected && 'border-l-primary bg-card'
             )}
         >
-            <ScoreBadge job={job} />
+            <ScoreBadge job={job} className="pt-px" />
             <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{job.title}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                    {[job.company, job.location, job.salary].filter(Boolean).join(' · ')}
+                <p className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 truncate font-semibold">{job.title}</span>
+                    {job.favorite && <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />}
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {ago(job.posted_on)}
+                    </span>
                 </p>
-                {job.summary && <p className="mt-1 line-clamp-2 text-xs">{job.summary}</p>}
-                <p className="mt-1 flex flex-wrap gap-1 empty:hidden">
-                    <EligibleChip job={job} />
-                    {job.blockers.map(blocker => (
+                <p className="truncate text-sm text-muted-foreground">
+                    <span className="text-foreground">{job.company}</span>
+                    {facts && `, ${facts}`}
+                </p>
+                {job.summary && (
+                    <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{job.summary}</p>
+                )}
+                <p className="mt-1.5 flex flex-wrap gap-1 text-xs empty:hidden">
+                    {job.eligible === 'unclear' && <Warn>{t('eligible.unclear')}</Warn>}
+                    {job.hirer === 'agency' && <Warn>{t('hirers.agency')}</Warn>}
+                    {job.blockers.slice(0, 1).map(blocker => (
                         <span
                             key={blocker}
                             title={blocker}
-                            className="max-w-full truncate rounded-full bg-red-100 px-1.5 text-[11px] text-red-800 dark:bg-red-900/40 dark:text-red-300"
+                            className="max-w-full truncate rounded-sm bg-blocker/15 px-1.5 text-blocker"
                         >
-                            {blocker}
+                            {job.eligible === 'no' ? t('eligible.no') : blocker}
                         </span>
                     ))}
-                    {job.tags.map(tag => (
-                        <span key={tag} className="rounded-full bg-muted px-1.5 text-[11px]">
-                            {tag}
+                    {sortSkills(job.skills, mine).slice(0, MAX_SKILLS).map(({
+                        skill, mine: has
+                    }) => (
+                        <span
+                            key={skill}
+                            className={cn(
+                                'rounded-sm border px-1.5',
+                                has ? 'text-foreground' : 'border-transparent text-muted-foreground'
+                            )}
+                        >
+                            {skill}
                         </span>
                     ))}
                 </p>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground">
-                <span>{t(`status.${job.status}`)}</span>
-                {job.posted_on && <span>{formatCalendarDate(job.posted_on)}</span>}
-                {job.favorite && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
-            </div>
         </button>
     );
+}
+
+function Warn({ children }: { children: string }) {
+    return <span className="rounded-sm bg-maybe/15 px-1.5 text-maybe">{children}</span>;
 }
 
 /** An empty list says what to do next. */
@@ -467,9 +517,9 @@ function Empty({ inbox, hidden, onShowHidden }: {
         );
     }
     return (
-        <div className="space-y-3 p-8 text-center text-sm">
-            <p className="font-medium">{t('jobs.inboxZero')}</p>
-            <p className="text-muted-foreground">{t('jobs.inboxZeroBody')}</p>
+        <div className="space-y-3 p-8 text-center">
+            <p className="font-semibold">{t('jobs.inboxZero')}</p>
+            <p className="text-sm text-muted-foreground">{t('jobs.inboxZeroBody')}</p>
             <div className="flex justify-center gap-2">
                 <Button asChild size="sm">
                     <Link to="/hunt">
@@ -491,7 +541,7 @@ function Empty({ inbox, hidden, onShowHidden }: {
 function NoJobs() {
     const { t } = useTranslation();
     return (
-        <div className="space-y-3 rounded-lg border border-dashed p-10 text-center">
+        <div className="space-y-3 pt-16 text-center">
             <h2 className="font-semibold">{t('jobs.empty')}</h2>
             <p className="text-sm text-muted-foreground">{t('jobs.emptyBody')}</p>
             <Button asChild>

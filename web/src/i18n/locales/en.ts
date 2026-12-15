@@ -17,8 +17,10 @@ export default {
         undo: 'Undo'
     },
     nav: {
+        label: 'Main',
+        followUps: '{{count}} to follow up',
         jobs: 'Jobs',
-        pipeline: 'Pipeline',
+        pipeline: 'Board',
         hunt: 'Hunt',
         profile: 'Profile',
         resume: 'Resume',
@@ -33,6 +35,105 @@ export default {
         offer: 'Offer',
         rejected: 'Rejected',
         archived: 'Archived'
+    },
+    folders: {
+        new: 'Inbox',
+        saved: 'Saved',
+        applied: 'Applied',
+        interview: 'Interview',
+        offer: 'Offer',
+        rejected: 'Rejected',
+        archived: 'Archived'
+    },
+    tabs: {
+        fit: 'Fit',
+        posting: 'Posting',
+        apply: 'Apply',
+        notes: 'Notes'
+    },
+    regions: {
+        brazil: 'Brazil',
+        latam: 'Latin America',
+        americas: 'Americas',
+        worldwide: 'Worldwide',
+        us: 'United States',
+        canada: 'Canada',
+        europe: 'Europe',
+        asia: 'Asia'
+    },
+    contracts: {
+        contractor: 'Contractor',
+        employee: 'Employee'
+    },
+    seniorities: {
+        junior: 'Junior',
+        mid: 'Mid-level',
+        senior: 'Senior',
+        staff: 'Staff',
+        lead: 'Lead'
+    },
+    hirers: {
+        company: 'The company itself',
+        agency: 'Agency'
+    },
+    facts: {
+        title: 'What the posting says',
+        where: 'Where',
+        mode: 'Work mode',
+        contract: 'Contract',
+        level: 'Level',
+        pay: 'Pay',
+        hirer: 'Posted by',
+        found: 'Found on',
+        posted: 'Posted',
+        unknown: 'Not stated',
+        skills: 'Skills it names',
+        skillsHint: 'Checked ones are in your profile.'
+    },
+    filters: {
+        title: 'Filters',
+        clear: 'Clear',
+        remove: 'Remove',
+        favorites: 'Favorites',
+        scoreFrom: 'Score {{score}} or more',
+        groups: {
+            score: 'Score',
+            skill: 'Skill',
+            region: 'Region',
+            remote: 'Work mode',
+            eligible: 'Open to you',
+            contract: 'Contract',
+            seniority: 'Level',
+            hirer: 'Posted by',
+            source: 'Found on',
+            tag: 'Tag'
+        }
+    },
+    kit: {
+        hint: 'Every text the application form will ask, written for this job from your profile. Open the form in another tab and copy field by field.',
+        write: 'Write my application',
+        again: 'Write again',
+        writing: 'Writing...',
+        progress: '{{seconds}}s. It takes about a minute.',
+        words: '{{count}} words',
+        words_one: '{{count}} word',
+        missing: 'These would make it stronger. Add them where they fit:',
+        answers: 'Your saved answers',
+        more: 'More for this job',
+        fields: {
+            pitch: 'One-line summary',
+            note: 'Note to the company',
+            about: 'About you',
+            why: 'Why this company',
+            experience: 'Relevant experience'
+        },
+        hints: {
+            pitch: 'For a "headline" or "summary" field.',
+            note: 'For "cover letter", "message to the hiring team" or "anything else".',
+            about: 'For "tell us about yourself".',
+            why: 'For "why do you want to work here".',
+            experience: 'For "describe your relevant experience".'
+        }
     },
     verdict: {
         go: 'Apply',
@@ -50,13 +151,15 @@ export default {
         resume: 'Resume for this job'
     },
     shortcuts: {
-        j: 'next',
-        k: 'previous',
-        o: 'open posting',
-        s: 'saved',
-        a: 'applied',
-        x: 'archived',
-        f: 'favorite'
+        j: 'next job',
+        k: 'previous job',
+        o: 'open the posting',
+        s: 'save it',
+        a: 'mark as applied',
+        x: 'dismiss it',
+        f: 'favorite',
+        slash: 'search',
+        help: 'this list'
     },
     jobs: {
         title: 'Jobs',
@@ -76,12 +179,24 @@ export default {
         sort: 'Sort',
         empty: 'No jobs yet',
         emptyBody: 'Give it your resume and it finds and scores jobs for you. It takes a few minutes.',
-        hunting: 'A hunt is running: new jobs show up here as they are found.',
+        hunting: 'Hunting now',
+        more: 'More',
+        shortcuts: 'Keyboard shortcuts',
+        page: '{{page}} of {{pages}}',
+        back: 'Back to the list',
+        openOn: 'Open on {{host}}',
+        linkBoard: 'This link is a job board\'s copy. Look for the company\'s own link there.',
+        linkAgency: 'Posted by a staffing firm. The client may be another company.',
+        markApplied: 'I applied',
+        tracking: 'Tracking',
+        showNo: 'Show what the AI skipped',
+        notScoredHint: 'The AI reads the posting against your profile. About half a minute.',
+        pickKeys: 'j and k move through the list. ? shows every shortcut.',
         export: 'Export CSV',
-        hidden: '{{count}} skipped by the AI: show',
-        hidden_one: '{{count}} skipped by the AI: show',
+        hidden: 'Show {{count}} the AI skipped',
+        hidden_one: 'Show {{count}} the AI skipped',
         hideNo: 'Hide what the AI skipped',
-        sweep: 'Archive new jobs scored under',
+        sweep: 'Archive new jobs scored under {{score}}...',
         sweepConfirm: 'Archive',
         sweepTitle: 'Archive low scores',
         sweepBody: 'Every new job scored under {{score}} goes to Archived. You can still find them there.',
@@ -95,7 +210,7 @@ export default {
         applied_on: 'Applied on',
         follow_up_on: 'Follow up on',
         missing: 'Left out because your profile does not say:',
-        pick: 'Pick a job to see it here.',
+        pick: 'Pick a job to read it here.',
         count: '{{count}} jobs',
         count_one: '{{count}} job',
         open: 'Open posting',
@@ -105,8 +220,8 @@ export default {
         score: 'Score with AI',
         scoreAgain: 'Score again',
         scoring: 'Scoring...',
-        pros: 'For',
-        cons: 'Against',
+        pros: 'Why',
+        cons: 'Watch out',
         tags: 'Tags',
         addTag: 'Add a tag and press Enter',
         notes: 'Notes',
@@ -134,9 +249,9 @@ export default {
         url: 'Link'
     },
     eligible: {
-        yes: 'open to you',
-        unclear: 'confirm location',
-        no: 'not open to you'
+        yes: 'Open to you',
+        unclear: 'Confirm location',
+        no: 'Not open to you'
     },
     eligibleHints: {
         yes: 'The posting says it hires where you live.',
@@ -146,7 +261,8 @@ export default {
     remote: {
         remote: 'Remote',
         hybrid: 'Hybrid',
-        onsite: 'On site'
+        onsite: 'On site',
+        unclear: 'Not stated'
     },
     welcome: {
         title: 'Welcome to Jobpit',
@@ -212,8 +328,8 @@ export default {
         }
     },
     pipeline: {
-        title: 'Pipeline',
-        subtitle: 'Drag a card to change its status.',
+        title: 'Board',
+        subtitle: 'Every job you saved or applied to. Drag a card to change its status.',
         applied: 'Applied {{date}}',
         sent: 'Applications sent',
         rate: 'Response rate',
@@ -225,12 +341,12 @@ export default {
     },
     hunt: {
         title: 'Hunt',
-        subtitle: 'Looks for jobs that fit your profile.',
+        subtitle: 'Reads the job sites, searches the web and scores what it finds against your profile.',
         sources: 'Job sites',
         sourcesHint: 'Reads the sites and career pages picked in Settings.',
         sourcesOff: 'Reads the sites and career pages picked in Settings.',
         web: 'AI web search',
-        webHint: 'Claude searches the web for postings that fit your profile.',
+        webHint: 'Claude searches the web for postings that fit your profile. Slow: about 5 minutes per angle, ten angles, three at a time.',
         webOff: 'Needs Claude. Pick it in Settings.',
         score: 'Score with AI',
         scoreHint: 'The AI reads each new job and scores it against your profile.',
@@ -251,7 +367,12 @@ export default {
         found: 'Found',
         created: 'New',
         scored: 'Scored',
-        empty: 'No hunts yet.'
+        empty: 'No hunts yet.',
+        took: 'Took',
+        details: 'Details: each site and the log',
+        detailsFailed: 'Details: {{count}} sites failed',
+        detailsFailed_one: 'Details: {{count}} site failed',
+        toInbox: 'Read the new jobs in the Inbox'
     },
     huntStatus: {
         running: 'Running',

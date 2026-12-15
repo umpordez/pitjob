@@ -66,7 +66,7 @@ function Column({ status, dragging, onDrag, onDrop }: {
                 onDrop();
             }}
             className={cn(
-                'min-h-40 rounded-lg border bg-muted/20 p-2',
+                'min-h-40 rounded-md bg-card/70 p-2',
                 over && dragging && dragging.status !== status && 'border-primary bg-primary/10'
             )}
         >
@@ -79,7 +79,7 @@ function Column({ status, dragging, onDrag, onDrop }: {
                 {data?.rows.map(job => (
                     <Link
                         key={job.id}
-                        to={`/jobs?job=${job.id}`}
+                        to={`/jobs?status=${job.status}&job=${job.id}`}
                         draggable
                         onDragStart={e => {
                             // Firefox only starts a drag that carries data.
@@ -127,7 +127,7 @@ function StatsRow() {
     const rate = stats.applied ? Math.round(stats.answered / stats.applied * 100) : 0;
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap items-end gap-8 rounded-lg border p-4">
+            <div className="flex flex-wrap items-end gap-10 border-b pb-5">
                 <Stat label={t('pipeline.sent')}>{stats.applied}</Stat>
                 <Stat label={t('pipeline.rate')}>
                     {stats.applied ? `${rate}%` : '–'}
@@ -155,7 +155,7 @@ function StatsRow() {
                 </div>
             </div>
             {stats.follow_ups.length > 0 && (
-                <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
+                <div className="border-l-2 border-maybe pl-3">
                     <h2 className="text-sm font-semibold">
                         {t('pipeline.followUp', { count: stats.follow_ups.length })}
                     </h2>
@@ -163,9 +163,9 @@ function StatsRow() {
                     <ul className="mt-2 space-y-1 text-sm">
                         {stats.follow_ups.map(job => (
                             <li key={job.id}>
-                                <Link to={`/jobs?job=${job.id}`} className="hover:underline">
+                                <Link to={`/jobs?status=applied&job=${job.id}`} className="hover:underline">
                                     <span className="font-medium">{job.title}</span>
-                                    {` · ${job.company} · `}
+                                    {`, ${job.company}, `}
                                     <span className="text-muted-foreground">
                                         {formatCalendarDate(job.follow_up_on)}
                                     </span>

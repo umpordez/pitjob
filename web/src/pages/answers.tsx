@@ -41,7 +41,7 @@ export default function AnswersPage() {
             )}
             {!answers && <Skeleton className="h-40" />}
             {answers && !answers.length && editing !== 'new' && (
-                <div className="space-y-3 rounded-lg border border-dashed p-8 text-center text-sm">
+                <div className="space-y-3 py-8 text-center">
                     <p className="font-medium">{t('answers.empty')}</p>
                     <p className="text-muted-foreground">{t('answers.emptyBody')}</p>
                     <div className="flex flex-wrap justify-center gap-2">
@@ -97,7 +97,7 @@ function AnswerCard({ answer, onEdit }: { answer: Answer; onEdit: () => void }) 
     }
 
     return (
-        <div className="rounded-lg border p-4">
+        <div className="border-t py-4">
             <div className="flex items-start gap-2">
                 <p className="flex-1 text-sm font-medium">{answer.question}</p>
                 <Button size="sm" variant="outline" onClick={handleCopy}>
@@ -142,7 +142,7 @@ function AnswerForm({ answer, question = '', onClose }: {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border p-4">
+        <form onSubmit={handleSubmit} className="space-y-3 rounded-md bg-card p-4">
             <Field
                 label={t('answers.question')}
                 value={values.question}

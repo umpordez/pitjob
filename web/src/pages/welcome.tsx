@@ -49,7 +49,7 @@ export default function WelcomePage() {
         <div className="mx-auto max-w-3xl space-y-6">
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold">{t('welcome.title')}</h1>
+                    <h1 className="text-2xl font-semibold">{t('welcome.title')}</h1>
                     <p className="mt-1 text-sm text-muted-foreground">{t('welcome.subtitle')}</p>
                 </div>
                 <button
@@ -162,7 +162,7 @@ function Wizard({ setup, profile, settings }: {
             <AiStep setup={setup} settings={settings} />
 
             {step === 'resume' && (
-                <section className="space-y-3 rounded-lg border p-4">
+                <section className="space-y-3 rounded-md bg-card p-5">
                     <div className="flex flex-wrap items-end gap-2">
                         <div className="flex-1">
                             <Label htmlFor="welcome-resume">{t('welcome.resume')}</Label>
@@ -218,7 +218,7 @@ function Wizard({ setup, profile, settings }: {
             )}
 
             {step === 'review' && (
-                <section className="space-y-4 rounded-lg border p-4">
+                <section className="space-y-4 rounded-md bg-card p-5">
                     <div>
                         <h2 className="font-semibold">{t('welcome.review')}</h2>
                         <p
@@ -349,8 +349,8 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     }
     if (settings.provider !== 'none' && !changing) {
         return (
-            <p className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-                <Check className="h-4 w-4 text-green-600" />
+            <p className="flex flex-wrap items-center gap-2 py-1 text-sm">
+                <Check className="h-4 w-4 text-go" />
                 <span>
                     {t('welcome.using', { provider: t(`providers.${settings.provider}`) })}
                     {settings.provider === setup.suggested && ` ${t('welcome.found')}`}
@@ -375,7 +375,7 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
         ? !url.trim() || !model.trim()
         : isKeyed(provider) && !settings.has_key[provider] && !typed;
     return (
-        <section className="space-y-3 rounded-lg border p-4">
+        <section className="space-y-3 rounded-md bg-card p-5">
             <div>
                 <h2 className="font-semibold">{t('welcome.pickAi')}</h2>
                 <p className="text-xs text-muted-foreground">{t('welcome.pickAiHint')}</p>
@@ -499,7 +499,7 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
 
     const failed = (start.isError && !huntId) || status === 'failed' || status === 'stopped';
     return (
-        <section className="space-y-4 rounded-lg border p-4">
+        <section className="space-y-4 rounded-md bg-card p-5">
             <div className="flex flex-wrap items-center gap-4">
                 <div className="flex-1">
                     <h2 className={cn('font-semibold', running && !failed && 'animate-pulse')}>
@@ -528,7 +528,7 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
                     </div>
                 ))}
             </div>
-            <ol className="max-h-64 space-y-1 overflow-y-auto font-mono text-xs">
+            <ol className="max-h-64 space-y-1 overflow-y-auto text-sm">
                 {[...hunt?.log ?? []].reverse().map((line, index) => (
                     <li
                         key={(hunt?.log.length ?? 0) - index}

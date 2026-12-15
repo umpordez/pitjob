@@ -4,8 +4,8 @@ import { findTells, tellLevel, type TellLevel } from '@shared/tells';
 
 const LEVEL_COLORS: Record<TellLevel, string> = {
     clean: 'text-muted-foreground',
-    some: 'text-amber-600 dark:text-amber-400',
-    heavy: 'text-red-600 dark:text-red-400'
+    some: 'text-maybe',
+    heavy: 'text-blocker'
 };
 
 /**
@@ -36,7 +36,7 @@ export function TellSummary({ text }: { text: string }) {
                 <mark
                     key={quote}
                     className={cn(
-                        'mr-1 rounded bg-amber-200/60 px-1 text-inherit dark:bg-amber-900/40',
+                        'mr-1 rounded-sm bg-maybe/20 px-1 text-inherit',
                         weak && 'opacity-60'
                     )}
                 >

@@ -1,0 +1,230 @@
+import { useEffect, useRef, useState } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { Contract, Hirer, Region, Seniority } from '@shared/facts';
+import type { Eligible, Facet, JobFilters, JobPage, Remote } from '@shared/jobs';
+
+/** What the list can be narrowed by, besides the search and the folder. */
+export type Picked = Pick<JobFilters,
+    | 'skill' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
+    | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite'>;
+
+type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
+
+// In the order people ask: can I do it, can I be hired, on what terms.
+const GROUPS: { key: Group; facets: keyof JobPage }[] = [
+    { key: 'skill', facets: 'skills' },
+    { key: 'region', facets: 'regions' },
+    { key: 'remote', facets: 'remotes' },
+    { key: 'eligible', facets: 'eligibles' },
+    { key: 'contract', facets: 'contracts' },
+    { key: 'seniority', facets: 'seniorities' },
+    { key: 'hirer', facets: 'hirers' },
+    { key: 'source', facets: 'sources' },
+    { key: 'tag', facets: 'tags' }
+];
+
+const MIN_SCORES = [78, 55];
+const SHOWN = 14;
+
+function useLabel() {
+    const { t } = useTranslation();
+    return (key: keyof Picked, value: string | number | boolean): string => {
+        switch (key) {
+            case 'minScore':
+                return t('filters.scoreFrom', { score: value });
+            case 'favorite':
+                return t('filters.favorites');
+            case 'region':
+                return t(`regions.${value as Region}`);
+            case 'remote':
+                return t(`remote.${value as Remote}`);
+            case 'eligible':
+                return t(`eligible.${value as Eligible}`);
+            case 'contract':
+                return t(`contracts.${value as Contract}`);
+            case 'seniority':
+                return t(`seniorities.${value as Seniority}`);
+            case 'hirer':
+                return t(`hirers.${value as Hirer}`);
+            default:
+                return String(value);
+        }
+    };
+}
+
+/** One button; the choices open under it, grouped, with counts. */
+export function FilterMenu({ page, picked, mine, onChange }: {
+    page: JobPage | undefined;
+    /** The person's skills: those come first among the skills. */
+    mine: Set<string>;
+    picked: Picked;
+    onChange: (picked: Picked) => void;
+}) {
+    const { t } = useTranslation();
+    const label = useLabel();
+    const [open, setOpen] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    const count = Object.values(picked).filter(Boolean).length;
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        const close = (e: MouseEvent | KeyboardEvent) => {
+            if (e instanceof KeyboardEvent
+                ? e.key === 'Escape'
+                : !box.current?.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        };
+        window.addEventListener('mousedown', close);
+        window.addEventListener('keydown', close);
+        return () => {
+            window.removeEventListener('mousedown', close);
+            window.removeEventListener('keydown', close);
+        };
+    }, [open]);
+
+    const toggle = (key: keyof Picked, value: string | number | boolean) =>
+        onChange({ ...picked, [key]: picked[key] === value ? undefined : value });
+
+    return (
+        <div ref={box}>
+            <Button
+                size="sm"
+                variant="outline"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <SlidersHorizontal />
+                {t('filters.title')}
+                {count > 0 && <span className="tabular-nums text-primary">{count}</span>}
+            </Button>
+            {open && (
+                <div
+                    role="dialog"
+                    aria-label={t('filters.title')}
+                    className={cn(
+                        // Under the whole bar, so it opens over the reading pane.
+                        'absolute left-3 top-full z-30 mt-1 max-h-[70vh] w-[min(92vw,44rem)]',
+                        'overflow-y-auto rounded-md border bg-popover p-4 shadow-xl'
+                    )}
+                >
+                    <div className="gap-x-8 sm:columns-2">
+                        <FacetGroup title={t('filters.groups.score')}>
+                            {MIN_SCORES.map(score => (
+                                <Toggle
+                                    key={score}
+                                    on={picked.minScore === score}
+                                    onClick={() => toggle('minScore', score)}
+                                >
+                                    {label('minScore', score)}
+                                </Toggle>
+                            ))}
+                            <Toggle
+                                on={!!picked.favorite}
+                                onClick={() => toggle('favorite', true)}
+                            >
+                                {t('filters.favorites')}
+                            </Toggle>
+                        </FacetGroup>
+                        {GROUPS.map(({ key, facets }) => {
+                            const found = (page?.[facets] ?? []) as Facet[];
+                            const has = ({ value }: Facet) =>
+                                Number(mine.has(value.toLowerCase()));
+                            const list = key === 'skill'
+                                ? [...found].sort((a, b) => has(b) - has(a))
+                                : found;
+                            return list.length > 0 && (
+                                <FacetGroup key={key} title={t(`filters.groups.${key}`)}>
+                                    {list.slice(0, SHOWN).map(({ value, count: n }) => (
+                                        <Toggle
+                                            key={value}
+                                            on={picked[key] === value}
+                                            count={n}
+                                            onClick={() => toggle(key, value)}
+                                        >
+                                            {label(key, value)}
+                                        </Toggle>
+                                    ))}
+                                </FacetGroup>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function FacetGroup({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="mb-5 break-inside-avoid">
+            <h3 className="pb-1.5 text-sm text-muted-foreground">{title}</h3>
+            <div className="flex flex-wrap gap-1.5">{children}</div>
+        </section>
+    );
+}
+
+function Toggle({ on, count, onClick, children }: {
+    on: boolean;
+    count?: number;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={on}
+            onClick={onClick}
+            className={cn(
+                'rounded-sm border px-2 py-0.5 text-sm hover:border-primary',
+                on && 'border-primary bg-primary/15 text-primary'
+            )}
+        >
+            {children}
+            {count !== undefined && (
+                <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{count}</span>
+            )}
+        </button>
+    );
+}
+
+/** What is narrowing the list right now, each with its way out. */
+export function ActiveFilters({ picked, onChange }: {
+    picked: Picked;
+    onChange: (picked: Picked) => void;
+}) {
+    const { t } = useTranslation();
+    const label = useLabel();
+    const active = Object.entries(picked).filter(([, value]) => value) as
+        [keyof Picked, string | number | boolean][];
+    if (!active.length) {
+        return null;
+    }
+    return (
+        <div className="flex flex-wrap items-center gap-1.5">
+            {active.map(([key, value]) => (
+                <button
+                    key={key}
+                    type="button"
+                    onClick={() => onChange({ ...picked, [key]: undefined })}
+                    className="inline-flex items-center gap-1 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary"
+                >
+                    {label(key, value)}
+                    <X className="h-3 w-3" aria-label={t('filters.remove')} />
+                </button>
+            ))}
+            <button
+                type="button"
+                onClick={() => onChange({})}
+                className="px-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+                {t('filters.clear')}
+            </button>
+        </div>
+    );
+}

@@ -83,3 +83,12 @@ export function useSweep() {
         onSuccess: refresh
     });
 }
+
+/** The AI writes every text the application form will ask. */
+export function useKit() {
+    return useMutation({
+        mutationFn: (id: string) =>
+            fetchApi<{ job: Job }>(`jobs/${id}/kit`, {}, 'POST'),
+        onSuccess: refresh
+    });
+}
