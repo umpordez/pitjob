@@ -1,78 +1,86 @@
 # Jobpit
 
-Job search cockpit: your profile, an AI that hunts the web, one board for every lead
-
-A web app that runs on your computer, with the data in your PostgreSQL.
-No login, no cloud: one command opens it in the browser.
-
-## Run it
-
-Needs Node 22.12+ and PostgreSQL running locally.
+A cockpit for a job search, on your own computer. You give it your
+resume and what you are looking for; it reads the job sites, has an AI
+search the web, scores every posting against your profile, and keeps
+all of it on one board.
 
 ```bash
+nvm use            # Node 26
 npm install
-npm run dev     # http://localhost:5858, reloads as you edit
+npm run build && npm link
+jobpit             # asks which AI to use, opens http://localhost:5858
 ```
 
-The first run creates the database `jobpit` and its tables.
+The data lives in a PostgreSQL database named `jobpit` on localhost,
+created on the first run. Nothing leaves the computer except what goes
+to the job sites and to the AI you picked.
 
-It connects like `psql` does: your system user, on localhost. Another
-login or server goes in `--db` or in an environment variable:
+## What is in it
+
+| Page | For |
+|---|---|
+| Jobs | Every posting, best fit first. Filters, tags, notes, the AI's verdict, and drafts: cover letter, form answers, a message to the recruiter, the resume reworked for that job |
+| Pipeline | Saved, applied, interview, offer, rejected: drag a card to move it |
+| Hunt | Start a search, watch it work, see what each site gave |
+| Profile | Your resume and what a good job looks like. The AI reads all of it |
+| Resume | Three reviewers (recruiter, hiring engineer, editor) and rewrites that take out what reads as written by an AI |
+| Settings | Which AI, its key, which sites, which career pages to watch |
+
+## The AI
+
+| Choice | Needs | Searches the web |
+|---|---|---|
+| Claude Code | the `claude` command, signed in | yes |
+| Claude API | a key, or `ANTHROPIC_API_KEY` | yes |
+| ChatGPT | a key, or `OPENAI_API_KEY` | no |
+| Gemini | a key, or `GEMINI_API_KEY` | no |
+| DeepSeek | a key, or `DEEPSEEK_API_KEY` | no |
+| Another one | the address of an OpenAI-style API (OpenRouter, Groq, Ollama) | no |
+
+The model is picked in Settings, from the list the provider gives.
+
+`jobpit setup` asks again. With Claude and a DeepSeek key, scoring can go
+to DeepSeek, which costs less, while Claude searches and writes.
+
+Without an AI the app still reads the job sites and keeps the board; it
+only has no scores, no web search and no drafts.
+
+## A search
+
+1. **Job sites**: public feeds and APIs (Himalayas, Jobicy, We Work
+   Remotely, Remote OK, Hacker News "Who is hiring?", Working Nomads,
+   Remotive, Real Work From Anywhere, Vagas BR on GitHub) and the career
+   pages listed in Settings (`greenhouse:acme`, `lever:acme`,
+   `ashby:acme`). No login, no scraping. A cheap filter by title and
+   skills drops what is clearly not for you.
+2. **Web**: the AI plans eight angles for your profile and runs them side
+   by side, opening each posting before it lists it.
+3. **Score**: the AI reads each new posting against your profile: 0 to
+   100, go / maybe / no, why, and tags. Up to 240 per search, the most
+   likely fits first; the rest waits for the next one.
+
+`jobpit hunt` runs the same search in the terminal (`--web` adds step 2),
+and Settings can repeat steps 1 and 3 every few hours while the app is
+open.
+
+## Commands
+
+```
+jobpit                open the cockpit
+jobpit setup          pick the AI and its key
+jobpit hunt [--web]   search now, without the browser
+jobpit --port 6000    another port
+jobpit --db <url>     another PostgreSQL (or JOBPIT_DATABASE_URL)
+```
+
+## Working on it
 
 ```bash
-export JOBPIT_DATABASE_URL=postgres://user:password@localhost/jobpit
+npm run dev          # port 5858, reloads server and UI
+npm run typecheck && npm run lint && npm test
 ```
 
-## Use it as a command
-
-```bash
-npm run build
-npm link                  # once
-jobpit          # from any folder: starts and opens the browser
-```
-
-| Option | |
-|---|---|
-| `--port 8080` | Another port |
-| `--db <url>` | Another database |
-| `--no-open` | Don't open the browser |
-
-After changing the code, `npm run build` again.
-
-To run it with `npx jobpit` on any machine, publish it:
-`npm publish` builds and sends the code, never your data. The name has
-to be free on npm; change `name` in `package.json` if it isn't.
-
-## What was created
-
-| Path | What it is |
-|---|---|
-| `cli.ts` | The command: options, database, server, browser |
-| `server/` | API (Express): `routes/` check the data, `models/` query it |
-| `web/` | The UI (React, Tailwind) |
-| `shared/` | Types and statuses used by both |
-| `migrations/` | The tables, in `.sql` files that run once each |
-| `tests/` | API tests, on the database `jobpit_test` |
-
-Languages: `en` (default).
-
-It comes with one example, `items`: name, status, due date and notes,
-with search and filters. [AGENTS.md](./AGENTS.md) shows how to turn it
-into what you need.
-
-## Make it yours
-
-| I want to… | Go to |
-|---|---|
-| Rename items, add a field or a page | [AGENTS.md](./AGENTS.md#recipes) |
-| Change the statuses | `shared/items.ts`, then `tsc` shows the rest |
-| Change the texts | `web/src/i18n/locales/` |
-| Change the colors | `web/src/index.css` |
-| Add a language | `umpordez add <code>`; `umpordez add` lists them |
-| Get template fixes | `umpordez update .`, files you edited are kept |
-
-## Backup
-
-```bash
-pg_dump jobpit > backup.sql
-```
+[AGENTS.md](./AGENTS.md) has the map of the code and how to add a job
+site, a page or a field. Made with
+[umpordez](https://github.com/umpordez/cli) (`--preset local-web`).

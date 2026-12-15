@@ -13,17 +13,24 @@ login and no accounts. Don't add them unless asked.
 ## Where things are
 
 ```
-cli.ts                    options, start up, error messages
+cli.ts                    commands (setup, hunt), options, start up
 server/app.ts             Express app, error handler, static files
 server/db.ts              connection, creates the database, migrations
 server/routes/<name>.ts   validates with zod, calls the model
 server/models/<name>.ts   the only place with queries (Knex)
+server/hunt.ts            a search: job sites, web, scoring
+server/prompts.ts         every text sent to the AI, and the shape back
+server/scoring.ts         the AI reads jobs against the profile
+server/ai/                one file per AI; index.ts picks by Settings
+server/sources/           one file per job site; index.ts lists them
+server/setup.ts           the questions of `jobpit setup`
 shared/<name>.ts          types and constants of both sides
+shared/tells.ts           signs of AI wording, found without an AI
 migrations/NNNN-x.sql     run once each, in name order, on start
 web/src/app.tsx           header and the list of pages
 web/src/pages/            one file per page
 web/src/hooks/use-*.ts    React Query: one file per resource
-web/src/components/       DataTable, Field, SelectField, PageHeader
+web/src/components/       DataTable, Field, ChipInput, JobDetail…
 web/src/components/ui/    shadcn/ui
 web/src/i18n/locales/     every text of the UI
 ```
@@ -36,50 +43,73 @@ npm run typecheck && npm run lint && npm test   # before finishing
 npm run build       # dist/, what the installed command runs
 ```
 
-`npm test` needs PostgreSQL, and uses `jobpit_test`.
+`npm test` needs PostgreSQL, and uses `jobpit_test`. No test calls an AI
+or a job site: parsers run on inline samples.
+
+`npm run dev` restarts the server when a file changes, which ends a
+search that is running.
 
 ## API
 
 JSON, always with `ok`. An error has a `code` from `shared/errors.ts`,
-and the UI translates it (`errors.<code>`).
+which the UI translates (`errors.<code>`), and a `detail` in words.
 
 | Endpoint | Send | Get |
 |---|---|---|
-| `GET /api/items` | `search`, `status`, `page`, `limit` | `rows`, `total`, `totalPages`, `counts` by status |
-| `POST /api/items` | `name`, `status`, `notes`, `due_on` | `item` |
-| `PATCH /api/items/:id` | any of those fields | `item` |
-| `DELETE /api/items/:id` | | |
+| `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite`, `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
+| `GET /api/jobs/:id` | | `job` |
+| `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
+| `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
+| `PATCH /api/jobs/:id` | any field of `JobInput` | `job` |
+| `DELETE /api/jobs/:id` | | |
+| `POST /api/jobs/:id/score` | | `job`, scored again |
+| `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
+| `GET /api/profile` | | `profile` |
+| `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
+| `POST /api/profile/guess` | `resume` | `guess`: titles, skills, terms |
+| `POST /api/profile/review` | `resume` | `review`: one report per reviewer |
+| `POST /api/profile/rewrite` | `resume`, `mode` | `text` |
+| `GET /api/settings` | | `settings`, never the keys |
+| `PATCH /api/settings` | any field, `anthropic_key`, `deepseek_key` | `settings` |
+| `POST /api/settings/test` | | `answer` |
+| `GET /api/hunts` | | `rows`, `running` |
+| `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
+| `GET /api/hunts/:id` | | `hunt`, with its log |
+| `POST /api/hunts/:id/stop` | | `hunt` |
 
 ## Recipes
 
-### Rename items
+### Add a job site
 
-`items` is an example, meant to become the thing this app manages
-(jobs, clients, books…). Before there is data to keep:
+Only sites with a public API or feed: no login, no scraping.
 
-1. Rename the files: `shared/`, `server/routes/`, `server/models/`,
-   `tests/`, `web/src/pages/`, `web/src/hooks/use-items.ts` and
-   `migrations/0001-items.sql`.
-2. Replace `items`, `item`, `Item` in them, in `server/app.ts` and in
-   `web/src/app.tsx`. Leave Tailwind's `items-center` alone.
-3. Change the texts in every file of `web/src/i18n/locales/`.
-4. If it already ran, start over: `dropdb jobpit` **erases the
-   data**, so ask the owner first.
+1. `server/sources/<name>.ts` exporting a `Source` (`types.ts`) and a
+   pure `parse(data)`; check the data with zod and skip a bad item
+   instead of failing.
+2. Add it to `SOURCES` in `server/sources/index.ts`.
+3. A test in `tests/sources.test.ts` with a small sample of the real
+   answer.
 
-### Add a field
+### Change what the AI is told
 
-1. `migrations/0002-item-company.sql`:
+All of it is in `server/prompts.ts`, each prompt next to the zod shape
+of its answer. Keep the shapes to strings, numbers, booleans and lists:
+the same schema goes to three different AIs.
 
-   ```sql
-   ALTER TABLE items ADD COLUMN company text NOT NULL DEFAULT '';
-   ```
+### Add an AI
 
-2. `company: string` in `ItemInput` (`shared/items.ts`).
-3. `company: z.string().trim().max(200)` in `itemInput`
-   (`server/routes/items.ts`).
-4. In `web/src/pages/items.tsx`: the column, the input, and the field in
-   `EMPTY` and in the initial values of the form.
-5. Its label under `items`, in every language.
+A file in `server/ai/` returning an `Ai` (`types.ts`), a case in
+`aiFor()` (`index.ts`), the name in `PROVIDERS` (`shared/settings.ts`)
+and its texts under `settings` in i18n.
+
+### Add a field to jobs
+
+1. `migrations/0002-job-<field>.sql` with the `ALTER TABLE`.
+2. The field in `JobInput` (`shared/jobs.ts`) and in `jobInput`
+   (`server/routes/jobs.ts`). A list is saved as JSON: see `tags` in
+   `server/models/jobs.ts`.
+3. Where it shows: `web/src/components/job-detail.tsx`, and its label
+   in every language.
 
 ### Add a page
 
@@ -87,16 +117,16 @@ and the UI translates it (`errors.<code>`).
 2. A line in `PAGES` (`web/src/app.tsx`) and its name under `nav`, in
    every language.
 
-A new resource also gets its own `shared/`, migration, model, route and
-hook, like `items`, and an `app.use` in `server/app.ts` before the
-`/api` one.
-
 ## Rules
 
 - A migration that already ran never changes. Add another.
 - The server listens only on `127.0.0.1` and checks the `Host` header.
   That is what protects the data without a login: don't open it to the
   network and don't enable CORS.
+- API keys stay in the server: `SettingsModel.show()` is the only way
+  settings go out.
+- The AI never gets the person's name in a web search: see the end of
+  `searchPrompt`.
 - Terminal messages are in English; everything in the UI goes through
   `t()`, in every language: `en` (default).
 - What the UI imports goes in `devDependencies`: Vite bundles it. Only
