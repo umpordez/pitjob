@@ -434,6 +434,18 @@ or two sentences, with no greeting formula before it. Second: the two
 things you chose, with their cases. Third: one line on the practical
 side this posting cares about (time zone overlap, contract, start date)
 when the profile has it, and a plain sign-off with their name.`,
+    why: () => `The application form asks why this company and this role.
+Write the answer: 40 to 80 words. One true thing about this company or
+product taken from the posting, tied to something they have done. No
+praise.`,
+    about: () => `The application form says "tell us about yourself".
+Write the answer: 50 to 90 words, what they do and have done, angled to
+this job.`,
+    experience: () => `The application form asks for their relevant
+experience. Write 3 to 5 lines, each one case, starting with a verb:
+what, with what, and what came of it.`,
+    pitch: () => `Write the "headline" or "summary" field of the form: one
+line, 20 words at most, who they are in terms of this role.`,
     answer: (question: string) => `The application form asks:
 
 ${question}
@@ -493,7 +505,7 @@ ${posting(job, 10000)}
 ${asked(job)}
 ${DRAFTS[kind](question)}
 
-Before writing, choose from the posting the two things it most needs
+Before writing, choose from the posting the ${kind === 'experience' ? 'three to five' : 'two'} things it most needs
 that this person has done. Write only about those, each with the
 concrete case from their resume: what they built or ran, with what, and
 what came of it. Everything else in the resume stays in the resume.
@@ -505,6 +517,11 @@ what came of it. Everything else in the resume stays in the resume.
   of what they ran), write it without and name the fact in "missing":
   3 at most, each a question they can answer in a few words. What the
   posting asks and they lack does not go there.
+- Years of experience are the whole career. They go with a tool only
+  when the profile gives the years of that tool.
+- A cover letter or an answer about experience names the job they have
+  held the longest, even when its line in the resume is short, and says
+  which of the rest were side projects.
 - The language of the posting, first person, the plain words of someone
   describing their own work. A sentence that any applicant could sign
   is cut.
@@ -512,63 +529,6 @@ what came of it. Everything else in the resume stays in the resume.
 - A reader who suspects a machine wrote it stops reading. So:
 ${AI_WORDING}
 - Before you answer, count the words and cut to the limit.`;
-}
-
-export const kitAnswer = z.object({
-    pitch: z.string(),
-    note: z.string(),
-    about: z.string(),
-    why: z.string(),
-    experience: z.string(),
-    missing: z.array(z.string())
-});
-
-export function kitPrompt(
-    profile: Profile, job: Job, answers: Answer[]
-): string {
-    return `A person is about to fill in the application form of a job.
-Write what its fields will ask, each one ready to paste as it is. The
-reader is a recruiter or an engineering manager with the resume
-attached, giving each field a few seconds: repeating the resume gives
-them nothing.
-
-${describe(profile, true)}
-
-How they write: ${profile.voice || 'plain and direct'}
-
-${bank(answers)}<posting>
-${posting(job, 10000)}
-</posting>
-
-${asked(job)}
-First choose from the posting the three things it most needs that this
-person has done, each with its concrete case from the resume. The
-fields share those cases but do not repeat each other's sentences.
-
-- pitch: one line, 20 words at most: who they are in terms of this
-  role. For a "headline" or "summary" field.
-- note: the note to the company, where a form says "cover letter" or
-  "anything else": 80 to 130 words, two or three short paragraphs. The
-  role and the strongest reason they fit, the two best cases, one
-  practical line (time zone, contract) when the profile has it.
-- about: "tell us about yourself": 50 to 90 words, what they do and
-  have done, angled to this job.
-- why: "why this company, why this role": 40 to 80 words. One true
-  thing about this company or product taken from the posting, tied to
-  something they have done. No praise.
-- experience: "describe your relevant experience": 3 to 5 lines, each
-  one case, starting with a verb: what, with what, and what came of
-  it.
-- missing: up to 3 facts the texts would be stronger with and the
-  profile does not have, each a question they can answer in a few
-  words.
-
-- Write about what they have. A requirement they lack is not a subject.
-- Facts come from the profile, and nothing is made up.
-- The language of the posting, first person, their plain words.
-- Plain text, no brackets, no greeting formulas.
-- A reader who suspects a machine wrote it stops reading. So:
-${AI_WORDING}`;
 }
 
 // What a text written by an AI looks like. The reviewers look for it,

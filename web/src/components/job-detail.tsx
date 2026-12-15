@@ -21,7 +21,6 @@ import {
     useDeleteJob,
     useDraft,
     useJob,
-    useKit,
     useSaveJob,
     useScoreJob
 } from '@/hooks/use-jobs';
@@ -29,13 +28,11 @@ import { useProfile } from '@/hooks/use-profile';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
 import {
-    DRAFTS,
-    KIT_FIELDS,
+    KIT_TEXTS,
     STATUSES,
     type Applied,
-    type DraftKind,
     type Job,
-    type Kit,
+    type KitText,
     type Status
 } from '@shared/jobs';
 
@@ -624,97 +621,23 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
  */
 function ApplyTab({ job }: { job: Job }) {
     const { t } = useTranslation();
-    const kit = useKit();
-    const save = useSaveJob();
     const copy = useCopy();
     const { data: answers } = useAnswers();
-    const [texts, setTexts] = useState<Kit | null>(job.kit);
-    const [seconds, setSeconds] = useState(0);
-
-    // What the AI wrote arrives with the job.
-    useEffect(() => {
-        setTexts(job.kit);
-    }, [job.kit]);
-
-    useEffect(() => {
-        if (!kit.isPending) {
-            return;
-        }
-        setSeconds(0);
-        const timer = setInterval(() => setSeconds(n => n + 1), 1000);
-        return () => clearInterval(timer);
-    }, [kit.isPending]);
 
     return (
         <div className="max-w-3xl space-y-8">
             <HowToApply job={job} />
-            <section className="space-y-3">
+            <section>
                 <p className="max-w-[68ch] text-muted-foreground">{t('kit.hint')}</p>
-                <div className="flex items-center gap-3">
-                    <Button
-                        variant={texts ? 'outline' : 'default'}
-                        size="sm"
-                        disabled={kit.isPending}
-                        onClick={() => kit.mutate(job.id)}
-                    >
-                        <Sparkles />
-                        {t(kit.isPending ? 'kit.writing' : texts ? 'kit.again' : 'kit.write')}
-                    </Button>
-                    {kit.isPending && (
-                        <p className="text-sm tabular-nums text-muted-foreground" role="status">
-                            {t('kit.progress', { seconds })}
-                        </p>
-                    )}
+                <div className="mt-3 divide-y border-y">
+                    {KIT_TEXTS.map(kind => <TextBlock key={kind} job={job} kind={kind} />)}
                 </div>
-                {kit.isPending && (
-                    <div className="h-1 overflow-hidden rounded-sm bg-accent">
-                        <div
-                            className="h-full bg-primary transition-[width] duration-1000 ease-linear"
-                            // Most runs take about a minute; it never claims to be done.
-                            style={{ width: `${Math.min(95, seconds * 1.5)}%` }}
-                        />
-                    </div>
-                )}
             </section>
 
-            {texts && KIT_FIELDS.map(field => (
-                <section key={field} className="space-y-1.5">
-                    <div className="flex items-end gap-3">
-                        <div className="flex-1">
-                            <h3 className="font-semibold">{t(`kit.fields.${field}`)}</h3>
-                            <p className="text-sm text-muted-foreground">{t(`kit.hints.${field}`)}</p>
-                        </div>
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                            {t('kit.words', { count: words(texts[field]) })}
-                        </span>
-                        <Button size="sm" variant="outline" onClick={() => void copy(texts[field])}>
-                            <Copy />
-                            {t('jobs.copy')}
-                        </Button>
-                    </div>
-                    <Textarea
-                        rows={field === 'pitch' ? 2 : field === 'note' ? 9 : 6}
-                        value={texts[field]}
-                        aria-label={t(`kit.fields.${field}`)}
-                        className="text-base leading-relaxed"
-                        onChange={e => setTexts({ ...texts, [field]: e.target.value })}
-                        onBlur={() => {
-                            if (texts[field] !== job.kit?.[field]) {
-                                save.mutate({ id: job.id, kit: texts });
-                            }
-                        }}
-                    />
-                </section>
-            ))}
-
-            {texts && texts.missing.length > 0 && (
-                <section className="border-l-2 border-maybe pl-3">
-                    <p className="font-semibold">{t('kit.missing')}</p>
-                    <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                        {texts.missing.map(fact => <li key={fact}>{fact}</li>)}
-                    </ul>
-                </section>
-            )}
+            <section>
+                <Heading>{t('kit.question')}</Heading>
+                <QuestionBlock jobId={job.id} />
+            </section>
 
             {!!answers?.length && (
                 <section className="border-t pt-5">
@@ -739,70 +662,98 @@ function ApplyTab({ job }: { job: Job }) {
                     </ul>
                 </section>
             )}
-
-            <section className="border-t pt-5">
-                <Heading>{t('kit.more')}</Heading>
-                <WriteBlock jobId={job.id} />
-            </section>
         </div>
     );
 }
 
-// The cover letter is the note of the kit; these are the one-offs.
-const ONE_OFFS = DRAFTS.filter(kind => kind !== 'cover');
+const ROWS: Partial<Record<KitText, number>> = { cover: 12, pitch: 2, resume: 18 };
 
-/** One more text for this job: a form answer, a message, the resume. */
-function WriteBlock({ jobId }: { jobId: string }) {
+/** One text of the application: written when asked, kept with the job. */
+function TextBlock({ job, kind }: { job: Job; kind: KitText }) {
+    const { t } = useTranslation();
+    const draft = useDraft();
+    const save = useSaveJob();
+    const copy = useCopy();
+    const saved = job.kit?.[kind] ?? '';
+    const [text, setText] = useState(saved);
+
+    // What the AI wrote arrives with the job.
+    useEffect(() => {
+        setText(saved);
+    }, [saved]);
+
+    return (
+        <section className="space-y-2 py-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="min-w-48 flex-1">
+                    <h3 className="font-semibold">{t(`kit.texts.${kind}`)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(`kit.hints.${kind}`)}</p>
+                </div>
+                {text && (
+                    <>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                            {t('kit.words', { count: words(text) })}
+                        </span>
+                        <Button size="sm" variant="outline" onClick={() => void copy(text)}>
+                            <Copy />
+                            {t('jobs.copy')}
+                        </Button>
+                    </>
+                )}
+                <WriteButton
+                    label={t(text ? 'kit.again' : 'kit.write')}
+                    about={t(`kit.texts.${kind}`)}
+                    // The one most forms ask for.
+                    main={kind === 'cover' && !text}
+                    writing={draft.isPending}
+                    onClick={() => draft.mutate({ id: job.id, kind, question: '' })}
+                />
+            </div>
+            {text && (
+                <Textarea
+                    rows={ROWS[kind] ?? 6}
+                    value={text}
+                    aria-label={t(`kit.texts.${kind}`)}
+                    className="text-base leading-relaxed"
+                    onChange={e => setText(e.target.value)}
+                    onBlur={() => {
+                        if (text !== saved) {
+                            save.mutate({ id: job.id, kit: { [kind]: text } });
+                        }
+                    }}
+                />
+            )}
+            {text && <TellSummary text={text} />}
+            <MissingFacts facts={draft.data?.missing} />
+        </section>
+    );
+}
+
+/** The answer to a question only this form asks. */
+function QuestionBlock({ jobId }: { jobId: string }) {
     const { t } = useTranslation();
     const draft = useDraft();
     const copy = useCopy();
-    const [kind, setKind] = useState<DraftKind>('answer');
     const [question, setQuestion] = useState('');
     const [text, setText] = useState('');
-    const [missing, setMissing] = useState<string[]>([]);
-
-    function handleGenerate() {
-        draft.mutate({ id: jobId, kind, question }, {
-            onSuccess: data => {
-                setText(data.text);
-                setMissing(data.missing);
-            }
-        });
-    }
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-                {ONE_OFFS.map(option => (
-                    <Button
-                        key={option}
-                        size="sm"
-                        variant={option === kind ? 'secondary' : 'ghost'}
-                        aria-pressed={option === kind}
-                        className={cn(option === kind && 'border border-primary')}
-                        onClick={() => setKind(option)}
-                    >
-                        {t(`drafts.${option}`)}
-                    </Button>
-                ))}
-            </div>
-            {(kind === 'answer' || kind === 'message') && (
-                <Field
-                    label={t(kind === 'answer' ? 'jobs.question' : 'jobs.messageAbout')}
-                    value={question}
-                    onChange={e => setQuestion(e.target.value)}
-                />
-            )}
+            <Field
+                label={t('jobs.question')}
+                value={question}
+                onChange={e => setQuestion(e.target.value)}
+            />
             <div className="flex gap-2">
-                <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={draft.isPending || (kind === 'answer' && !question.trim())}
-                    onClick={handleGenerate}
-                >
-                    <Sparkles />
-                    {t(draft.isPending ? 'jobs.generating' : 'jobs.generate')}
-                </Button>
+                <WriteButton
+                    label={t(text ? 'kit.again' : 'kit.write')}
+                    about={t('kit.question')}
+                    writing={draft.isPending}
+                    disabled={!question.trim()}
+                    onClick={() => draft.mutate({ id: jobId, kind: 'answer', question }, {
+                        onSuccess: data => setText(data.text)
+                    })}
+                />
                 {text && (
                     <Button size="sm" variant="outline" onClick={() => void copy(text)}>
                         <Copy />
@@ -813,23 +764,65 @@ function WriteBlock({ jobId }: { jobId: string }) {
             {text && (
                 <>
                     <Textarea
-                        rows={10}
+                        rows={8}
                         value={text}
                         aria-label={t('jobs.draft')}
                         className="text-base leading-relaxed"
                         onChange={e => setText(e.target.value)}
                     />
                     <TellSummary text={text} />
-                    {missing.length > 0 && (
-                        <div className="border-l-2 border-maybe pl-3 text-sm">
-                            <p className="font-semibold">{t('jobs.missing')}</p>
-                            <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                                {missing.map(fact => <li key={fact}>{fact}</li>)}
-                            </ul>
-                        </div>
-                    )}
                 </>
             )}
+            <MissingFacts facts={draft.data?.missing} />
+        </div>
+    );
+}
+
+/** Says for how long the AI has been writing. */
+function WriteButton({ label, about, main = false, writing, disabled = false, onClick }: {
+    label: string;
+    /** The text it writes, for who does not see where the button is. */
+    about: string;
+    main?: boolean;
+    writing: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+}) {
+    const { t } = useTranslation();
+    const [seconds, setSeconds] = useState(0);
+
+    useEffect(() => {
+        if (!writing) {
+            return;
+        }
+        setSeconds(0);
+        const timer = setInterval(() => setSeconds(n => n + 1), 1000);
+        return () => clearInterval(timer);
+    }, [writing]);
+
+    return (
+        <Button
+            size="sm"
+            variant={main ? 'default' : 'outline'}
+            className="tabular-nums"
+            aria-label={`${label}: ${about}`}
+            disabled={writing || disabled}
+            onClick={onClick}
+        >
+            <Sparkles />
+            {writing ? t('kit.writing', { seconds }) : label}
+        </Button>
+    );
+}
+
+function MissingFacts({ facts = [] }: { facts?: string[] }) {
+    const { t } = useTranslation();
+    return facts.length > 0 && (
+        <div className="border-l-2 border-maybe pl-3 text-sm">
+            <p className="font-semibold">{t('kit.missing')}</p>
+            <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                {facts.map(fact => <li key={fact}>{fact}</li>)}
+            </ul>
         </div>
     );
 }

@@ -236,33 +236,27 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 }))
         }),
         tool({
-            name: 'write_application',
-            about: 'The writing agent: writes every text the application '
-                + 'form of one job asks (one-line summary, note to the '
-                + 'company, about you, why this company, experience) and '
-                + 'keeps them in its Apply tab, over what was there. '
-                + 'Takes about a minute.',
-            changes: true,
-            input: z.object({ id }),
-            label: () => 'Wrote the application texts',
-            async run(input, signal) {
-                const { kit } = await work.kit(input.id, signal);
-                return kit;
-            }
-        }),
-        tool({
             name: 'write_draft',
             about: 'The writing agent, for one text about one job: '
-                + '"cover" letter, "answer" to a form question, "message" '
-                + 'to a recruiter, "resume" reworked for the job. '
+                + '"cover" letter, "why" this company, "about" them, '
+                + 'relevant "experience", one-line "pitch", "message" to '
+                + 'a recruiter, "resume" reworked for the job, "answer" '
+                + 'to a form question. Forms ask different things: write '
+                + 'only what was asked for. All but "answer" are kept in '
+                + 'the Apply tab of the job, over the one that was there. '
                 + '`question` is the form question, or what the message '
                 + 'is about. It knows the profile and how the person '
                 + 'writes: use it and give its text as it comes.',
+            changes: true,
             input: z.object({
                 id, kind: z.enum(DRAFTS), question: z.string().default('')
             }),
             label: input => ({
                 cover: 'Wrote a cover letter',
+                why: 'Wrote why this company',
+                about: 'Wrote about you',
+                experience: 'Wrote your relevant experience',
+                pitch: 'Wrote a one-line summary',
                 answer: 'Wrote an answer',
                 message: 'Wrote a message',
                 resume: 'Reworked the resume'

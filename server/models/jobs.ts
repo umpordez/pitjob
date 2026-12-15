@@ -326,7 +326,13 @@ export class JobModel {
             ...applied,
             ...changes,
             ...changes.tags && { tags: JSON.stringify(changes.tags) },
-            ...changes.kit && { kit: JSON.stringify(changes.kit) },
+            // On top of what is there: two texts can be in the works.
+            ...changes.kit && {
+                kit: this.db.raw(
+                    "coalesce(kit, '{}') || ?::jsonb",
+                    [JSON.stringify(changes.kit)]
+                )
+            },
             utc_updated_on: this.db.fn.now()
         }).returning('*');
         if (!job) {

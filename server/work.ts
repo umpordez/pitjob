@@ -10,8 +10,6 @@ import { readPage } from './page.js';
 import {
     draftAnswer,
     draftPrompt,
-    kitAnswer,
-    kitPrompt,
     pageAnswer,
     pagePrompt
 } from './prompts.js';
@@ -70,11 +68,15 @@ export class Work {
         return scored;
     }
 
+    /**
+     * One text for one job. All but the answers are kept with it, so
+     * they are there to copy when the form is open.
+     */
     async draft(
         id: string, input: DraftInput, signal?: AbortSignal
     ): Promise<{ text: string; missing: string[] }> {
         const job = await this.jobs.get(id);
-        return aiFor(await this.settings.get()).ask({
+        const draft = await aiFor(await this.settings.get()).ask({
             prompt: draftPrompt(
                 await this.profiles.get(), job, input,
                 await this.answers.list()
@@ -82,21 +84,9 @@ export class Work {
             schema: draftAnswer,
             signal
         });
-    }
-
-    /**
-     * Every text the application form will ask, in one go, kept with
-     * the job so it is there to copy when the form is open.
-     */
-    async kit(id: string, signal?: AbortSignal): Promise<Job> {
-        const job = await this.jobs.get(id);
-        const kit = await aiFor(await this.settings.get()).ask({
-            prompt: kitPrompt(
-                await this.profiles.get(), job, await this.answers.list()
-            ),
-            schema: kitAnswer,
-            signal
-        });
-        return this.jobs.update(id, { kit });
+        if (input.kind !== 'answer') {
+            await this.jobs.update(id, { kit: { [input.kind]: draft.text } });
+        }
+        return draft;
     }
 }

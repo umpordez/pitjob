@@ -178,29 +178,32 @@ export default {
         }
     },
     kit: {
-        hint: 'Every text the application form will ask, written for this job from your profile. Open the form in another tab and copy field by field.',
-        write: 'Write my application',
+        hint: 'Forms ask for different things. Write only what this one asks, then copy it.',
+        write: 'Write',
         again: 'Write again',
-        writing: 'Writing...',
-        progress: '{{seconds}}s. It takes about a minute.',
+        writing: 'Writing... {{seconds}}s',
         words: '{{count}} words',
         words_one: '{{count}} word',
-        missing: 'These would make it stronger. Add them where they fit:',
+        missing: 'Your profile does not say this, and it would make the text stronger:',
         answers: 'Your saved answers',
-        more: 'More for this job',
-        fields: {
-            pitch: 'One-line summary',
-            note: 'Note to the company',
-            about: 'About you',
+        question: 'Another question',
+        texts: {
+            cover: 'Cover letter',
             why: 'Why this company',
-            experience: 'Relevant experience'
+            about: 'About you',
+            experience: 'Relevant experience',
+            pitch: 'One-line summary',
+            message: 'Message to recruiter',
+            resume: 'Resume for this job'
         },
         hints: {
-            pitch: 'For a "headline" or "summary" field.',
-            note: 'For "cover letter", "message to the hiring team" or "anything else".',
-            about: 'For "tell us about yourself".',
+            cover: 'Also for "message to the hiring team" or "anything else".',
             why: 'For "why do you want to work here".',
-            experience: 'For "describe your relevant experience".'
+            about: 'For "tell us about yourself".',
+            experience: 'For "describe your relevant experience".',
+            pitch: 'For a "headline" or "summary" field.',
+            message: 'A short one, for LinkedIn or email.',
+            resume: 'Your resume, with what this job asks first.'
         }
     },
     verdict: {
@@ -212,12 +215,6 @@ export default {
         score: 'Best score first',
         newest: 'Newest first',
         heat: 'Hottest first'
-    },
-    drafts: {
-        cover: 'Cover letter',
-        answer: 'Answer a question',
-        message: 'Message to recruiter',
-        resume: 'Resume for this job'
     },
     shortcuts: {
         j: 'next job',
@@ -284,7 +281,6 @@ export default {
         dismiss: 'Dismiss',
         applied_on: 'Applied on',
         follow_up_on: 'Follow up on',
-        missing: 'Left out because your profile does not say:',
         pick: 'Pick a job to read it here.',
         count: '{{count}} jobs',
         count_one: '{{count}} job',
@@ -303,9 +299,6 @@ export default {
         notesHint: 'Contacts, dates, what they said. Saved when you leave the field.',
         write: 'Write',
         question: 'The question on the form',
-        messageAbout: 'What the message is about (optional)',
-        generate: 'Generate',
-        generating: 'Writing...',
         draft: 'Draft',
         copy: 'Copy',
         copied: 'Copied',

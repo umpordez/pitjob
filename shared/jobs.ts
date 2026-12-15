@@ -53,28 +53,21 @@ export const SORTS = ['score', 'newest', 'heat'] as const;
 
 export type Sort = typeof SORTS[number];
 
-/**
- * What application forms ask, written for one job, each ready to
- * paste into its field.
- */
-export interface Kit {
-    /** One line on who they are for this role. */
-    pitch: string;
-    /** The note to the company: the cover letter field. */
-    note: string;
-    /** "Tell us about yourself." */
-    about: string;
-    /** "Why this company, why this role?" */
-    why: string;
-    /** "Describe your relevant experience." */
-    experience: string;
-    /** Facts the texts would be stronger with, for them to add. */
-    missing: string[];
-}
-
-export const KIT_FIELDS = [
-    'pitch', 'note', 'about', 'why', 'experience'
+/** What the form or the recruiter may ask, the most asked first. */
+export const DRAFTS = [
+    'cover', 'why', 'about', 'experience', 'pitch', 'message', 'resume',
+    'answer'
 ] as const;
+
+export type DraftKind = typeof DRAFTS[number];
+
+/** One of each per job, kept with it. An answer is to its question. */
+export type KitText = Exclude<DraftKind, 'answer'>;
+
+export const KIT_TEXTS = DRAFTS.filter(kind => kind !== 'answer');
+
+/** The texts of the application, only the ones that were written. */
+export type Kit = Partial<Record<KitText, string>>;
 
 export const HAS = ['yes', 'partly', 'no'] as const;
 
@@ -100,7 +93,7 @@ export interface JobInput {
     applied_on: string | null;
     /** When to write to the company again. */
     follow_up_on: string | null;
-    /** null until it is written. */
+    /** null until one is written. A change names only its own texts. */
     kit: Kit | null;
 }
 
@@ -207,14 +200,6 @@ export interface JobPage {
     remotes: Facet[];
     eligibles: Facet[];
 }
-
-export const DRAFTS = ['cover', 'answer', 'message', 'resume'] as const;
-
-/**
- * A cover letter, the answer to a form question, a note to a recruiter,
- * the resume reworked for this job.
- */
-export type DraftKind = typeof DRAFTS[number];
 
 export interface DraftInput {
     kind: DraftKind;

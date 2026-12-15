@@ -349,3 +349,15 @@ test('a job says when they applied to the same company', async () => {
     assert.deepEqual(
         (await call('GET', `jobs/${first.id}`)).data.applied, []);
 });
+
+test('each text of the application is kept on its own', async () => {
+    const { data } = await call('POST', 'jobs', { title: 'Backend' });
+    const path = `jobs/${data.job.id}`;
+    await call('PATCH', path, { kit: { cover: 'Hello' } });
+    await call('PATCH', path, { kit: { why: 'Because' } });
+    const { data: saved } = await call('GET', path);
+    assert.deepEqual(saved.job.kit, { cover: 'Hello', why: 'Because' });
+
+    const wrong = await call('PATCH', path, { kit: { other: 'x' } });
+    assert.equal(wrong.status, 400);
+});

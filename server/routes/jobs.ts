@@ -5,7 +5,13 @@ import { ELIGIBLE, HEATS, REMOTE } from '../../shared/jobs.js';
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { DRAFTS, PILES, SORTS, STATUSES } from '../../shared/jobs.js';
+import {
+    DRAFTS,
+    KIT_TEXTS,
+    PILES,
+    SORTS,
+    STATUSES
+} from '../../shared/jobs.js';
 import { JobModel } from '../models/jobs.js';
 import { Work } from '../work.js';
 
@@ -28,10 +34,7 @@ const jobInput = z.object({
     notes: z.string().max(20_000),
     applied_on: z.iso.date().nullable(),
     follow_up_on: z.iso.date().nullable(),
-    kit: z.object({
-        pitch: text, note: text, about: text, why: text, experience: text,
-        missing: z.array(z.string().max(500)).max(10)
-    }).nullable()
+    kit: z.partialRecord(z.enum(KIT_TEXTS), text).nullable()
 });
 
 const filters = z.object({
@@ -137,11 +140,6 @@ export function jobRoutes(db: Knex): Router {
         const { id } = params.parse(req.params);
         const draft = await work.draft(id, draftInput.parse(req.body));
         res.json({ ok: true, ...draft });
-    });
-
-    router.post('/:id/kit', async (req, res) => {
-        const { id } = params.parse(req.params);
-        res.json({ ok: true, job: await work.kit(id) });
     });
 
     return router;

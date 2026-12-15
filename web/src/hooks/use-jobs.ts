@@ -68,12 +68,14 @@ export function useScoreJob() {
     });
 }
 
+/** The AI writes one text, and all but the answers stay in the job. */
 export function useDraft() {
     return useMutation({
         mutationFn: ({ id, ...input }: DraftInput & { id: string }) =>
             fetchApi<{ text: string; missing: string[] }>(
                 `jobs/${id}/draft`, input, 'POST'
-            )
+            ),
+        onSuccess: refresh
     });
 }
 
@@ -82,15 +84,6 @@ export function useSweep() {
     return useMutation({
         mutationFn: (maxScore: number) =>
             fetchApi<{ archived: number }>('jobs/sweep', { maxScore }, 'POST'),
-        onSuccess: refresh
-    });
-}
-
-/** The AI writes every text the application form will ask. */
-export function useKit() {
-    return useMutation({
-        mutationFn: (id: string) =>
-            fetchApi<{ job: Job }>(`jobs/${id}/kit`, {}, 'POST'),
         onSuccess: refresh
     });
 }
