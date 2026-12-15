@@ -10,7 +10,11 @@ const item = z.object({
     description: z.string().optional(),
     pubDate: z.string().optional(),
     region: z.string().optional(),
-    author: z.string().optional()
+    location: z.string().optional(),
+    'media:location': z.string().optional(),
+    author: z.string().optional(),
+    company: z.string().optional(),
+    'dc:creator': z.string().optional()
 });
 
 /**
@@ -20,14 +24,19 @@ const item = z.object({
 export function parse(xml: string, companyFirst: boolean): FoundJob[] {
     return valid(item, xmlItems(xml)).map(found => {
         const split = companyFirst
-            ? /^(?<company>[^:]+): (?<title>.+)$/s.exec(found.title)
-            : /^(?<title>.+) at (?<company>.+)$/s.exec(found.title);
+            ? /^(?<company>[^:]+): (?<title>.+)$/s.exec(found.title.trim())
+            : /^(?<title>.+) at (?<company>.+)$/s.exec(found.title.trim());
         return {
-            external_id: found.guid || found.link,
-            url: found.link,
-            title: (split?.groups?.title ?? found.title).trim(),
-            company: (found.author || split?.groups?.company || '').trim(),
-            location: found.region ?? '',
+            external_id: (found.guid || found.link).trim(),
+            url: found.link.trim(),
+            // "Remote Platform Engineer": the same job is elsewhere
+            // without the word.
+            title: (split?.groups?.title ?? found.title).trim()
+                .replace(/^remote\s+(?=\S)/i, ''),
+            company: (found.company || found.author || found['dc:creator']
+                || split?.groups?.company || '').trim(),
+            location: (found.region || found.location
+                || found['media:location'] || '').trim(),
             salary: '',
             description: toText(found.description ?? ''),
             posted_on: toDate(found.pubDate)
@@ -64,3 +73,27 @@ export const realworkfromanywhere: Source = {
         false
     ))
 };
+
+/** Feeds with "Role at Company" and nothing particular to do. */
+const feed = (
+    id: string, label: string, url: string, rss: string
+): Source => ({
+    id,
+    label,
+    url,
+    find: async (_profile, signal) =>
+        unique(parse(await getText(rss, signal), false))
+});
+
+export const FEEDS: Source[] = [
+    feed('remoteyeah', 'RemoteYeah', 'https://remoteyeah.com',
+        'https://remoteyeah.com/rss.xml'),
+    feed('remotefirstjobs', 'Remote First Jobs',
+        'https://remotefirstjobs.com',
+        'https://remotefirstjobs.com/rss/jobs.rss'),
+    feed('cryptojobslist', 'Crypto Jobs List', 'https://cryptojobslist.com',
+        'https://api.cryptojobslist.com/jobs.rss'),
+    feed('cryptocurrencyjobs', 'Cryptocurrency Jobs',
+        'https://cryptocurrencyjobs.co',
+        'https://cryptocurrencyjobs.co/index.xml')
+];

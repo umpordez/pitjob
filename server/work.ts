@@ -1,0 +1,102 @@
+import type { Knex } from 'knex';
+import type { DraftInput, Job } from '../shared/jobs.js';
+import { aiFor } from './ai/index.js';
+import { HttpError } from './errors.js';
+import { AnswerModel } from './models/answers.js';
+import { JobModel } from './models/jobs.js';
+import { ProfileModel } from './models/profile.js';
+import { SettingsModel } from './models/settings.js';
+import { readPage } from './page.js';
+import {
+    draftAnswer,
+    draftPrompt,
+    kitAnswer,
+    kitPrompt,
+    pageAnswer,
+    pagePrompt
+} from './prompts.js';
+import { scoreJobs } from './scoring.js';
+
+/**
+ * What the AI does for one job. The buttons of the app and the
+ * assistant of the chat both come here.
+ */
+export class Work {
+    private readonly jobs: JobModel;
+    private readonly profiles: ProfileModel;
+    private readonly settings: SettingsModel;
+    private readonly answers: AnswerModel;
+
+    constructor(db: Knex) {
+        this.jobs = new JobModel(db);
+        this.profiles = new ProfileModel(db);
+        this.settings = new SettingsModel(db);
+        this.answers = new AnswerModel(db);
+    }
+
+    /** The AI reads the posting, so pasting a link is enough. */
+    async addFromUrl(url: string, signal?: AbortSignal): Promise<Job> {
+        const ai = aiFor(await this.settings.get());
+        const text = await readPage(url);
+        if (!text && !ai.canSearch) {
+            throw new HttpError('unreachable', 422, `${url} has no text`);
+        }
+        const page = await ai.ask({
+            prompt: pagePrompt(url, text), schema: pageAnswer, web: !text,
+            signal
+        });
+        if (!page.is_job || !page.title) {
+            throw new HttpError('unreachable', 422, `${url} is not a job`);
+        }
+        return this.jobs.create({
+            url,
+            title: page.title,
+            company: page.company,
+            location: page.location,
+            salary: page.salary,
+            description: page.description
+        });
+    }
+
+    async score(ids: string[], signal?: AbortSignal): Promise<Job[]> {
+        const ai = aiFor(await this.settings.get(), 'score');
+        const batch = await Promise.all(ids.map(id => this.jobs.get(id)));
+        const scored = await scoreJobs(
+            ai, this.jobs, await this.profiles.get(), batch, signal
+        );
+        if (!scored.length) {
+            throw new HttpError('aiFailed', 502, 'The AI skipped the job');
+        }
+        return scored;
+    }
+
+    async draft(
+        id: string, input: DraftInput, signal?: AbortSignal
+    ): Promise<{ text: string; missing: string[] }> {
+        const job = await this.jobs.get(id);
+        return aiFor(await this.settings.get()).ask({
+            prompt: draftPrompt(
+                await this.profiles.get(), job, input,
+                await this.answers.list()
+            ),
+            schema: draftAnswer,
+            signal
+        });
+    }
+
+    /**
+     * Every text the application form will ask, in one go, kept with
+     * the job so it is there to copy when the form is open.
+     */
+    async kit(id: string, signal?: AbortSignal): Promise<Job> {
+        const job = await this.jobs.get(id);
+        const kit = await aiFor(await this.settings.get()).ask({
+            prompt: kitPrompt(
+                await this.profiles.get(), job, await this.answers.list()
+            ),
+            schema: kitAnswer,
+            signal
+        });
+        return this.jobs.update(id, { kit });
+    }
+}

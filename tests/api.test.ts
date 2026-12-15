@@ -181,3 +181,46 @@ test('only answers to localhost', async () => {
     }, res => done(res.resume().statusCode)));
     assert.equal(status, 403);
 });
+
+test('seen: what left the board is closed, what came back is a repost',
+    async () => {
+        const jobs = new JobModel(db);
+        const make = (id: string, title: string, posted_on: string) => ({
+            external_id: id, url: `https://example.com/seen/${id}`, title,
+            company: 'Seen Inc', location: '', salary: '', description: '',
+            posted_on
+        });
+        const board = 'greenhouse:seen';
+        const stays = make('1', 'Backend Engineer', '2026-10-01');
+        const leaves = make('2', 'Frontend Engineer', '2026-10-01');
+        await jobs.addFound(board, [stays, leaves]);
+        const read = async (title: string) =>
+            db('jobs').where({ company: 'Seen Inc', title }).first();
+
+        // A site that answers with nothing closes nothing.
+        await jobs.seen(board, [], true);
+        assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
+
+        await jobs.seen(board, [
+            make('3', 'Backend Engineer', '2026-11-20')
+        ], true);
+        const again = await read('Backend Engineer');
+        assert.equal(again.reposts, 1);
+        assert.equal(again.external_id, '3');
+        assert.equal(again.utc_closed_on, null);
+        assert.equal(again.posted_on, '2026-11-20');
+        assert.equal(again.first_posted_on, '2026-10-01');
+        // Missing once can be a hiccup: closed on the second time.
+        assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
+        await db('jobs').where({ external_id: '2' }).update({
+            utc_missing_on: db.raw("now() - interval '13 hours'")
+        });
+        await jobs.seen(board, [
+            make('3', 'Backend Engineer', '2026-11-20')
+        ], true);
+        assert.ok((await read('Frontend Engineer')).utc_closed_on);
+
+        await jobs.seen(board, [leaves], false);
+        assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
+        assert.equal((await read('Backend Engineer')).utc_closed_on, null);
+    });

@@ -1,20 +1,10 @@
 import { z } from 'zod';
-import { isRecent } from './fits.js';
 import { getJson, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 // The career pages of one company, on the four systems with an open
 // API. `slug` is the company's name in the address of its job board.
-
-/**
- * A board only lists open jobs, some of them for years. Without a
- * date the age filter lets those through.
- */
-function openSince(value: string | number | null | undefined): string | null {
-    const date = toDate(value);
-    return isRecent(date) ? date : null;
-}
 
 const greenhouseJob = z.object({
     id: z.number(),
@@ -25,7 +15,7 @@ const greenhouseJob = z.object({
     // HTML with its tags escaped as entities.
     content: z.string().nullish(),
     first_published: z.string().nullish(),
-    updated_at: z.string().nullish()
+    internal_job_id: z.number().nullish()
 });
 
 export function parseGreenhouse(data: unknown, slug: string): FoundJob[] {
@@ -38,7 +28,9 @@ export function parseGreenhouse(data: unknown, slug: string): FoundJob[] {
         location: found.location?.name ?? '',
         salary: '',
         description: toText(toText(found.content ?? '')),
-        posted_on: openSince(found.first_published ?? found.updated_at)
+        posted_on: toDate(found.first_published),
+        // A post that belongs to no job: a talent pool.
+        ...found.internal_job_id === null && { pool: true }
     }));
 }
 
@@ -89,7 +81,7 @@ export function parseLever(data: unknown, slug: string): FoundJob[] {
                     `${list.text}\n${toText(list.content)}`),
                 found.additionalPlain
             ].filter(Boolean).join('\n\n').trim().slice(0, 12_000),
-            posted_on: openSince(found.createdAt)
+            posted_on: toDate(found.createdAt)
         };
     });
 }
@@ -129,7 +121,7 @@ export function parseAshby(data: unknown, slug: string): FoundJob[] {
             salary: found.compensation?.compensationTierSummary ?? '',
             description: (found.descriptionPlain ?? '').trim()
                 .slice(0, 12_000),
-            posted_on: openSince(found.publishedAt)
+            posted_on: toDate(found.publishedAt)
         }));
 }
 
@@ -172,7 +164,7 @@ export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
             description: toText(
                 `${found.description ?? ''}\n${found.requirements ?? ''}`
             ).slice(0, 12_000),
-            posted_on: openSince(found.published_at)
+            posted_on: toDate(found.published_at)
         }));
 }
 
@@ -220,10 +212,11 @@ export function boardSources(boards: string): Source[] {
             id,
             label: `${slug} (${name.toLowerCase()})`,
             url: kind.page(slug),
+            complete: true,
             find: async (_profile, signal) => kind.parse(
                 await getJson(kind.api(encodeURIComponent(slug)), signal),
                 slug
-            ).slice(0, 300)
+            )
         });
     }
     return [...sources.values()];

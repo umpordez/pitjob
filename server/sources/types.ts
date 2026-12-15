@@ -13,6 +13,8 @@ export interface FoundJob {
     description: string;
     /** "2026-12-31" */
     posted_on: string | null;
+    /** The site marks it as a talent pool, not an opening. */
+    pool?: boolean;
 }
 
 /** A job site with a public API or feed: no login, no scraping. */
@@ -24,4 +26,9 @@ export interface Source {
     url: string;
     /** Everything recent that could fit; the caller filters. */
     find(profile: Profile, signal: AbortSignal): Promise<FoundJob[]>;
+    /**
+     * The company's own board: it lists every open job, however old,
+     * and what is gone from it is closed.
+     */
+    complete?: boolean;
 }

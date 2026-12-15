@@ -24,6 +24,7 @@ import {
     type Readable,
     type Seniority
 } from '../../shared/facts.js';
+import { heatOf } from '../../shared/heat.js';
 import type { Profile } from '../../shared/profile.js';
 import { HttpError } from '../errors.js';
 import { relevance } from '../sources/index.js';
@@ -36,15 +37,23 @@ const LIST_COLUMNS = [
     'applied_on', 'follow_up_on', 'score', 'verdict', 'summary', 'pros',
     'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
-    'requirements', 'how_to_apply',
+    'requirements', 'how_to_apply', 'heat', 'heat_why',
+    'utc_last_seen_on', 'reposts', 'utc_closed_on',
     'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
 
+// A closed job goes under the open ones, whatever its score.
+const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
+
 const ORDER = {
-    score: 'score DESC NULLS LAST, match DESC NULLS LAST, '
+    score: OPEN_FIRST + 'score DESC NULLS LAST, match DESC NULLS LAST, '
         + 'utc_created_on DESC, id',
-    newest: 'coalesce(posted_on, utc_created_on::date) DESC, '
-        + 'utc_created_on DESC, id'
+    newest: OPEN_FIRST + 'coalesce(posted_on, utc_created_on::date) DESC, '
+        + 'utc_created_on DESC, id',
+    // By level and not by points: a hot job that fits goes over a
+    // hotter one that does not.
+    heat: OPEN_FIRST + "array_position('{hot,warm,cold,ghost}', heat), "
+        + 'coalesce(score, match) DESC NULLS LAST, id'
 };
 
 /** What the AI says about a job. */
@@ -67,6 +76,17 @@ export interface Score {
     location: string;
 }
 
+// A date that moves less than this is an edit of the text.
+const REPOST_DAYS = 14;
+
+const DAY = 86_400_000;
+const HALF_A_DAY = DAY / 2;
+
+const daysBetween = (from: string, to: string) =>
+    (Date.parse(to) - Date.parse(from)) / DAY;
+
+const today = () => new Date().toDateString();
+
 /** The same posting shows up on several sites: one way to compare. */
 function sameAs(title: string, company: string): string {
     return `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '');
@@ -85,6 +105,7 @@ function factColumns(job: Readable) {
 
 const FACETS = {
     sources: 'source',
+    heats: 'heat',
     seniorities: 'seniority',
     contracts: 'contract',
     hirers: 'hirer',
@@ -98,6 +119,8 @@ const LIST_FACETS = {
 
 /** Everything that touches the `jobs` table. */
 export class JobModel {
+    private heatedOn = '';
+
     constructor(private readonly db: Knex) {}
 
     private matching(
@@ -132,7 +155,8 @@ export class JobModel {
                 );
             }
             for (const [column, value] of Object.entries({
-                source, seniority, contract, hirer, remote, eligible
+                source, seniority, contract, hirer, remote, eligible,
+                heat: filters.heat
             })) {
                 if (value) {
                     query.where(column, value);
@@ -156,6 +180,12 @@ export class JobModel {
 
     async list(filters: JobFilters): Promise<JobPage> {
         const { status, sort, page, limit } = filters;
+        if (
+            this.heatedOn !== today()
+            || await this.db('jobs').whereNull('heat').first('id')
+        ) {
+            await this.reheat();
+        }
 
         const groups = await this.matching(filters)
             .select('status').count('* as count').groupBy('status') as
@@ -214,6 +244,16 @@ export class JobModel {
             ...facets as Pick<JobPage, keyof typeof FACETS
                 | keyof typeof LIST_FACETS>
         };
+    }
+
+    /** How many there are in each status. */
+    async counts(): Promise<Record<Status, number>> {
+        const groups = await this.db('jobs').select('status')
+            .count('* as count').groupBy('status') as
+            unknown as { status: Status; count: string }[];
+        return Object.fromEntries(STATUSES.map(s => [
+            s, Number(groups.find(g => g.status === s)?.count ?? 0)
+        ])) as Record<Status, number>;
     }
 
     async get(id: string): Promise<Job> {
@@ -303,11 +343,113 @@ export class JobModel {
                 ...factColumns(job),
                 // The next search works out the match.
                 utc_facts_on: null,
+                utc_last_seen_on: this.db.fn.now(),
+                first_posted_on: job.posted_on,
                 source
             })))
             .onConflict(['source', 'external_id']).ignore()
             .returning('id');
         return created.length;
+    }
+
+    /**
+     * Marks the saved jobs that a site still lists, before the new
+     * ones are added.
+     *
+     * @param complete - the site lists every open job, so the ones
+     *     missing are closed
+     */
+    async seen(
+        source: string, found: FoundJob[], complete: boolean
+    ): Promise<void> {
+        // Nothing at all is more likely a site with a problem.
+        if (!found.length) {
+            return;
+        }
+        const saved = await this.db<Job>('jobs').where({ source })
+            .select('id', 'external_id', 'title', 'company', 'posted_on',
+                'reposts', 'utc_closed_on', 'utc_missing_on',
+                'first_posted_on');
+        const byId = new Map(found.map(job => [job.external_id, job]));
+        const ids = new Set(saved.map(job => job.external_id));
+        const byName = new Map(found.map(job =>
+            [sameAs(job.title, job.company), job]));
+
+        for (const job of saved) {
+            const same = byId.get(job.external_id);
+            // Gone under its id and back under another: posted again.
+            const named = byName.get(sameAs(job.title, job.company));
+            const again = !same && named && !ids.has(named.external_id)
+                ? named
+                : undefined;
+            const now = same ?? again;
+            if (!now) {
+                if (complete && !job.utc_closed_on) {
+                    await this.miss(job);
+                }
+                continue;
+            }
+            const newer = !!now.posted_on && !!job.posted_on
+                && daysBetween(job.posted_on, now.posted_on) >= REPOST_DAYS;
+            await this.db('jobs').where({ id: job.id }).update({
+                utc_last_seen_on: this.db.fn.now(),
+                utc_closed_on: null,
+                utc_missing_on: null,
+                pool: !!now.pool,
+                ...now.posted_on && {
+                    posted_on: now.posted_on,
+                    first_posted_on: [job.first_posted_on, now.posted_on]
+                        .filter(one => !!one).sort()[0]
+                },
+                ...again && { external_id: now.external_id, url: now.url },
+                // A new id with the old date is another city, not news.
+                ...newer && { reposts: job.reposts + 1 }
+            });
+        }
+    }
+
+    /** Out of its board twice, half a day apart: closed. */
+    private async miss(
+        job: Pick<Job, 'id' | 'utc_missing_on'>
+    ): Promise<void> {
+        const missing = job.utc_missing_on;
+        if (!missing) {
+            await this.db('jobs').where({ id: job.id })
+                .update({ utc_missing_on: this.db.fn.now() });
+        } else if (Date.now() - new Date(missing).getTime() >= HALF_A_DAY) {
+            await this.db('jobs').where({ id: job.id })
+                .update({ utc_closed_on: this.db.fn.now() });
+        }
+    }
+
+    /** Works out again how hot each job is: it changes by the day. */
+    async reheat(): Promise<void> {
+        const jobs = await this.db<Job & { heat_points: number | null }>('jobs')
+            .select('id', 'title', 'description', 'source', 'regions',
+                'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
+                'reposts', 'pool', 'heat', 'heat_points', 'heat_why');
+        const opened = new Map<string, number>();
+        const since = Date.now() - 14 * DAY;
+        for (const { source, first_posted_on } of jobs) {
+            if (
+                source.includes(':') && first_posted_on
+                && Date.parse(first_posted_on) >= since
+            ) {
+                opened.set(source, (opened.get(source) ?? 0) + 1);
+            }
+        }
+        for (const job of jobs) {
+            const { heat, points, why } = heatOf(job, opened.get(job.source));
+            if (
+                heat !== job.heat || points !== job.heat_points
+                || why.join() !== job.heat_why.join()
+            ) {
+                await this.db('jobs').where({ id: job.id }).update({
+                    heat, heat_points: points, heat_why: JSON.stringify(why)
+                });
+            }
+        }
+        this.heatedOn = today();
     }
 
     /**
@@ -346,6 +488,7 @@ export class JobModel {
             });
         }
         await this.rematch(known);
+        await this.reheat();
         return waiting.length;
     }
 

@@ -25,7 +25,17 @@ export const REMOTE = ['remote', 'hybrid', 'onsite', 'unclear'] as const;
 
 export type Remote = typeof REMOTE[number];
 
-export const SORTS = ['score', 'newest'] as const;
+/**
+ * hot: new, or wanted soon: apply today.
+ * warm: still fine.
+ * cold: old, likely far along or filled.
+ * ghost: signs that nobody is being hired for it, or that it is a scam.
+ */
+export const HEATS = ['hot', 'warm', 'cold', 'ghost'] as const;
+
+export type Heat = typeof HEATS[number];
+
+export const SORTS = ['score', 'newest', 'heat'] as const;
 
 export type Sort = typeof SORTS[number];
 
@@ -110,6 +120,18 @@ export interface Job extends JobInput {
     requirements: Requirement[];
     /** What the posting asks of whoever applies, or ''. */
     how_to_apply: string;
+    /** Worked out from dates and wording, without an AI. */
+    heat: Heat | null;
+    /** Why, the strongest reason first, in plain English. */
+    heat_why: string[];
+    /** The earliest date a site gave; posted_on moves when renewed. */
+    first_posted_on: string | null;
+    pool: boolean;
+    utc_missing_on: string | null;
+    utc_last_seen_on: string | null;
+    reposts: number;
+    /** No longer on the company's own board. */
+    utc_closed_on: string | null;
     utc_scored_on: string | null;
     utc_created_on: string;
     utc_updated_on: string;
@@ -124,6 +146,7 @@ export interface JobFilters {
     favorite?: boolean;
     skill?: string;
     area?: string;
+    heat?: Heat;
     region?: Region;
     seniority?: Seniority;
     contract?: Contract;
@@ -161,6 +184,7 @@ export interface JobPage {
     sources: Facet[];
     skills: Facet[];
     areas: Facet[];
+    heats: Facet[];
     regions: Facet[];
     seniorities: Facet[];
     contracts: Facet[];

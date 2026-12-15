@@ -15,6 +15,7 @@ import { Hunter } from './hunt.js';
 import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { answerRoutes } from './routes/answers.js';
+import { chatRoutes } from './routes/chats.js';
 import { huntRoutes } from './routes/hunts.js';
 import { jobRoutes } from './routes/jobs.js';
 import { profileRoutes } from './routes/profile.js';
@@ -45,6 +46,7 @@ export function makeApi(db: Knex, hunter = new Hunter(db)): Express {
     app.use('/api/setup', setupRoutes(db));
     app.use('/api/answers', answerRoutes(db));
     app.use('/api/stats', statsRoutes(db));
+    app.use('/api/chats', chatRoutes(db, hunter));
 
     app.use('/api', () => {
         throw new HttpError('notFound', 404);

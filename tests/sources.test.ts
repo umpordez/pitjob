@@ -19,6 +19,10 @@ import * as remotive from '../server/sources/remotive.js';
 import * as rss from '../server/sources/rss.js';
 import { toDate, toSalary, toText } from '../server/sources/text.js';
 import type { FoundJob } from '../server/sources/types.js';
+import { readFacts } from '../shared/facts.js';
+import * as braintrust from '../server/sources/braintrust.js';
+import * as remotar from '../server/sources/remotar.js';
+import * as workable from '../server/sources/workable.js';
 import * as workingnomads from '../server/sources/workingnomads.js';
 
 // No test here reaches the network: each parser reads a sample with
@@ -81,6 +85,10 @@ test('fits: only what was posted in the last 45 days', () => {
     const title = 'Backend Engineer';
     assert.equal(fits(job({ title, posted_on: daysAgo(44) }), PROFILE), true);
     assert.equal(fits(job({ title, posted_on: daysAgo(46) }), PROFILE), false);
+    // The company's own board still lists it: it is open.
+    assert.equal(
+        fits(job({ title, posted_on: daysAgo(300) }), PROFILE, true), true
+    );
     assert.equal(fits(job({ title, posted_on: null }), PROFILE), true);
 });
 
@@ -180,8 +188,7 @@ test('lever', () => {
     assert.equal(found.location, 'Global, remote, Contractor');
     assert.equal(found.description,
         'Superside is hiring.\n\nWhat you will do\n- Own it\n\nWhy join us?');
-    // Open since February: too old to keep its date.
-    assert.equal(found.posted_on, null);
+    assert.equal(found.posted_on, '2026-02-25');
 });
 
 test('ashby', () => {
@@ -206,7 +213,7 @@ test('ashby', () => {
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].title, 'Backend Engineer');
     assert.equal(jobs[0].location, 'Remote, Brazil, FullTime');
-    assert.equal(jobs[0].posted_on, null);
+    assert.equal(jobs[0].posted_on, '2026-09-15');
     assert.equal(jobs[0].salary, '$120K – $180K');
 });
 
@@ -469,4 +476,55 @@ test('recruitee: one of each title', async () => {
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].location, 'Remote, Worldwide');
     assert.equal(jobs[0].company, 'acme');
+});
+
+test('workable: the kind of contract is kept, TELECOMMUTE is not', () => {
+    const [found] = workable.parse({ jobs: [{
+        id: '415a', title: 'React Engineer', url: 'https://jobs.workable.com/view/1',
+        description: '<p>Build.</p>', requirementsSection: '<ul><li>React</li></ul>',
+        benefitsSection: null, employmentType: 'Contract', workplace: 'remote',
+        locations: ['TELECOMMUTE', 'Brazil'], created: '2026-12-10T22:48:28.771Z',
+        company: { title: 'Acme ' }
+    }], nextPageToken: null });
+    assert.equal(found.location, 'Remote, Brazil');
+    assert.equal(found.company, 'Acme');
+    assert.equal(found.description,
+        'Employment: Contract\n\nBuild.\n\n- React');
+    assert.equal(readFacts(found).contract, 'contractor');
+});
+
+test('remotar: the tags are in the text, the zero salary is not', () => {
+    const [found] = remotar.parse({ data: [{
+        id: 176739, title: 'Dev Full Stack', subtitle: 'Node', type: 'remote',
+        description: '<p>Vaga</p>', externalLink: 'https://acme.com/vaga/1',
+        createdAt: '2026-12-15T14:22:39.021-03:00', company: { name: 'Acme' },
+        jobSalary: { from: 0, to: 0, currency: 'BRL' },
+        jobTags: [{ tag: { name: 'PJ' } }]
+    }, { id: 2, title: 'Presencial', type: 'onsite' }] });
+    assert.equal(found.url, 'https://acme.com/vaga/1');
+    assert.equal(found.salary, '');
+    assert.equal(found.description, 'Tags: PJ\n\nNode\n\nVaga');
+});
+
+test('braintrust: rate, place and skills', () => {
+    const [found] = braintrust.parse({ results: [{
+        id: 19272, title: 'Architect', employer: { name: 'Acme' },
+        role: { name: 'Engineering' }, job_type: 'freelance',
+        budget_minimum_usd: '30.00', budget_maximum_usd: '50.00',
+        payment_type: 'hourly', locations: [{ location: 'Mexico' }],
+        main_skills: [{ name: 'Node.js' }], created: '2026-12-15T14:16:06.766Z'
+    }], next: null });
+    assert.equal(found.salary, 'USD 30 - 50 / hour');
+    assert.equal(found.location, 'Remote, Mexico');
+    assert.match(found.description, /Skills: Node\.js/);
+});
+
+test('hacker news jobs: company and role out of one line', () => {
+    const [found] = hackernews.parseYc([{
+        id: 1, time: 1765800000, url: 'https://acme.com/jobs',
+        title: 'Acme (YC W25) Is Hiring a Founding Engineer (Remote)'
+    }]);
+    assert.equal(found.company, 'Acme');
+    assert.equal(found.title, 'Founding Engineer (Remote)');
+    assert.equal(found.location, 'Remote');
 });

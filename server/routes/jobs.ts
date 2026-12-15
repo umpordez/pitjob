@@ -1,27 +1,13 @@
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
 } from '../../shared/facts.js';
-import { ELIGIBLE, REMOTE } from '../../shared/jobs.js';
+import { ELIGIBLE, HEATS, REMOTE } from '../../shared/jobs.js';
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import { DRAFTS, SORTS, STATUSES } from '../../shared/jobs.js';
-import { aiFor } from '../ai/index.js';
-import { HttpError } from '../errors.js';
 import { JobModel } from '../models/jobs.js';
-import { AnswerModel } from '../models/answers.js';
-import { ProfileModel } from '../models/profile.js';
-import { SettingsModel } from '../models/settings.js';
-import { readPage } from '../page.js';
-import {
-    draftAnswer,
-    draftPrompt,
-    kitAnswer,
-    kitPrompt,
-    pageAnswer,
-    pagePrompt
-} from '../prompts.js';
-import { scoreJobs } from '../scoring.js';
+import { Work } from '../work.js';
 
 const status = z.enum(STATUSES);
 const params = z.object({ id: z.uuid() });
@@ -57,6 +43,7 @@ const filters = z.object({
     favorite: z.stringbool().optional(),
     skill: z.string().max(40).optional(),
     area: z.string().max(40).optional(),
+    heat: z.enum(HEATS).optional(),
     region: z.enum(REGIONS).optional(),
     seniority: z.enum(SENIORITIES).optional(),
     contract: z.enum(CONTRACTS).optional(),
@@ -93,9 +80,7 @@ const draftInput = z.object({
 export function jobRoutes(db: Knex): Router {
     const router = Router();
     const jobs = new JobModel(db);
-    const profiles = new ProfileModel(db);
-    const settings = new SettingsModel(db);
-    const answers = new AnswerModel(db);
+    const work = new Work(db);
 
     router.get('/', async (req, res) => {
         const page = await jobs.list(filters.parse(req.query));
@@ -120,29 +105,9 @@ export function jobRoutes(db: Knex): Router {
         res.json({ ok: true, archived: await jobs.sweep(maxScore) });
     });
 
-    // The AI reads the posting, so pasting a link is enough.
     router.post('/from-url', async (req, res) => {
         const { url } = fromUrl.parse(req.body);
-        const ai = aiFor(await settings.get());
-        const text = await readPage(url);
-        if (!text && !ai.canSearch) {
-            throw new HttpError('unreachable', 422, `${url} has no text`);
-        }
-        const page = await ai.ask({
-            prompt: pagePrompt(url, text), schema: pageAnswer, web: !text
-        });
-        if (!page.is_job || !page.title) {
-            throw new HttpError('unreachable', 422, `${url} is not a job`);
-        }
-        const job = await jobs.create({
-            url,
-            title: page.title,
-            company: page.company,
-            location: page.location,
-            salary: page.salary,
-            description: page.description
-        });
-        res.status(201).json({ ok: true, job });
+        res.status(201).json({ ok: true, job: await work.addFromUrl(url) });
     });
 
     router.get('/:id', async (req, res) => {
@@ -162,41 +127,19 @@ export function jobRoutes(db: Knex): Router {
     });
 
     router.post('/:id/score', async (req, res) => {
-        const job = await jobs.get(params.parse(req.params).id);
-        const ai = aiFor(await settings.get(), 'score');
-        const [scored] = await scoreJobs(
-            ai, jobs, await profiles.get(), [job]
-        );
-        if (!scored) {
-            throw new HttpError('aiFailed', 502, 'The AI skipped the job');
-        }
-        res.json({ ok: true, job: scored });
+        const [job] = await work.score([params.parse(req.params).id]);
+        res.json({ ok: true, job });
     });
 
     router.post('/:id/draft', async (req, res) => {
-        const job = await jobs.get(params.parse(req.params).id);
-        const ai = aiFor(await settings.get());
-        const { text, missing } = await ai.ask({
-            prompt: draftPrompt(
-                await profiles.get(), job, draftInput.parse(req.body),
-                await answers.list()
-            ),
-            schema: draftAnswer
-        });
-        res.json({ ok: true, text, missing });
+        const { id } = params.parse(req.params);
+        const draft = await work.draft(id, draftInput.parse(req.body));
+        res.json({ ok: true, ...draft });
     });
 
-    // Every text the application form will ask, in one go, kept with
-    // the job so it is there to copy when the form is open.
     router.post('/:id/kit', async (req, res) => {
-        const job = await jobs.get(params.parse(req.params).id);
-        const kit = await aiFor(await settings.get()).ask({
-            prompt: kitPrompt(
-                await profiles.get(), job, await answers.list()
-            ),
-            schema: kitAnswer
-        });
-        res.json({ ok: true, job: await jobs.update(job.id, { kit }) });
+        const { id } = params.parse(req.params);
+        res.json({ ok: true, job: await work.kit(id) });
     });
 
     return router;

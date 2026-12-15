@@ -168,8 +168,10 @@ export class Hunter {
             signal.throwIfAborted();
             try {
                 const found = await site.find(profile, signal);
+                await this.jobs.seen(site.id, found, !!site.complete);
                 const kept = await this.jobs.addFound(
-                    site.id, found.filter(job => fits(job, profile))
+                    site.id,
+                    found.filter(job => fits(job, profile, site.complete))
                 );
                 await this.hunts.addSource(id, {
                     id: site.id, read: found.length, kept, error: ''

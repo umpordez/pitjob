@@ -71,8 +71,10 @@ export function relevance(
  * of the trade whose text names two. One is not enough: every posting
  * for an engineer says "AWS" somewhere.
  */
-export function fits(job: FoundJob, profile: Profile): boolean {
-    if (!isRecent(job.posted_on)) {
+export function fits(
+    job: FoundJob, profile: Profile, anyAge = false
+): boolean {
+    if (!anyAge && !isRecent(job.posted_on)) {
         return false;
     }
     const { title } = job;

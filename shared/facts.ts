@@ -165,8 +165,12 @@ const SENIORITY_WORDS: [Seniority, RegExp][] = [
     )]
 ];
 
-const CONTRACTOR =
-    /\b(?:contractor|contract(?:-to-hire)?|freelance|1099)\b|\b(?-i:PJ|B2B)\b/i;
+// "Contract" alone is also what one negotiates with customers.
+const CONTRACTOR = new RegExp(
+    '\\b(?:contractors?|contract(?:-to-hire| role| position| basis)'
+    + '|employment: contract|freelance(?:r)?|1099)\\b'
+    + '|\\b(?-i:PJ|B2B contract)\\b', 'i'
+);
 const EMPLOYEE =
     /\b(?:full[- ]time employee|permanent)\b|\b(?-i:CLT|W-?2)\b/i;
 
@@ -249,7 +253,7 @@ const APPLY_HOSTS = hosts([
     'recruitee.com', 'smartrecruiters.com', 'bamboohr.com',
     'teamtailor.com', 'breezy.hr', 'jobvite.com', 'icims.com',
     'myworkdayjobs.com', 'gupy.io', 'inhire.app', 'rippling.com',
-    'pinpointhq.com'
+    'pinpointhq.com', 'gem.com', 'zohorecruit.com', 'solides.com.br'
 ]);
 const BOARD_HOSTS = hosts([
     'remoteok.com', 'weworkremotely.com', 'himalayas.app', 'jobicy.com',
@@ -258,7 +262,9 @@ const BOARD_HOSTS = hosts([
     'indeed.com', 'glassdoor.com', 'wellfound.com',
     'remoterocketship.com', 'jobgether.com', 'remote.co', 'flexjobs.com',
     'ziprecruiter.com', 'builtin.com', 'programathor.com.br',
-    'remotar.com.br', 'trampos.co'
+    'remotar.com.br', 'trampos.co', 'remoteyeah.com', 'cryptojobslist.com',
+    'remotefirstjobs.com', 'cryptocurrencyjobs.co', 'usebraintrust.com',
+    'freehire.me'
 ]);
 
 export function linkTo(url: string): { host: string; kind: LinkKind } | null {

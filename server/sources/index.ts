@@ -1,12 +1,15 @@
+import { braintrust } from './braintrust.js';
 import { getonbrd } from './getonbrd.js';
 import { github } from './github.js';
-import { hackernews } from './hackernews.js';
+import { hackernews, ycombinator } from './hackernews.js';
 import { himalayas } from './himalayas.js';
 import { jobicy } from './jobicy.js';
+import { remotar } from './remotar.js';
 import { remoteok } from './remoteok.js';
 import { remotive } from './remotive.js';
-import { realworkfromanywhere, weworkremotely } from './rss.js';
+import { FEEDS, realworkfromanywhere, weworkremotely } from './rss.js';
 import type { Source } from './types.js';
+import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
 
 export { boardSources } from './boards.js';
@@ -18,6 +21,10 @@ export type { FoundJob, Source } from './types.js';
 export const SOURCES: Source[] = [
     himalayas,
     getonbrd,
+    workable,
+    braintrust,
+    ycombinator,
+    remotar,
     jobicy,
     weworkremotely,
     remoteok,
@@ -25,5 +32,6 @@ export const SOURCES: Source[] = [
     realworkfromanywhere,
     workingnomads,
     remotive,
-    github
+    github,
+    ...FEEDS
 ];

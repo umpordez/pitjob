@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getJson, valid } from './http.js';
+import { getJson, getText, pause, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
@@ -73,5 +73,62 @@ export const hackernews: Source = {
         return parse(await getJson(
             `${API}?tags=comment,story_${thread}&hitsPerPage=1000`, signal
         )).slice(0, 300);
+    }
+};
+
+const FIREBASE = 'https://hacker-news.firebaseio.com/v0';
+// They stay up for months; the list is newest first.
+const YC_JOBS = 40;
+
+const ycJob = z.object({
+    id: z.number(),
+    title: z.string(),
+    url: z.string().nullish(),
+    text: z.string().nullish(),
+    time: z.number().nullish()
+});
+
+/** "Acme (YC W25) Is Hiring a Founding Engineer (Remote)" */
+export function parseYc(items: unknown[]): FoundJob[] {
+    return valid(ycJob, items).map(found => {
+        const [, company, role] = /^(.+?)\s+(?:is|are)\s+hiring\s*(.*)$/i
+            .exec(found.title) ?? [];
+        const page = `https://news.ycombinator.com/item?id=${found.id}`;
+        return {
+            external_id: String(found.id),
+            url: found.url || page,
+            title: (role || found.title).replace(/^(?:an?|for)\s+/i, '')
+                .trim(),
+            company: (company ?? '').replace(/\s*\(YC [^)]*\)/i, '').trim(),
+            location: /remote/i.test(found.title) ? 'Remote' : '',
+            salary: '',
+            description: `${found.title}\n\n${toText(found.text ?? '')}`
+                .trim(),
+            posted_on: toDate(found.time)
+        };
+    });
+}
+
+export const ycombinator: Source = {
+    id: 'ycombinator',
+    label: 'Y Combinator startups (Hacker News jobs)',
+    url: 'https://news.ycombinator.com/jobs',
+    async find(_profile, signal) {
+        const ids = z.array(z.number())
+            .parse(await getJson(`${FIREBASE}/jobstories.json`, signal));
+        const jobs = parseYc(await Promise.all(
+            ids.slice(0, YC_JOBS).map(id =>
+                getJson(`${FIREBASE}/item/${id}.json`, signal))
+        )).filter(job => ROLE.test(job.title));
+        // The story is one line and a link: the text is behind it.
+        for (const job of jobs) {
+            const page = await getText(job.url, signal).catch(() => '');
+            const text = toText(page).slice(0, 12_000);
+            if (text.length > job.description.length) {
+                job.description = text;
+            }
+            await pause(signal);
+        }
+        return jobs;
     }
 };
