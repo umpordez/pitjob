@@ -137,6 +137,9 @@ const recruiteeJob = z.object({
     description: z.string().nullish(),
     requirements: z.string().nullish(),
     location: z.string().nullish(),
+    locations: z.array(z.object({
+        country: z.string().nullish()
+    })).nullish(),
     remote: z.boolean().nullish(),
     company_name: z.string().nullish(),
     salary: z.object({
@@ -150,17 +153,28 @@ const recruiteeJob = z.object({
 
 export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
     const { offers } = z.object({ offers: z.unknown() }).parse(data);
+    // The same job is listed once per country, or once with them all.
+    const countries = new Map<string, Set<string>>();
+    const jobs = valid(recruiteeJob, offers);
+    for (const { title, locations } of jobs) {
+        const known = countries.get(title) ?? new Set<string>();
+        locations?.forEach(one => one.country && known.add(one.country));
+        countries.set(title, known);
+    }
     const titles = new Set<string>();
-    return valid(recruiteeJob, offers)
-        // The same job is listed once per country.
+    return jobs
         .filter(({ title }) => !titles.has(title) && titles.add(title))
         .map(found => ({
             external_id: String(found.id),
             url: found.careers_url,
             title: found.title.trim(),
             company: found.company_name?.trim() || slug,
-            location: [found.remote && 'Remote', found.location]
-                .filter(Boolean).join(', '),
+            location: [...new Set([
+                // "Remote job" is what they write when there is no city.
+                found.remote && 'Remote',
+                found.location?.replace(/^remote job$/i, ''),
+                ...countries.get(found.title) ?? []
+            ])].filter(Boolean).join(', '),
             salary: found.salary?.min || found.salary?.max
                 ? [found.salary.currency, found.salary.min,
                     found.salary.max && `- ${found.salary.max}`,

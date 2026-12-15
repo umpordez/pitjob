@@ -9,7 +9,7 @@ import type { FoundJob, Source } from './types.js';
 // personal use only: a Pitjob that is sold or hosted for others needs
 // their paid plan (doc/research/more-sources.md).
 const API = 'https://freehire.me/api/v1/agent/jobs/search';
-const PAGES = 3;
+const PAGES = 5;
 const PER_PAGE = 100;
 
 // What they call the technologies in our profiles.

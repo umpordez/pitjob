@@ -481,6 +481,13 @@ test('recruitee: one of each title', async () => {
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].location, 'Remote, Worldwide');
     assert.equal(jobs[0].company, 'acme');
+
+    const [both] = parseRecruitee({ offers: ['Peru', 'Brazil'].map(
+        (country, at) => ({
+            ...offer(at), location: 'Remote job', locations: [{ country }]
+        })
+    ) }, 'acme');
+    assert.equal(both.location, 'Remote, Peru, Brazil');
 });
 
 test('workable: the kind of contract is kept, TELECOMMUTE is not', () => {

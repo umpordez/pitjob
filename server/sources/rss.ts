@@ -92,5 +92,7 @@ export const FEEDS: Source[] = [
         'https://api.cryptojobslist.com/jobs.rss'),
     feed('cryptocurrencyjobs', 'Cryptocurrency Jobs',
         'https://cryptocurrencyjobs.co',
-        'https://cryptocurrencyjobs.co/index.xml')
+        'https://cryptocurrencyjobs.co/index.xml'),
+    feed('trulyremotework', 'TrulyRemoteWork', 'https://trulyremotework.com',
+        'https://trulyremotework.com/rss.xml?category=engineering')
 ];
