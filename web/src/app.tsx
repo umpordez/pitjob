@@ -4,6 +4,7 @@ import {
     MessageSquareText,
     Radar,
     Settings,
+    Sparkles,
     User,
     type LucideIcon
 } from 'lucide-react';
@@ -19,14 +20,17 @@ import {
     useLocation,
     useSearchParams
 } from 'react-router-dom';
+import { ChatPanel } from '@/components/chat-panel';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Toaster } from '@/components/ui/sonner';
+import { AssistantProvider, useAssistant } from '@/hooks/use-assistant';
 import { useHunts } from '@/hooks/use-hunts';
 import { useSetup } from '@/hooks/use-setup';
 import { useStats } from '@/hooks/use-stats';
 import { cn } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
+import ChatPage from '@/pages/chat';
 import HuntPage from '@/pages/hunt';
 import JobsPage from '@/pages/jobs';
 import PipelinePage from '@/pages/pipeline';
@@ -51,27 +55,31 @@ export default function App() {
     return (
         <ThemeProvider defaultTheme="dark">
             <BrowserRouter>
-                <FirstRun />
-                <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
-                    <Sidebar />
-                    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-                        <Routes>
-                            <Route path="/jobs" element={<JobsPage />} />
-                            {PAGES.map(({ path, Page, wide }) => (
-                                <Route
-                                    key={path}
-                                    path={path}
-                                    element={(
-                                        <Column wide={wide}>
-                                            <Page />
-                                        </Column>
-                                    )}
-                                />
-                            ))}
-                            <Route path="*" element={<Navigate to="/jobs" replace />} />
-                        </Routes>
-                    </main>
-                </div>
+                <AssistantProvider>
+                    <FirstRun />
+                    <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
+                        <Sidebar />
+                        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                            <Routes>
+                                <Route path="/jobs" element={<JobsPage />} />
+                                <Route path="/chat" element={<ChatPage />} />
+                                {PAGES.map(({ path, Page, wide }) => (
+                                    <Route
+                                        key={path}
+                                        path={path}
+                                        element={(
+                                            <Column wide={wide}>
+                                                <Page />
+                                            </Column>
+                                        )}
+                                    />
+                                ))}
+                                <Route path="*" element={<Navigate to="/jobs" replace />} />
+                            </Routes>
+                        </main>
+                    </div>
+                    <ChatPanel />
+                </AssistantProvider>
             </BrowserRouter>
             <Toaster />
         </ThemeProvider>
@@ -127,6 +135,8 @@ function Sidebar() {
                 {'Jobpit'}
             </Link>
 
+            <Ask />
+            <Rule />
             {STATUSES.map(status => (
                 <Link
                     key={status}
@@ -170,6 +180,37 @@ function Sidebar() {
                 <ThemeToggle />
             </div>
         </nav>
+    );
+}
+
+/** Opens the assistant beside the page. */
+function Ask() {
+    const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const { open, setOpen, run } = useAssistant();
+    const onChat = pathname === '/chat';
+    return (
+        <button
+            type="button"
+            aria-expanded={onChat || open}
+            onClick={() => setOpen(onChat || !open)}
+            className={cn(ITEM, 'text-left', (onChat || open) && CURRENT)}
+        >
+            <Sparkles className="h-4 w-4" />
+            <span className="flex-1">{t('nav.ask')}</span>
+            {run?.state === 'working'
+                ? (
+                    <span
+                        title={t('chat.working')}
+                        className="h-2 w-2 animate-pulse rounded-full bg-primary"
+                    />
+                )
+                : (
+                    <kbd className="hidden font-sans text-xs text-muted-foreground md:inline">
+                        {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
+                    </kbd>
+                )}
+        </button>
     );
 }
 

@@ -1,0 +1,340 @@
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
+import {
+    ArrowUp, Check, ChevronRight, Copy, PencilLine, Square, TriangleAlert, X
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Markdown } from '@/components/markdown';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAssistant, type Run } from '@/hooks/use-assistant';
+import { useMessages } from '@/hooks/use-chats';
+import { useCopy } from '@/hooks/use-copy';
+import { useJob } from '@/hooks/use-jobs';
+import { useSettings } from '@/hooks/use-settings';
+import { plainText } from '@/lib/markdown';
+import { cn } from '@/lib/utils';
+import type { ChatMessage, ChatStep } from '@shared/chat';
+import type { ErrorCode } from '@shared/errors';
+import type { Job } from '@shared/jobs';
+import type { Settings } from '@shared/settings';
+
+const STARTERS = ['today', 'compare', 'usd', 'profile'] as const;
+const JOB_STARTERS = ['worth', 'write', 'interview', 'company'] as const;
+
+// Within this of the end, what comes next is followed.
+const NEAR_END = 120;
+
+/** The job open on /jobs, unless it was taken off the conversation. */
+function useJobOnScreen(): Job | undefined {
+    const { pathname } = useLocation();
+    const [params] = useSearchParams();
+    const { leftOut } = useAssistant();
+    const id = pathname === '/jobs' ? params.get('job') : null;
+    const { data } = useJob(id);
+    return id && id !== leftOut ? data : undefined;
+}
+
+/**
+ * The conversation and the box to write in. The side panel and /chat
+ * show the same one.
+ */
+export function ChatThread({ onFollow }: {
+    /** A link of an answer led to another page of the app. */
+    onFollow: () => void;
+}) {
+    const { t } = useTranslation();
+    const { chatId, run, send } = useAssistant();
+    const { data: settings } = useSettings();
+    const { data: messages, isError } = useMessages(chatId);
+    const job = useJobOnScreen();
+    const noAi = settings?.provider === 'none';
+    const scroller = useRef<HTMLDivElement>(null);
+    const lastQuestion = useRef<HTMLDivElement>(null);
+    const here = run && run.chatId === chatId ? run : null;
+    const question = here?.question ?? null;
+    const asked = messages?.filter(({ role }) => role === 'user').at(-1)?.id;
+
+    // A new question, an answer or another conversation: the question
+    // goes to the top, so the answer is read from its start.
+    useEffect(() => {
+        const box = scroller.current;
+        const target = lastQuestion.current;
+        if (box && target) {
+            box.scrollTop += target.getBoundingClientRect().top
+                - box.getBoundingClientRect().top - 16;
+        }
+    }, [chatId, question, messages?.length]);
+
+    useEffect(() => {
+        const box = scroller.current;
+        if (box && box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_END) {
+            box.scrollTop = box.scrollHeight;
+        }
+    }, [here?.steps.length, here?.state]);
+
+    return (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+                <div className="mx-auto max-w-2xl space-y-5">
+                    {!chatId && !here && !noAi && (
+                        <Starters job={job} onPick={text => void send(text, job?.id)} />
+                    )}
+                    {chatId && !messages && !here && (
+                        isError
+                            ? <p className="text-muted-foreground">{t('errors.notFound')}</p>
+                            : <Skeleton className="h-24" />
+                    )}
+                    {messages?.map(message => message.role === 'user'
+                        ? (
+                            <Question
+                                key={message.id}
+                                ref={message.id === asked && !question ? lastQuestion : undefined}
+                                text={message.text}
+                            />
+                        )
+                        : <Answer key={message.id} message={message} onFollow={onFollow} />)}
+                    {question && <Question ref={lastQuestion} text={question} />}
+                    {here && <Progress run={here} />}
+                    {/* Past conversations can still be read. */}
+                    {noAi && <NoAi />}
+                </div>
+            </div>
+            {!noAi && <Composer job={job} settings={settings} />}
+        </div>
+    );
+}
+
+function Question({ text, ref }: {
+    text: string;
+    ref?: React.Ref<HTMLDivElement>;
+}) {
+    return (
+        <div ref={ref} className="flex justify-end">
+            <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-md bg-accent px-3 py-2">
+                {text}
+            </p>
+        </div>
+    );
+}
+
+function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => void }) {
+    const { t } = useTranslation();
+    const copy = useCopy();
+    return (
+        <div className="space-y-2">
+            {message.steps.length > 0 && (
+                <details className="group text-sm text-muted-foreground">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-foreground">
+                        <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+                        {t('chat.steps', { count: message.steps.length })}
+                    </summary>
+                    <div className="pt-1.5">
+                        <Steps steps={message.steps} />
+                    </div>
+                </details>
+            )}
+            <Markdown text={message.text} onFollow={onFollow} />
+            <Button
+                size="sm"
+                variant="ghost"
+                className="-ml-2 h-7 px-2 text-muted-foreground"
+                onClick={() => void copy(plainText(message.text))}
+            >
+                <Copy />
+                {t('jobs.copy')}
+            </Button>
+        </div>
+    );
+}
+
+/** What the assistant did: a pencil is something it changed. */
+function Steps({ steps }: { steps: ChatStep[] }) {
+    const { t } = useTranslation();
+    return (
+        <ul className="space-y-1 text-sm text-muted-foreground">
+            {steps.map((step, at) => {
+                const [Icon, color, hint] = !step.ok
+                    ? [TriangleAlert, 'text-maybe', t('chat.stepFailed')] as const
+                    : step.changed
+                        ? [PencilLine, 'text-primary', t('chat.stepChanged')] as const
+                        : [Check, 'text-muted-foreground', undefined] as const;
+                return (
+                    <li key={at} title={hint} className="flex items-start gap-2">
+                        <Icon aria-label={hint} className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', color)} />
+                        <span className={cn('min-w-0 break-words', step.changed && 'text-foreground')}>
+                            {step.label}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+/** The answer on its way, or why there is none. */
+function Progress({ run }: { run: Run }) {
+    const { t } = useTranslation();
+    return (
+        <div className="space-y-2">
+            <Steps steps={run.steps} />
+            {run.state === 'working' && (
+                <p role="status" className="flex items-center gap-2 text-sm">
+                    <span className="mx-[3px] h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
+                    {run.doing || t('chat.sending')}
+                </p>
+            )}
+            {run.state === 'stopped' && (
+                <p className="text-sm text-muted-foreground">
+                    {t(run.steps.some(step => step.changed)
+                        ? 'chat.stoppedChanged'
+                        : 'chat.stopped')}
+                </p>
+            )}
+            {run.error && (
+                <div role="alert" className="space-y-2 border-l-2 border-blocker pl-3">
+                    <p>{t(`errors.${run.error.code as ErrorCode}`)}</p>
+                    {run.error.code === 'noAi'
+                        ? <ToSettings />
+                        : run.error.detail && (
+                            <p className="break-words text-sm text-muted-foreground">
+                                {run.error.detail}
+                            </p>
+                        )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Starters({ job, onPick }: { job?: Job; onPick: (text: string) => void }) {
+    const { t } = useTranslation();
+    const texts = job
+        ? JOB_STARTERS.map(key => t(`chat.jobStarters.${key}`))
+        : STARTERS.map(key => t(`chat.starters.${key}`));
+    return (
+        <div className="space-y-4 pt-2">
+            <p className="text-muted-foreground">{t('chat.intro')}</p>
+            <ul className="space-y-1.5">
+                {texts.map(text => (
+                    <li key={text}>
+                        <button
+                            type="button"
+                            onClick={() => onPick(text)}
+                            className="w-full rounded-md border px-3 py-2 text-left hover:border-primary"
+                        >
+                            {text}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function ToSettings() {
+    const { t } = useTranslation();
+    const { setOpen } = useAssistant();
+    return (
+        <Button asChild size="sm" variant="outline">
+            <Link to="/settings" onClick={() => setOpen(false)}>{t('chat.toSettings')}</Link>
+        </Button>
+    );
+}
+
+function NoAi() {
+    const { t } = useTranslation();
+    return (
+        <div className="space-y-3 pt-2">
+            <p className="font-semibold">{t('chat.noAi')}</p>
+            <p className="text-muted-foreground">{t('chat.noAiBody')}</p>
+            <ToSettings />
+        </div>
+    );
+}
+
+function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
+    const { t } = useTranslation();
+    const { run, draft, setDraft, leaveOut, send, stop } = useAssistant();
+    const working = run?.state === 'working';
+    const text = draft.trim();
+
+    function submit(e?: FormEvent) {
+        e?.preventDefault();
+        if (text && !working) {
+            void send(text, job?.id);
+        }
+    }
+
+    function handleKey(e: KeyboardEvent) {
+        // Enter while composing an accent or a character is not "send".
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submit();
+        }
+    }
+
+    return (
+        <form onSubmit={submit} className="border-t px-4 py-3">
+            <div className="mx-auto max-w-2xl space-y-2">
+                {job && (
+                    <p className="flex">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary">
+                            <span className="truncate" title={job.title}>
+                                {t('chat.about', { title: job.title })}
+                            </span>
+                            <button
+                                type="button"
+                                aria-label={t('chat.leaveOut')}
+                                title={t('chat.leaveOut')}
+                                onClick={() => leaveOut(job.id)}
+                            >
+                                <X className="h-3 w-3" />
+                            </button>
+                        </span>
+                    </p>
+                )}
+                <div className="flex items-end gap-2">
+                    <textarea
+                        autoFocus
+                        rows={1}
+                        value={draft}
+                        maxLength={20_000}
+                        onChange={e => setDraft(e.target.value)}
+                        onKeyDown={handleKey}
+                        placeholder={t('chat.placeholder')}
+                        aria-label={t('chat.placeholder')}
+                        className="field-sizing-content max-h-48 min-h-9 min-w-0 flex-1 resize-none rounded-md border bg-transparent px-3 py-2 placeholder:text-muted-foreground"
+                    />
+                    {working ? (
+                        <Button type="button" size="sm" variant="outline" onClick={stop}>
+                            <Square />
+                            {t('hunt.stop')}
+                        </Button>
+                    ) : (
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={!text}
+                            aria-label={t('chat.send')}
+                        >
+                            <ArrowUp />
+                        </Button>
+                    )}
+                </div>
+                {settings && (
+                    <p className="text-xs text-muted-foreground">
+                        {t('chat.by', {
+                            ai: [
+                                settings.provider === 'custom'
+                                    ? settings.custom_url
+                                    : t(`providers.${settings.provider}`),
+                                settings.model
+                            ].filter(Boolean).join(', ')
+                        })}
+                    </p>
+                )}
+            </div>
+        </form>
+    );
+}

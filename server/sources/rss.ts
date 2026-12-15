@@ -88,9 +88,6 @@ const feed = (
 export const FEEDS: Source[] = [
     feed('remoteyeah', 'RemoteYeah', 'https://remoteyeah.com',
         'https://remoteyeah.com/rss.xml'),
-    feed('remotefirstjobs', 'Remote First Jobs',
-        'https://remotefirstjobs.com',
-        'https://remotefirstjobs.com/rss/jobs.rss'),
     feed('cryptojobslist', 'Crypto Jobs List', 'https://cryptojobslist.com',
         'https://api.cryptojobslist.com/jobs.rss'),
     feed('cryptocurrencyjobs', 'Cryptocurrency Jobs',

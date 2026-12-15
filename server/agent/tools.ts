@@ -133,11 +133,17 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 limit: z.number().int().min(1).max(40).default(15),
                 page: z.number().int().min(1).default(1)
             }),
-            label: ({ limit: _l, page: _p, sort: _s, ...filters }) => {
-                const words = Object.entries(filters)
-                    .filter(([, value]) => value !== undefined)
-                    .map(([key, value]) =>
-                        typeof value === 'string' ? value : key);
+            label: filters => {
+                const words = [
+                    filters.search && `"${filters.search}"`,
+                    filters.heat, filters.status, filters.skill,
+                    filters.area, filters.region, filters.seniority,
+                    filters.contract, filters.hirer, filters.source,
+                    filters.remote && `remote: ${filters.remote}`,
+                    filters.eligible && `hires you: ${filters.eligible}`,
+                    filters.favorite && 'favorites',
+                    filters.minScore && `score ${filters.minScore}+`
+                ].filter(Boolean);
                 return `Looked for jobs${words.length
                     ? `: ${words.join(', ')}`
                     : ''}`;

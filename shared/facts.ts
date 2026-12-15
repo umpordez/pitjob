@@ -52,7 +52,7 @@ const SKILLS: [string, RegExp][] = [
     ['GraphQL', /\bgraphql\b/i],
     ['Python', /\bpython\b/i],
     ['Django', /\bdjango\b/i],
-    ['Ruby on Rails', /\b(?:ruby on rails|rails)\b/i],
+    ['Ruby on Rails', /\b(?:ruby|rails)\b/i],
     ['Go', /\bgolang\b|\bGo\b(?=\s*[,/)]|\s+(?:and|or|developer|engineer))/],
     ['Java', /\bjava\b/i],
     ['Kotlin', /\bkotlin\b/i],
@@ -287,6 +287,8 @@ export interface Known {
     titles: string[];
     /** Regions a job can name and still hire them. */
     regions: Region[];
+    /** Languages they do not want as the main one. */
+    avoid: string[];
 }
 
 const TITLE_NOISE =
@@ -309,6 +311,28 @@ const A_STACK = 3;
  * 0 to 100: how much a posting looks like the profile, by its facts.
  * It is rough on purpose: it only orders what the AI has not read.
  */
+// What a backend is written in: with one of these that they know, the
+// avoided one next to it is likely a second language.
+const BACKENDS = [
+    'Node.js', 'NestJS', 'Express', 'Python', 'Django', 'Ruby on Rails',
+    'Go', 'Java', 'Kotlin', 'C#/.NET', 'PHP', 'Laravel', 'Rust', 'Elixir',
+    'Scala', 'C++'
+];
+const AVOIDED = 35;
+
+/** The main language of the job is one they ruled out. */
+function isAvoided(
+    job: Pick<Facts, 'skills'> & { title: string }, known: Known
+): boolean {
+    const knows = (skills: string[]) => skills.some(one =>
+        BACKENDS.includes(one) && known.skills.includes(one));
+    const avoids = (skills: string[]) =>
+        skills.some(one => known.avoid.includes(one));
+    const inTitle = skillsIn(job.title);
+    return (avoids(inTitle) && !knows(inTitle))
+        || (avoids(job.skills) && !knows(job.skills));
+}
+
 export function matchOf(
     job: Pick<Facts, 'skills' | 'areas' | 'regions' | 'seniority'>
         & { title: string },
@@ -340,7 +364,8 @@ export function matchOf(
         ? 0
         : job.seniority === 'mid' ? 0.5 : 1;
 
-    return Math.round(skills * SKILL_POINTS + title * TITLE_POINTS
-        + region * REGION_POINTS + area * AREA_POINTS
-        + level * LEVEL_POINTS);
+    return Math.max(0, Math.round(skills * SKILL_POINTS
+        + title * TITLE_POINTS + region * REGION_POINTS
+        + area * AREA_POINTS + level * LEVEL_POINTS
+        - (isAvoided(job, known) ? AVOIDED : 0)));
 }

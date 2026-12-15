@@ -18,6 +18,7 @@ export default {
     },
     nav: {
         label: 'Main',
+        ask: 'Ask',
         followUps: '{{count}} to follow up',
         jobs: 'Jobs',
         pipeline: 'Board',
@@ -26,6 +27,51 @@ export default {
         resume: 'Resume',
         answers: 'Answers',
         settings: 'Settings'
+    },
+    chat: {
+        intro: 'It knows every job here, your profile and your answers. It can also score jobs, write applications, change statuses and start a hunt.',
+        starters: {
+            today: 'What should I apply to today?',
+            compare: 'Compare my top 3',
+            usd: 'Which jobs pay in USD and hire in Brazil?',
+            profile: 'What is missing in my profile?'
+        },
+        jobStarters: {
+            worth: 'Is this worth my time?',
+            write: 'Write the application',
+            interview: 'What will they ask in the interview?',
+            company: 'Who is this company?'
+        },
+        placeholder: 'Ask about your jobs...',
+        send: 'Send',
+        sending: 'Sending...',
+        about: 'About: {{title}}',
+        leaveOut: 'Ask without this job',
+        by: 'Answered by {{ai}}',
+        steps: '{{count}} steps',
+        steps_one: '{{count}} step',
+        stepFailed: 'This did not work',
+        stepChanged: 'This changed something',
+        stopped: 'Stopped.',
+        stoppedChanged: 'Stopped. What it had already changed stays changed.',
+        working: 'Working on an answer',
+        new: 'New conversation',
+        newShort: 'New',
+        history: 'Past conversations',
+        close: 'Close',
+        none: 'Your conversations will be here.',
+        deleteTitle: 'Delete conversation',
+        deleteBody: 'Are you sure you want to delete "{{title}}"? This cannot be undone.',
+        noAi: 'No AI is set up',
+        noAiBody: 'The assistant uses the AI you pick in Settings.',
+        toSettings: 'Open Settings'
+    },
+    heats: {
+        hot: 'Hot',
+        warm: 'Warm',
+        cold: 'Cold',
+        ghost: 'Ghost?',
+        closed: 'Closed'
     },
     status: {
         new: 'New',
@@ -93,6 +139,13 @@ export default {
         aboutMine: 'You have worked in this area'
     },
     fit: {
+        closed: 'No longer on the company\'s board',
+        heat: {
+            hot: 'Hot: apply today',
+            warm: 'Warm',
+            cold: 'Cold: likely far along',
+            ghost: 'Possible ghost job'
+        },
         howToApply: 'How to apply',
         requires: 'What it requires',
         close: 'close',
@@ -110,6 +163,7 @@ export default {
         favorites: 'Favorites',
         scoreFrom: 'Score {{score}} or more',
         groups: {
+            heat: 'Timing',
             score: 'Score',
             skill: 'Skill',
             area: 'Area',
@@ -156,7 +210,8 @@ export default {
     },
     sort: {
         score: 'Best score first',
-        newest: 'Newest first'
+        newest: 'Newest first',
+        heat: 'Hottest first'
     },
     drafts: {
         cover: 'Cover letter',

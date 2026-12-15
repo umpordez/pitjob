@@ -4,17 +4,27 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Contract, Hirer, Region, Seniority } from '@shared/facts';
-import type { Eligible, Facet, JobFilters, JobPage, Remote } from '@shared/jobs';
+import {
+    HEATS,
+    type Eligible,
+    type Facet,
+    type Heat,
+    type JobFilters,
+    type JobPage,
+    type Remote
+} from '@shared/jobs';
 
 /** What the list can be narrowed by, besides the search and the folder. */
 export type Picked = Pick<JobFilters,
-    | 'skill' | 'area' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
+    | 'heat' | 'skill' | 'area' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
     | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite'>;
 
 type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
 
-// In the order people ask: can I do it, can I be hired, on what terms.
+// In the order people ask: is it still worth it, can I do it, can I be
+// hired, on what terms.
 const GROUPS: { key: Group; facets: keyof JobPage }[] = [
+    { key: 'heat', facets: 'heats' },
     { key: 'skill', facets: 'skills' },
     { key: 'area', facets: 'areas' },
     { key: 'region', facets: 'regions' },
@@ -38,6 +48,8 @@ function useLabel() {
                 return t('filters.scoreFrom', { score: value });
             case 'favorite':
                 return t('filters.favorites');
+            case 'heat':
+                return t(`heats.${value as Heat}`);
             case 'region':
                 return t(`regions.${value as Region}`);
             case 'remote':
@@ -94,6 +106,32 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
     const toggle = (key: keyof Picked, value: string | number | boolean) =>
         onChange({ ...picked, [key]: picked[key] === value ? undefined : value });
 
+    const renderGroup = ({ key, facets }: typeof GROUPS[number]) => {
+        const found = (page?.[facets] ?? []) as Facet[];
+        const has = ({ value }: Facet) => Number(key === 'skill'
+            ? mine.has(value.toLowerCase())
+            : myAreas.has(value));
+        const list = key === 'heat'
+            ? HEATS.flatMap(heat => found.filter(({ value }) => value === heat))
+            : key === 'skill' || key === 'area'
+                ? [...found].sort((a, b) => has(b) - has(a))
+                : found;
+        return list.length > 0 && (
+            <FacetGroup key={key} title={t(`filters.groups.${key}`)}>
+                {list.slice(0, SHOWN).map(({ value, count: n }) => (
+                    <Toggle
+                        key={value}
+                        on={picked[key] === value}
+                        count={n}
+                        onClick={() => toggle(key, value)}
+                    >
+                        {label(key, value)}
+                    </Toggle>
+                ))}
+            </FacetGroup>
+        );
+    };
+
     return (
         <div ref={box}>
             <Button
@@ -117,6 +155,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                     )}
                 >
                     <div className="gap-x-8 sm:columns-2">
+                        {renderGroup(GROUPS[0])}
                         <FacetGroup title={t('filters.groups.score')}>
                             {MIN_SCORES.map(score => (
                                 <Toggle
@@ -134,29 +173,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                                 {t('filters.favorites')}
                             </Toggle>
                         </FacetGroup>
-                        {GROUPS.map(({ key, facets }) => {
-                            const found = (page?.[facets] ?? []) as Facet[];
-                            const has = ({ value }: Facet) => Number(key === 'skill'
-                                ? mine.has(value.toLowerCase())
-                                : myAreas.has(value));
-                            const list = key === 'skill' || key === 'area'
-                                ? [...found].sort((a, b) => has(b) - has(a))
-                                : found;
-                            return list.length > 0 && (
-                                <FacetGroup key={key} title={t(`filters.groups.${key}`)}>
-                                    {list.slice(0, SHOWN).map(({ value, count: n }) => (
-                                        <Toggle
-                                            key={value}
-                                            on={picked[key] === value}
-                                            count={n}
-                                            onClick={() => toggle(key, value)}
-                                        >
-                                            {label(key, value)}
-                                        </Toggle>
-                                    ))}
-                                </FacetGroup>
-                            );
-                        })}
+                        {GROUPS.slice(1).map(renderGroup)}
                     </div>
                 </div>
             )}

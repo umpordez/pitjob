@@ -123,7 +123,8 @@ test('match: how much a posting looks like the profile', async () => {
         skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL'],
         areas: ['Payments'],
         titles: ['Senior Backend Engineer'],
-        regions: ['brazil', 'latam', 'worldwide'] as const
+        regions: ['brazil', 'latam', 'worldwide'] as const,
+        avoid: ['Ruby on Rails', 'Java']
     };
     const of = (title: string, location: string, description: string) =>
         matchOf({
@@ -133,6 +134,12 @@ test('match: how much a posting looks like the profile', async () => {
     const close = of('Senior Backend Engineer', 'Remote, LATAM',
         'Node.js, TypeScript and PostgreSQL. Payments.');
     const far = of('Junior Java Developer', 'United States', 'Java, Kotlin');
+    const rails = of('Senior Backend Engineer', 'Remote, LATAM',
+        'Ruby on Rails, TypeScript, React and PostgreSQL. Payments.');
+    const both = of('Senior Backend Engineer', 'Remote, LATAM',
+        'Node.js, TypeScript, React and some Java. Payments.');
+    assert.ok(rails < 70, String(rails));
+    assert.ok(both > 85, String(both));
     assert.equal(close, 100);
     assert.ok(far < 20, String(far));
     assert.deepEqual(readFacts({

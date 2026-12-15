@@ -14,7 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAnswers } from '@/hooks/use-answers';
+import { useAssistant } from '@/hooks/use-assistant';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useCopy } from '@/hooks/use-copy';
 import {
     useDeleteJob,
     useDraft,
@@ -24,7 +26,6 @@ import {
     useScoreJob
 } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
-import { copyText } from '@/lib/read-file';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
 import {
@@ -90,17 +91,6 @@ export function JobDetail({ id, row, mine, tab, onTab, tagSuggestions, onMove, o
     );
 }
 
-function useCopy() {
-    const { t } = useTranslation();
-    return async (text: string) => {
-        if (await copyText(text)) {
-            toast.success(t('jobs.copied'));
-        } else {
-            toast.error(t('jobs.copyFailed'));
-        }
-    };
-}
-
 function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, onClose }: {
     job: Job;
     /** undefined while it loads. */
@@ -114,6 +104,7 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
 }) {
     const { t } = useTranslation();
     const save = useSaveJob();
+    const { setOpen, leaveOut } = useAssistant();
     const factsLine = useFactsLine();
     const link = linkTo(job.url);
     const facts = factsLine(job);
@@ -190,8 +181,20 @@ function Detail({ job, description, mine, tab, onTab, tagSuggestions, onMove, on
                     )}
                     <Button
                         variant="ghost"
+                        size="sm"
+                        className="ml-auto text-muted-foreground"
+                        onClick={() => {
+                            leaveOut(null);
+                            setOpen(true);
+                        }}
+                    >
+                        <Sparkles />
+                        {t('nav.ask')}
+                    </Button>
+                    <Button
+                        variant="ghost"
                         size="icon"
-                        className="ml-auto h-9 w-9"
+                        className="h-9 w-9"
                         title={t('jobs.favorite')}
                         aria-pressed={job.favorite}
                         onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
@@ -296,6 +299,7 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
 
     return (
         <div className="max-w-3xl space-y-7">
+            <Timing job={job} />
             <HowToApply job={job} />
             {job.eligible && (
                 <div
@@ -421,6 +425,36 @@ function HowToApply({ job }: { job: Job }) {
         <div className="max-w-[68ch] border-l-2 border-primary bg-primary/10 py-2 pl-3 pr-3">
             <p className="text-sm font-semibold">{t('fit.howToApply')}</p>
             <p>{job.how_to_apply}</p>
+        </div>
+    );
+}
+
+const HEAT_COLORS = {
+    hot: 'text-go',
+    warm: 'text-foreground',
+    cold: 'text-muted-foreground',
+    ghost: 'text-blocker'
+};
+
+/** Whether it is worth the time today, and why. */
+function Timing({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    if (job.utc_closed_on) {
+        return <p className="font-semibold text-blocker">{t('fit.closed')}</p>;
+    }
+    if (!job.heat) {
+        return null;
+    }
+    return (
+        <div>
+            <p className={cn('font-semibold', HEAT_COLORS[job.heat])}>
+                {t(`fit.heat.${job.heat}`)}
+            </p>
+            {job.heat_why.length > 0 && (
+                <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                    {job.heat_why.map(why => <li key={why}>{why}</li>)}
+                </ul>
+            )}
         </div>
     );
 }

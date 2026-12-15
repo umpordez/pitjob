@@ -168,7 +168,82 @@ export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
         }));
 }
 
+const gemJob = z.object({
+    id: z.string(),
+    absolute_url: z.string(),
+    title: z.string(),
+    location: z.object({ name: z.string().nullish() }).nullish(),
+    location_type: z.string().nullish(),
+    employment_type: z.string().nullish(),
+    content_plain: z.string().nullish(),
+    first_published_at: z.string().nullish()
+});
+
+export function parseGem(data: unknown, slug: string): FoundJob[] {
+    return valid(gemJob, data).map(found => ({
+        external_id: found.id,
+        url: found.absolute_url,
+        title: found.title.trim(),
+        company: slug,
+        location: [
+            found.location?.name, found.location_type, found.employment_type
+        ].filter(Boolean).join(', '),
+        salary: '',
+        description: toText(found.content_plain ?? '').slice(0, 12_000),
+        posted_on: toDate(found.first_published_at)
+    }));
+}
+
+const workableJob = z.object({
+    shortcode: z.string(),
+    title: z.string(),
+    url: z.string(),
+    telecommuting: z.boolean().nullish(),
+    employment_type: z.string().nullish(),
+    published_on: z.string().nullish(),
+    created_at: z.string().nullish(),
+    description: z.string().nullish(),
+    locations: z.array(z.object({
+        country: z.string().nullish(), city: z.string().nullish()
+    })).nullish()
+});
+
+export function parseWorkable(data: unknown, slug: string): FoundJob[] {
+    const { name, jobs } = z.object({
+        name: z.string().nullish(), jobs: z.unknown()
+    }).parse(data);
+    return valid(workableJob, jobs).map(found => ({
+        external_id: found.shortcode,
+        url: found.url,
+        title: found.title.trim(),
+        company: name?.trim() || slug,
+        location: [
+            found.telecommuting && 'Remote',
+            ...(found.locations ?? []).map(place =>
+                [place.city, place.country].filter(Boolean).join(', '))
+        ].filter(Boolean).join(', '),
+        salary: '',
+        description: [
+            found.employment_type && `Employment: ${found.employment_type}`,
+            toText(found.description ?? '')
+        ].filter(Boolean).join('\n\n').slice(0, 12_000),
+        posted_on: toDate(found.created_at ?? found.published_on)
+    }));
+}
+
 const KINDS = {
+    gem: {
+        api: (slug: string) =>
+            `https://api.gem.com/job_board/v0/${slug}/job_posts/`,
+        page: (slug: string) => `https://jobs.gem.com/${slug}`,
+        parse: parseGem
+    },
+    workable: {
+        api: (slug: string) => 'https://apply.workable.com/api/v1/widget/'
+            + `accounts/${slug}?details=true`,
+        page: (slug: string) => `https://apply.workable.com/${slug}`,
+        parse: parseWorkable
+    },
     recruitee: {
         api: (slug: string) => `https://${slug}.recruitee.com/api/offers/`,
         page: (slug: string) => `https://${slug}.recruitee.com`,
@@ -196,8 +271,8 @@ const KINDS = {
 
 /**
  * The text of Settings, one board per line: "greenhouse:acme",
- * "lever:acme", "ashby:acme" or "recruitee:acme". Lines with # are
- * notes.
+ * "lever:acme", "ashby:acme", "recruitee:acme", "workable:acme" or
+ * "gem:acme". Lines with # are notes.
  */
 export function boardSources(boards: string): Source[] {
     const sources = new Map<string, Source>();

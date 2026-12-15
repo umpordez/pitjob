@@ -443,6 +443,7 @@ function JobRow({ job, mine, selected, onSelect }: {
     const { t } = useTranslation();
     const factsLine = useFactsLine();
     const facts = factsLine(job);
+    const why = job.heat_why.join('. ');
     return (
         <button
             type="button"
@@ -464,7 +465,13 @@ function JobRow({ job, mine, selected, onSelect }: {
                 <p className="flex items-baseline gap-2">
                     <span className="min-w-0 flex-1 truncate font-semibold">{job.title}</span>
                     {job.favorite && <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />}
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    <span
+                        title={job.heat === 'cold' ? why : undefined}
+                        className={cn(
+                            'shrink-0 text-xs tabular-nums text-muted-foreground',
+                            job.heat === 'cold' && 'opacity-60'
+                        )}
+                    >
                         {ago(job.posted_on)}
                     </span>
                 </p>
@@ -476,6 +483,25 @@ function JobRow({ job, mine, selected, onSelect }: {
                     <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{job.summary}</p>
                 )}
                 <p className="mt-1.5 flex flex-wrap gap-1 text-xs empty:hidden">
+                    {job.utc_closed_on
+                        ? (
+                            <span className="rounded-sm bg-accent px-1.5 text-muted-foreground">
+                                {t('heats.closed')}
+                            </span>
+                        )
+                        : (job.heat === 'hot' || job.heat === 'ghost') && (
+                            <span
+                                title={why}
+                                className={cn(
+                                    'rounded-sm px-1.5',
+                                    job.heat === 'hot'
+                                        ? 'bg-go/15 text-go'
+                                        : 'bg-blocker/15 text-blocker'
+                                )}
+                            >
+                                {t(`heats.${job.heat}`)}
+                            </span>
+                        )}
                     {job.eligible === 'unclear' && <Warn>{t('eligible.unclear')}</Warn>}
                     {job.hirer === 'agency' && <Warn>{t('hirers.agency')}</Warn>}
                     {job.blockers.slice(0, 1).map(blocker => (

@@ -37,7 +37,8 @@ export function knownOf(profile: Stored): Known {
             ...areasIn(text)
         ])],
         titles: profile.titles,
-        regions: [...home?.[1] ?? [], 'worldwide']
+        regions: [...home?.[1] ?? [], 'worldwide'],
+        avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one))
     };
 }
 

@@ -5,8 +5,11 @@ import {
     boardSources,
     parseAshby,
     parseGreenhouse,
-    parseLever
+    parseLever,
+    parseGem,
+    parseWorkable
 } from '../server/sources/boards.js';
+import * as freehire from '../server/sources/freehire.js';
 import { fits, queries, relevance } from '../server/sources/fits.js';
 import * as github from '../server/sources/github.js';
 import * as hackernews from '../server/sources/hackernews.js';
@@ -527,4 +530,50 @@ test('hacker news jobs: company and role out of one line', () => {
     assert.equal(found.company, 'Acme');
     assert.equal(found.title, 'Founding Engineer (Remote)');
     assert.equal(found.location, 'Remote');
+});
+
+test('gem and workable boards', () => {
+    const [gem] = parseGem([{
+        id: 'a1', absolute_url: 'https://jobs.gem.com/felix/a1',
+        title: 'Backend Engineer ', location: { name: 'Brazil - Remote' },
+        location_type: 'remote', employment_type: 'full_time',
+        content_plain: 'Build.', first_published_at: '2026-12-10T02:17:41.914Z'
+    }], 'felix');
+    assert.equal(gem.location, 'Brazil - Remote, remote, full_time');
+    assert.equal(gem.posted_on, '2026-12-10');
+
+    const [workableJob] = parseWorkable({ name: 'LawnStarter', jobs: [{
+        shortcode: '086A', title: 'Engineer', telecommuting: true,
+        url: 'https://apply.workable.com/j/086A', employment_type: 'Contract',
+        created_at: '2026-12-10', description: '<p>Hi</p>',
+        locations: [{ country: 'Brazil', city: '' }]
+    }] }, 'lawnstarter');
+    assert.equal(workableJob.location, 'Remote, Brazil');
+    assert.equal(workableJob.description, 'Employment: Contract\n\nHi');
+});
+
+test('freehire: regions in words, closed jobs out', () => {
+    const base = {
+        title: 'Dev', company: 'Acme', location: 'Peru', description: 'x',
+        regions: ['latam'], posted_at: '2026-12-15T13:42:15Z',
+        enrichment: {
+            salary_min: 5000, salary_max: 7000, salary_currency: 'USD',
+            salary_period: 'month'
+        }
+    };
+    const found = freehire.parse({ data: [
+        { ...base, public_slug: 'a', apply_url: 'https://freehire.me/a' },
+        {
+            ...base, public_slug: 'b', apply_url: 'https://freehire.me/b',
+            closed_at: '2026-12-15T00:00:00Z'
+        }
+    ] });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].location, 'Remote, Peru, Latin America');
+    const [onlyPeru] = freehire.parse({ data: [{
+        ...base, countries: ['pe'], public_slug: 'c',
+        apply_url: 'https://freehire.me/c'
+    }] });
+    assert.equal(onlyPeru.location, 'Remote, Peru');
+    assert.equal(found[0].salary, 'USD 5,000 - 7,000 / month');
 });

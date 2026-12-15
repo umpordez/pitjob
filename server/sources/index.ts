@@ -1,10 +1,12 @@
 import { braintrust } from './braintrust.js';
+import { freehire } from './freehire.js';
 import { getonbrd } from './getonbrd.js';
 import { github } from './github.js';
 import { hackernews, ycombinator } from './hackernews.js';
 import { himalayas } from './himalayas.js';
 import { jobicy } from './jobicy.js';
 import { remotar } from './remotar.js';
+import { remotefirstjobs } from './remotefirstjobs.js';
 import { remoteok } from './remoteok.js';
 import { remotive } from './remotive.js';
 import { FEEDS, realworkfromanywhere, weworkremotely } from './rss.js';
@@ -21,7 +23,9 @@ export type { FoundJob, Source } from './types.js';
 export const SOURCES: Source[] = [
     himalayas,
     getonbrd,
+    freehire,
     workable,
+    remotefirstjobs,
     braintrust,
     ycombinator,
     remotar,
