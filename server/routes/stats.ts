@@ -11,7 +11,13 @@ export function statsRoutes(db: Knex): Router {
 
     router.get('/', async (_req, res) => {
         const groups = await db('jobs')
-            .select('status').count('* as count').groupBy('status') as
+            .select('status').groupBy('status')
+            // The inbox opens without what the AI said no to: the
+            // number next to it is what is there to read.
+            .select(db.raw(
+                "count(*) FILTER (WHERE status <> 'new'"
+                + " OR verdict IS DISTINCT FROM 'no') AS count"
+            )) as
             unknown as { status: Status; count: string }[];
         const counts = Object.fromEntries(STATUSES.map(s => [
             s, Number(groups.find(g => g.status === s)?.count ?? 0)

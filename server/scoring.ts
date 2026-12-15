@@ -62,10 +62,14 @@ export async function scoreJobs(
             saved.push(await jobs.saveScore(job, {
                 ...read,
                 ...grade(read, read.eligible),
+                contract: read.contract === 'unclear' ? '' : read.contract,
+                seniority: read.seniority === 'unclear'
+                    ? ''
+                    : read.seniority,
                 blockers: read.eligible === 'no'
                     ? [read.eligible_quote || read.cons[0] || read.summary]
                     : [],
-                tags: read.tags.slice(0, 5)
+                tags: read.tags.slice(0, 3)
                     .map(tag => tag.trim().toLowerCase()).filter(Boolean)
             }));
         }

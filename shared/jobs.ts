@@ -1,3 +1,7 @@
+import type {
+    Contract, Hirer, Region, Seniority
+} from './facts.js';
+
 // What the server sends and the web app gets.
 
 /** In the order they show. Each has a text under `status` in i18n. */
@@ -25,6 +29,29 @@ export const SORTS = ['score', 'newest'] as const;
 
 export type Sort = typeof SORTS[number];
 
+/**
+ * What application forms ask, written for one job, each ready to
+ * paste into its field.
+ */
+export interface Kit {
+    /** One line on who they are for this role. */
+    pitch: string;
+    /** The note to the company: the cover letter field. */
+    note: string;
+    /** "Tell us about yourself." */
+    about: string;
+    /** "Why this company, why this role?" */
+    why: string;
+    /** "Describe your relevant experience." */
+    experience: string;
+    /** Facts the texts would be stronger with, for them to add. */
+    missing: string[];
+}
+
+export const KIT_FIELDS = [
+    'pitch', 'note', 'about', 'why', 'experience'
+] as const;
+
 /** What a person can change. */
 export interface JobInput {
     title: string;
@@ -41,6 +68,8 @@ export interface JobInput {
     applied_on: string | null;
     /** When to write to the company again. */
     follow_up_on: string | null;
+    /** null until it is written. */
+    kit: Kit | null;
 }
 
 export interface Job extends JobInput {
@@ -60,6 +89,12 @@ export interface Job extends JobInput {
     /** null until the AI reads it. */
     eligible: Eligible | null;
     remote: Remote | null;
+    /** Read from the posting when it came in; see facts.ts. */
+    skills: string[];
+    regions: Region[];
+    seniority: Seniority | '';
+    contract: Contract | '';
+    hirer: Hirer | '';
     utc_scored_on: string | null;
     utc_created_on: string;
     utc_updated_on: string;
@@ -72,6 +107,13 @@ export interface JobFilters {
     source?: string;
     minScore?: number;
     favorite?: boolean;
+    skill?: string;
+    region?: Region;
+    seniority?: Seniority;
+    contract?: Contract;
+    hirer?: Hirer;
+    remote?: Remote;
+    eligible?: Eligible;
     /** Leave out what the AI said "no" to. */
     hideNo?: boolean;
     sort: Sort;
@@ -95,9 +137,19 @@ export interface JobPage {
     counts: Record<Status, number>;
     /** How many `hideNo` leaves out, in the status being shown. */
     hidden: number;
-    /** Every tag and source in use, most used first. */
+    /**
+     * What there is to filter by in the status being shown, most
+     * common first.
+     */
     tags: Facet[];
     sources: Facet[];
+    skills: Facet[];
+    regions: Facet[];
+    seniorities: Facet[];
+    contracts: Facet[];
+    hirers: Facet[];
+    remotes: Facet[];
+    eligibles: Facet[];
 }
 
 export const DRAFTS = ['cover', 'answer', 'message', 'resume'] as const;

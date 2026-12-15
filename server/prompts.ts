@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Answer } from '../shared/answers.js';
+import { CONTRACTS, HIRERS, SENIORITIES } from '../shared/facts.js';
 import {
     ELIGIBLE,
     REMOTE,
@@ -59,6 +60,9 @@ export const scoreAnswer = z.object({
         location: z.string(),
         remote: z.enum(REMOTE),
         salary: z.string(),
+        contract: z.enum([...CONTRACTS, 'unclear']),
+        seniority: z.enum([...SENIORITIES, 'unclear']),
+        hirer: z.enum(HIRERS),
         eligible: z.enum(ELIGIBLE),
         eligible_quote: z.string(),
         stack: rating,
@@ -112,6 +116,13 @@ For each posting, by its n, work in this order.
    - location: where it says the person has to be, or "".
    - remote: "remote", "hybrid", "onsite" or "unclear".
    - salary: the pay as stated, or "".
+   - contract: "contractor", "employee" or "unclear".
+   - seniority: "junior", "mid", "senior", "staff", "lead" or
+     "unclear".
+   - hirer: "agency" when who posts is a staffing, outsourcing or
+     talent firm that places people with its clients, or a job board
+     reposting for someone else; "company" when the work is for who
+     posts it.
 
 2. eligible: can this person be hired from where they live?
    - "no": the posting limits the job to a country, region, time zone,
@@ -142,8 +153,11 @@ For each posting, by its n, work in this order.
    - summary: one plain sentence, the reason to apply or to skip.
    - pros, cons: up to 4 short facts each, from the posting. When
      eligible is "unclear", the first con is what to confirm.
-   - tags: up to 5, lowercase, one or two words: main stack, kind of
-     contract, region.
+   - tags: up to 3, lowercase, one or two words, for the kind of
+     product or business: "fintech", "devtools", "healthcare". No
+     technologies, places or contract kinds: those are read apart.
+     When the hirer is an agency, the first con says so and whether
+     the client is named.
 
 <examples>
 <example>Remote, "LATAM only", contractor paid in USD, senior, their
@@ -457,6 +471,62 @@ what came of it. Everything else in the resume stays in the resume.
 - A reader who suspects a machine wrote it stops reading. So:
 ${AI_WORDING}
 - Before you answer, count the words and cut to the limit.`;
+}
+
+export const kitAnswer = z.object({
+    pitch: z.string(),
+    note: z.string(),
+    about: z.string(),
+    why: z.string(),
+    experience: z.string(),
+    missing: z.array(z.string())
+});
+
+export function kitPrompt(
+    profile: Profile, job: Job, answers: Answer[]
+): string {
+    return `A person is about to fill in the application form of a job.
+Write what its fields will ask, each one ready to paste as it is. The
+reader is a recruiter or an engineering manager with the resume
+attached, giving each field a few seconds: repeating the resume gives
+them nothing.
+
+${describe(profile, true)}
+
+How they write: ${profile.voice || 'plain and direct'}
+
+${bank(answers)}<posting>
+${posting(job, 10000)}
+</posting>
+
+First choose from the posting the three things it most needs that this
+person has done, each with its concrete case from the resume. The
+fields share those cases but do not repeat each other's sentences.
+
+- pitch: one line, 20 words at most: who they are in terms of this
+  role. For a "headline" or "summary" field.
+- note: the note to the company, where a form says "cover letter" or
+  "anything else": 80 to 130 words, two or three short paragraphs. The
+  role and the strongest reason they fit, the two best cases, one
+  practical line (time zone, contract) when the profile has it.
+- about: "tell us about yourself": 50 to 90 words, what they do and
+  have done, angled to this job.
+- why: "why this company, why this role": 40 to 80 words. One true
+  thing about this company or product taken from the posting, tied to
+  something they have done. No praise.
+- experience: "describe your relevant experience": 3 to 5 lines, each
+  one case, starting with a verb: what, with what, and what came of
+  it.
+- missing: up to 3 facts the texts would be stronger with and the
+  profile does not have, each a question they can answer in a few
+  words.
+
+- Write about what they have. A requirement they lack is not a subject.
+- Facts come from the profile, and nothing is made up.
+- The language of the posting, first person, their plain words.
+- Plain text, no brackets, no greeting formulas.
+- A reader who suspects a machine wrote it stops reading. So:
+${AI_WORDING}`;
 }
 
 // What a text written by an AI looks like. The reviewers look for it,

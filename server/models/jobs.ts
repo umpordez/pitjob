@@ -13,6 +13,14 @@ import {
     type Status,
     type Verdict
 } from '../../shared/jobs.js';
+import {
+    readFacts,
+    type Contract,
+    type Facts,
+    type Hirer,
+    type Readable,
+    type Seniority
+} from '../../shared/facts.js';
 import type { Profile } from '../../shared/profile.js';
 import { HttpError } from '../errors.js';
 import { relevance } from '../sources/index.js';
@@ -23,7 +31,8 @@ const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company', 'location',
     'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
     'applied_on', 'follow_up_on', 'score', 'verdict', 'summary', 'pros',
-    'cons', 'blockers', 'eligible', 'remote',
+    'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
+    'seniority', 'contract', 'hirer', 'kit',
     'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
 
@@ -43,6 +52,9 @@ export interface Score {
     blockers: string[];
     eligible: Eligible;
     remote: Remote;
+    seniority: Seniority | '';
+    contract: Contract | '';
+    hirer: Hirer;
     tags: string[];
     salary: string;
     location: string;
@@ -53,6 +65,27 @@ function sameAs(title: string, company: string): string {
     return `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '');
 }
 
+/** The facts of a posting, as the columns take them. */
+function factColumns(job: Readable) {
+    const { skills, regions, ...rest }: Facts = readFacts(job);
+    return {
+        ...rest,
+        skills: JSON.stringify(skills),
+        regions: JSON.stringify(regions)
+    };
+}
+
+const FACETS = {
+    sources: 'source',
+    seniorities: 'seniority',
+    contracts: 'contract',
+    hirers: 'hirer',
+    remotes: 'remote',
+    eligibles: 'eligible'
+} as const;
+
+const LIST_FACETS = { tags: 'tags', skills: 'skills', regions: 'regions' };
+
 /** Everything that touches the `jobs` table. */
 export class JobModel {
     constructor(private readonly db: Knex) {}
@@ -61,6 +94,8 @@ export class JobModel {
         filters: JobFilters, status?: Status, hideNo = filters.hideNo
     ) {
         const { search, tag, source, minScore, favorite } = filters;
+        const { skill, region } = filters;
+        const { seniority, contract, hirer, remote, eligible } = filters;
         return this.db<Job>('jobs').where(query => {
             if (search) {
                 const text = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
@@ -73,8 +108,20 @@ export class JobModel {
             if (tag) {
                 query.whereRaw('tags @> ?::jsonb', [JSON.stringify([tag])]);
             }
-            if (source) {
-                query.where({ source });
+            if (skill) {
+                query.whereRaw('skills @> ?::jsonb', [JSON.stringify([skill])]);
+            }
+            if (region) {
+                query.whereRaw(
+                    'regions @> ?::jsonb', [JSON.stringify([region])]
+                );
+            }
+            for (const [column, value] of Object.entries({
+                source, seniority, contract, hirer, remote, eligible
+            })) {
+                if (value) {
+                    query.where(column, value);
+                }
             }
             if (minScore) {
                 query.where('score', '>=', minScore);
@@ -115,22 +162,42 @@ export class JobModel {
             .limit(limit)
             .offset((page - 1) * limit) as unknown as Job[];
 
-        const tags = await this.db.raw<{ rows: Facet[] }>(`
-            SELECT value, count(*)::int AS count
-            FROM jobs, jsonb_array_elements_text(tags) AS value
-            GROUP BY value ORDER BY count DESC, value LIMIT 200
-        `);
-        const sources = await this.db.raw<{ rows: Facet[] }>(`
-            SELECT source AS value, count(*)::int AS count
-            FROM jobs GROUP BY source ORDER BY count DESC, source
-        `);
+        // Facets count what is in the status on screen, whatever the
+        // other filters: they are the way out of an empty list.
+        const inStatus = () => this.db('jobs').where(query => {
+            if (status) {
+                query.where({ status });
+            }
+        });
+        const facets: Record<string, Facet[]> = {};
+        for (const [name, column] of Object.entries(FACETS)) {
+            facets[name] = await inStatus()
+                .select({ value: column }).count('* as count')
+                .whereNotNull(column).whereNot(column, '')
+                .groupBy(column).orderBy('count', 'desc') as
+                unknown as Facet[];
+        }
+        for (const [name, column] of Object.entries(LIST_FACETS)) {
+            facets[name] = await this.db
+                .select('value').count('* as count')
+                .from(inStatus().select(this.db.raw(
+                    `jsonb_array_elements_text(${column}) AS value`
+                )).as('items'))
+                .groupBy('value').orderBy('count', 'desc')
+                .orderBy('value').limit(200) as unknown as Facet[];
+        }
+        for (const list of Object.values(facets)) {
+            for (const facet of list) {
+                facet.count = Number(facet.count);
+            }
+        }
 
         return {
             rows, total, page, limit, counts,
             totalPages: Math.ceil(total / limit),
             hidden: Number(all.count) - total,
-            tags: tags.rows,
-            sources: sources.rows
+            ...facets as Pick<JobPage, keyof typeof FACETS
+                | keyof typeof LIST_FACETS>
         };
     }
 
@@ -147,6 +214,13 @@ export class JobModel {
         const [job] = await this.db('jobs').insert({
             ...input,
             ...input.tags && { tags: JSON.stringify(input.tags) },
+            ...factColumns({
+                title: input.title,
+                company: input.company ?? '',
+                location: input.location ?? '',
+                description: input.description ?? ''
+            }),
+            utc_facts_on: this.db.fn.now(),
             source: 'manual',
             external_id: input.url || randomUUID(),
             // Someone went after this one: it is past "new".
@@ -169,6 +243,7 @@ export class JobModel {
             ...applied,
             ...changes,
             ...changes.tags && { tags: JSON.stringify(changes.tags) },
+            ...changes.kit && { kit: JSON.stringify(changes.kit) },
             utc_updated_on: this.db.fn.now()
         }).returning('*');
         if (!job) {
@@ -208,7 +283,12 @@ export class JobModel {
             return 0;
         }
         const created = await this.db('jobs')
-            .insert(fresh.map(job => ({ ...job, source })))
+            .insert(fresh.map(job => ({
+                ...job,
+                ...factColumns(job),
+                utc_facts_on: this.db.fn.now(),
+                source
+            })))
             .onConflict(['source', 'external_id']).ignore()
             .returning('id');
         return created.length;
@@ -233,6 +313,18 @@ export class JobModel {
             dismissed: (await pick(['archived']).where('score', '>=', 55))
                 .map(line)
         };
+    }
+
+    /** Reads the facts of jobs saved before there were facts. */
+    async fillFacts(): Promise<number> {
+        const waiting = await this.db<Job>('jobs').whereNull('utc_facts_on')
+            .select('id', 'title', 'company', 'location', 'description');
+        for (const job of waiting) {
+            await this.db('jobs').where({ id: job.id }).update({
+                ...factColumns(job), utc_facts_on: this.db.fn.now()
+            });
+        }
+        return waiting.length;
     }
 
     /** Archives what is new and scored low. Says how many. */
@@ -279,6 +371,11 @@ export class JobModel {
             blockers: JSON.stringify(score.blockers),
             eligible: score.eligible,
             remote: score.remote,
+            // The AI read the whole posting; the first reading was
+            // by words. It only replaces what it is sure of.
+            ...score.seniority && { seniority: score.seniority },
+            ...score.contract && { contract: score.contract },
+            hirer: score.hirer,
             tags: JSON.stringify(tags),
             // What the site said wins over what the AI read.
             salary: job.salary || score.salary,

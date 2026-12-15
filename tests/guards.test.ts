@@ -86,3 +86,33 @@ test('verify: boards and links', () => {
         'https://acme.com/jobs?gh_jid=12'
     );
 });
+
+test('facts: what a posting says, read by words', async () => {
+    const { readFacts, linkTo } = await import('../shared/facts.js');
+    const facts = readFacts({
+        title: 'Senior Backend Engineer (Node.js)',
+        company: 'Acme',
+        location: 'Remote, LATAM',
+        description: 'TypeScript, PostgreSQL and AWS. Contractor, paid in '
+            + 'USD. We express interest in React Native too.'
+    });
+    assert.deepEqual(facts.skills,
+        ['Node.js', 'TypeScript', 'React Native', 'PostgreSQL', 'AWS']);
+    assert.deepEqual(facts.regions, ['latam']);
+    assert.equal(facts.seniority, 'senior');
+    assert.equal(facts.contract, 'contractor');
+    assert.equal(facts.hirer, '');
+
+    const agency = readFacts({
+        title: 'Java Developer', company: 'Talentify', location: 'USA',
+        description: 'One of our clients is looking for a Java developer.'
+    });
+    assert.equal(agency.hirer, 'agency');
+    assert.deepEqual(agency.skills, ['Java']);
+    assert.deepEqual(agency.regions, ['us']);
+
+    assert.deepEqual(linkTo('https://jobs.lever.co/acme/1'),
+        { host: 'jobs.lever.co', kind: 'apply' });
+    assert.equal(linkTo('https://remoteok.com/jobs/1')?.kind, 'board');
+    assert.equal(linkTo('https://www.acme.com/careers')?.kind, 'site');
+});

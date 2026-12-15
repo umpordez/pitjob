@@ -1,3 +1,7 @@
+import {
+    CONTRACTS, HIRERS, REGIONS, SENIORITIES
+} from '../../shared/facts.js';
+import { ELIGIBLE, REMOTE } from '../../shared/jobs.js';
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
@@ -12,6 +16,8 @@ import { readPage } from '../page.js';
 import {
     draftAnswer,
     draftPrompt,
+    kitAnswer,
+    kitPrompt,
     pageAnswer,
     pagePrompt
 } from '../prompts.js';
@@ -20,6 +26,8 @@ import { scoreJobs } from '../scoring.js';
 const status = z.enum(STATUSES);
 const params = z.object({ id: z.uuid() });
 const tag = z.string().trim().toLowerCase().min(1).max(40);
+
+const text = z.string().max(10_000);
 
 const jobInput = z.object({
     title: z.string().trim().min(1).max(300),
@@ -33,7 +41,11 @@ const jobInput = z.object({
     tags: z.array(tag).max(30).transform(tags => [...new Set(tags)]),
     notes: z.string().max(20_000),
     applied_on: z.iso.date().nullable(),
-    follow_up_on: z.iso.date().nullable()
+    follow_up_on: z.iso.date().nullable(),
+    kit: z.object({
+        pitch: text, note: text, about: text, why: text, experience: text,
+        missing: z.array(z.string().max(500)).max(10)
+    }).nullable()
 });
 
 const filters = z.object({
@@ -43,6 +55,13 @@ const filters = z.object({
     source: z.string().optional(),
     minScore: z.coerce.number().int().min(0).max(100).optional(),
     favorite: z.stringbool().optional(),
+    skill: z.string().max(40).optional(),
+    region: z.enum(REGIONS).optional(),
+    seniority: z.enum(SENIORITIES).optional(),
+    contract: z.enum(CONTRACTS).optional(),
+    hirer: z.enum(HIRERS).optional(),
+    remote: z.enum(REMOTE).optional(),
+    eligible: z.enum(ELIGIBLE).optional(),
     hideNo: z.stringbool().optional(),
     sort: z.enum(SORTS).default('score'),
     page: z.coerce.number().int().min(1).default(1),
@@ -164,6 +183,19 @@ export function jobRoutes(db: Knex): Router {
             schema: draftAnswer
         });
         res.json({ ok: true, text, missing });
+    });
+
+    // Every text the application form will ask, in one go, kept with
+    // the job so it is there to copy when the form is open.
+    router.post('/:id/kit', async (req, res) => {
+        const job = await jobs.get(params.parse(req.params).id);
+        const kit = await aiFor(await settings.get()).ask({
+            prompt: kitPrompt(
+                await profiles.get(), job, await answers.list()
+            ),
+            schema: kitAnswer
+        });
+        res.json({ ok: true, job: await jobs.update(job.id, { kit }) });
     });
 
     return router;
