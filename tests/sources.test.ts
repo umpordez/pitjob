@@ -1,0 +1,472 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Profile } from '../shared/profile.js';
+import {
+    boardSources,
+    parseAshby,
+    parseGreenhouse,
+    parseLever
+} from '../server/sources/boards.js';
+import { fits, queries, relevance } from '../server/sources/fits.js';
+import * as github from '../server/sources/github.js';
+import * as hackernews from '../server/sources/hackernews.js';
+import * as himalayas from '../server/sources/himalayas.js';
+import { unique } from '../server/sources/http.js';
+import { SOURCES } from '../server/sources/index.js';
+import * as jobicy from '../server/sources/jobicy.js';
+import * as remoteok from '../server/sources/remoteok.js';
+import * as remotive from '../server/sources/remotive.js';
+import * as rss from '../server/sources/rss.js';
+import { toDate, toSalary, toText } from '../server/sources/text.js';
+import type { FoundJob } from '../server/sources/types.js';
+import * as workingnomads from '../server/sources/workingnomads.js';
+
+// No test here reaches the network: each parser reads a sample with
+// the shape its site answered in December 2026.
+
+const PROFILE = {
+    titles: ['Senior Software Engineer', 'Backend Engineer'],
+    skills: ['Node.js', 'TypeScript', 'Go', 'C#'],
+    terms: ['latam']
+} as Profile;
+
+function job(changes: Partial<FoundJob>): FoundJob {
+    return {
+        external_id: '1', url: 'https://example.com/1', title: '',
+        company: 'Acme', location: '', salary: '', description: '',
+        posted_on: null, ...changes
+    };
+}
+
+function daysAgo(days: number): string {
+    return new Date(Date.now() - days * 86_400_000)
+        .toISOString().slice(0, 10);
+}
+
+test('fits: titles, skills and terms of the profile', () => {
+    for (const title of [
+        'Software Engineer', 'Sr. Backend Engineer (Remote)',
+        'TypeScript Wizard', 'Go Developer', 'C# Developer',
+        'Developer (LATAM)'
+    ]) {
+        assert.equal(fits(job({ title }), PROFILE), true, title);
+    }
+    for (const title of [
+        'Senior Sales Executive', 'Django Developer', 'Golang Recruiter',
+        'Mechanical Engineer', 'Account Manager, LATAM',
+        'Inside Sales Contractor'
+    ]) {
+        assert.equal(fits(job({ title }), PROFILE), false, title);
+    }
+});
+
+test('fits: a generic title needs two skills in the description', () => {
+    const title = 'Full-Stack Developer';
+    const withText = (description: string) =>
+        fits(job({ title, description }), PROFILE);
+    assert.equal(withText(''), false);
+    assert.equal(withText('We use Node.js and React.'), false);
+    assert.equal(withText('We use Node.js and TypeScript.'), true);
+});
+
+test('relevance: the title counts more than the text', () => {
+    const points = (title: string, description = '') =>
+        relevance({ title, description }, PROFILE);
+    assert.equal(points('Linux Kernel Engineer'), 0);
+    assert.equal(points('Backend Engineer'), 3);
+    assert.equal(points('Backend Engineer, Node.js', 'TypeScript, latam'), 7);
+});
+
+test('fits: only what was posted in the last 45 days', () => {
+    const title = 'Backend Engineer';
+    assert.equal(fits(job({ title, posted_on: daysAgo(44) }), PROFILE), true);
+    assert.equal(fits(job({ title, posted_on: daysAgo(46) }), PROFILE), false);
+    assert.equal(fits(job({ title, posted_on: null }), PROFILE), true);
+});
+
+test('queries: titles first, no repeats', () => {
+    assert.deepEqual(queries(PROFILE, 3), [
+        'senior software engineer', 'backend engineer', 'node.js'
+    ]);
+});
+
+test('toText keeps the lines and drops the tags', () => {
+    assert.equal(
+        toText('<p>Hi&nbsp;<b>there</b> &amp; all</p><ul><li>One</li>'
+            + '<li>Two &#8211; 2</li></ul><script>x()</script>a<br/>b'),
+        'Hi there & all\n\n- One\n- Two – 2\n\na\nb'
+    );
+    assert.equal(toText('x'.repeat(13_000)).length, 12_000);
+});
+
+test('toDate and toSalary', () => {
+    assert.equal(toDate('2026-12-14T11:20:21+00:00'), '2026-12-14');
+    assert.equal(toDate('Tue, 24 Nov 2026 15:28:47 GMT'), '2026-11-24');
+    assert.equal(toDate(1797340164), '2026-12-15');
+    assert.equal(toDate(1772012537082), '2026-02-25');
+    assert.equal(toDate('soon'), null);
+    assert.equal(toDate(null), null);
+    assert.equal(toSalary(90000, 120000, 'USD', 'year'),
+        'USD 90,000 - 120,000 / year');
+    assert.equal(toSalary(0, 0, 'USD', 'year'), '');
+});
+
+test('unique drops repeats and cuts the list', () => {
+    const jobs = ['a', 'b', 'a', 'c'].map(external_id => ({ external_id }));
+    assert.deepEqual(unique(jobs, 2).map(j => j.external_id), ['a', 'b']);
+});
+
+test('source ids are unique and lowercase', () => {
+    const ids = SOURCES.map(source => source.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) {
+        assert.match(id, /^[a-z-]+$/);
+    }
+});
+
+test('boardSources reads one board per line', () => {
+    const sources = boardSources([
+        '# companies I like', '', 'greenhouse:sezzle', ' Ashby : kraken.com ',
+        'lever:superside', 'workday:acme', 'nonsense', 'greenhouse:sezzle'
+    ].join('\n'));
+    assert.deepEqual(sources.map(source => source.id), [
+        'greenhouse:sezzle', 'ashby:kraken.com', 'lever:superside'
+    ]);
+    assert.equal(sources[1].url, 'https://jobs.ashbyhq.com/kraken.com');
+});
+
+test('greenhouse', () => {
+    const [found, ...rest] = parseGreenhouse({
+        jobs: [{
+            id: 8955474002,
+            absolute_url: 'https://job-boards.greenhouse.io/gitlab/jobs/8955474002',
+            title: 'Associate Backend Engineer',
+            company_name: 'GitLab',
+            location: { name: 'Remote, United Kingdom' },
+            content: '&lt;div class=&quot;intro&quot;&gt;&lt;p&gt;GitLab &amp;amp; you&lt;/p&gt;&lt;/div&gt;',
+            first_published: `${daysAgo(3)}T19:03:42Z`,
+            updated_at: '2026-12-14T05:55:51-05:00'
+        }, { id: 'broken' }]
+    }, 'gitlab');
+    assert.deepEqual(rest, []);
+    assert.deepEqual(found, {
+        external_id: '8955474002',
+        url: 'https://job-boards.greenhouse.io/gitlab/jobs/8955474002',
+        title: 'Associate Backend Engineer',
+        company: 'GitLab',
+        location: 'Remote, United Kingdom',
+        salary: '',
+        description: 'GitLab & you',
+        posted_on: daysAgo(3)
+    });
+});
+
+test('lever', () => {
+    const [found] = parseLever([{
+        id: '164e09f2',
+        hostedUrl: 'https://jobs.lever.co/superside/164e09f2',
+        text: 'Account Director',
+        categories: {
+            commitment: 'Contractor', location: 'Global',
+            allLocations: ['Global']
+        },
+        workplaceType: 'remote',
+        descriptionPlain: 'Superside is hiring.',
+        lists: [{ text: 'What you will do', content: '<li>Own it</li>' }],
+        additionalPlain: 'Why join us?',
+        createdAt: 1772012537082
+    }], 'superside');
+    assert.equal(found.company, 'superside');
+    assert.equal(found.location, 'Global, remote, Contractor');
+    assert.equal(found.description,
+        'Superside is hiring.\n\nWhat you will do\n- Own it\n\nWhy join us?');
+    // Open since February: too old to keep its date.
+    assert.equal(found.posted_on, null);
+});
+
+test('ashby', () => {
+    const jobs = parseAshby({
+        jobs: [{
+            id: '01227d50',
+            title: 'Backend Engineer ',
+            location: 'Remote',
+            secondaryLocations: [{ location: 'Brazil' }],
+            publishedAt: '2026-09-15T22:49:55.215+00:00',
+            isListed: true,
+            workplaceType: 'Remote',
+            employmentType: 'FullTime',
+            jobUrl: 'https://jobs.ashbyhq.com/infisical/01227d50',
+            descriptionPlain: 'Infisical is open source.',
+            compensation: { compensationTierSummary: '$120K – $180K' }
+        }, {
+            id: 'hidden', title: 'Secret', isListed: false,
+            jobUrl: 'https://jobs.ashbyhq.com/infisical/hidden'
+        }]
+    }, 'infisical');
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].title, 'Backend Engineer');
+    assert.equal(jobs[0].location, 'Remote, Brazil, FullTime');
+    assert.equal(jobs[0].posted_on, null);
+    assert.equal(jobs[0].salary, '$120K – $180K');
+});
+
+test('remotive', () => {
+    const [found] = remotive.parse({
+        'job-count': 1,
+        jobs: [{
+            id: 1680495,
+            url: 'https://remotive.com/remote-jobs/software-dev/dev-1680495',
+            title: 'Full-Stack Developer',
+            company_name: 'Coalition Technologies ',
+            candidate_required_location: 'Worldwide',
+            salary: '$35k - $52k',
+            description: '<p class="h3">We are hiring.</p>',
+            publication_date: '2026-12-11T20:18:13'
+        }]
+    });
+    assert.deepEqual(found, {
+        external_id: '1680495',
+        url: 'https://remotive.com/remote-jobs/software-dev/dev-1680495',
+        title: 'Full-Stack Developer',
+        company: 'Coalition Technologies',
+        location: 'Worldwide',
+        salary: '$35k - $52k',
+        description: 'We are hiring.',
+        posted_on: '2026-12-11'
+    });
+});
+
+test('remoteok skips its terms of use', () => {
+    const jobs = remoteok.parse([
+        { last_updated: 1797343208, legal: 'API Terms of Service…' },
+        {
+            id: '1138925',
+            date: '2026-12-14T11:20:21+00:00',
+            company: 'Thomson Reuters',
+            position: 'Senior Backend Engineer',
+            description: '<p><b>Job Description </b></p>',
+            location: 'US Only',
+            salary_min: 0,
+            salary_max: 0,
+            url: 'https://remoteOK.com/remote-jobs/1138925'
+        }
+    ]);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].title, 'Senior Backend Engineer');
+    assert.equal(jobs[0].salary, '');
+    assert.equal(jobs[0].posted_on, '2026-12-14');
+});
+
+test('himalayas', () => {
+    const [found] = himalayas.parse({
+        totalCount: 1,
+        jobs: [{
+            title: 'TypeScript Engineer',
+            companyName: 'Blite',
+            minSalary: 67200,
+            maxSalary: 86400,
+            salaryPeriod: 'annual',
+            currency: 'USD',
+            locationRestrictions: ['Brazil', 'Argentina'],
+            description: '<p>Node e Angular</p>',
+            pubDate: 1797340164,
+            guid: 'https://himalayas.app/companies/blite/jobs/ts-engineer'
+        }]
+    });
+    assert.equal(found.external_id, found.url);
+    assert.equal(found.location, 'Brazil, Argentina');
+    assert.equal(found.salary, 'USD 67,200 - 86,400 / annual');
+    assert.equal(found.posted_on, '2026-12-15');
+    assert.equal(
+        himalayas.parse({ jobs: [{ ...{
+            title: 'X', companyName: 'Y', guid: 'https://himalayas.app/x'
+        } }] })[0].location,
+        'Worldwide'
+    );
+});
+
+test('jobicy', () => {
+    const [found] = jobicy.parse({
+        jobs: [{
+            id: 169096,
+            url: 'https://jobicy.com/jobs/169096-engineer',
+            jobTitle: 'Senior Software Engineer, Product&#8211;AI',
+            companyName: 'Nebius',
+            jobGeo: 'LATAM,  Canada,  USA',
+            jobDescription: '<p><strong>About</strong> Nebius</p>',
+            pubDate: '2026-12-15T04:29:52+00:00',
+            salaryMin: 184000,
+            salaryMax: 318000,
+            salaryCurrency: 'USD',
+            salaryPeriod: 'yearly'
+        }]
+    });
+    assert.equal(found.title, 'Senior Software Engineer, Product–AI');
+    assert.equal(found.location, 'LATAM, Canada, USA');
+    assert.equal(found.salary, 'USD 184,000 - 318,000 / yearly');
+});
+
+test('we work remotely: "Company: Title"', () => {
+    const [found] = rss.parse(`<rss><channel><title>Feed</title><item>
+      <media:content url="https://example.com/logo.gif" type="image/png"/>
+      <title>A.Team: Senior Independent Software Developer ($90-$170/hr)</title>
+      <region>Anywhere in the World</region>
+      <description>&lt;p&gt;&lt;strong&gt;HQ:&lt;/strong&gt; NYC&lt;/p&gt;</description>
+      <pubDate>Sun, 13 Dec 2026 17:30:51 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/a-team-dev</guid>
+      <link>https://weworkremotely.com/remote-jobs/a-team-dev?utm_source=rss&amp;utm_medium=feed</link>
+    </item></channel></rss>`, true);
+    assert.deepEqual(found, {
+        external_id: 'https://weworkremotely.com/remote-jobs/a-team-dev',
+        url: 'https://weworkremotely.com/remote-jobs/a-team-dev?utm_source=rss&utm_medium=feed',
+        title: 'Senior Independent Software Developer ($90-$170/hr)',
+        company: 'A.Team',
+        location: 'Anywhere in the World',
+        salary: '',
+        description: 'HQ: NYC',
+        posted_on: '2026-12-13'
+    });
+});
+
+test('real work from anywhere: "Title at Company"', () => {
+    const [found] = rss.parse(`<rss><channel><item>
+          <title><![CDATA[Backend Engineer (Remote) at MEYA HOLDINGS LTD]]></title>
+          <description><![CDATA[<p>We are looking.</p><ul><li><p>One</p></li></ul>]]></description>
+          <link>https://www.realworkfromanywhere.com/jobs/backend-4379</link>
+          <guid>https://www.realworkfromanywhere.com/jobs/backend-4379</guid>
+          <pubDate>Tue, 24 Nov 2026 15:28:47 GMT</pubDate>
+          <author><![CDATA[MEYA HOLDINGS LTD]]></author>
+          <enclosure url="https://img.example.com/a.jpg" type="image/jpeg" length="0" />
+        </item></channel></rss>`, false);
+    assert.equal(found.title, 'Backend Engineer (Remote)');
+    assert.equal(found.company, 'MEYA HOLDINGS LTD');
+    assert.equal(found.description, 'We are looking.\n\n- One');
+    assert.equal(found.posted_on, '2026-11-24');
+});
+
+test('working nomads', () => {
+    const [found] = workingnomads.parse([{
+        url: 'https://www.workingnomads.com/job/go/2097825/',
+        title: 'Senior Magento Developer',
+        description: '<p><a href="https://lemon.io">Apply</a></p>',
+        company_name: 'lemon.io',
+        category_name: 'Development',
+        tags: 'magento,php',
+        location: 'Europe, Latin America',
+        pub_date: '2026-12-14T14:00:37-05:00'
+    }]);
+    assert.equal(found.external_id, found.url);
+    assert.equal(found.company, 'lemon.io');
+    assert.equal(found.description, 'Apply');
+    assert.equal(found.posted_on, '2026-12-14');
+});
+
+test('hacker news: the thread and its top-level comments', () => {
+    assert.equal(hackernews.latestThread({
+        hits: [
+            { objectID: '50716605', title: 'Ask HN: Who wants to be hired? (December 2026)' },
+            { objectID: '50716606', title: 'Ask HN: Who is hiring? (December 2026)' },
+            { objectID: '50338728', title: 'Ask HN: Who is hiring? (November 2026)' }
+        ]
+    }), '50716606');
+
+    const jobs = hackernews.parse({
+        hits: [{
+            objectID: '50899456',
+            comment_text: 'SpendAi | Senior Backend Engineer | REMOTE (Americas)'
+                + ' | Full-time | $110k–$200k<p>We use AI on procurement data.',
+            parent_id: 50716606,
+            story_id: 50716606,
+            created_at: '2026-12-15T00:46:45Z'
+        }, {
+            objectID: '50899999',
+            comment_text: 'Is this open to Europe?',
+            parent_id: 50899456,
+            story_id: 50716606,
+            created_at: '2026-12-15T01:00:00Z'
+        }]
+    });
+    assert.equal(jobs.length, 1);
+    assert.deepEqual({ ...jobs[0], description: '' }, {
+        external_id: '50899456',
+        url: 'https://news.ycombinator.com/item?id=50899456',
+        title: 'Senior Backend Engineer',
+        company: 'SpendAi',
+        location: 'REMOTE (Americas)',
+        salary: '$110k–$200k',
+        description: '',
+        posted_on: '2026-12-15'
+    });
+    assert.match(jobs[0].description, /\n\nWe use AI on procurement data\.$/);
+});
+
+test('github: "[Place] Role na Company"', () => {
+    const jobs = github.parse([{
+        html_url: 'https://github.com/backend-br/vagas/issues/12509',
+        title: '[Remoto] Pessoa Desenvolvedora Full-Stack Sênior (React)'
+            + ' na Magic Hour | PJ',
+        body: '### Sobre a empresa\n\nSomos a Magic Hour.',
+        created_at: '2026-12-09T18:59:29Z',
+        labels: [{ name: 'PJ' }, { name: 'Sênior' }]
+    }, {
+        html_url: 'https://github.com/backend-br/vagas/pull/1',
+        title: 'Fix the template',
+        created_at: '2026-12-09T18:59:29Z',
+        labels: [],
+        pull_request: {}
+    }, {
+        html_url: 'https://github.com/backend-br/vagas/issues/2',
+        title: 'CTO / Head de Tecnologia',
+        body: null,
+        created_at: '2026-12-04T10:00:00Z',
+        labels: []
+    }]);
+    assert.equal(jobs.length, 2);
+    assert.deepEqual(jobs[0], {
+        external_id: 'https://github.com/backend-br/vagas/issues/12509',
+        url: 'https://github.com/backend-br/vagas/issues/12509',
+        title: 'Pessoa Desenvolvedora Full-Stack Sênior (React)',
+        company: 'Magic Hour',
+        location: 'Remoto',
+        salary: '',
+        description: 'Labels: PJ, Sênior\n\n### Sobre a empresa\n\n'
+            + 'Somos a Magic Hour.',
+        posted_on: '2026-12-09'
+    });
+    assert.equal(jobs[1].title, 'CTO / Head de Tecnologia');
+    assert.equal(jobs[1].company, '');
+});
+
+test('get on board: only what is fully remote', async () => {
+    const { parse } = await import('../server/sources/getonbrd.js');
+    const one = (id: string, remote_modality: string) => ({
+        id,
+        attributes: {
+            title: 'Node.js Engineer', description: '<p>Build APIs</p>',
+            remote_modality, countries: ['Brazil'], min_salary: 4000,
+            max_salary: 6000, published_at: 1797000000,
+            company: { data: { attributes: { name: 'Acme' } } }
+        },
+        links: { public_url: `https://www.getonbrd.com/jobs/${id}` }
+    });
+    const jobs = parse({
+        data: [one('a', 'fully_remote'), one('b', 'remote_local')]
+    });
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].company, 'Acme');
+    assert.equal(jobs[0].salary, 'USD 4000 - 6000 a month');
+    assert.equal(jobs[0].location, 'Remote, Brazil');
+});
+
+test('recruitee: one of each title', async () => {
+    const { parseRecruitee } = await import('../server/sources/boards.js');
+    const offer = (id: number) => ({
+        id, title: 'Backend Engineer', remote: true, location: 'Worldwide',
+        careers_url: `https://acme.recruitee.com/o/${id}`,
+        description: '<p>Node.js</p>', published_at: null
+    });
+    const jobs = parseRecruitee({ offers: [offer(1), offer(2)] }, 'acme');
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].location, 'Remote, Worldwide');
+    assert.equal(jobs[0].company, 'acme');
+});

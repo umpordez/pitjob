@@ -1,0 +1,183 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { Knex } from 'knex';
+import { makeApi } from '../server/app.js';
+import { openDatabase } from '../server/db.js';
+import { JobModel } from '../server/models/jobs.js';
+
+// Runs on its own database, created on the first run. Nothing here
+// calls an AI or a job site.
+const DATABASE = process.env.TEST_DATABASE_URL
+    ?? 'postgres://localhost/jobpit_test';
+
+let db: Knex;
+let server: http.Server;
+
+before(async () => {
+    db = await openDatabase(DATABASE);
+    for (const table of ['jobs', 'hunts', 'profile', 'settings']) {
+        await db(table).delete();
+    }
+    server = http.createServer(makeApi(db));
+    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+});
+
+after(async () => {
+    server?.close();
+    await db?.destroy();
+});
+
+async function call(method: string, path: string, body?: object) {
+    const { port } = server.address() as AddressInfo;
+    const response = await fetch(`http://localhost:${port}/api/${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body && JSON.stringify(body)
+    });
+    return { status: response.status, data: await response.json() };
+}
+
+const FOUND = {
+    external_id: '1',
+    url: 'https://example.com/jobs/1',
+    title: 'Senior Node Engineer',
+    company: 'Acme',
+    location: 'Remote, LATAM',
+    salary: '',
+    description: 'Node.js and PostgreSQL, 100% remote',
+    posted_on: '2026-12-01'
+};
+
+test('a job goes from found to applied', async () => {
+    const jobs = new JobModel(db);
+    assert.equal(await jobs.addFound('remotive', [FOUND]), 1);
+    // The same posting again, from the same site and from another one.
+    assert.equal(await jobs.addFound('remotive', [FOUND]), 0);
+    assert.equal(await jobs.addFound('himalayas', [
+        { ...FOUND, external_id: 'x', url: 'https://other.example/9' }
+    ]), 0);
+
+    const list = await call('GET', 'jobs?search=postgresql');
+    assert.equal(list.data.total, 1);
+    assert.equal(list.data.counts.new, 1);
+    assert.equal(list.data.rows[0].description, '');
+    assert.deepEqual(list.data.sources, [{ value: 'remotive', count: 1 }]);
+    const { id } = list.data.rows[0];
+
+    const one = await call('GET', `jobs/${id}`);
+    assert.equal(one.data.job.description, FOUND.description);
+    assert.equal(one.data.job.posted_on, FOUND.posted_on);
+
+    const changed = await call('PATCH', `jobs/${id}`, {
+        status: 'applied',
+        applied_on: '2026-12-15',
+        favorite: true,
+        tags: ['Node', 'node', ' latam ']
+    });
+    assert.deepEqual(changed.data.job.tags, ['node', 'latam']);
+
+    const tagged = await call('GET', 'jobs?tag=latam&favorite=true');
+    assert.equal(tagged.data.total, 1);
+    assert.equal(tagged.data.counts.applied, 1);
+    assert.deepEqual(tagged.data.tags[0], { value: 'latam', count: 1 });
+    assert.equal((await call('GET', 'jobs?minScore=50')).data.total, 0);
+
+    const saved = await jobs.saveScore(changed.data.job, {
+        score: 140, verdict: 'go', summary: 'Fits', pros: ['Node'],
+        cons: [], tags: ['node', 'contract'], salary: '$90k', location: 'US'
+    });
+    assert.equal(saved.score, 100);
+    assert.deepEqual(saved.tags, ['node', 'latam', 'contract']);
+    // What the site said about the place stays.
+    assert.equal(saved.location, FOUND.location);
+    assert.equal(saved.salary, '$90k');
+    assert.equal((await call('GET', 'jobs?minScore=50')).data.total, 1);
+
+    assert.equal((await call('DELETE', `jobs/${id}`)).status, 200);
+    assert.equal((await call('GET', `jobs/${id}`)).status, 404);
+});
+
+test('a job typed in by hand starts as saved', async () => {
+    const { status, data } = await call('POST', 'jobs', {
+        title: 'Backend Engineer', company: 'Beta', url: '', description: ''
+    });
+    assert.equal(status, 201);
+    assert.equal(data.job.status, 'saved');
+    assert.equal(data.job.source, 'manual');
+
+    for (const body of [{ title: ' ' }, { title: 'x', url: 'ftp://x' }]) {
+        const bad = await call('POST', 'jobs', body);
+        assert.equal(bad.status, 400);
+        assert.equal(bad.data.code, 'invalid');
+    }
+});
+
+test('the profile keeps its lists', async () => {
+    const empty = await call('GET', 'profile');
+    assert.deepEqual(empty.data.profile.titles, []);
+
+    const { data } = await call('PATCH', 'profile', {
+        headline: 'Senior Software Engineer',
+        titles: ['Backend Engineer', 'Backend Engineer'],
+        skills: ['Node.js']
+    });
+    assert.deepEqual(data.profile.titles, ['Backend Engineer']);
+    assert.deepEqual(data.profile.skills, ['Node.js']);
+});
+
+test('keys go in and never come out', async () => {
+    const { data } = await call('PATCH', 'settings', {
+        provider: 'deepseek', deepseek_key: 'sk-secret', sources: ['remotive']
+    });
+    assert.equal(data.settings.has_key.deepseek, true);
+    assert.equal(data.settings.has_key.openai, false);
+    assert.deepEqual(data.settings.sources, ['remotive']);
+    assert.ok(data.settings.all_sources.length > 3);
+    assert.ok(!JSON.stringify(data).includes('sk-secret'));
+
+    const read = await call('GET', 'settings');
+    assert.ok(!JSON.stringify(read.data).includes('sk-secret'));
+});
+
+test('without an AI, what needs one says so', async () => {
+    await call('PATCH', 'settings', { provider: 'none' });
+    const { status, data } = await call('POST', 'settings/test', {});
+    assert.equal(status, 409);
+    assert.equal(data.code, 'noAi');
+});
+
+test('a search needs a profile, and there is one at a time', async () => {
+    await db('profile').delete();
+    const none = await call('POST', 'hunts', {});
+    assert.equal(none.data.code, 'noProfile');
+
+    await call('PATCH', 'profile', { titles: ['Backend Engineer'] });
+    // No sites, no web, no scoring: it only opens and closes.
+    const quiet = { sources: false, web: false, score: false };
+    const first = await call('POST', 'hunts', quiet);
+    assert.equal(first.status, 201);
+    const { id } = first.data.hunt;
+
+    for (let tries = 0; tries < 50; tries++) {
+        const { data } = await call('GET', `hunts/${id}`);
+        if (data.hunt.status !== 'running') {
+            assert.equal(data.hunt.status, 'done');
+            break;
+        }
+        await new Promise(wait => setTimeout(wait, 50));
+    }
+    const list = await call('GET', 'hunts');
+    assert.equal(list.data.running, false);
+    assert.equal(list.data.rows[0].id, id);
+});
+
+test('only answers to localhost', async () => {
+    const { port } = server.address() as AddressInfo;
+    const status = await new Promise(done => http.get({
+        port, host: '127.0.0.1', path: '/api/jobs',
+        headers: { host: 'evil.example' }
+    }, res => done(res.resume().statusCode)));
+    assert.equal(status, 403);
+});

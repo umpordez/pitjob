@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { findTells, tellLevel } from '../shared/tells.js';
+import { addedFacts, locate } from '../server/guard.js';
+import { grade } from '../server/scoring.js';
+import { boardOf, cleanUrl } from '../server/verify.js';
+
+const kinds = (text: string) => findTells(text).map(tell => tell.kind);
+
+test('tells: a dash between words, not between years', () => {
+    assert.deepEqual(kinds('Built the API — it serves 2M users'), ['dash']);
+    assert.deepEqual(kinds('Acme, 2012 – 2027'), []);
+    assert.deepEqual(kinds('Acme - Senior Engineer'), []);
+    assert.deepEqual(
+        kinds('Built the billing API for it - it now serves many users'),
+        ['dash']
+    );
+});
+
+test('tells: words, phrases, structures and weak words', () => {
+    assert.deepEqual(kinds('Spearheaded a migration'), ['word']);
+    assert.deepEqual(kinds('A proven track record in SQL'), ['phrase']);
+    assert.deepEqual(
+        kinds('Rewrote the queue, ensuring scalability'), ['structure']
+    );
+    assert.deepEqual(kinds('A robust queue'), ['weak']);
+    assert.deepEqual(kinds('Apaixonado por tecnologia'), ['phrase']);
+    assert.deepEqual(kinds('Moved billing to PostgreSQL in 2019'), []);
+});
+
+test('tells: one weak word in a long text is clean', () => {
+    const plain = 'Moved the billing service to PostgreSQL. '.repeat(30);
+    assert.equal(tellLevel(`${plain} A robust queue.`), 'clean');
+    assert.equal(tellLevel(
+        'Spearheaded a seamless, robust platform — a testament to synergy'
+    ), 'heavy');
+});
+
+test('guard: new numbers and names in a rewrite are found', () => {
+    const original = 'Helped migrate billing to PostgreSQL in 2019.';
+    assert.deepEqual(
+        addedFacts(original, 'In 2019, helped migrate billing to PostgreSQL.'),
+        []
+    );
+    assert.deepEqual(
+        addedFacts(original, 'Led the Kafka migration, cutting cost 40%.'),
+        ['led', 'kafka', '40%']
+    );
+});
+
+test('guard: a quote is found across line breaks and curly quotes', () => {
+    const text = 'Built the “core”\n  billing API.';
+    assert.equal(locate(text, 'Built the "core" billing API'),
+        'Built the “core”\n  billing API');
+    assert.equal(locate(text, 'Built the payments API'), null);
+});
+
+test('grade: the score comes from the ratings', () => {
+    const top = { stack: 4, role: 4, level: 4, terms: 4 };
+    assert.deepEqual(grade(top, 'yes'), { score: 100, verdict: 'go' });
+    assert.deepEqual(grade(top, 'no'), { score: 25, verdict: 'no' });
+    // Nothing said about who can be hired or the pay: still worth it.
+    assert.deepEqual(
+        grade({ stack: 3, role: 4, level: 4, terms: 2 }, 'unclear'),
+        { score: 81, verdict: 'go' }
+    );
+    assert.equal(
+        grade({ stack: 2, role: 3, level: 4, terms: 2 }, 'yes').verdict,
+        'maybe'
+    );
+    assert.equal(
+        grade({ stack: 1, role: 2, level: 2, terms: 2 }, 'yes').verdict, 'no'
+    );
+});
+
+test('verify: boards and links', () => {
+    assert.equal(
+        boardOf('https://job-boards.greenhouse.io/Acme/jobs/123'),
+        'greenhouse:acme'
+    );
+    assert.equal(boardOf('https://jobs.lever.co/acme/abc-1'), 'lever:acme');
+    assert.equal(boardOf('https://jobs.ashbyhq.com/acme/1'), 'ashby:acme');
+    assert.equal(boardOf('https://acme.com/careers/1'), null);
+    assert.equal(
+        cleanUrl('https://acme.com/jobs?gh_jid=12&utm_source=x#apply'),
+        'https://acme.com/jobs?gh_jid=12'
+    );
+});
