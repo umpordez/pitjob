@@ -90,7 +90,9 @@ export default function JobsPage() {
     const selected = rows.find(job => job.id === selectedId);
     const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
     const filtered = !!paging.filters.search || Object.values(picked).some(Boolean);
-    const mine = mySkills(profile?.skills);
+    // In the words the facts of a job use, so they compare as they are.
+    const mine = mySkills(profile?.known.skills);
+    const myAreas = new Set(profile?.known.areas);
 
     function select(id: string | null) {
         setParams(current => {
@@ -241,7 +243,13 @@ export default function JobsPage() {
                                 className="h-9 w-full rounded-md border bg-transparent pl-8 pr-2 text-sm placeholder:text-muted-foreground"
                             />
                         </div>
-                        <FilterMenu page={data} picked={picked} mine={mine} onChange={narrow} />
+                        <FilterMenu
+                            page={data}
+                            picked={picked}
+                            mine={mine}
+                            myAreas={myAreas}
+                            onChange={narrow}
+                        />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button size="sm" variant="outline" aria-label={t('jobs.more')}>

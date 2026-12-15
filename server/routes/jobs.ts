@@ -56,6 +56,7 @@ const filters = z.object({
     minScore: z.coerce.number().int().min(0).max(100).optional(),
     favorite: z.stringbool().optional(),
     skill: z.string().max(40).optional(),
+    area: z.string().max(40).optional(),
     region: z.enum(REGIONS).optional(),
     seniority: z.enum(SENIORITIES).optional(),
     contract: z.enum(CONTRACTS).optional(),

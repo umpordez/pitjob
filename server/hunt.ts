@@ -145,6 +145,8 @@ export class Hunter {
                 await say(`${ai.name} cannot search the web: skipped`, true);
             }
         }
+        // What came in is read by its words before the AI sees it.
+        await this.jobs.fillFacts(profile.known);
         if (input.score) {
             await this.score(id, aiFor(settings, 'score'), profile, say, signal);
         }

@@ -88,7 +88,20 @@ export default {
         posted: 'Posted',
         unknown: 'Not stated',
         skills: 'Skills it names',
-        skillsHint: 'Checked ones are in your profile.'
+        skillsHint: 'Checked ones are in your profile.',
+        about: 'About',
+        aboutMine: 'You have worked in this area'
+    },
+    fit: {
+        howToApply: 'How to apply',
+        requires: 'What it requires',
+        close: 'close',
+        haveSkills: 'You have {{have}} of {{total}}. Checked ones are in your profile.',
+        has: {
+            yes: 'Your resume shows it',
+            partly: 'Your resume shows something close',
+            no: 'Not in your resume'
+        }
     },
     filters: {
         title: 'Filters',
@@ -99,6 +112,7 @@ export default {
         groups: {
             score: 'Score',
             skill: 'Skill',
+            area: 'Area',
             region: 'Region',
             remote: 'Work mode',
             eligible: 'Open to you',
@@ -191,6 +205,7 @@ export default {
         tracking: 'Tracking',
         showNo: 'Show what the AI skipped',
         notScoredHint: 'The AI reads the posting against your profile. About half a minute.',
+        matchHint: 'By the facts, not yet read by the AI',
         pickKeys: 'j and k move through the list. ? shows every shortcut.',
         export: 'Export CSV',
         hidden: 'Show {{count}} the AI skipped',
@@ -407,7 +422,18 @@ export default {
         avoidHint: 'On-site, a language you do not speak, a stack you will not take.',
         voice: 'How I write',
         voiceHint: 'For cover letters and answers: tone, length, phrases you use or never use.',
-        saved: 'Profile saved'
+        saved: 'Profile saved',
+        cases: 'What you have done',
+        casesHint: 'The AI picks from these when it writes for a job. Say what it was, with what, and what came of it.',
+        casesEmpty: 'Nothing here yet. Add the two or three things you would tell in an interview.',
+        caseAdd: 'Add one',
+        caseArea: 'Area',
+        caseAreaHint: 'Payments, Mobile...',
+        caseTitle: 'What it was',
+        caseTitleHint: 'Card payments for car dealerships',
+        caseText: 'With what, and what came of it',
+        caseRemove: 'Remove',
+        caseNoArea: 'General'
     },
     settings: {
         title: 'Settings',

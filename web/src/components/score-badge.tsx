@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Job } from '@shared/jobs';
 import { cn } from '@/lib/utils';
 
@@ -13,9 +14,24 @@ const COLORS = {
  * its verdict. A dash until it is scored.
  */
 export function ScoreBadge({ job, className }: {
-    job: Pick<Job, 'score' | 'verdict'>;
+    job: Pick<Job, 'score' | 'verdict'> & Partial<Pick<Job, 'match'>>;
     className?: string;
 }) {
+    const { t } = useTranslation();
+    // Not read by the AI yet: how much it looks like the profile.
+    if (job.score === null && typeof job.match === 'number') {
+        return (
+            <span
+                title={t('jobs.matchHint')}
+                className={cn(
+                    'inline-block w-7 shrink-0 text-right text-xs tabular-nums text-no',
+                    className
+                )}
+            >
+                {`~${job.match}`}
+            </span>
+        );
+    }
     return (
         <span
             className={cn(

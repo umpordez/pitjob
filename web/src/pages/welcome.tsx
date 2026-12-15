@@ -85,10 +85,12 @@ function Wizard({ setup, profile, settings }: {
     const [web, setWeb] = useState(true);
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms
+            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
+            cases
         } = profile;
         return {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms
+            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
+            cases
         };
     });
     const change = (changes: Partial<ProfileInput>) =>

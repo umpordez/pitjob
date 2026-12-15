@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, Sparkles, Star, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft, Check, CircleDashed, Copy, ExternalLink, Minus, Sparkles, Star, Trash2
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
@@ -21,6 +23,7 @@ import {
     useSaveJob,
     useScoreJob
 } from '@/hooks/use-jobs';
+import { useProfile } from '@/hooks/use-profile';
 import { copyText } from '@/lib/read-file';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
@@ -254,8 +257,12 @@ function Heading({ children }: { children: ReactNode }) {
 function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
     const { t } = useTranslation();
     const score = useScoreJob();
+    const { data: profile } = useProfile();
+    const myAreas = new Set(profile?.known.areas);
     const scored = job.score !== null;
     const link = linkTo(job.url);
+    const skills = sortSkills(job.skills, mine);
+    const have = skills.filter(skill => skill.mine).length;
     const facts: [string, ReactNode][] = [
         [t('facts.where'), job.location
             || job.regions.map(region => t(`regions.${region}`)).join(', ')],
@@ -263,6 +270,23 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
         [t('facts.contract'), job.contract && t(`contracts.${job.contract}`)],
         [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
         [t('facts.pay'), job.salary],
+        [t('facts.about'), job.areas.length > 0 && (
+            <span className="flex flex-wrap gap-x-3">
+                {job.areas.map(area => (
+                    <span
+                        key={area}
+                        title={myAreas.has(area) ? t('facts.aboutMine') : undefined}
+                        className={cn(
+                            'inline-flex items-center gap-1',
+                            !myAreas.has(area) && 'text-muted-foreground'
+                        )}
+                    >
+                        {myAreas.has(area) && <Check className="h-3 w-3 text-go" />}
+                        {area}
+                    </span>
+                ))}
+            </span>
+        )],
         [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],
         [t('facts.found'), [job.source, link && link.host !== job.source && link.host]
             .filter(Boolean).join(', ')],
@@ -272,6 +296,7 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
 
     return (
         <div className="max-w-3xl space-y-7">
+            <HowToApply job={job} />
             {job.eligible && (
                 <div
                     className={cn(
@@ -289,6 +314,27 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
             )}
 
             {job.summary && <p className="max-w-[68ch] text-lg leading-relaxed">{job.summary}</p>}
+
+            {job.requirements.length > 0 && (
+                <section>
+                    <Heading>{t('fit.requires')}</Heading>
+                    <ul className="space-y-1.5">
+                        {job.requirements.map(({ text, has }) => (
+                            <li key={text} className="flex items-start gap-2">
+                                <Has has={has} />
+                                <span className={cn(has === 'no' && 'text-muted-foreground')}>
+                                    {text}
+                                    {has === 'partly' && (
+                                        <span className="ml-2 text-sm text-maybe">
+                                            {t('fit.close')}
+                                        </span>
+                                    )}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {(job.pros.length > 0 || job.cons.length > 0) && (
                 <div className="grid gap-6 sm:grid-cols-2">
@@ -315,7 +361,7 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
                 <section>
                     <Heading>{t('facts.skills')}</Heading>
                     <p className="flex flex-wrap gap-1.5">
-                        {sortSkills(job.skills, mine).map(({ skill, mine: has }) => (
+                        {skills.map(({ skill, mine: has }) => (
                             <span
                                 key={skill}
                                 className={cn(
@@ -328,7 +374,9 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
                             </span>
                         ))}
                     </p>
-                    <p className="pt-2 text-sm text-muted-foreground">{t('facts.skillsHint')}</p>
+                    <p className="pt-2 text-sm text-muted-foreground">
+                        {t('fit.haveSkills', { have, total: skills.length })}
+                    </p>
                 </section>
             )}
 
@@ -348,6 +396,31 @@ function FitTab({ job, mine }: { job: Job; mine: Set<string> }) {
                     <p className="text-sm text-muted-foreground">{t('jobs.notScoredHint')}</p>
                 )}
             </div>
+        </div>
+    );
+}
+
+const HAS_ICONS = {
+    yes: <Check className="mt-1 h-4 w-4 shrink-0 text-go" />,
+    partly: <CircleDashed className="mt-1 h-4 w-4 shrink-0 text-maybe" />,
+    no: <Minus className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+};
+
+function Has({ has }: { has: keyof typeof HAS_ICONS }) {
+    const { t } = useTranslation();
+    return <span title={t(`fit.has.${has}`)}>{HAS_ICONS[has]}</span>;
+}
+
+/** What the posting asks of whoever applies: it says where this goes. */
+function HowToApply({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    if (!job.how_to_apply) {
+        return null;
+    }
+    return (
+        <div className="max-w-[68ch] border-l-2 border-primary bg-primary/10 py-2 pl-3 pr-3">
+            <p className="text-sm font-semibold">{t('fit.howToApply')}</p>
+            <p>{job.how_to_apply}</p>
         </div>
     );
 }
@@ -404,6 +477,7 @@ function ApplyTab({ job }: { job: Job }) {
 
     return (
         <div className="max-w-3xl space-y-8">
+            <HowToApply job={job} />
             <section className="space-y-3">
                 <p className="max-w-[68ch] text-muted-foreground">{t('kit.hint')}</p>
                 <div className="flex items-center gap-3">

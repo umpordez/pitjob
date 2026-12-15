@@ -3,6 +3,7 @@ import type { Answer } from '../shared/answers.js';
 import { CONTRACTS, HIRERS, SENIORITIES } from '../shared/facts.js';
 import {
     ELIGIBLE,
+    HAS,
     REMOTE,
     type DraftInput,
     type Job
@@ -35,8 +36,17 @@ function describe(profile: Profile, forDraft = false): string {
             ['What rules a job out', profile.avoid]
         ]
     ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`);
+    const cases = profile.cases.map(one =>
+        `- [${one.area || 'General'}] ${one.title}: ${one.text}`);
     return `<profile>\n${lines.join('\n')}\n\n`
-        + `<resume>\n${profile.resume}\n</resume>\n</profile>`;
+        + `<resume>\n${profile.resume}\n</resume>`
+        + (cases.length
+            ? '\n\n<cases>\nThings they have done, in their own telling, '
+                + 'by area. Each case stands alone: a detail of one '
+                + '(a tool, a year, a number) is not true of another.\n'
+                + `${cases.join('\n')}\n</cases>`
+            : '')
+        + '\n</profile>';
 }
 
 function posting(job: Job, maxChars: number): string {
@@ -63,6 +73,10 @@ export const scoreAnswer = z.object({
         contract: z.enum([...CONTRACTS, 'unclear']),
         seniority: z.enum([...SENIORITIES, 'unclear']),
         hirer: z.enum(HIRERS),
+        requirements: z.array(z.object({
+            text: z.string(), has: z.enum(HAS)
+        })),
+        how_to_apply: z.string(),
         eligible: z.enum(ELIGIBLE),
         eligible_quote: z.string(),
         stack: rating,
@@ -123,6 +137,17 @@ For each posting, by its n, work in this order.
      talent firm that places people with its clients, or a job board
      reposting for someone else; "company" when the work is for who
      posts it.
+
+   - requirements: up to 6 things the posting requires, the ones it
+     insists on first, each copied in the posting's own words and cut
+     to 12 words. Only what can be checked against a resume: a
+     technology, years, a kind of system built, a language, a place,
+     working hours. Not traits anyone would claim. For each, "has": "yes" when the resume shows it,
+     "partly" when it shows something close, "no" when it does not.
+   - how_to_apply: what the posting asks of whoever applies, in one
+     or two sentences: an email address to write to, a word to put in
+     the application, a question to answer, a test. "" when it only
+     has an apply button.
 
 2. eligible: can this person be hired from where they live?
    - "no": the posting limits the job to a country, region, time zone,
@@ -387,6 +412,21 @@ export const draftAnswer = z.object({
     missing: z.array(z.string())
 });
 
+/** What the scoring found this posting to be about, for the writer. */
+function asked(job: Job): string {
+    const have = job.requirements.filter(one => one.has !== 'no')
+        .map(one => `- ${one.text}`);
+    const lines = [
+        job.areas.length && `This posting is about: ${job.areas.join(', ')}.`
+            + ' Cases of theirs in these areas come first.',
+        have.length && 'What it requires that they have:\n'
+            + have.join('\n'),
+        job.how_to_apply && 'What it asks of whoever applies: '
+            + job.how_to_apply
+    ].filter(Boolean);
+    return lines.length ? `${lines.join('\n\n')}\n\n` : '';
+}
+
 const DRAFTS = {
     cover: () => `Write the cover letter: 110 to 160 words, three short
 paragraphs. First: the role and the strongest reason they fit, in one
@@ -450,6 +490,7 @@ ${bank(answers)}<posting>
 ${posting(job, 10000)}
 </posting>
 
+${asked(job)}
 ${DRAFTS[kind](question)}
 
 Before writing, choose from the posting the two things it most needs
@@ -499,6 +540,7 @@ ${bank(answers)}<posting>
 ${posting(job, 10000)}
 </posting>
 
+${asked(job)}
 First choose from the posting the three things it most needs that this
 person has done, each with its concrete case from the resume. The
 fields share those cases but do not repeat each other's sentences.

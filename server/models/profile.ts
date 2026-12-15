@@ -1,20 +1,54 @@
 import type { Knex } from 'knex';
+import {
+    areasIn,
+    skillsIn,
+    type Known,
+    type Region
+} from '../../shared/facts.js';
 import type { Profile, ProfileInput } from '../../shared/profile.js';
 
-const LISTS = ['titles', 'skills', 'terms'] as const;
+const LISTS = ['titles', 'skills', 'terms', 'cases'] as const;
+
+type Stored = Omit<Profile, 'known'>;
+
+// Where someone can be hired from, by what the profile says of where
+// they live. A job open to the world is open to anyone.
+const HOME: [RegExp, Region[]][] = [
+    [/bra[sz]il/i, ['brazil', 'latam', 'americas']],
+    [/argentina|chile|colombia|mexico|peru|uruguay|latam|latin america/i,
+        ['latam', 'americas']],
+    [/united states|\bUSA?\b/, ['us', 'americas']],
+    [/canada/i, ['canada', 'americas']],
+    [/portugal|spain|germany|france|italy|europe|\bUK\b/i, ['europe']]
+];
+
+/** What the profile knows, in the words the facts of a job use. */
+export function knownOf(profile: Stored): Known {
+    const cases = profile.cases.map(one => `${one.title}\n${one.text}`);
+    // The skills they listed, not every word of the resume: it also
+    // names what they only touched.
+    const skills = skillsIn([...profile.skills, ...cases].join('\n'));
+    const text = [profile.resume, ...cases].join('\n');
+    const home = HOME.find(([pattern]) => pattern.test(profile.location));
+    return {
+        skills,
+        areas: [...new Set([
+            ...profile.cases.map(one => one.area).filter(Boolean),
+            ...areasIn(text)
+        ])],
+        titles: profile.titles,
+        regions: [...home?.[1] ?? [], 'worldwide']
+    };
+}
 
 /** The one row of `profile`. */
 export class ProfileModel {
     constructor(private readonly db: Knex) {}
 
     async get(): Promise<Profile> {
-        const row = await this.db<Profile>('profile').first();
-        if (row) {
-            return row;
-        }
-        const [created] = await this.db<Profile>('profile')
-            .insert({}).returning('*');
-        return created;
+        const row = await this.db<Stored>('profile').first()
+            ?? (await this.db<Stored>('profile').insert({}).returning('*'))[0];
+        return { ...row, known: knownOf(row) };
     }
 
     async update(changes: Partial<ProfileInput>): Promise<Profile> {
@@ -26,7 +60,7 @@ export class ProfileModel {
         const [row] = await this.db('profile').where({ id }).update({
             ...changes, ...lists, utc_updated_on: this.db.fn.now()
         }).returning('*');
-        return row;
+        return { ...row, known: knownOf(row) };
     }
 }
 

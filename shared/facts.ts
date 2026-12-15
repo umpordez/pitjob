@@ -29,6 +29,8 @@ export type Region = typeof REGIONS[number];
 export interface Facts {
     /** As postings write them: "Node.js", "React Native". */
     skills: string[];
+    /** The kind of business or of work: "Payments", "Edtech". */
+    areas: string[];
     regions: Region[];
     seniority: Seniority | '';
     contract: Contract | '';
@@ -87,6 +89,53 @@ const SKILLS: [string, RegExp][] = [
 ];
 
 const MAX_SKILLS = 10;
+
+const AREAS: [string, RegExp][] = [
+    ['Payments', new RegExp(
+        '\\bpayments?\\b|\\bcheckout\\b|\\bbilling\\b|\\bpix\\b|\\bstripe\\b'
+        + '|\\basaas\\b|\\bsubscriptions?\\b|\\bpagamentos?\\b', 'i'
+    )],
+    ['Fintech', /\bfintech\b|\bbanking\b|\bneobank\b|\blending\b|\bfinancial services\b/i],
+    ['Crypto', /\bcrypto|\bblockchain\b|\bweb3\b|\bstablecoin|\bdefi\b/i],
+    ['E-commerce', /\be-?commerce\b|\bmarketplace\b|\bshopify\b|\bstorefront\b/i],
+    ['Edtech', new RegExp(
+        '\\bed-?tech\\b|\\be-?learning\\b|\\bonline courses?\\b|\\bstudents\\b'
+        + '|\\bcursos\\b|\\balunos\\b|\\bensino\\b', 'i'
+    )],
+    ['Healthcare', /\bhealth(?:care|tech)\b|\bmedical\b|\bpatients?\b|\bclinic(?:al|s)?\b/i],
+    ['Automotive', /\bautomotive\b|\bdealerships?\b|\bvehicles?\b/i],
+    ['Integrations', new RegExp(
+        '\\bintegrations?\\b|\\bthird[- ]party apis?\\b|\\bwebhooks?\\b'
+        + '|\\bsoap\\b|\\berp\\b|\\bintegra[çc][õo]es\\b', 'i'
+    )],
+    ['Mobile', /\bmobile\b|\biOS\b|\bandroid\b|\breact[- ]native\b|\bapp store\b/i],
+    ['Developer tools', /\bdeveloper (?:tools?|platform|experience)\b|\bdevtools\b|\bsdks?\b/i],
+    ['AI', /\bllms?\b|\bai agents?\b|\bmachine learning\b|\bgenerative ai\b|\bagentic\b/i],
+    ['Data', /\betl\b|\bdata pipelines?\b|\bdata warehouse\b|\banalytics\b/i],
+    ['Infrastructure', /\bdevops\b|\bsre\b|\bplatform engineer|\binfrastructure engineer/i],
+    ['Real time', /\bwebsockets?\b|\breal[- ]time\b|\bsocket\.io\b/i],
+    ['SaaS', /\bsaas\b|\bb2b\b/i],
+    ['Messaging', /\bsms\b|\btwilio\b|\bnotifications?\b|\btransactional email\b/i],
+    ['Scheduling', /\bscheduling\b|\bappointments?\b|\bbooking\b|\bcalendar\b/i],
+    ['Logistics', /\blogistics\b|\bshipping\b|\bfreight\b|\bsupply chain\b/i],
+    ['Security', /\bcyber ?security\b|\binfosec\b|\bsecurity (?:engineer|platform|product)/i]
+];
+
+const MAX_AREAS = 5;
+const ABOUT_CHARS = 1500;
+
+/** The technologies a text names, as the dictionary writes them. */
+export function skillsIn(text: string): string[] {
+    return SKILLS.filter(([, pattern]) => pattern.test(text))
+        .map(([label]) => label);
+}
+
+export function areasIn(text: string): string[] {
+    return AREAS.filter(([, pattern]) => pattern.test(text))
+        .map(([label]) => label);
+}
+
+export const AREA_NAMES = AREAS.map(([label]) => label);
 
 const REGION_WORDS: [Region, RegExp][] = [
     ['brazil', /\bbra[sz]il\b|\bbrazilian\b|\bS[ãa]o Paulo\b/i],
@@ -167,6 +216,9 @@ export function readFacts(job: Readable): Facts {
         skills: skills.filter(skill => skill !== 'SQL'
             || !skills.some(other => /SQL./.test(other) || other === 'MySQL'))
             .slice(0, MAX_SKILLS),
+        // What the company does is said at the top; further down,
+        // every posting says "health" and "security" somewhere.
+        areas: areasIn(text.slice(0, ABOUT_CHARS)).slice(0, MAX_AREAS),
         regions,
         seniority: SENIORITY_WORDS
             .find(([, pattern]) => pattern.test(job.title))?.[0] ?? '',
@@ -220,4 +272,69 @@ export function linkTo(url: string): { host: string; kind: LinkKind } | null {
             ? 'apply'
             : BOARD_HOSTS.test(host) ? 'board' : 'site'
     };
+}
+
+/** What a profile knows, in the words the facts of a job use. */
+export interface Known {
+    skills: string[];
+    areas: string[];
+    titles: string[];
+    /** Regions a job can name and still hire them. */
+    regions: Region[];
+}
+
+const TITLE_NOISE =
+    /\b(?:senior|sr|staff|lead|principal|junior|mid|the|of|and)\b/g;
+
+const words = (title: string) => title.toLowerCase()
+    .replace(/[^a-z0-9.#+ ]+/g, ' ').replace(TITLE_NOISE, ' ')
+    .split(/\s+/).filter(word => word.length > 2);
+
+// What each part weighs. They add up to 100.
+const SKILL_POINTS = 45;
+const TITLE_POINTS = 20;
+const REGION_POINTS = 20;
+const AREA_POINTS = 10;
+const LEVEL_POINTS = 5;
+// One skill in common is every posting; three is a stack.
+const A_STACK = 3;
+
+/**
+ * 0 to 100: how much a posting looks like the profile, by its facts.
+ * It is rough on purpose: it only orders what the AI has not read.
+ */
+export function matchOf(
+    job: Pick<Facts, 'skills' | 'areas' | 'regions' | 'seniority'>
+        & { title: string },
+    known: Known
+): number {
+    const have = job.skills.filter(skill => known.skills.includes(skill));
+    // A posting that names no technology says nothing either way.
+    const skills = job.skills.length
+        ? have.length / job.skills.length
+            * Math.min(1, have.length / A_STACK)
+        : 0.4;
+    const area = !job.areas.length
+        ? 0.5
+        : job.areas.some(one => known.areas.includes(one)) ? 1 : 0;
+
+    const inTitle = words(job.title);
+    const title = Math.max(0, ...known.titles.map(wanted => {
+        const asked = words(wanted);
+        return asked.length
+            ? asked.filter(word => inTitle.includes(word)).length
+                / asked.length
+            : 0;
+    }));
+
+    const region = !job.regions.length
+        ? 0.5
+        : job.regions.some(one => known.regions.includes(one)) ? 1 : 0;
+    const level = job.seniority === 'junior'
+        ? 0
+        : job.seniority === 'mid' ? 0.5 : 1;
+
+    return Math.round(skills * SKILL_POINTS + title * TITLE_POINTS
+        + region * REGION_POINTS + area * AREA_POINTS
+        + level * LEVEL_POINTS);
 }

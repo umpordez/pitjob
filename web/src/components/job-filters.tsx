@@ -8,7 +8,7 @@ import type { Eligible, Facet, JobFilters, JobPage, Remote } from '@shared/jobs'
 
 /** What the list can be narrowed by, besides the search and the folder. */
 export type Picked = Pick<JobFilters,
-    | 'skill' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
+    | 'skill' | 'area' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
     | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite'>;
 
 type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
@@ -16,6 +16,7 @@ type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
 // In the order people ask: can I do it, can I be hired, on what terms.
 const GROUPS: { key: Group; facets: keyof JobPage }[] = [
     { key: 'skill', facets: 'skills' },
+    { key: 'area', facets: 'areas' },
     { key: 'region', facets: 'regions' },
     { key: 'remote', facets: 'remotes' },
     { key: 'eligible', facets: 'eligibles' },
@@ -56,10 +57,12 @@ function useLabel() {
 }
 
 /** One button; the choices open under it, grouped, with counts. */
-export function FilterMenu({ page, picked, mine, onChange }: {
+export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
     page: JobPage | undefined;
     /** The person's skills: those come first among the skills. */
     mine: Set<string>;
+    /** And the areas they have worked in, first among the areas. */
+    myAreas: Set<string>;
     picked: Picked;
     onChange: (picked: Picked) => void;
 }) {
@@ -133,9 +136,10 @@ export function FilterMenu({ page, picked, mine, onChange }: {
                         </FacetGroup>
                         {GROUPS.map(({ key, facets }) => {
                             const found = (page?.[facets] ?? []) as Facet[];
-                            const has = ({ value }: Facet) =>
-                                Number(mine.has(value.toLowerCase()));
-                            const list = key === 'skill'
+                            const has = ({ value }: Facet) => Number(key === 'skill'
+                                ? mine.has(value.toLowerCase())
+                                : myAreas.has(value));
+                            const list = key === 'skill' || key === 'area'
                                 ? [...found].sort((a, b) => has(b) - has(a))
                                 : found;
                             return list.length > 0 && (

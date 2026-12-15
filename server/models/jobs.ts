@@ -10,11 +10,14 @@ import {
     type JobInput,
     type JobPage,
     type Remote,
+    type Requirement,
     type Status,
     type Verdict
 } from '../../shared/jobs.js';
 import {
+    matchOf,
     readFacts,
+    type Known,
     type Contract,
     type Facts,
     type Hirer,
@@ -32,12 +35,14 @@ const LIST_COLUMNS = [
     'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
     'applied_on', 'follow_up_on', 'score', 'verdict', 'summary', 'pros',
     'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
-    'seniority', 'contract', 'hirer', 'kit',
+    'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
+    'requirements', 'how_to_apply',
     'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
 
 const ORDER = {
-    score: 'score DESC NULLS LAST, utc_created_on DESC, id',
+    score: 'score DESC NULLS LAST, match DESC NULLS LAST, '
+        + 'utc_created_on DESC, id',
     newest: 'coalesce(posted_on, utc_created_on::date) DESC, '
         + 'utc_created_on DESC, id'
 };
@@ -55,6 +60,8 @@ export interface Score {
     seniority: Seniority | '';
     contract: Contract | '';
     hirer: Hirer;
+    requirements: Requirement[];
+    how_to_apply: string;
     tags: string[];
     salary: string;
     location: string;
@@ -67,11 +74,12 @@ function sameAs(title: string, company: string): string {
 
 /** The facts of a posting, as the columns take them. */
 function factColumns(job: Readable) {
-    const { skills, regions, ...rest }: Facts = readFacts(job);
+    const { skills, regions, areas, ...rest }: Facts = readFacts(job);
     return {
         ...rest,
         skills: JSON.stringify(skills),
-        regions: JSON.stringify(regions)
+        regions: JSON.stringify(regions),
+        areas: JSON.stringify(areas)
     };
 }
 
@@ -84,7 +92,9 @@ const FACETS = {
     eligibles: 'eligible'
 } as const;
 
-const LIST_FACETS = { tags: 'tags', skills: 'skills', regions: 'regions' };
+const LIST_FACETS = {
+    tags: 'tags', skills: 'skills', regions: 'regions', areas: 'areas'
+};
 
 /** Everything that touches the `jobs` table. */
 export class JobModel {
@@ -110,6 +120,11 @@ export class JobModel {
             }
             if (skill) {
                 query.whereRaw('skills @> ?::jsonb', [JSON.stringify([skill])]);
+            }
+            if (filters.area) {
+                query.whereRaw(
+                    'areas @> ?::jsonb', [JSON.stringify([filters.area])]
+                );
             }
             if (region) {
                 query.whereRaw(
@@ -286,7 +301,8 @@ export class JobModel {
             .insert(fresh.map(job => ({
                 ...job,
                 ...factColumns(job),
-                utc_facts_on: this.db.fn.now(),
+                // The next search works out the match.
+                utc_facts_on: null,
                 source
             })))
             .onConflict(['source', 'external_id']).ignore()
@@ -315,16 +331,35 @@ export class JobModel {
         };
     }
 
-    /** Reads the facts of jobs saved before there were facts. */
-    async fillFacts(): Promise<number> {
+    /** Reads the facts of jobs that came in before a fact existed. */
+    async fillFacts(known: Known): Promise<number> {
         const waiting = await this.db<Job>('jobs').whereNull('utc_facts_on')
-            .select('id', 'title', 'company', 'location', 'description');
+            .select('id', 'title', 'company', 'location', 'description',
+                'utc_scored_on');
         for (const job of waiting) {
+            const { seniority, contract, hirer, ...read } = factColumns(job);
             await this.db('jobs').where({ id: job.id }).update({
-                ...factColumns(job), utc_facts_on: this.db.fn.now()
+                ...read,
+                // What the AI said of these stays.
+                ...!job.utc_scored_on && { seniority, contract, hirer },
+                utc_facts_on: this.db.fn.now()
             });
         }
+        await this.rematch(known);
         return waiting.length;
+    }
+
+    /** Works out again how much each job looks like the profile. */
+    async rematch(known: Known): Promise<void> {
+        const jobs = await this.db<Job>('jobs')
+            .select('id', 'title', 'skills', 'areas', 'regions', 'seniority',
+                'match');
+        for (const job of jobs) {
+            const match = matchOf(job, known);
+            if (match !== job.match) {
+                await this.db('jobs').where({ id: job.id }).update({ match });
+            }
+        }
     }
 
     /** Archives what is new and scored low. Says how many. */
@@ -376,6 +411,8 @@ export class JobModel {
             ...score.seniority && { seniority: score.seniority },
             ...score.contract && { contract: score.contract },
             hirer: score.hirer,
+            requirements: JSON.stringify(score.requirements),
+            how_to_apply: score.how_to_apply,
             tags: JSON.stringify(tags),
             // What the site said wins over what the AI read.
             salary: job.salary || score.salary,

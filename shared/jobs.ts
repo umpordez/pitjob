@@ -52,6 +52,14 @@ export const KIT_FIELDS = [
     'pitch', 'note', 'about', 'why', 'experience'
 ] as const;
 
+export const HAS = ['yes', 'partly', 'no'] as const;
+
+export interface Requirement {
+    /** In the posting's words. */
+    text: string;
+    has: typeof HAS[number];
+}
+
 /** What a person can change. */
 export interface JobInput {
     title: string;
@@ -91,10 +99,17 @@ export interface Job extends JobInput {
     remote: Remote | null;
     /** Read from the posting when it came in; see facts.ts. */
     skills: string[];
+    areas: string[];
     regions: Region[];
     seniority: Seniority | '';
     contract: Contract | '';
     hirer: Hirer | '';
+    /** 0 to 100 by the facts alone; null until read. */
+    match: number | null;
+    /** What the posting requires, and whether they have it. */
+    requirements: Requirement[];
+    /** What the posting asks of whoever applies, or ''. */
+    how_to_apply: string;
     utc_scored_on: string | null;
     utc_created_on: string;
     utc_updated_on: string;
@@ -108,6 +123,7 @@ export interface JobFilters {
     minScore?: number;
     favorite?: boolean;
     skill?: string;
+    area?: string;
     region?: Region;
     seniority?: Seniority;
     contract?: Contract;
@@ -144,6 +160,7 @@ export interface JobPage {
     tags: Facet[];
     sources: Facet[];
     skills: Facet[];
+    areas: Facet[];
     regions: Facet[];
     seniorities: Facet[];
     contracts: Facet[];

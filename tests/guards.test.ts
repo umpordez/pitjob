@@ -116,3 +116,27 @@ test('facts: what a posting says, read by words', async () => {
     assert.equal(linkTo('https://remoteok.com/jobs/1')?.kind, 'board');
     assert.equal(linkTo('https://www.acme.com/careers')?.kind, 'site');
 });
+
+test('match: how much a posting looks like the profile', async () => {
+    const { matchOf, readFacts } = await import('../shared/facts.js');
+    const known = {
+        skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL'],
+        areas: ['Payments'],
+        titles: ['Senior Backend Engineer'],
+        regions: ['brazil', 'latam', 'worldwide'] as const
+    };
+    const of = (title: string, location: string, description: string) =>
+        matchOf({
+            title, ...readFacts({ title, company: '', location, description })
+        }, { ...known, regions: [...known.regions] });
+
+    const close = of('Senior Backend Engineer', 'Remote, LATAM',
+        'Node.js, TypeScript and PostgreSQL. Payments.');
+    const far = of('Junior Java Developer', 'United States', 'Java, Kotlin');
+    assert.equal(close, 100);
+    assert.ok(far < 20, String(far));
+    assert.deepEqual(readFacts({
+        title: 'Engineer', company: '', location: '',
+        description: 'Checkout and billing for online courses.'
+    }).areas, ['Payments', 'Edtech']);
+});

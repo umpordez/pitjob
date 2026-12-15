@@ -11,6 +11,7 @@ import type { Profile } from '../../shared/profile.js';
 import { findTells } from '../../shared/tells.js';
 import { aiFor, type Ai } from '../ai/index.js';
 import { addedFacts, locate } from '../guard.js';
+import { JobModel } from '../models/jobs.js';
 import { ProfileModel } from '../models/profile.js';
 import { SettingsModel } from '../models/settings.js';
 import {
@@ -36,7 +37,12 @@ const profileInput = z.object({
     voice: z.string().max(5000),
     titles: words,
     skills: words,
-    terms: words
+    terms: words,
+    cases: z.array(z.object({
+        area: z.string().trim().max(60),
+        title: z.string().trim().min(1).max(200),
+        text: z.string().trim().max(3000)
+    })).max(60)
 });
 
 const resume = z.string().trim().min(50).max(60_000);
@@ -87,7 +93,11 @@ export function profileRoutes(db: Knex): Router {
 
     router.patch('/', async (req, res) => {
         const changes = profileInput.partial().parse(req.body);
-        res.json({ ok: true, profile: await profiles.update(changes) });
+        const profile = await profiles.update(changes);
+        // What they know changed, so how much each job looks like
+        // them did too.
+        await new JobModel(db).rematch(profile.known);
+        res.json({ ok: true, profile });
     });
 
     // Titles, skills and search words out of the resume. Nothing is

@@ -13,6 +13,7 @@ import { HttpError } from './errors.js';
 import { ROOT } from './root.js';
 import { Hunter } from './hunt.js';
 import { JobModel } from './models/jobs.js';
+import { ProfileModel } from './models/profile.js';
 import { answerRoutes } from './routes/answers.js';
 import { huntRoutes } from './routes/hunts.js';
 import { jobRoutes } from './routes/jobs.js';
@@ -87,7 +88,9 @@ export async function startServer({ db, port, dev = false }: {
 }): Promise<{ port: number; server: http.Server; hunter: Hunter }> {
     const hunter = new Hunter(db);
     const app = makeApi(db, hunter);
-    await new JobModel(db).fillFacts();
+    await new JobModel(db).fillFacts(
+        (await new ProfileModel(db).get()).known
+    );
     const server = http.createServer(app);
 
     if (dev) {
