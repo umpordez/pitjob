@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import type { ChatStep } from '../shared/chat.js';
+import type { Job } from '../shared/jobs.js';
 import type { Profile } from '../shared/profile.js';
 import type { Ai } from '../server/ai/index.js';
 import { converse } from '../server/agent/agent.js';
@@ -54,6 +55,20 @@ test('agent: a tool runs, and its result is in the next question', async () => {
     ]);
     assert.deepEqual(told, steps);
     assert.match(ai.prompts[1], /<result>\n42\n<\/result>/);
+});
+
+test('agent: the job on screen is in the first question', async () => {
+    const ai = scripted([{ calls: [], reply: 'ok' }]);
+    const job = {
+        id: '1', title: 'Engineer', company: 'Acme', external_id: 'x-1',
+        description: 'Build the API'
+    } as unknown as Job;
+    await converse(
+        ai, [double], { profile, history: [], text: 'hi', counts: {}, job },
+        new AbortController().signal, { doing: () => {}, step: () => {} }
+    );
+    assert.match(ai.prompts[0], /Build the API/);
+    assert.doesNotMatch(ai.prompts[0], /x-1/);
 });
 
 test('agent: a failed call goes back to the AI, not to the person', async () => {

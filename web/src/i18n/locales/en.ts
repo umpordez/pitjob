@@ -45,6 +45,7 @@ export default {
         placeholder: 'Ask about your jobs...',
         send: 'Send',
         sending: 'Sending...',
+        seconds: '{{seconds}} s',
         about: 'About: {{title}}',
         leaveOut: 'Ask without this job',
         by: 'Answered by {{ai}}',

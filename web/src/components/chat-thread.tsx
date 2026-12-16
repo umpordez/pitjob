@@ -12,6 +12,7 @@ import { useAssistant, type Run } from '@/hooks/use-assistant';
 import { useMessages } from '@/hooks/use-chats';
 import { useCopy } from '@/hooks/use-copy';
 import { useJob } from '@/hooks/use-jobs';
+import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import { plainText } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,10 @@ export function ChatThread({ onFollow }: {
     const scroller = useRef<HTMLDivElement>(null);
     const lastQuestion = useRef<HTMLDivElement>(null);
     const here = run && run.chatId === chatId ? run : null;
-    const question = here?.question ?? null;
+    const last = messages?.at(-1);
+    // The server saves it at once, so it may be among the messages already.
+    const isSaved = last?.role === 'user' && last.text === here?.question?.trim();
+    const question = isSaved ? null : here?.question ?? null;
     const asked = messages?.filter(({ role }) => role === 'user').at(-1)?.id;
 
     // A new question, an answer or another conversation: the question
@@ -199,6 +203,7 @@ function Steps({ steps }: { steps: ChatStep[] }) {
 /** The answer on its way, or why there is none. */
 function Progress({ run }: { run: Run }) {
     const { t } = useTranslation();
+    const seconds = useSeconds(run.state === 'working');
     return (
         <div className="space-y-2">
             <By />
@@ -206,7 +211,11 @@ function Progress({ run }: { run: Run }) {
             {run.state === 'working' && (
                 <p role="status" className="flex items-center gap-2 text-sm">
                     <span className="mx-[3px] h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
-                    {run.doing || t('chat.sending')}
+                    <span className="min-w-0 break-words">{run.doing || t('chat.sending')}</span>
+                    {/* Not read aloud every second. */}
+                    <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
+                        {t('chat.seconds', { seconds })}
+                    </span>
                 </p>
             )}
             {run.state === 'stopped' && (

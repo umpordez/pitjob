@@ -39,6 +39,7 @@ import {
     useScoreJob
 } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
+import { useSeconds } from '@/hooks/use-seconds';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
 import {
@@ -842,16 +843,7 @@ function WriteButton({ label, about, main = false, writing, disabled = false, on
     onClick: () => void;
 }) {
     const { t } = useTranslation();
-    const [seconds, setSeconds] = useState(0);
-
-    useEffect(() => {
-        if (!writing) {
-            return;
-        }
-        setSeconds(0);
-        const timer = setInterval(() => setSeconds(n => n + 1), 1000);
-        return () => clearInterval(timer);
-    }, [writing]);
+    const seconds = useSeconds(writing);
 
     return (
         <Button

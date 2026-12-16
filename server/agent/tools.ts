@@ -28,16 +28,28 @@ export interface Tool {
     /** For the AI: what it does and when to use it. */
     about: string;
     input: z.ZodType;
-    /** For the person, while it runs. */
+    /** For the person, when it is done: "Read 2 postings". */
     label(input: unknown): string;
+    /** While it runs, for the ones that take long. */
+    doing?(input: unknown): string;
     changes: boolean;
     run(input: unknown, signal: AbortSignal): Promise<unknown>;
 }
 
+/** A job as the AI reads it. */
+export function whole(job: Job): object {
+    const { external_id: _e, ...rest } = job;
+    return { ...rest, description: job.description.slice(0, 7000) };
+}
+
+// Past this, an answer without the web is better than more waiting.
+const RESEARCH_TIME = 90_000;
+
 function tool<T>(
-    one: Omit<Tool, 'input' | 'label' | 'run' | 'changes'> & {
+    one: Omit<Tool, 'input' | 'label' | 'doing' | 'run' | 'changes'> & {
         input: z.ZodType<T>;
         label: (input: T) => string;
+        doing?: (input: T) => string;
         changes?: boolean;
         run: (input: T, signal: AbortSignal) => Promise<unknown>;
     }
@@ -46,6 +58,7 @@ function tool<T>(
         ...one,
         changes: !!one.changes,
         label: input => one.label(one.input.parse(input)),
+        doing: input => (one.doing ?? one.label)(one.input.parse(input)),
         run: (input, signal) => one.run(one.input.parse(input), signal)
     };
 }
@@ -171,10 +184,9 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
             input: z.object({ ids: z.array(id).min(1).max(5) }),
             label: input => `Read ${input.ids.length} `
                 + `${input.ids.length === 1 ? 'posting' : 'postings'}`,
-            run: async input => Promise.all(input.ids.map(async one => {
-                const { external_id: _e, ...job } = await jobs.get(one);
-                return { ...job, description: job.description.slice(0, 7000) };
-            }))
+            run: async input => Promise.all(
+                input.ids.map(async one => whole(await jobs.get(one)))
+            )
         }),
         tool({
             name: 'change_jobs',
@@ -277,11 +289,15 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
             name: 'research',
             about: 'The research agent: looks something up on the web, '
                 + 'like what a company does, its size, funding, layoffs, '
-                + 'what people say of its hiring. The question goes to '
+                + 'what people say of its hiring. It is slow, up to a '
+                + 'minute and a half: one call per message, and only when '
+                + 'the answer is not in the posting. The question goes to '
                 + 'outside services: it never carries the name, email, '
                 + 'phone or employers of the person.',
             input: z.object({ question: z.string().min(5).max(1000) }),
             label: input => `Searched the web: ${input.question.slice(0, 80)}`,
+            doing: input =>
+                `Searching the web: ${input.question.slice(0, 80)}`,
             async run({ question }, signal) {
                 if (isPrivate(question, await profiles.get())) {
                     throw new HttpError('invalid', 400,
@@ -293,18 +309,31 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                         `${ai.name} cannot search the web without a search`
                         + ' key: add one in Settings');
                 }
-                return ai.ask({
+                const limit = AbortSignal.timeout(RESEARCH_TIME);
+                const asked = ai.ask({
                     prompt: `Look this up on the web and answer in under 250 words,
 facts only, each with the address of the page it came from. Say what
-you could not find. Today is ${new Date().toISOString().slice(0, 10)}.
+you could not find. Be quick: at most 4 searches and 3 pages, at the
+same time when you can. Today is ${new Date().toISOString().slice(0, 10)}.
 
 ${question}`,
                     schema: z.object({
                         answer: z.string(), sources: z.array(z.string())
                     }),
                     web: true,
-                    signal
+                    effort: 'low',
+                    signal: AbortSignal.any([signal, limit])
                 });
+                try {
+                    return await asked;
+                } catch (err) {
+                    if (limit.aborted) {
+                        throw new HttpError('aiFailed', 504,
+                            'The web took too long. Answer without it and'
+                            + ' say so; do not search again');
+                    }
+                    throw err;
+                }
             }
         }),
         tool({
