@@ -3,6 +3,7 @@ import { boardOfLink } from '../shared/boards.js';
 import type { Hunt, HuntInput } from '../shared/hunts.js';
 import type { Profile } from '../shared/profile.js';
 import { aiFor, type Ai } from './ai/index.js';
+import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
 import { HuntModel } from './models/hunts.js';
 import { JobModel } from './models/jobs.js';
@@ -42,6 +43,8 @@ const SKILLS_TO_MATCH = 3;
 const LOOKUPS = 12;
 const LOOKUPS_AT_ONCE = 2;
 const KNOWN_LIMIT = 300;
+// Companies the AI reads about after a deep search: a minute each.
+const RESEARCHES = 12;
 const CHECK_EVERY = 10 * 60 * 1000;
 
 /** Runs the searches, one at a time. */
@@ -50,6 +53,7 @@ export class Hunter {
     private readonly jobs: JobModel;
     private readonly profiles: ProfileModel;
     private readonly settings: SettingsModel;
+    private readonly companies: Companies;
     private current: { id: string; abort: AbortController } | null = null;
 
     constructor(db: Knex) {
@@ -57,6 +61,7 @@ export class Hunter {
         this.jobs = new JobModel(db);
         this.profiles = new ProfileModel(db);
         this.settings = new SettingsModel(db);
+        this.companies = new Companies(db);
     }
 
     get running(): boolean {
@@ -180,6 +185,33 @@ export class Hunter {
         if (input.score) {
             await this.score(id, aiFor(settings, 'score'), profile, say, signal);
         }
+        await this.companies.find(signal);
+        // Only where the AI was asked to go to the web.
+        if (input.web && aiFor(settings).canSearch) {
+            await this.lookUp(say, signal);
+        }
+    }
+
+    /** Who is behind the best of the new jobs. */
+    private async lookUp(
+        say: (text: string, isError?: boolean) => Promise<void>,
+        signal: AbortSignal
+    ): Promise<void> {
+        const jobs = await this.companies.unknown(RESEARCHES);
+        if (!jobs.length) {
+            return;
+        }
+        await say(`Looking up ${jobs.length} companies with a good job`);
+        await inParallel(jobs, AI_AT_ONCE, async job => {
+            signal.throwIfAborted();
+            try {
+                await this.companies.research(job, signal);
+            } catch (err) {
+                signal.throwIfAborted();
+                console.error('[hunt] company failed', err);
+                await say(`${job.company}: ${errorText(err)}`, true);
+            }
+        });
     }
 
     /**
@@ -224,7 +256,9 @@ export class Hunter {
         await inParallel(sites, SITES_AT_ONCE, async site => {
             signal.throwIfAborted();
             try {
-                const found = await site.find(profile, signal);
+                const found = await this.companies.sign(
+                    site.id, await site.find(profile, signal), signal
+                );
                 await this.jobs.seen(site.id, found, !!site.complete);
                 const kept = await this.jobs.addFound(
                     site.id,

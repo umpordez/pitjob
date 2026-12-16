@@ -17,8 +17,8 @@ const marked = z.looseObject({
     description: z.string()
 });
 
-/** The description in the JSON that a page carries for search engines. */
-function fromJson(html: string): string {
+/** The posting in the JSON that a page carries for search engines. */
+export function markedPosting(html: string): z.infer<typeof marked> | null {
     const scripts = html.matchAll(
         /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
     );
@@ -36,14 +36,19 @@ function fromJson(html: string): string {
         for (const item of items) {
             const { data: found } = marked.safeParse(item);
             if (found && [found['@type']].flat().includes('JobPosting')) {
-                // Some write the HTML with its tags escaped.
-                return /<\w/.test(found.description)
-                    ? toText(found.description)
-                    : toText(toText(found.description));
+                return found;
             }
         }
     }
-    return '';
+    return null;
+}
+
+function fromJson(html: string): string {
+    const { description = '' } = markedPosting(html) ?? {};
+    // Some write the HTML with its tags escaped.
+    return /<\w/.test(description)
+        ? toText(description)
+        : toText(toText(description));
 }
 
 /** What is inside the first element whose opening tag matches. */

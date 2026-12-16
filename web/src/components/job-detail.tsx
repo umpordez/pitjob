@@ -32,6 +32,7 @@ import { useAssistant } from '@/hooks/use-assistant';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useCopy } from '@/hooks/use-copy';
 import {
+    useAbout,
     useDeleteJob,
     useDraft,
     useJob,
@@ -40,9 +41,11 @@ import {
     useTldr
 } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
+import { useSettings } from '@/hooks/use-settings';
 import { useSeconds } from '@/hooks/use-seconds';
 import { areaName, heatText } from '@/lib/facts';
 import { cn, formatCalendarDate, formatNumber } from '@/lib/utils';
+import { ABOUT_FACTS, type About } from '@shared/company';
 import { linkTo } from '@shared/facts';
 import {
     KIT_TEXTS,
@@ -110,13 +113,14 @@ export function JobDetail({ id, row, ...rest }: {
             job={job}
             description={full?.description}
             applied={data?.applied ?? []}
+            about={data?.about}
             {...rest}
         />
     );
 }
 
 function Detail({
-    job, description, applied, versions, onVersion, onDropVersions, mine, tab, onTab,
+    job, description, applied, about, versions, onVersion, onDropVersions, mine, tab, onTab,
     tagSuggestions, onMove, onClose
 }: {
     job: Job;
@@ -124,6 +128,8 @@ function Detail({
     description: string | undefined;
     /** Where they applied in the same company. */
     applied: Applied[];
+    /** null when nobody looked the company up. */
+    about: About | null | undefined;
 } & Shared) {
     const { t } = useTranslation();
     const save = useSaveJob();
@@ -272,6 +278,7 @@ function Detail({
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8">
                 {tab === 'read' && (
                     <ReadTab
+                        about={about}
                         job={job}
                         description={description}
                         mine={mine}
@@ -320,10 +327,11 @@ function Panel({ tone, icon: Icon, title, children }: {
  * and why not, what is missing, and then the posting itself.
  */
 function ReadTab({
-    job, description, mine, versions, onVersion, onDropVersions
+    job, description, about, mine, versions, onVersion, onDropVersions
 }: {
     job: Job;
     description: string | undefined;
+    about: About | null | undefined;
 } & Pick<Shared, 'mine' | 'versions' | 'onVersion' | 'onDropVersions'>) {
     const { t } = useTranslation();
     const scored = job.score !== null;
@@ -370,6 +378,7 @@ function ReadTab({
                 </div>
             )}
 
+            <AboutCompany key={job.id} job={job} about={about} />
             <HowToApply job={job} />
             <Requirements job={job} />
 
@@ -404,9 +413,11 @@ function TlDr({ job, mine, readable }: {
     const { t } = useTranslation();
     const ask = useTldr();
     const rows: { name: string; value: ReactNode }[] = [];
+    if (job.company || job.tldr) {
+        rows.push({ name: t('tldr.company'), value: <Company job={job} /> });
+    }
     if (job.tldr) {
         rows.push(
-            { name: t('tldr.company'), value: job.tldr.company },
             { name: t('tldr.work'), value: job.tldr.work }
         );
     }
@@ -452,6 +463,109 @@ function TlDr({ job, mine, readable }: {
                 ))}
             </dl>
         </div>
+    );
+}
+
+/** Its name, its site and what it does. */
+function Company({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const site = job.company_site && linkTo(job.company_site);
+    return (
+        <>
+            <span className="font-semibold">{job.company}</span>
+            {site ? (
+                <a
+                    href={job.company_site}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ml-2 inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                    {site.host}
+                    <ExternalLink className="h-3 w-3" />
+                </a>
+            ) : job.company && (
+                <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`"${job.company}"`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ml-2 text-sm text-muted-foreground hover:underline"
+                >
+                    {t('company.search')}
+                </a>
+            )}
+            {job.tldr && (
+                <span className={cn('block', !job.tldr.company && 'text-muted-foreground')}>
+                    {job.tldr.company || t('tldr.unsaid')}
+                </span>
+            )}
+        </>
+    );
+}
+
+/** What the web says of the company, once someone asks for it. */
+function AboutCompany({ job, about }: { job: Job; about: About | null | undefined }) {
+    const { t } = useTranslation();
+    const { data: settings } = useSettings();
+    const ask = useAbout();
+    const facts = ABOUT_FACTS.filter(fact => about?.[fact]);
+    if (!job.company || about === undefined || (!about && !settings?.can_search)) {
+        return null;
+    }
+    return (
+        <Section title={t('company.title', { company: job.company })}>
+            {about && (
+                <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_1fr] sm:gap-y-2">
+                    {facts.map(fact => (
+                        <div key={fact} className="contents">
+                            <dt className="text-sm text-muted-foreground sm:pt-0.5">
+                                {t(`company.${fact}`)}
+                            </dt>
+                            <dd className={cn('max-w-[68ch]', fact === 'watch' && 'text-maybe')}>
+                                {about[fact]}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+            {about && !facts.length && (
+                <p className="text-muted-foreground">{t('company.nothing')}</p>
+            )}
+            {!!about?.links.length && (
+                <p className="flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
+                    <span className="text-muted-foreground">{t('company.links')}</span>
+                    {about.links.map(url => (
+                        <a
+                            key={url}
+                            href={url}
+                            title={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary hover:underline"
+                        >
+                            {linkTo(url)?.host}
+                        </a>
+                    ))}
+                </p>
+            )}
+            {settings?.can_search && (
+                <div className={cn('flex flex-wrap items-center gap-3', about && 'pt-3')}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={ask.isPending}
+                        onClick={() => ask.mutate(job.id)}
+                    >
+                        <Sparkles />
+                        {t(ask.isPending
+                            ? 'company.asking'
+                            : about ? 'company.askAgain' : 'company.ask')}
+                    </Button>
+                    {!about && (
+                        <p className="text-sm text-muted-foreground">{t('company.hint')}</p>
+                    )}
+                </div>
+            )}
+        </Section>
     );
 }
 

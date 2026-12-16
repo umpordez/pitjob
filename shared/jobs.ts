@@ -112,6 +112,8 @@ export interface Job extends JobInput {
     source: string;
     external_id: string;
     posted_on: string | null;
+    /** "https://acme.com", or '' when not known. */
+    company_site: string;
     /** 0 to 100, null until the AI reads it. */
     score: number | null;
     verdict: Verdict | null;

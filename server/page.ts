@@ -69,6 +69,20 @@ export async function readPage(url: string): Promise<string> {
     return text.length > MIN_TEXT ? text : '';
 }
 
+/** A page as it is, and where its address led. null without one. */
+export async function readHtml(
+    url: string, signal?: AbortSignal
+): Promise<{ url: string; html: string } | null> {
+    try {
+        const page = await get(url, signal);
+        return page && { url: page.url, html: page.body.toString() };
+    } catch (err) {
+        signal?.throwIfAborted();
+        console.warn(`[page] ${url}`, err);
+        return null;
+    }
+}
+
 /** Refuses programs, so it is never fetched. */
 export const isLinkedIn = (url: string): boolean =>
     /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);

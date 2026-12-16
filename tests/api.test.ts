@@ -86,7 +86,8 @@ test('a job goes from found to applied', async () => {
 
     const saved = await jobs.saveScore(changed.data.job, {
         score: 140, verdict: 'go', summary: 'Fits',
-        tldr: { company: 'Makes maps', work: 'Build the API' }, pros: ['Node'],
+        company: '', tldr: { company: 'Makes maps', work: 'Build the API' },
+        pros: ['Node'],
         cons: [], tags: ['node', 'contract'], salary: '$90k', location: 'US'
     });
     assert.equal(saved.score, 100);

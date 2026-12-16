@@ -214,6 +214,24 @@ export default {
         company: 'The company itself',
         agency: 'Agency'
     },
+    company: {
+        search: 'Search for it',
+        title: 'About {{company}}',
+        what: 'What it does',
+        hiring: 'Who it hires',
+        reviews: 'From inside',
+        watch: 'Watch out',
+        size: 'People',
+        money: 'Money',
+        base: 'Based in',
+        founded: 'Since',
+        links: 'Sources:',
+        nothing: 'Nothing sure came up. There may be several with this name.',
+        ask: 'Look up the company',
+        asking: 'Searching the web...',
+        askAgain: 'Look it up again',
+        hint: 'What it does, who it hires and what people say about it. A minute or two.'
+    },
     tldr: {
         title: 'TL;DR',
         company: 'The company',

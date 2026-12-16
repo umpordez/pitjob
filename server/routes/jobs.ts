@@ -12,6 +12,7 @@ import {
     SORTS,
     STATUSES
 } from '../../shared/jobs.js';
+import { Companies } from '../companies.js';
 import { JobModel } from '../models/jobs.js';
 import { Work } from '../work.js';
 
@@ -87,6 +88,7 @@ export function jobRoutes(db: Knex): Router {
     const router = Router();
     const jobs = new JobModel(db);
     const work = new Work(db);
+    const companies = new Companies(db);
 
     router.get('/', async (req, res) => {
         const page = await jobs.list(filters.parse(req.query));
@@ -119,7 +121,11 @@ export function jobRoutes(db: Knex): Router {
     router.get('/:id', async (req, res) => {
         const { id } = params.parse(req.params);
         const job = await jobs.get(id);
-        res.json({ ok: true, job, applied: await jobs.appliedAt(job) });
+        res.json({
+            ok: true, job,
+            applied: await jobs.appliedAt(job),
+            about: await companies.about(job)
+        });
     });
 
     router.patch('/:id', async (req, res) => {
@@ -141,6 +147,11 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/tldr', async (req, res) => {
         const job = await work.tldr(params.parse(req.params).id);
         res.json({ ok: true, job });
+    });
+
+    router.post('/:id/about', async (req, res) => {
+        const about = await work.about(params.parse(req.params).id);
+        res.json({ ok: true, about });
     });
 
     router.post('/:id/draft', async (req, res) => {

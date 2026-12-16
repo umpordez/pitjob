@@ -72,6 +72,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/jobs/export.csv` | | every job, as a file |
 | `POST /api/jobs/:id/score` | | `job`, scored again |
 | `POST /api/jobs/:id/tldr` | | `job`, with what the company does and what the work is |
+| `POST /api/jobs/:id/about` | | `about`: the company, looked up on the web |
 | `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
@@ -160,8 +161,8 @@ and its texts under `settings` in i18n.
 - Terminal messages are in English; everything in the UI goes through
   `t()`, in every language: `en` (default), `pt-BR`, `es`. The server
   sends codes, not sentences, for what the app writes (`heat_why`, the
-  steps of the assistant). Postings and what the AI says of them stay in
-  the language they came in.
+  steps of the assistant). Postings stay in the language they came in;
+  what the AI writes about them comes in the language of the app.
 - Nothing here is about one person or one country: who is looking, from
   where and for what comes from the profile, in the database.
 - What the UI imports goes in `devDependencies`: Vite bundles it. Only

@@ -214,6 +214,24 @@ const es: Messages = {
         company: 'La propia empresa',
         agency: 'Consultora'
     },
+    company: {
+        search: 'Buscarla',
+        title: 'Sobre {{company}}',
+        what: 'Qué hace',
+        hiring: 'A quién contrata',
+        reviews: 'Desde dentro',
+        watch: 'Atención',
+        size: 'Tamaño',
+        money: 'Dinero',
+        base: 'Sede',
+        founded: 'Desde',
+        links: 'Fuentes:',
+        nothing: 'No apareció nada seguro. Puede haber varias con este nombre.',
+        ask: 'Investigar la empresa',
+        asking: 'Buscando en la web...',
+        askAgain: 'Investigar de nuevo',
+        hint: 'Qué hace, a quién contrata y qué dicen de ella. Uno o dos minutos.'
+    },
     tldr: {
         title: 'TL;DR',
         company: 'La empresa',

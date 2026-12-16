@@ -19,6 +19,7 @@ import {
     type Verdict
 } from '../../shared/jobs.js';
 import {
+    linkTo,
     matchOf,
     readFacts,
     type Known,
@@ -31,13 +32,15 @@ import {
 } from '../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../shared/heat.js';
 import { HttpError } from '../errors.js';
+import { plainName } from '../../shared/company.js';
+import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
 import { ProfileModel } from './profile.js';
 
 // The list leaves the description out: it is most of the weight.
 const LIST_COLUMNS = [
-    'id', 'source', 'external_id', 'url', 'title', 'company', 'location',
-    'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
+    'id', 'source', 'external_id', 'url', 'title', 'company',
+    'company_site', 'location', 'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
     'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
@@ -83,6 +86,7 @@ export interface Score {
     requirements: Requirement[];
     how_to_apply: string;
     tags: string[];
+    company: string;
     salary: string;
     location: string;
 }
@@ -118,12 +122,9 @@ function factColumns(job: Readable) {
     };
 }
 
-/** "Oowlish Technology" and "Oowlish, Inc." are one company. */
-function plainName(company: string): string {
-    return company.toLowerCase()
-        .replace(/\b(?:inc|llc|ltd|corp|technology|technologies|labs)\b/g, '')
-        .replace(/[^a-z0-9]+/g, '');
-}
+export type Siteless = Pick<
+    Job, 'id' | 'company' | 'url' | 'source' | 'description'
+> & { board: string };
 
 export interface Boardless {
     company: string;
@@ -409,6 +410,8 @@ export class JobModel {
         const created = await this.db('jobs')
             .insert(fresh.map(job => ({
                 ...job,
+                company_site: job.company_site
+                    || siteIn(job.description, job.company),
                 ...factColumns(job),
                 // The next search works out the match.
                 utc_facts_on: null,
@@ -439,7 +442,8 @@ export class JobModel {
             .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
                 'reposts', 'utc_closed_on', 'utc_missing_on',
-                'first_posted_on', 'pool', 'board');
+                'first_posted_on', 'pool', 'board', 'company',
+                'company_site');
         const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
         const ids = new Set(saved.map(job => job.external_id));
@@ -462,10 +466,15 @@ export class JobModel {
             }
             const newer = !!now.posted_on && !!job.posted_on
                 && daysBetween(job.posted_on, now.posted_on) >= REPOST_DAYS;
+            // From before the name behind the board was known.
+            const unnamed = job.company !== now.company
+                && job.company === source.split(':')[1];
+            const site = job.company_site || now.company_site || '';
             // Most of them, every time: one update for all.
             if (
                 same && !job.utc_closed_on && !job.utc_missing_on
                 && job.pool === !!now.pool
+                && !unnamed && site === job.company_site
                 && (!now.board || now.board === job.board)
                 && (!now.posted_on || (now.posted_on === job.posted_on
                     && !!job.first_posted_on
@@ -479,6 +488,8 @@ export class JobModel {
                 utc_closed_on: null,
                 utc_missing_on: null,
                 pool: !!now.pool,
+                company_site: site,
+                ...unnamed && { company: now.company },
                 ...now.board && { board: now.board },
                 ...now.posted_on && {
                     posted_on: now.posted_on,
@@ -705,6 +716,52 @@ export class JobModel {
             .update({ utc_board_on: this.db.fn.now() });
     }
 
+    /**
+     * Jobs worth a look whose company has no site yet, or no name, the
+     * best first. Each is looked up once.
+     */
+    async siteless(limit: number, id?: string): Promise<Siteless[]> {
+        return this.db<Job & { board: string }>('jobs')
+            .select('id', 'company', 'url', 'board', 'source', 'description')
+            .whereNull('utc_company_on')
+            .where(query => {
+                if (id) {
+                    query.where({ id });
+                } else {
+                    query.whereIn('verdict', ['go', 'maybe'])
+                        .whereNot({ status: 'archived' });
+                }
+            })
+            .orderByRaw('score DESC NULLS LAST, id').limit(limit);
+    }
+
+    /** The sites known so far, by the plain name of the company. */
+    async sites(): Promise<Map<string, string>> {
+        const rows = await this.db('jobs').distinct('company', 'company_site')
+            .whereNot({ company_site: '' }) as
+            Pick<Job, 'company' | 'company_site'>[];
+        const sites = new Map<string, string>();
+        for (const { company, company_site } of rows) {
+            const name = plainName(company);
+            const known = sites.get(name);
+            // Two companies with one name: the name does not say which.
+            const isOther = known !== undefined
+                && linkTo(known)?.host !== linkTo(company_site)?.host;
+            sites.set(name, isOther ? '' : company_site);
+        }
+        return sites;
+    }
+
+    async saveCompany(id: string, company: string, site: string) {
+        await this.db('jobs').where({ id }).update({
+            company,
+            company_site: this.db.raw(
+                "coalesce(nullif(?, ''), company_site)", [site]
+            ),
+            utc_company_on: this.db.fn.now()
+        });
+    }
+
     /** Where this person already applied in the same company. */
     async appliedAt(job: Job): Promise<Applied[]> {
         const name = plainName(job.company);
@@ -758,9 +815,10 @@ export class JobModel {
             .limit(limit);
     }
 
-    async saveTldr(id: string, tldr: Tldr): Promise<Job> {
-        const [saved] = await this.db('jobs').where({ id }).update({
-            tldr: JSON.stringify(tldr), utc_updated_on: this.db.fn.now()
+    async saveTldr(job: Job, tldr: Tldr, name = ''): Promise<Job> {
+        const [saved] = await this.db('jobs').where({ id: job.id }).update({
+            tldr: JSON.stringify(tldr),
+            company: job.company || name, utc_updated_on: this.db.fn.now()
         }).returning('*');
         return saved;
     }
@@ -786,6 +844,7 @@ export class JobModel {
             how_to_apply: score.how_to_apply,
             tags: JSON.stringify(tags),
             // What the site said wins over what the AI read.
+            company: job.company || score.company,
             salary: job.salary || score.salary,
             location: job.location || score.location,
             utc_scored_on: this.db.fn.now(),

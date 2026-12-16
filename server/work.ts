@@ -1,6 +1,8 @@
 import type { Knex } from 'knex';
+import type { About } from '../shared/company.js';
 import type { DraftInput, Job } from '../shared/jobs.js';
 import { aiFor } from './ai/index.js';
+import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
 import { AnswerModel } from './models/answers.js';
 import { JobModel } from './models/jobs.js';
@@ -26,12 +28,14 @@ export class Work {
     private readonly profiles: ProfileModel;
     private readonly settings: SettingsModel;
     private readonly answers: AnswerModel;
+    private readonly companies: Companies;
 
     constructor(db: Knex) {
         this.jobs = new JobModel(db);
         this.profiles = new ProfileModel(db);
         this.settings = new SettingsModel(db);
         this.answers = new AnswerModel(db);
+        this.companies = new Companies(db);
     }
 
     /** The AI reads the posting, so pasting a link is enough. */
@@ -48,7 +52,7 @@ export class Work {
         if (!page.is_job || !page.title) {
             throw new HttpError('unreachable', 422, `${url} is not a job`);
         }
-        return this.jobs.create({
+        const job = await this.jobs.create({
             url,
             title: page.title,
             company: page.company,
@@ -56,6 +60,8 @@ export class Work {
             salary: page.salary,
             description: page.description
         });
+        await this.companies.find(signal, job.id);
+        return this.jobs.get(job.id);
     }
 
     async score(ids: string[], signal?: AbortSignal): Promise<Job[]> {
@@ -77,12 +83,18 @@ export class Work {
         const job = await this.jobs.get(id);
         const settings = await this.settings.get();
         const ai = aiFor(settings, 'score');
-        return this.jobs.saveTldr(id, await ai.ask({
+        const { name, ...tldr } = await ai.ask({
             prompt: tldrPrompt(job, settings.locale),
             schema: tldrAnswer,
             effort: 'low',
             signal
-        }));
+        });
+        return this.jobs.saveTldr(job, tldr, name);
+    }
+
+    /** Looks the company up on the web, for this job and its others. */
+    async about(id: string, signal?: AbortSignal): Promise<About> {
+        return this.companies.research(await this.jobs.get(id), signal);
     }
 
     /**

@@ -6,7 +6,7 @@ const ENTITIES: Record<string, string> = {
     rdquo: '”', ldquo: '“', bull: '•', middot: '·', copy: '©'
 };
 
-function decodeEntities(text: string): string {
+export function decodeEntities(text: string): string {
     return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
         if (name[0] !== '#') {
             return ENTITIES[name.toLowerCase()] ?? match;

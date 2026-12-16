@@ -9,6 +9,7 @@ import {
     type Job
 } from '../shared/jobs.js';
 import { LANGUAGES, type Locale } from '../shared/locales.js';
+import type { About } from '../shared/company.js';
 import type { Profile } from '../shared/profile.js';
 import {
     SEVERITIES,
@@ -63,9 +64,9 @@ function posting(job: Job, maxChars: number): string {
     ].join('\n');
 }
 
-export const tldrAnswer = z.object({
-    company: z.string(), work: z.string()
-});
+const tldr = z.object({ company: z.string(), work: z.string() });
+
+export const tldrAnswer = tldr.extend({ name: z.string() });
 
 const TLDR_RULES = `company: what the company does and for whom, in one
      sentence of up to 25 words, the way you would tell a friend: "Makes
@@ -78,6 +79,10 @@ const TLDR_RULES = `company: what the company does and for whom, in one
      every job says, like working with a team or writing clean code.
    Both only from the posting. Do not fill in from memory or guess by
    the name: what it does not say is "".`;
+
+const NAME_RULE = `the name of the company that posts the job, as it
+     writes it: in the text, or in an email or a link of its own. "" when
+     it does not say. Not the job site.`;
 
 /** The posting can be in any language; the person reads the app's. */
 const writeIn = (locale: Locale) =>
@@ -93,7 +98,60 @@ ${posting(job, 8000)}
 
 Someone wants to know what this job is before reading it. Write
 ${writeIn(locale)}:
-   ${TLDR_RULES}`;
+   ${TLDR_RULES}
+   name: ${NAME_RULE}`;
+}
+
+export const aboutAnswer = z.object({
+    site: z.string(),
+    what: z.string(),
+    size: z.string(),
+    founded: z.string(),
+    base: z.string(),
+    money: z.string(),
+    hiring: z.string(),
+    reviews: z.string(),
+    watch: z.string(),
+    links: z.array(z.string())
+}) satisfies z.ZodType<About>;
+
+/** Who the company is, from the web. `from`: where the person lives. */
+export function aboutPrompt(job: Job, from: string, locale: Locale): string {
+    return `Someone${from && ` who lives in ${from}`} is deciding whether to
+apply to this job, and wants to know who they would work for. Find out on
+the web.
+
+<posting>
+${posting(job, 5000)}
+Site of the company: ${job.company_site || 'not known'}
+</posting>
+
+First make sure which company it is: many share a name. What the posting
+says of the product, the people or the place has to match what you find.
+If it does not name the company, or you cannot tell which one it is, leave
+every field "".
+
+Then read its site (home, about, careers) and search for what others say:
+news of funding or layoffs, its size, and reviews from people who worked
+there (Glassdoor, Indeed, Reddit, Blind). Six searches are enough.
+
+Write ${writeIn(locale)}. One or two short sentences each, plain, with
+numbers and the year of each when there are any:
+- site: the address of its own site, "https://acme.com".
+- what: what it makes, who pays for it, and how it earns money.
+- hiring: where it hires people from and how (contractor, through an
+  employer of record), and whether it has people${from && ` in ${from} or`}
+  working remotely from other countries.
+- reviews: the rating with the number of reviews, and what people praise
+  and complain about most.
+- watch: layoffs, late payments, lawsuits, or signs that the job is a scam.
+  Not worries of your own: only what a page says.
+- size: how many people. founded: the year. base: city and country.
+- money: funding, investors, owner or revenue.
+- links: up to 5 addresses that the above rests on, the best first.
+
+"" for what you did not find. A wrong fact is worse than a missing one: do
+not fill in from memory, and do not guess.`;
 }
 
 const rating = z.number();
@@ -101,6 +159,7 @@ const rating = z.number();
 export const scoreAnswer = z.object({
     jobs: z.array(z.object({
         n: z.number(),
+        company: z.string(),
         location: z.string(),
         remote: z.enum(REMOTE),
         salary: z.string(),
@@ -117,7 +176,7 @@ export const scoreAnswer = z.object({
         role: rating,
         level: rating,
         terms: rating,
-        tldr: tldrAnswer,
+        tldr,
         summary: z.string(),
         pros: z.array(z.string()),
         cons: z.array(z.string()),
@@ -168,6 +227,7 @@ English.
 For each posting, by its n, work in this order.
 
 1. Facts, only from the text of the posting:
+   - company: ${NAME_RULE}
    - location: where it says the person has to be, or "".
    - remote: "remote", "hybrid", "onsite" or "unclear".
    - salary: the pay as stated, or "".

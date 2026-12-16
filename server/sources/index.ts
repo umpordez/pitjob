@@ -16,6 +16,9 @@ import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
 
 export { boardSources, findBoards, ownBoard } from './boards.js';
+export {
+    employerIn, readCompany, siteIn, type Company
+} from './company.js';
 export { fits, relevance } from './fits.js';
 export { toText } from './text.js';
 export type { FoundJob, Source } from './types.js';

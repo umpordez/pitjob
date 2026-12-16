@@ -214,6 +214,24 @@ const ptBR: Messages = {
         company: 'A própria empresa',
         agency: 'Consultoria'
     },
+    company: {
+        search: 'Procurar',
+        title: 'Sobre a {{company}}',
+        what: 'O que faz',
+        hiring: 'Quem contrata',
+        reviews: 'Quem trabalhou lá',
+        watch: 'Atenção',
+        size: 'Tamanho',
+        money: 'Dinheiro',
+        base: 'Sede',
+        founded: 'Desde',
+        links: 'Fontes:',
+        nothing: 'Não achei nada com certeza. Pode ter mais de uma com esse nome.',
+        ask: 'Pesquisar a empresa',
+        asking: 'Pesquisando na web...',
+        askAgain: 'Pesquisar de novo',
+        hint: 'O que ela faz, de onde contrata e o que falam dela. Leva um ou dois minutos.'
+    },
     tldr: {
         title: 'TL;DR',
         company: 'A empresa',

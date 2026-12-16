@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
+import type { About } from '@shared/company';
 import type {
     Applied,
     DraftInput,
@@ -29,7 +30,9 @@ export function useJob(id: string | null) {
         queryKey: [...KEY, 'one', id],
         enabled: !!id,
         queryFn: () =>
-            fetchApi<{ job: Job; applied: Applied[] }>(`jobs/${id}`)
+            fetchApi<{
+                job: Job; applied: Applied[]; about: About | null;
+            }>(`jobs/${id}`)
     });
 }
 
@@ -72,6 +75,15 @@ export function useTldr() {
     return useMutation({
         mutationFn: (id: string) =>
             fetchApi<{ job: Job }>(`jobs/${id}/tldr`, {}, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+/** The AI looks the company up on the web: it takes a minute or two. */
+export function useAbout() {
+    return useMutation({
+        mutationFn: (id: string) =>
+            fetchApi<{ about: About }>(`jobs/${id}/about`, {}, 'POST'),
         onSuccess: refresh
     });
 }
