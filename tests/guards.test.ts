@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findTells, tellLevel } from '../shared/tells.js';
-import { addedFacts, locate } from '../server/guard.js';
-import { grade } from '../server/scoring.js';
-import { boardOf, cleanUrl } from '../server/verify.js';
+import { addedFacts, locate } from '../server/core/guard.js';
+import { grade } from '../server/core/scoring.js';
+import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 

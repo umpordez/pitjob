@@ -1,0 +1,60 @@
+import http from 'node:http';
+import path from 'node:path';
+import express, { type Express } from 'express';
+import type { Knex } from 'knex';
+import { Jobhunter } from '../../core/jobhunter.js';
+import { ROOT } from '../../core/root.js';
+import { handleError, listen, makeApp, notFound } from '../shared/http.js';
+import { answerRoutes } from './routes/answers.js';
+import { chatRoutes } from './routes/chats.js';
+import { huntRoutes } from './routes/hunts.js';
+import { jobRoutes } from './routes/jobs.js';
+import { profileRoutes } from './routes/profile.js';
+import { settingsRoutes } from './routes/settings.js';
+import { setupRoutes } from './routes/setup.js';
+import { statsRoutes } from './routes/stats.js';
+
+/** The API, without the web app. */
+export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
+    const app = makeApp();
+
+    app.use('/api/jobs', jobRoutes(db));
+    app.use('/api/profile', profileRoutes(db));
+    app.use('/api/settings', settingsRoutes(db));
+    app.use('/api/hunts', huntRoutes(db, jobhunter));
+    app.use('/api/setup', setupRoutes(db));
+    app.use('/api/answers', answerRoutes(db));
+    app.use('/api/stats', statsRoutes(db));
+    app.use('/api/chats', chatRoutes(db, jobhunter));
+
+    app.use('/api', notFound);
+    app.use('/api', handleError('api'));
+    return app;
+}
+
+export async function startApi({ db, port, jobhunter, dev = false }: {
+    db: Knex;
+    port: number;
+    jobhunter: Jobhunter;
+    /** Serves web/ through Vite, with hot reload. */
+    dev?: boolean;
+}): Promise<{ port: number }> {
+    const app = makeApi(db, jobhunter);
+    const server = http.createServer(app);
+
+    if (dev) {
+        const { createServer } = await import('vite');
+        const vite = await createServer({
+            configFile: path.join(ROOT, 'web/vite.config.ts'),
+            server: { middlewareMode: true, ws: { server } }
+        });
+        app.use(vite.middlewares);
+    } else {
+        const root = path.join(ROOT, 'dist/web');
+        app.use(express.static(root));
+        app.get('/{*path}', (_req, res) => {
+            res.sendFile('index.html', { root });
+        });
+    }
+    return { port: await listen(server, port) };
+}

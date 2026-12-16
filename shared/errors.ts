@@ -1,20 +1,25 @@
 /** Every code has a text in web/src/i18n/locales, under `errors`. */
-export type ErrorCode =
-    | 'invalid'
-    | 'notFound'
-    | 'forbidden'
-    | 'internal'
+export const ERROR_CODES = [
+    'invalid',
+    'notFound',
+    'forbidden',
+    'internal',
     // The profile is empty: there is nothing to search for.
-    | 'noProfile'
+    'noProfile',
     // No AI was picked in Settings.
-    | 'noAi'
+    'noAi',
     // The AI answered with an error, or with something unusable.
-    | 'aiFailed'
+    'aiFailed',
     // A search is already running.
-    | 'busy'
+    'busy',
     // The page of a job could not be read.
-    | 'unreachable'
+    'unreachable',
     // A site with a resume could not be read.
-    | 'noText'
+    'noText',
     // LinkedIn refuses programs.
-    | 'linkedIn';
+    'linkedIn',
+    // The app that searches is not running.
+    'hunterDown'
+] as const;
+
+export type ErrorCode = typeof ERROR_CODES[number];

@@ -1,7 +1,7 @@
 import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixesFor, isFixable, isRefused, type Found } from '../server/database-setup.js';
-import { isPublic, linksIn, readSite } from '../server/page.js';
+import { fixesFor, isFixable, isRefused, type Found } from '../server/apps/console/database-setup.js';
+import { isPublic, linksIn, readSite } from '../server/core/page.js';
 
 const MAC: Found = {
     platform: 'darwin', user: 'sam', brew: true, formula: '', apt: false,

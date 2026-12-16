@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-    ExternalLink, LoaderCircle, Radar, RefreshCw, Square, type LucideIcon
+    ExternalLink, LoaderCircle, Radar, RefreshCw, Square, Unplug, type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -176,6 +176,12 @@ export default function HuntPage() {
                     </Running>
                 ) : (
                     <section className="divide-y rounded-lg border bg-card">
+                        {data && !data.up && (
+                            <p role="status" className="flex items-center gap-3 px-5 py-3 text-maybe">
+                                <Unplug className="h-5 w-5 shrink-0" />
+                                {t('hunt.off')}
+                            </p>
+                        )}
                         {WAYS.map(({ id, web, icon }) => (
                             <Way
                                 key={id}
@@ -183,7 +189,7 @@ export default function HuntPage() {
                                 icon={icon}
                                 last={lastUpdate(data?.rows ?? [], web)}
                                 off={web && !canWeb}
-                                disabled={start.isPending}
+                                disabled={start.isPending || !data?.up}
                                 onStart={() => handleStart(web)}
                             />
                         ))}

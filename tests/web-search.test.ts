@@ -1,10 +1,10 @@
 import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import { chat } from '../server/ai/chat.js';
-import type { Engine } from '../server/ai/engines.js';
-import { research } from '../server/ai/researcher.js';
-import type { Question } from '../server/ai/types.js';
+import { chat } from '../server/core/ai/chat.js';
+import type { Engine } from '../server/core/ai/engines.js';
+import { research } from '../server/core/ai/researcher.js';
+import type { Question } from '../server/core/ai/types.js';
 
 // Every answer here is made up: no test calls an AI or a search engine.
 

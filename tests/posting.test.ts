@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { postingIn } from '../server/posting.js';
-import { toText } from '../server/sources/text.js';
+import { postingIn } from '../server/core/posting.js';
+import { toText } from '../server/core/sources/text.js';
 
 const LONG = 'Build the API in Node.js. '.repeat(30).trim();
 const MENU = '<header><ul><li><svg></svg></li><li>Sign in</li></ul></header>';

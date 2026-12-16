@@ -1,0 +1,23 @@
+# pitjob: the site and its API
+#
+# One service per app: restarting the site never stops a search.
+#
+# Setup, with "npm install -g pitjob" done and the .env of .env.sample
+# saved as ~/.config/pitjob/env:
+#   1. Copy to ~/.config/systemd/user/pitjob-site.service
+#   2. systemctl --user daemon-reload
+#   3. systemctl --user enable --now pitjob-site
+#
+# Logs: journalctl --user -u pitjob-site -f
+
+[Unit]
+Description=pitjob: the site and its API
+
+[Service]
+EnvironmentFile=-%h/.config/pitjob/env
+ExecStart=/usr/bin/env pitjob site --no-open
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

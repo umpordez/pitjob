@@ -4,14 +4,22 @@ import { invalidate } from '@/lib/query-client';
 import type { Hunt, HuntInput } from '@shared/hunts';
 
 const KEY = ['hunts'];
+interface HuntList {
+    rows: Hunt[];
+    running: boolean;
+    /** The jobhunter, the app that searches, answers. */
+    up: boolean;
+}
+
 const refresh = () => invalidate(KEY);
 
 export function useHunts() {
     return useQuery({
         queryKey: [...KEY, 'list'],
-        queryFn: () => fetchApi<{ rows: Hunt[]; running: boolean }>('hunts'),
+        queryFn: () => fetchApi<HuntList>('hunts'),
         // The app also hunts on its own: this is how the pages notice.
-        refetchInterval: query => query.state.data?.running ? 4000 : 60_000
+        refetchInterval: ({ state: { data } }) =>
+            data && (data.running || !data.up) ? 4000 : 60_000
     });
 }
 

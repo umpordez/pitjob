@@ -1,0 +1,855 @@
+import { randomUUID } from 'node:crypto';
+import type { Knex } from 'knex';
+import {
+    APPLIED,
+    PILES,
+    STATUSES,
+    FOLLOW_UP_DAYS,
+    type Applied,
+    type Eligible,
+    type Facet,
+    type Job,
+    type JobFilters,
+    type JobInput,
+    type JobPage,
+    type Remote,
+    type Requirement,
+    type Tldr,
+    type Status,
+    type Verdict
+} from '../../../shared/jobs.js';
+import {
+    linkTo,
+    matchOf,
+    readFacts,
+    type Known,
+    type Contract,
+    type Facts,
+    type Hirer,
+    type Readable,
+    type Region,
+    type Seniority
+} from '../../../shared/facts.js';
+import { heatOf, type HeatReason } from '../../../shared/heat.js';
+import { HttpError } from '../errors.js';
+import { plainName } from '../../../shared/company.js';
+import { siteIn } from '../sources/index.js';
+import type { FoundJob } from '../sources/types.js';
+import { ProfileModel } from './profile.js';
+
+// The list leaves the description out: it is most of the weight.
+const LIST_COLUMNS = [
+    'id', 'source', 'external_id', 'url', 'title', 'company',
+    'company_site', 'location', 'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
+    'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
+    'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
+    'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
+    'requirements', 'how_to_apply', 'heat', 'heat_why',
+    'utc_last_seen_on', 'reposts', 'utc_closed_on',
+    'utc_scored_on', 'utc_created_on', 'utc_updated_on'
+];
+
+// A closed job goes under the open ones, whatever its score.
+const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
+
+const ORDER = {
+    // What nobody has read yet and looks like a ghost goes last.
+    // Scores come in round numbers: among equals, the hot ones first.
+    score: OPEN_FIRST + 'score DESC NULLS LAST, '
+        + "heat IS NOT DISTINCT FROM 'ghost', "
+        + "CASE WHEN score IS NOT NULL THEN "
+        + "array_position('{hot,warm,cold,ghost}', heat) END, "
+        + 'match DESC NULLS LAST, '
+        + 'utc_created_on DESC, id',
+    newest: OPEN_FIRST + 'coalesce(posted_on, utc_created_on::date) DESC, '
+        + 'utc_created_on DESC, id',
+    // By level and not by points: a hot job that fits goes over a
+    // hotter one that does not.
+    heat: OPEN_FIRST + "array_position('{hot,warm,cold,ghost}', heat), "
+        + 'coalesce(score, match) DESC NULLS LAST, id'
+};
+
+/** What the AI says about a job. */
+export interface Score {
+    score: number;
+    verdict: Verdict;
+    tldr: Tldr;
+    summary: string;
+    pros: string[];
+    cons: string[];
+    blockers: string[];
+    eligible: Eligible;
+    remote: Remote;
+    seniority: Seniority | '';
+    contract: Contract | '';
+    hirer: Hirer;
+    requirements: Requirement[];
+    how_to_apply: string;
+    tags: string[];
+    company: string;
+    salary: string;
+    location: string;
+}
+
+// A date that moves less than this is an edit of the text.
+const REPOST_DAYS = 14;
+
+const DAY = 86_400_000;
+const HALF_A_DAY = DAY / 2;
+
+const daysBetween = (from: string, to: string) =>
+    (Date.parse(to) - Date.parse(from)) / DAY;
+
+const today = () => new Date().toDateString();
+
+/** To compare: PostgreSQL gives the keys of a JSON in its own order. */
+const plainReasons = (why: HeatReason[]) =>
+    why.map(({ code, count = '' }) => code + count).join();
+
+/** The same posting shows up on several sites: one way to compare. */
+function sameAs(title: string, company: string): string {
+    return `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '');
+}
+
+/** The facts of a posting, as the columns take them. */
+function factColumns(job: Readable) {
+    const { skills, regions, areas, ...rest }: Facts = readFacts(job);
+    return {
+        ...rest,
+        skills: JSON.stringify(skills),
+        regions: JSON.stringify(regions),
+        areas: JSON.stringify(areas)
+    };
+}
+
+export type Siteless = Pick<
+    Job, 'id' | 'company' | 'url' | 'source' | 'description'
+> & { board: string };
+
+export interface Boardless {
+    company: string;
+    board: string;
+    urls: string[];
+    titles: string[];
+}
+
+const FACETS = {
+    sources: 'source',
+    heats: 'heat',
+    seniorities: 'seniority',
+    contracts: 'contract',
+    hirers: 'hirer',
+    remotes: 'remote',
+    eligibles: 'eligible'
+} as const;
+
+const LIST_FACETS = {
+    tags: 'tags', skills: 'skills', regions: 'regions', areas: 'areas'
+};
+
+type Facets = Pick<JobPage, keyof typeof FACETS | keyof typeof LIST_FACETS>;
+
+const MAX_FACETS = 200;
+
+// What stops the app from answering while it is worked out: about 50 ms.
+const HEAT_BATCH = 150;
+
+const emptyCounts = <T extends string>(names: readonly T[]) =>
+    Object.fromEntries(names.map(name => [name, 0])) as Record<T, number>;
+
+/** Everything that touches the `jobs` table. */
+export class JobModel {
+    private heatedOn = '';
+    private heating: Promise<void> | undefined;
+
+    constructor(private readonly db: Knex) {}
+
+    private matching(
+        filters: JobFilters, status?: Status
+    ) {
+        const { search, tag, source, minScore, favorite, hideNo, pile } =
+            filters;
+        const { since } = filters;
+        const { skill, region } = filters;
+        const { seniority, contract, hirer, remote, eligible } = filters;
+        return this.db<Job>('jobs').where(query => {
+            if (search) {
+                const text = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+                query.where(any => any
+                    .whereILike('title', text)
+                    .orWhereILike('company', text)
+                    .orWhereILike('notes', text)
+                    .orWhereILike('description', text));
+            }
+            if (tag) {
+                query.whereRaw('tags @> ?::jsonb', [JSON.stringify([tag])]);
+            }
+            if (skill) {
+                query.whereRaw('skills @> ?::jsonb', [JSON.stringify([skill])]);
+            }
+            if (filters.area) {
+                query.whereRaw(
+                    'areas @> ?::jsonb', [JSON.stringify([filters.area])]
+                );
+            }
+            if (region) {
+                query.whereRaw(
+                    'regions @> ?::jsonb', [JSON.stringify([region])]
+                );
+            }
+            for (const [column, value] of Object.entries({
+                source, seniority, contract, hirer, remote, eligible,
+                heat: filters.heat
+            })) {
+                if (value) {
+                    query.where(column, value);
+                }
+            }
+            if (minScore) {
+                query.where('score', '>=', minScore);
+            }
+            if (favorite) {
+                query.where({ favorite: true });
+            }
+            if (hideNo) {
+                query.where(keep => keep
+                    .whereNull('verdict').orWhereNot({ verdict: 'no' }));
+            }
+            if (pile) {
+                query.where({ verdict: pile === 'unread' ? null : pile });
+            }
+            if (since) {
+                query.where('utc_created_on', '>=', since);
+            }
+            if (status) {
+                query.where({ status });
+            }
+        });
+    }
+
+    async list(filters: JobFilters): Promise<JobPage> {
+        const { status, sort, page, limit, hideNo, pile } = filters;
+        await this.keepHeated();
+
+        // At once: with a search, each one reads every description.
+        const [groups, rows, facets] = await Promise.all([
+            this.matching({ ...filters, pile: undefined, hideNo: false })
+                .select('status', 'verdict').count('* as count')
+                .groupBy('status', 'verdict') as unknown as Promise<{
+                status: Status; verdict: Verdict | null; count: string;
+            }[]>,
+            this.matching(filters, status)
+                .select(LIST_COLUMNS)
+                .select(this.db.raw("'' AS description"))
+                .orderByRaw(ORDER[sort])
+                .limit(limit)
+                .offset((page - 1) * limit) as unknown as Promise<Job[]>,
+            this.facets(status, filters.facets !== false)
+        ]);
+
+        const counts = emptyCounts(STATUSES);
+        const piles = emptyCounts(PILES);
+        for (const group of groups) {
+            const count = Number(group.count);
+            const its = group.verdict ?? 'unread';
+            if ((!pile || its === pile) && !(hideNo && its === 'no')) {
+                counts[group.status] += count;
+            }
+            if (!status || group.status === status) {
+                piles[its] += count;
+            }
+        }
+        const total = status
+            ? counts[status]
+            : Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+        return {
+            rows, total, page, limit, counts, piles,
+            totalPages: Math.ceil(total / limit),
+            ...facets
+        };
+    }
+
+    /**
+     * What there is in the status on screen, whatever the other
+     * filters: they are the way out of an empty list.
+     */
+    private async facets(
+        status: Status | undefined, wanted: boolean
+    ): Promise<Facets> {
+        const facets = Object.fromEntries(
+            [...Object.keys(FACETS), ...Object.keys(LIST_FACETS)]
+                .map(name => [name, []])
+        ) as unknown as Facets;
+        if (!wanted) {
+            return facets;
+        }
+        const { rows } = await this.db.raw<{
+            rows: (Facet & { name: keyof Facets })[];
+        }>(`
+            SELECT name, value, count(*)::int AS count
+            FROM jobs, LATERAL (
+                VALUES ${Object.entries(FACETS)
+                    .map(([name, column]) => `('${name}', ${column})`)
+                    .join(', ')}
+                ${Object.entries(LIST_FACETS).map(([name, column]) =>
+                    `UNION ALL SELECT '${name}',`
+                    + ` jsonb_array_elements_text(${column})`).join(' ')}
+            ) AS facet (name, value)
+            WHERE value <> '' ${status ? 'AND status = ?' : ''}
+            GROUP BY name, value
+            ORDER BY count DESC, value
+        `, status ? [status] : []);
+        for (const { name, value, count } of rows) {
+            if (facets[name].length < MAX_FACETS) {
+                facets[name].push({ value, count });
+            }
+        }
+        return facets;
+    }
+
+    /** How many there are in each status. */
+    async counts(): Promise<Record<Status, number>> {
+        const groups = await this.db('jobs').select('status')
+            .count('* as count').groupBy('status') as
+            unknown as { status: Status; count: string }[];
+        const counts = emptyCounts(STATUSES);
+        for (const { status, count } of groups) {
+            counts[status] = Number(count);
+        }
+        return counts;
+    }
+
+    async get(id: string): Promise<Job> {
+        const job = await this.db<Job>('jobs').where({ id }).first();
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    /** A job someone typed in or pasted the link of. */
+    async create(input: Partial<JobInput> & { title: string }): Promise<Job> {
+        const [job] = await this.db('jobs').insert({
+            ...input,
+            ...input.tags && { tags: JSON.stringify(input.tags) },
+            ...factColumns({
+                title: input.title,
+                company: input.company ?? '',
+                location: input.location ?? '',
+                description: input.description ?? ''
+            }),
+            utc_facts_on: this.db.fn.now(),
+            source: 'manual',
+            external_id: input.url || randomUUID(),
+            // Someone went after this one: it is past "new".
+            status: input.status ?? 'saved'
+        }).onConflict(['source', 'external_id']).merge().returning('*');
+        return job;
+    }
+
+    async update(id: string, changes: Partial<JobInput>): Promise<Job> {
+        // Applying sets the day and when to write again, unless the
+        // person gave them.
+        const applied = changes.status === 'applied' && {
+            applied_on: this.db.raw('coalesce(applied_on, current_date)'),
+            follow_up_on: this.db.raw(
+                'coalesce(follow_up_on, current_date + ?::int)',
+                [FOLLOW_UP_DAYS]
+            )
+        };
+        const [job] = await this.db('jobs').where({ id }).update({
+            ...applied,
+            ...changes,
+            ...changes.tags && { tags: JSON.stringify(changes.tags) },
+            // On top of what is there: two texts can be in the works.
+            ...changes.kit && {
+                kit: this.db.raw(
+                    "coalesce(kit, '{}') || ?::jsonb",
+                    [JSON.stringify(changes.kit)]
+                )
+            },
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    async remove(id: string): Promise<void> {
+        if (!await this.db('jobs').where({ id }).delete()) {
+            throw new HttpError('notFound', 404);
+        }
+    }
+
+    /**
+     * Saves what a search found and says how many were new. A job is
+     * skipped when it is here already: same id on that site, same link,
+     * or same title at the same company from another site.
+     */
+    async addFound(source: string, found: FoundJob[]): Promise<number> {
+        const known = await this.db('jobs')
+            .select('url', 'title', 'company') as
+            Pick<Job, 'url' | 'title' | 'company'>[];
+        const urls = new Set(known.map(job => job.url));
+        const same = new Set(known.map(j => sameAs(j.title, j.company)));
+
+        const fresh = found.filter(job => {
+            const key = sameAs(job.title, job.company);
+            if (!job.title || urls.has(job.url) || same.has(key)) {
+                return false;
+            }
+            urls.add(job.url);
+            same.add(key);
+            return true;
+        });
+        if (!fresh.length) {
+            return 0;
+        }
+        const created = await this.db('jobs')
+            .insert(fresh.map(job => ({
+                ...job,
+                company_site: job.company_site
+                    || siteIn(job.description, job.company),
+                ...factColumns(job),
+                // The next search works out the match.
+                utc_facts_on: null,
+                utc_last_seen_on: this.db.fn.now(),
+                first_posted_on: job.posted_on,
+                source
+            })))
+            .onConflict(['source', 'external_id']).ignore()
+            .returning('id');
+        return created.length;
+    }
+
+    /**
+     * Marks the saved jobs that a site still lists, before the new
+     * ones are added.
+     *
+     * @param complete - the site lists every open job, so the ones
+     *     missing are closed
+     */
+    async seen(
+        source: string, found: FoundJob[], complete: boolean
+    ): Promise<void> {
+        // Nothing at all is more likely a site with a problem.
+        if (!found.length) {
+            return;
+        }
+        const saved = await this.db<Job & { board: string }>('jobs')
+            .where({ source })
+            .select('id', 'external_id', 'title', 'company', 'posted_on',
+                'reposts', 'utc_closed_on', 'utc_missing_on',
+                'first_posted_on', 'pool', 'board', 'company',
+                'company_site');
+        const unchanged: string[] = [];
+        const byId = new Map(found.map(job => [job.external_id, job]));
+        const ids = new Set(saved.map(job => job.external_id));
+        const byName = new Map(found.map(job =>
+            [sameAs(job.title, job.company), job]));
+
+        for (const job of saved) {
+            const same = byId.get(job.external_id);
+            // Gone under its id and back under another: posted again.
+            const named = byName.get(sameAs(job.title, job.company));
+            const again = !same && named && !ids.has(named.external_id)
+                ? named
+                : undefined;
+            const now = same ?? again;
+            if (!now) {
+                if (complete && !job.utc_closed_on) {
+                    await this.miss(job);
+                }
+                continue;
+            }
+            const newer = !!now.posted_on && !!job.posted_on
+                && daysBetween(job.posted_on, now.posted_on) >= REPOST_DAYS;
+            // From before the name behind the board was known.
+            const unnamed = job.company !== now.company
+                && job.company === source.split(':')[1];
+            const site = job.company_site || now.company_site || '';
+            // Most of them, every time: one update for all.
+            if (
+                same && !job.utc_closed_on && !job.utc_missing_on
+                && job.pool === !!now.pool
+                && !unnamed && site === job.company_site
+                && (!now.board || now.board === job.board)
+                && (!now.posted_on || (now.posted_on === job.posted_on
+                    && !!job.first_posted_on
+                    && job.first_posted_on <= now.posted_on))
+            ) {
+                unchanged.push(job.id);
+                continue;
+            }
+            await this.db('jobs').where({ id: job.id }).update({
+                utc_last_seen_on: this.db.fn.now(),
+                utc_closed_on: null,
+                utc_missing_on: null,
+                pool: !!now.pool,
+                company_site: site,
+                ...unnamed && { company: now.company },
+                ...now.board && { board: now.board },
+                ...now.posted_on && {
+                    posted_on: now.posted_on,
+                    first_posted_on: [job.first_posted_on, now.posted_on]
+                        .filter(one => !!one).sort()[0]
+                },
+                ...again && { external_id: now.external_id, url: now.url },
+                // A new id with the old date is another city, not news.
+                ...newer && { reposts: job.reposts + 1 }
+            });
+        }
+        await this.locking(unchanged, async trx => {
+            await trx('jobs').whereIn('id', unchanged)
+                .update({ utc_last_seen_on: trx.fn.now() });
+        });
+    }
+
+    /** Out of its board twice, half a day apart: closed. */
+    private async miss(
+        job: Pick<Job, 'id' | 'utc_missing_on'>
+    ): Promise<void> {
+        const missing = job.utc_missing_on;
+        if (!missing) {
+            await this.db('jobs').where({ id: job.id })
+                .update({ utc_missing_on: this.db.fn.now() });
+        } else if (Date.now() - new Date(missing).getTime() >= HALF_A_DAY) {
+            await this.db('jobs').where({ id: job.id })
+                .update({ utc_closed_on: this.db.fn.now() });
+        }
+    }
+
+    /**
+     * Before a list: gives the jobs that just came in their heat, and
+     * once a day sets off the whole table, which nobody waits for.
+     */
+    private async keepHeated(): Promise<void> {
+        if (this.heatedOn !== today()) {
+            this.heatedOn = today();
+            this.reheat().catch(err => {
+                this.heatedOn = '';
+                console.error('[jobs] heat failed', err);
+            });
+        }
+        // Several lists can ask at the same time: one works it out.
+        if (await this.db('jobs').whereNull('heat').first('id')) {
+            this.heating ??= this.reheat(true).finally(() => {
+                this.heating = undefined;
+            });
+            await this.heating;
+        }
+    }
+
+    /**
+     * Works out again how hot each job is: it changes by the day. It
+     * reads every description, so it goes in parts and lets the app
+     * answer in between.
+     *
+     * @param onlyNew - the ones that never had it
+     */
+    async reheat(onlyNew = false): Promise<void> {
+        const { known } = await new ProfileModel(this.db).get();
+        // Not the ones everyone is in: those do not make a pool smaller.
+        const home = known.regions.filter(one =>
+            one !== 'worldwide' && one !== 'americas');
+        const since = new Date(Date.now() - 14 * DAY);
+        const boards = await this.db('jobs')
+            .select('source').count('* as count')
+            .where('source', 'like', '%:%')
+            .where('first_posted_on', '>', since.toISOString().slice(0, 10))
+            .groupBy('source') as unknown as
+            { source: string; count: string }[];
+        const opened = new Map(boards.map(({ source, count }) =>
+            [source, Number(count)]));
+
+        const ids: string[] = await this.db('jobs').pluck('id')
+            .where(query => {
+                if (onlyNew) {
+                    query.whereNull('heat');
+                }
+            });
+        for (let at = 0; at < ids.length; at += HEAT_BATCH) {
+            await this.reheatSome(
+                ids.slice(at, at + HEAT_BATCH), opened, home
+            );
+        }
+    }
+
+    private async reheatSome(
+        ids: string[], opened: Map<string, number>, home: Region[]
+    ): Promise<void> {
+        const jobs = await this.db<Job & { heat_points: number | null }>('jobs')
+            .select('id', 'title', 'description', 'source', 'regions',
+                'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
+                'reposts', 'pool', 'heat', 'heat_points', 'heat_why')
+            .whereIn('id', ids);
+        const changed = [];
+        for (const job of jobs) {
+            const { heat, points, why } = heatOf(
+                job, opened.get(job.source), home
+            );
+            if (
+                heat !== job.heat || points !== job.heat_points
+                || plainReasons(why) !== plainReasons(job.heat_why)
+            ) {
+                changed.push({
+                    id: job.id, heat, heat_points: points, heat_why: why
+                });
+            }
+        }
+        await this.updateMany(changed, {
+            heat: 'text', heat_points: 'integer', heat_why: 'jsonb'
+        });
+    }
+
+    /** One UPDATE for many jobs, each with its own values. */
+    private async updateMany(
+        jobs: { id: string }[], columns: Record<string, string>
+    ): Promise<void> {
+        if (!jobs.length) {
+            return;
+        }
+        const names = Object.keys(columns);
+        await this.locking(jobs.map(({ id }) => id), trx => trx.raw(`
+            UPDATE jobs SET ${names.map(name =>
+                `${name} = new.${name}`).join(', ')}
+            FROM jsonb_to_recordset(?::jsonb) AS new (
+                id uuid, ${names.map(name =>
+                    `${name} ${columns[name]}`).join(', ')}
+            )
+            WHERE jobs.id = new.id
+        `, [JSON.stringify(jobs)]));
+    }
+
+    /**
+     * A search and a page can write to the same jobs at once: taking
+     * them always in the same order, neither waits for the other forever.
+     */
+    private async locking(
+        ids: string[], write: (trx: Knex.Transaction) => PromiseLike<unknown>
+    ): Promise<void> {
+        await this.db.transaction(async trx => {
+            await trx('jobs').select('id').whereIn('id', ids)
+                .orderBy('id').forUpdate();
+            await write(trx);
+        });
+    }
+
+    /**
+     * What the person did with jobs so far, as "Title at Company
+     * (place)": the AI scores the next ones with it in view.
+     */
+    async taste(limit: number): Promise<{
+        liked: string[]; dismissed: string[];
+    }> {
+        const line = (job: Job) => `- ${job.title} at ${job.company}`
+            + (job.location ? ` (${job.location})` : '');
+        const pick = (statuses: string[]) => this.db<Job>('jobs')
+            .whereIn('status', statuses)
+            .orderBy('utc_updated_on', 'desc').limit(limit);
+        return {
+            liked: (await pick(['saved', 'applied', 'interview', 'offer']))
+                .map(line),
+            // Archived by hand, after the AI had liked it: a correction.
+            dismissed: (await pick(['archived']).where('score', '>=', 55))
+                .map(line)
+        };
+    }
+
+    /** Reads the facts of jobs that came in before a fact existed. */
+    async fillFacts(known: Known): Promise<number> {
+        const waiting = await this.db<Job>('jobs').whereNull('utc_facts_on')
+            .select('id', 'title', 'company', 'location', 'description',
+                'utc_scored_on');
+        for (const job of waiting) {
+            const { seniority, contract, hirer, ...read } = factColumns(job);
+            await this.db('jobs').where({ id: job.id }).update({
+                ...read,
+                // What the AI said of these stays.
+                ...!job.utc_scored_on && { seniority, contract, hirer },
+                utc_facts_on: this.db.fn.now()
+            });
+        }
+        await this.rematch(known);
+        await this.reheat();
+        return waiting.length;
+    }
+
+    /** Works out again how much each job looks like the profile. */
+    async rematch(known: Known): Promise<void> {
+        const jobs = await this.db<Job>('jobs')
+            .select('id', 'title', 'location', 'skills', 'areas', 'regions',
+                'seniority', 'match');
+        const changed = [];
+        for (const job of jobs) {
+            const match = matchOf(job, known);
+            if (match !== job.match) {
+                changed.push({ id: job.id, match });
+            }
+        }
+        await this.updateMany(changed, { match: 'integer' });
+    }
+
+    /**
+     * Companies with a job worth a look that came from some other site,
+     * and whose own board was not looked for yet. The best first.
+     */
+    async boardless(limit: number): Promise<Boardless[]> {
+        const { rows } = await this.db.raw<{ rows: Boardless[] }>(`
+            SELECT company, max(board) AS board,
+                json_agg(url) AS urls, json_agg(title) AS titles
+            FROM jobs
+            WHERE verdict IN ('go', 'maybe') AND source NOT LIKE '%:%'
+                AND company <> '' AND utc_closed_on IS NULL
+            GROUP BY company
+            HAVING count(utc_board_on) = 0
+            ORDER BY max(score) DESC, company
+            LIMIT ?
+        `, [limit]);
+        return rows;
+    }
+
+    async boardChecked(company: string): Promise<void> {
+        await this.db('jobs').where({ company })
+            .update({ utc_board_on: this.db.fn.now() });
+    }
+
+    /**
+     * Jobs worth a look whose company has no site yet, or no name, the
+     * best first. Each is looked up once.
+     */
+    async siteless(limit: number, id?: string): Promise<Siteless[]> {
+        return this.db<Job & { board: string }>('jobs')
+            .select('id', 'company', 'url', 'board', 'source', 'description')
+            .whereNull('utc_company_on')
+            .where(query => {
+                if (id) {
+                    query.where({ id });
+                } else {
+                    query.whereIn('verdict', ['go', 'maybe'])
+                        .whereNot({ status: 'archived' });
+                }
+            })
+            .orderByRaw('score DESC NULLS LAST, id').limit(limit);
+    }
+
+    /** The sites known so far, by the plain name of the company. */
+    async sites(): Promise<Map<string, string>> {
+        const rows = await this.db('jobs').distinct('company', 'company_site')
+            .whereNot({ company_site: '' }) as
+            Pick<Job, 'company' | 'company_site'>[];
+        const sites = new Map<string, string>();
+        for (const { company, company_site } of rows) {
+            const name = plainName(company);
+            const known = sites.get(name);
+            // Two companies with one name: the name does not say which.
+            const isOther = known !== undefined
+                && linkTo(known)?.host !== linkTo(company_site)?.host;
+            sites.set(name, isOther ? '' : company_site);
+        }
+        return sites;
+    }
+
+    async saveCompany(id: string, company: string, site: string) {
+        await this.db('jobs').where({ id }).update({
+            company,
+            company_site: this.db.raw(
+                "coalesce(nullif(?, ''), company_site)", [site]
+            ),
+            utc_company_on: this.db.fn.now()
+        });
+    }
+
+    /** Where this person already applied in the same company. */
+    async appliedAt(job: Job): Promise<Applied[]> {
+        const name = plainName(job.company);
+        if (!name) {
+            return [];
+        }
+        const applied = await this.db<Job>('jobs')
+            .whereIn('status', [...APPLIED]).whereNot({ id: job.id })
+            .select('id', 'title', 'company', 'status', 'applied_on')
+            .orderBy('applied_on', 'desc');
+        return applied.filter(({ company }) => plainName(company) === name)
+            .map(({ company: _company, ...rest }) => rest);
+    }
+
+    /** Archives what is new and scored low. Says how many. */
+    async sweep(maxScore: number): Promise<number> {
+        return this.db('jobs')
+            .where({ status: 'new' }).where('score', '<', maxScore)
+            .update({ status: 'archived', utc_updated_on: this.db.fn.now() });
+    }
+
+    /** Everything but the description, for a spreadsheet. */
+    async all(): Promise<Job[]> {
+        return this.db('jobs').select(LIST_COLUMNS)
+            .orderByRaw(ORDER.score) as unknown as Job[];
+    }
+
+    /** "Company: Title" of the jobs a search would bring again. */
+    async known(limit: number): Promise<string[]> {
+        const rows = await this.db('jobs')
+            .select('title', 'company')
+            .whereNull('utc_closed_on')
+            .orderByRaw('match DESC NULLS LAST, utc_created_on DESC')
+            .limit(limit) as Pick<Job, 'title' | 'company'>[];
+        return rows.map(job => `${job.company}: ${job.title}`);
+    }
+
+    /**
+     * New jobs the AI has not read yet, the most likely fits first.
+     * Closed ones never, likely ghosts only when nothing else is left.
+     * What has less than `minMatch` is left out: see MIN_MATCH.
+     */
+    async unscored(limit: number, minMatch = 0): Promise<Job[]> {
+        return this.db<Job>('jobs')
+            .whereNull('score').whereNull('utc_closed_on')
+            .where({ status: 'new' })
+            .whereRaw('coalesce(match, 100) >= ?', [minMatch])
+            .orderByRaw("(heat = 'ghost') NULLS FIRST, "
+                + 'match DESC NULLS LAST, '
+                + "array_position('{hot,warm,cold}', heat), id")
+            .limit(limit);
+    }
+
+    async saveTldr(job: Job, tldr: Tldr, name = ''): Promise<Job> {
+        const [saved] = await this.db('jobs').where({ id: job.id }).update({
+            tldr: JSON.stringify(tldr),
+            company: job.company || name, utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        return saved;
+    }
+
+    async saveScore(job: Job, score: Score): Promise<Job> {
+        const tags = [...new Set([...job.tags, ...score.tags])];
+        const [saved] = await this.db('jobs').where({ id: job.id }).update({
+            score: Math.max(0, Math.min(100, Math.round(score.score))),
+            verdict: score.verdict,
+            tldr: JSON.stringify(score.tldr),
+            summary: score.summary,
+            pros: JSON.stringify(score.pros),
+            cons: JSON.stringify(score.cons),
+            blockers: JSON.stringify(score.blockers),
+            eligible: score.eligible,
+            remote: score.remote,
+            // The AI read the whole posting; the first reading was
+            // by words. It only replaces what it is sure of.
+            ...score.seniority && { seniority: score.seniority },
+            ...score.contract && { contract: score.contract },
+            hirer: score.hirer,
+            requirements: JSON.stringify(score.requirements),
+            how_to_apply: score.how_to_apply,
+            tags: JSON.stringify(tags),
+            // What the site said wins over what the AI read.
+            company: job.company || score.company,
+            salary: job.salary || score.salary,
+            location: job.location || score.location,
+            utc_scored_on: this.db.fn.now(),
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        return saved;
+    }
+}

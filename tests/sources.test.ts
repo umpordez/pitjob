@@ -10,26 +10,26 @@ import {
     parseBreezy,
     parseGem,
     parseWorkable
-} from '../server/sources/boards.js';
-import * as freehire from '../server/sources/freehire.js';
-import { fits, queries, relevance } from '../server/sources/fits.js';
-import * as github from '../server/sources/github.js';
-import * as hackernews from '../server/sources/hackernews.js';
-import * as himalayas from '../server/sources/himalayas.js';
-import { unique } from '../server/sources/http.js';
-import { SOURCES } from '../server/sources/index.js';
-import * as jobicy from '../server/sources/jobicy.js';
-import * as remoteok from '../server/sources/remoteok.js';
-import * as remotive from '../server/sources/remotive.js';
-import * as rss from '../server/sources/rss.js';
-import { toDate, toSalary, toText } from '../server/sources/text.js';
-import type { FoundJob } from '../server/sources/types.js';
+} from '../server/core/sources/boards.js';
+import * as freehire from '../server/core/sources/freehire.js';
+import { fits, queries, relevance } from '../server/core/sources/fits.js';
+import * as github from '../server/core/sources/github.js';
+import * as hackernews from '../server/core/sources/hackernews.js';
+import * as himalayas from '../server/core/sources/himalayas.js';
+import { unique } from '../server/core/sources/http.js';
+import { SOURCES } from '../server/core/sources/index.js';
+import * as jobicy from '../server/core/sources/jobicy.js';
+import * as remoteok from '../server/core/sources/remoteok.js';
+import * as remotive from '../server/core/sources/remotive.js';
+import * as rss from '../server/core/sources/rss.js';
+import { toDate, toSalary, toText } from '../server/core/sources/text.js';
+import type { FoundJob } from '../server/core/sources/types.js';
 import { readFacts } from '../shared/facts.js';
-import * as braintrust from '../server/sources/braintrust.js';
-import * as remotejobs from '../server/sources/remotejobs.js';
-import * as remotar from '../server/sources/remotar.js';
-import * as workable from '../server/sources/workable.js';
-import * as workingnomads from '../server/sources/workingnomads.js';
+import * as braintrust from '../server/core/sources/braintrust.js';
+import * as remotejobs from '../server/core/sources/remotejobs.js';
+import * as remotar from '../server/core/sources/remotar.js';
+import * as workable from '../server/core/sources/workable.js';
+import * as workingnomads from '../server/core/sources/workingnomads.js';
 
 // No test here reaches the network: each parser reads a sample with
 // the shape its site answered in December 2026.
@@ -457,7 +457,7 @@ test('github: "[Place] Role na Company"', () => {
 });
 
 test('get on board: only what is fully remote', async () => {
-    const { parse } = await import('../server/sources/getonbrd.js');
+    const { parse } = await import('../server/core/sources/getonbrd.js');
     const one = (id: string, remote_modality: string) => ({
         id,
         attributes: {
@@ -478,7 +478,7 @@ test('get on board: only what is fully remote', async () => {
 });
 
 test('recruitee: one of each title', async () => {
-    const { parseRecruitee } = await import('../server/sources/boards.js');
+    const { parseRecruitee } = await import('../server/core/sources/boards.js');
     const offer = (id: number) => ({
         id, title: 'Backend Engineer', remote: true, location: 'Worldwide',
         careers_url: `https://acme.recruitee.com/o/${id}`,

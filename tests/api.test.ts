@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
-import { makeApi } from '../server/app.js';
-import { openDatabase } from '../server/db.js';
-import { JobModel } from '../server/models/jobs.js';
+import { makeApi } from '../server/apps/api/app.js';
+import { Hunter } from '../server/apps/jobhunter/hunter.js';
+import { makeJobhunter } from '../server/apps/jobhunter/app.js';
+import { listen } from '../server/apps/shared/http.js';
+import { openDatabase, takePlace } from '../server/core/db.js';
+import { Jobhunter } from '../server/core/jobhunter.js';
+import { SettingsModel } from '../server/core/models/settings.js';
+import { JobModel } from '../server/core/models/jobs.js';
 
 // Runs on its own database, created on the first run. Nothing here
 // calls an AI or a job site.
@@ -14,18 +19,25 @@ const DATABASE = process.env.TEST_DATABASE_URL
 
 let db: Knex;
 let server: http.Server;
+let hunterServer: http.Server;
 
 before(async () => {
     db = await openDatabase(DATABASE);
     for (const table of ['jobs', 'hunts', 'profile', 'settings']) {
         await db(table).delete();
     }
-    server = http.createServer(makeApi(db));
-    await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    hunterServer = http.createServer(
+        makeJobhunter(db, { hunter: new Hunter(db) })
+    );
+    const { id } = await new SettingsModel(db).get();
+    const jobhunter = new Jobhunter(await listen(hunterServer, 0), id);
+    server = http.createServer(makeApi(db, jobhunter));
+    await listen(server, 0);
 });
 
 after(async () => {
     server?.close();
+    hunterServer?.close();
     await db?.destroy();
 });
 
@@ -411,4 +423,49 @@ test('the search key goes in and never comes out', async () => {
     assert.equal(data.settings.can_search, true);
     assert.equal(data.settings.has_search_key, true);
     assert.ok(!JSON.stringify(data).includes('tvly-secret'));
+});
+
+test('the site works with the jobhunter off, and says so', async () => {
+    const { id } = await new SettingsModel(db).get();
+    // Port 1 never answers.
+    const alone = http.createServer(makeApi(db, new Jobhunter(1, id)));
+    const url = `http://127.0.0.1:${await listen(alone, 0)}/api/hunts`;
+    try {
+        const list = await (await fetch(url)).json();
+        assert.equal(list.ok, true);
+        assert.equal(list.up, false);
+        assert.equal(list.running, false);
+        const started = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+        });
+        assert.equal(started.status, 503);
+        assert.equal((await started.json()).code, 'hunterDown');
+    } finally {
+        alone.close();
+        alone.closeAllConnections();
+    }
+});
+
+test('a search never goes to the jobhunter of another database', async () => {
+    const { port } = hunterServer.address() as AddressInfo;
+    const other = new Jobhunter(port, crypto.randomUUID());
+    assert.equal(await other.health(), null);
+    await assert.rejects(
+        other.start({ sources: true, web: false, score: false }),
+        /another database/
+    );
+});
+
+test('a database has one jobhunter at a time', async () => {
+    const fail = (err: Error) => {
+        throw err;
+    };
+    const first = await takePlace(DATABASE, fail);
+    assert.equal(await takePlace(DATABASE, fail), null);
+    await first?.end();
+    const next = await takePlace(DATABASE, fail);
+    assert.ok(next);
+    await next.end();
 });

@@ -564,6 +564,7 @@ const ptBR: Messages = {
         followUpHint: 'Enviada há uma semana ou mais, sem resposta. Uma mensagem curta vale a pena.'
     },
     hunt: {
+        off: 'O jobhunter, o app que busca, não está respondendo. Ele liga junto com o pitjob em alguns segundos; sozinho, com "pitjob jobhunter".',
         title: 'Buscar vagas',
         subtitle: 'Procura vagas novas, compara cada uma com o seu perfil, dá uma nota e coloca na Entrada.',
         quick: 'Atualização rápida',
@@ -855,6 +856,7 @@ const ptBR: Messages = {
         custom: 'Ollama neste computador, OpenRouter, Groq. Pesquisa na web com uma chave grátis.'
     },
     errors: {
+        hunterDown: 'O jobhunter está parado, e é ele que busca. Ligue com: pitjob jobhunter',
         invalid: 'Confira os campos e tente de novo.',
         notFound: 'Isso não existe mais.',
         forbidden: 'Acesso negado.',

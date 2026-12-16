@@ -564,6 +564,7 @@ const es: Messages = {
         followUpHint: 'Enviado hace una semana o más, sin respuesta. Un mensaje corto vale la pena.'
     },
     hunt: {
+        off: 'El jobhunter, la app que busca, no responde. Arranca junto con pitjob en unos segundos; por su cuenta, con "pitjob jobhunter".',
         title: 'Buscar empleos',
         subtitle: 'Busca empleos nuevos, puntúa cada uno según tu perfil y los pone en tu Entrada.',
         quick: 'Actualización rápida',
@@ -855,6 +856,7 @@ const es: Messages = {
         custom: 'Ollama en esta computadora, OpenRouter, Groq. Busca en la web con una clave gratis.'
     },
     errors: {
+        hunterDown: 'El jobhunter está parado, y es el que busca. Enciéndelo con: pitjob jobhunter',
         invalid: 'Revisa los campos e inténtalo de nuevo.',
         notFound: 'Esto ya no existe.',
         forbidden: 'Acceso denegado.',

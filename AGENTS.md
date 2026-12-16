@@ -6,30 +6,39 @@ Guide for coding agents (and a quick map for people). `CLAUDE.md` only
 imports this file. Style rules are in [code.md](./code.md).
 
 A local web app in one npm package: the command creates the database if
-needed, migrates, serves the API and the UI on the same port and opens
-the browser. One person uses it, on their own computer, so there is no
+needed, migrates, serves the API and the UI on the same port, starts the app that
+searches and opens the browser. One person uses it, on their own computer, so there is no
 login and no accounts. Don't add them unless asked.
 
 ## Where things are
 
 ```
-cli.ts                    commands (setup, hunt), options, start up
-server/app.ts             Express app, error handler, static files
-server/db.ts              connection, creates the database, migrations
-server/routes/<name>.ts   validates with zod, calls the model
-server/models/<name>.ts   the only place with queries (Knex)
-server/hunt.ts            a search: job sites, web, scoring
-server/prompts.ts         every text sent to the AI, and the shape back
-server/scoring.ts         the AI reads jobs against the profile
-server/ai/                one file per AI; index.ts picks by Settings
-server/ai/researcher.ts   web search for the AIs that have none
-server/sources/           one file per job site; index.ts lists them
-server/setup.ts           the questions of `pitjob setup`
-server/database-setup.ts  helps to get a PostgreSQL when none answers
-server/config.ts          the address of the database, outside of it
-server/page.ts            reads web pages: postings, a site as a resume
-server/posting.ts         finds the posting among the menus of a page
-server/browser.ts         the same, for pages that need JavaScript
+cli.ts                          commands, options, start up
+
+server/apps/api/app.ts          the site: Express app, static files
+server/apps/api/routes/<n>.ts   validates with zod, calls the model
+server/apps/api/agent/          the assistant and its tools
+server/apps/jobhunter/app.ts    the searches, behind a small HTTP API
+server/apps/jobhunter/hunter.ts a search: job sites, web, scoring
+server/apps/console/            questions in the terminal: AI, database
+server/apps/shared/http.ts      who gets in, errors, where they listen
+server/apps/shared/keeper.ts    `pitjob` keeps a jobhunter up
+
+server/core/env.ts              every environment variable
+server/core/config.ts           what the first run saved, in ~/.config
+server/core/db.ts               connection, migrations, locks
+server/core/jobhunter.ts        how the apps talk to the jobhunter
+server/core/models/<name>.ts    the only place with queries (Knex)
+server/core/prompts.ts          every text sent to the AI, and its shape
+server/core/scoring.ts          the AI reads jobs against the profile
+server/core/companies.ts        who is behind a job: name, site, facts
+server/core/ai/                 one file per AI; index.ts picks one
+server/core/ai/researcher.ts    web search for the AIs that have none
+server/core/sources/            one file per job site; index.ts lists them
+server/core/page.ts             reads web pages: postings, resumes
+server/core/posting.ts          finds the posting among the menus
+server/core/browser.ts          the same, for pages with JavaScript
+
 shared/<name>.ts          types and constants of both sides
 shared/tells.ts           signs of AI wording, found without an AI
 migrations/NNNN-x.sql     run once each, in name order, on start
@@ -40,6 +49,28 @@ web/src/components/       DataTable, Field, ChipInput, JobDetail…
 web/src/components/ui/    shadcn/ui
 web/src/i18n/locales/     every text of the UI
 ```
+
+## The two apps
+
+```
+browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
+              └──────> PostgreSQL <──────┘
+```
+
+- **They only share `core/` and the database.** An app never imports
+  from another one. To start or stop a search, the site asks over HTTP
+  (`core/jobhunter.ts`); how it goes, it reads from `hunts`.
+- **Each one is a process.** The site restarts, updates or breaks, and
+  the search goes on. With the jobhunter off, all the rest works.
+- `pitjob` runs the site and keeps a jobhunter up (`keeper.ts`). One
+  that it started is replaced when its code is older, only between
+  searches, and leaves two minutes after the site closes.
+- `pitjob site` and `pitjob jobhunter` run each one alone, as in
+  `misc/systemd/`. Those are for whoever started them to restart.
+- A database has one jobhunter at a time (`takePlace` in `db.ts`).
+
+Its API, only for the other apps: `GET /health`, `POST /hunts`,
+`POST /hunts/:id/stop`, `POST /quit`.
 
 ## Commands
 
@@ -53,8 +84,12 @@ npm run build       # dist/, what the installed command runs;
 `npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
 or a job site: parsers run on inline samples.
 
-`npm run dev` restarts the server when a file changes, which ends a
-search that is running.
+`npm run dev` restarts the site when a file changes. A search goes on
+with the code it started with, and the next one uses the new code. To
+see the log of each app apart: `npm run dev:site` and
+`npm run dev:jobhunter`; this one does stop its search on a change. The
+log of the jobhunter that `pitjob` starts is in
+`~/.config/pitjob/jobhunter.log`.
 
 ## API
 
@@ -87,7 +122,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/settings/sources` | | `sources`: what each site has brought |
 | `GET /api/settings/boards` | `text`, a company or a link | `boards` found |
 | `POST /api/settings/test` | | `answer` |
-| `GET /api/hunts` | | `rows`, `running` |
+| `GET /api/hunts` | | `rows`, `running`, `up`: the jobhunter answers |
 | `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
 | `GET /api/hunts/:id` | | `hunt`, with its log |
 | `POST /api/hunts/:id/stop` | | `hunt` |
@@ -103,22 +138,22 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 Only sites with a public API or feed: no login, no scraping.
 
-1. `server/sources/<name>.ts` exporting a `Source` (`types.ts`) and a
+1. `server/core/sources/<name>.ts` exporting a `Source` (`types.ts`) and a
    pure `parse(data)`; check the data with zod and skip a bad item
    instead of failing.
-2. Add it to `SOURCES` in `server/sources/index.ts`.
+2. Add it to `SOURCES` in `server/core/sources/index.ts`.
 3. A test in `tests/sources.test.ts` with a small sample of the real
    answer.
 
 ### Change what the AI is told
 
-All of it is in `server/prompts.ts`, each prompt next to the zod shape
+All of it is in `server/core/prompts.ts`, each prompt next to the zod shape
 of its answer. Keep the shapes to strings, numbers, booleans and lists:
 the same schema goes to three different AIs.
 
 ### Add an AI
 
-A file in `server/ai/` returning an `Ai` (`types.ts`), a case in
+A file in `server/core/ai/` returning an `Ai` (`types.ts`), a case in
 `aiFor()` (`index.ts`), the name in `PROVIDERS` (`shared/settings.ts`)
 and its texts under `settings` in i18n.
 
@@ -126,8 +161,8 @@ and its texts under `settings` in i18n.
 
 1. `migrations/NNNN-job-<field>.sql`, the next number, with the `ALTER TABLE`.
 2. The field in `JobInput` (`shared/jobs.ts`) and in `jobInput`
-   (`server/routes/jobs.ts`). A list is saved as JSON: see `tags` in
-   `server/models/jobs.ts`.
+   (`server/apps/api/routes/jobs.ts`). A list is saved as JSON: see `tags` in
+   `server/core/models/jobs.ts`.
 3. Where it shows: `web/src/components/job-detail.tsx`, and its label
    in every language.
 
@@ -149,11 +184,12 @@ and its texts under `settings` in i18n.
 - It has to run on Node 22.12. Node 23 is not the same: `(?-i:x)` in a
   regex stopped the whole app there, so run the tests on 22 too.
 - A migration that already ran never changes. Add another.
-- The server listens only on `127.0.0.1` and checks the `Host` header.
+- The apps listen only on `127.0.0.1` and check the `Host` header.
   That is what protects the data without a login: don't open it to the
   network and don't enable CORS.
 - A web search opens only public addresses that a result or an opened
   page showed (`researcher.ts`): the text of a page is not trusted.
+- A new environment variable goes in `core/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.
 - The AI never gets the person's name in a web search: see the end of

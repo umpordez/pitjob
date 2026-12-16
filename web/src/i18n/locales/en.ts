@@ -564,6 +564,7 @@ export default {
         followUpHint: 'Applied a week ago or more, with no answer. A short message is worth it.'
     },
     hunt: {
+        off: 'The jobhunter, the app that searches, is not answering. It starts along with pitjob in a few seconds; on its own, with "pitjob jobhunter".',
         title: 'Find jobs',
         subtitle: 'Looks for new jobs, scores each one against your profile and puts them in your Inbox.',
         quick: 'Quick update',
@@ -855,6 +856,7 @@ export default {
         custom: 'Ollama on this computer, OpenRouter, Groq. Searches the web with a free key.'
     },
     errors: {
+        hunterDown: 'The jobhunter is not running, and it is the one that searches. Start it with: pitjob jobhunter',
         invalid: 'Check the fields and try again.',
         notFound: 'This no longer exists.',
         forbidden: 'Access denied.',

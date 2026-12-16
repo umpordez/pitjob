@@ -66,6 +66,8 @@ Next time, run the same command and it opens where you left off.
   One that has been coming back for months is probably a ghost.
 - **It checks if they can hire you.** "Remote" a lot of times means remote
   in one country. If yours is out, it tells you.
+- **It tells you who they are.** What the company does, its site, and on
+  request a web search for its size, money and what people say about it.
 - **It writes what the form asks**, one text at a time, from your resume,
   and tells you what is missing.
 
@@ -89,6 +91,9 @@ Next time, run the same command and it opens where you left off.
 
 In Settings you can make the quick update run again every few hours, while
 the app is open.
+
+Searching is an app of its own, the **jobhunter**. `pitjob` starts it for
+you, and a search that is running goes on if you close or update the site.
 
 ### Where it looks
 
@@ -174,6 +179,18 @@ pitjob hunt --web     deep search, in the terminal
 pitjob --port 6000    use another port
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```
+
+To keep it always on, run its two apps apart. Then you can restart the
+site any time without stopping a search:
+
+```
+pitjob site           the site and its API, port 5858
+pitjob jobhunter      the searches, port 5859
+```
+
+[misc/systemd](./misc/systemd) has a service for each. Ports, database
+and AI keys can come from environment variables or from a `.env` file:
+[.env.sample](./.env.sample) has them all.
 
 ## Working on the code
 
