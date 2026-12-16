@@ -11,8 +11,15 @@ import { HttpError } from '../errors.js';
 export class HuntModel {
     constructor(private readonly db: Knex) {}
 
-    async list(limit: number): Promise<Hunt[]> {
-        return this.db<Hunt>('hunts')
+    /** With only the last lines of the log: it is most of the weight. */
+    async list(limit: number, lines = 1): Promise<Hunt[]> {
+        return this.db('hunts')
+            .select('id', 'status', 'found', 'created', 'scored', 'sources',
+                'error', 'utc_finished_on', 'utc_created_on')
+            .select(this.db.raw(
+                'jsonb_path_query_array(log, ?::jsonpath) AS log',
+                [`$[last - ${lines - 1} to last]`]
+            ))
             .orderBy('utc_created_on', 'desc').limit(limit);
     }
 

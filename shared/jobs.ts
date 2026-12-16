@@ -176,6 +176,8 @@ export interface JobFilters {
     pile?: Pile;
     /** Came in from this moment on, as ISO time. */
     since?: string;
+    /** false leaves the facets empty, for a page with no filters. */
+    facets?: boolean;
     sort: Sort;
     page: number;
     limit: number;

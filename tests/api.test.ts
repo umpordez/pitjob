@@ -229,6 +229,34 @@ test('seen: what left the board is closed, what came back is a repost',
         assert.equal((await read('Backend Engineer')).utc_closed_on, null);
     });
 
+test('a list gives new jobs their heat, and leaves facets out if asked', async () => {
+    const [{ id }] = await db('jobs').insert({
+        source: 'web', external_id: 'cold-1', title: 'Heatless', tags: '["x"]'
+    }).returning('id');
+    const pages = await Promise.all([1, 2, 3].map(() =>
+        call('GET', 'jobs?search=Heatless&facets=false')));
+    for (const { data } of pages) {
+        assert.ok(data.rows[0].heat);
+        assert.deepEqual(data.tags, []);
+    }
+    const { data } = await call('GET', 'jobs?search=nothing-like-it');
+    assert.equal(data.total, 0);
+    assert.ok(data.tags.some((tag: { value: string }) => tag.value === 'x'));
+    await db('jobs').where({ id }).delete();
+});
+
+test('the list of searches has the last line of each log', async () => {
+    const line = (text: string) => ({ at: '', level: 'info', text });
+    const [{ id }] = await db('hunts').insert({
+        status: 'done', log: JSON.stringify([line('one'), line('two')])
+    }).returning('id');
+    const { data } = await call('GET', 'hunts');
+    const hunt = data.rows.find((one: { id: string }) => one.id === id);
+    assert.deepEqual(hunt.log, [line('two')]);
+    assert.equal((await call('GET', `hunts/${id}`)).data.hunt.log.length, 2);
+    await db('hunts').where({ id }).delete();
+});
+
 test('settings: a key is saved only after it was checked', async () => {
     await call('PATCH', 'settings', { provider: 'none', custom_url: '' });
     // Nothing listens on port 9, so the check fails.

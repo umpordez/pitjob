@@ -333,9 +333,12 @@ ${question}`,
             about: 'How the last searches for jobs went: when, how many '
                 + 'were found, per site, and what failed.',
             input: z.object({}),
-            run: async () => (await hunts.list(3)).map(({ log, ...hunt }) => ({
-                ...hunt, last_lines: log.slice(-5).map(line => line.text)
-            }))
+            async run() {
+                const last = await hunts.list(3, 5);
+                return last.map(({ log, ...hunt }) => ({
+                    ...hunt, last_lines: log.map(line => line.text)
+                }));
+            }
         }),
         tool({
             name: 'save_answer',

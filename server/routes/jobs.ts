@@ -56,6 +56,7 @@ const filters = z.object({
     hideNo: z.stringbool().optional(),
     pile: z.enum(PILES).optional(),
     since: z.iso.datetime().optional(),
+    facets: z.stringbool().optional(),
     sort: z.enum(SORTS).default('score'),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(30)

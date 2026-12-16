@@ -83,7 +83,9 @@ function Column({ stage, due, dragging, onDrag, onDrop }: {
     const { status, icon: Icon, tone } = stage;
     const { t } = useTranslation();
     const [over, setOver] = useState(false);
-    const { data } = useJobs({ status, sort: 'score', page: 1, limit: 100 });
+    const { data } = useJobs({
+        status, facets: false, sort: 'score', page: 1, limit: 100
+    });
     const empty = data?.total === 0;
 
     return (

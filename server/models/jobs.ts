@@ -12,7 +12,6 @@ import {
     type JobFilters,
     type JobInput,
     type JobPage,
-    type Pile,
     type Remote,
     type Requirement,
     type Tldr,
@@ -27,6 +26,7 @@ import {
     type Facts,
     type Hirer,
     type Readable,
+    type Region,
     type Seniority
 } from '../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../shared/heat.js';
@@ -146,9 +146,20 @@ const LIST_FACETS = {
     tags: 'tags', skills: 'skills', regions: 'regions', areas: 'areas'
 };
 
+type Facets = Pick<JobPage, keyof typeof FACETS | keyof typeof LIST_FACETS>;
+
+const MAX_FACETS = 200;
+
+// What stops the app from answering while it is worked out: about 50 ms.
+const HEAT_BATCH = 150;
+
+const emptyCounts = <T extends string>(names: readonly T[]) =>
+    Object.fromEntries(names.map(name => [name, 0])) as Record<T, number>;
+
 /** Everything that touches the `jobs` table. */
 export class JobModel {
     private heatedOn = '';
+    private heating: Promise<void> | undefined;
 
     constructor(private readonly db: Knex) {}
 
@@ -216,77 +227,84 @@ export class JobModel {
     }
 
     async list(filters: JobFilters): Promise<JobPage> {
-        const { status, sort, page, limit } = filters;
-        if (
-            this.heatedOn !== today()
-            || await this.db('jobs').whereNull('heat').first('id')
-        ) {
-            await this.reheat();
-        }
+        const { status, sort, page, limit, hideNo, pile } = filters;
+        await this.keepHeated();
 
-        const groups = await this.matching(filters)
-            .select('status').count('* as count').groupBy('status') as
-            unknown as { status: Status; count: string }[];
-        const counts = Object.fromEntries(STATUSES.map(s => [
-            s, Number(groups.find(g => g.status === s)?.count ?? 0)
-        ])) as Record<Status, number>;
+        // At once: with a search, each one reads every description.
+        const [groups, rows, facets] = await Promise.all([
+            this.matching({ ...filters, pile: undefined, hideNo: false })
+                .select('status', 'verdict').count('* as count')
+                .groupBy('status', 'verdict') as unknown as Promise<{
+                status: Status; verdict: Verdict | null; count: string;
+            }[]>,
+            this.matching(filters, status)
+                .select(LIST_COLUMNS)
+                .select(this.db.raw("'' AS description"))
+                .orderByRaw(ORDER[sort])
+                .limit(limit)
+                .offset((page - 1) * limit) as unknown as Promise<Job[]>,
+            this.facets(status, filters.facets !== false)
+        ]);
+
+        const counts = emptyCounts(STATUSES);
+        const piles = emptyCounts(PILES);
+        for (const group of groups) {
+            const count = Number(group.count);
+            const its = group.verdict ?? 'unread';
+            if ((!pile || its === pile) && !(hideNo && its === 'no')) {
+                counts[group.status] += count;
+            }
+            if (!status || group.status === status) {
+                piles[its] += count;
+            }
+        }
         const total = status
             ? counts[status]
             : Object.values(counts).reduce((sum, n) => sum + n, 0);
 
-        const verdicts = await this.matching(
-            { ...filters, pile: undefined, hideNo: false }, status
-        ).select('verdict').count('* as count').groupBy('verdict') as
-            unknown as { verdict: Verdict | null; count: string }[];
-        const piles = Object.fromEntries(PILES.map(pile => [
-            pile,
-            Number(verdicts.find(({ verdict }) =>
-                (verdict ?? 'unread') === pile)?.count ?? 0)
-        ])) as Record<Pile, number>;
-
-        const rows = await this.matching(filters, status)
-            .select(LIST_COLUMNS)
-            .select(this.db.raw("'' AS description"))
-            .orderByRaw(ORDER[sort])
-            .limit(limit)
-            .offset((page - 1) * limit) as unknown as Job[];
-
-        // Facets count what is in the status on screen, whatever the
-        // other filters: they are the way out of an empty list.
-        const inStatus = () => this.db('jobs').where(query => {
-            if (status) {
-                query.where({ status });
-            }
-        });
-        const facets: Record<string, Facet[]> = {};
-        for (const [name, column] of Object.entries(FACETS)) {
-            facets[name] = await inStatus()
-                .select({ value: column }).count('* as count')
-                .whereNotNull(column).whereNot(column, '')
-                .groupBy(column).orderBy('count', 'desc') as
-                unknown as Facet[];
-        }
-        for (const [name, column] of Object.entries(LIST_FACETS)) {
-            facets[name] = await this.db
-                .select('value').count('* as count')
-                .from(inStatus().select(this.db.raw(
-                    `jsonb_array_elements_text(${column}) AS value`
-                )).as('items'))
-                .groupBy('value').orderBy('count', 'desc')
-                .orderBy('value').limit(200) as unknown as Facet[];
-        }
-        for (const list of Object.values(facets)) {
-            for (const facet of list) {
-                facet.count = Number(facet.count);
-            }
-        }
-
         return {
             rows, total, page, limit, counts, piles,
             totalPages: Math.ceil(total / limit),
-            ...facets as Pick<JobPage, keyof typeof FACETS
-                | keyof typeof LIST_FACETS>
+            ...facets
         };
+    }
+
+    /**
+     * What there is in the status on screen, whatever the other
+     * filters: they are the way out of an empty list.
+     */
+    private async facets(
+        status: Status | undefined, wanted: boolean
+    ): Promise<Facets> {
+        const facets = Object.fromEntries(
+            [...Object.keys(FACETS), ...Object.keys(LIST_FACETS)]
+                .map(name => [name, []])
+        ) as unknown as Facets;
+        if (!wanted) {
+            return facets;
+        }
+        const { rows } = await this.db.raw<{
+            rows: (Facet & { name: keyof Facets })[];
+        }>(`
+            SELECT name, value, count(*)::int AS count
+            FROM jobs, LATERAL (
+                VALUES ${Object.entries(FACETS)
+                    .map(([name, column]) => `('${name}', ${column})`)
+                    .join(', ')}
+                ${Object.entries(LIST_FACETS).map(([name, column]) =>
+                    `UNION ALL SELECT '${name}',`
+                    + ` jsonb_array_elements_text(${column})`).join(' ')}
+            ) AS facet (name, value)
+            WHERE value <> '' ${status ? 'AND status = ?' : ''}
+            GROUP BY name, value
+            ORDER BY count DESC, value
+        `, status ? [status] : []);
+        for (const { name, value, count } of rows) {
+            if (facets[name].length < MAX_FACETS) {
+                facets[name].push({ value, count });
+            }
+        }
+        return facets;
     }
 
     /** How many there are in each status. */
@@ -294,9 +312,11 @@ export class JobModel {
         const groups = await this.db('jobs').select('status')
             .count('* as count').groupBy('status') as
             unknown as { status: Status; count: string }[];
-        return Object.fromEntries(STATUSES.map(s => [
-            s, Number(groups.find(g => g.status === s)?.count ?? 0)
-        ])) as Record<Status, number>;
+        const counts = emptyCounts(STATUSES);
+        for (const { status, count } of groups) {
+            counts[status] = Number(count);
+        }
+        return counts;
     }
 
     async get(id: string): Promise<Job> {
@@ -415,10 +435,12 @@ export class JobModel {
         if (!found.length) {
             return;
         }
-        const saved = await this.db<Job>('jobs').where({ source })
+        const saved = await this.db<Job & { board: string }>('jobs')
+            .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
                 'reposts', 'utc_closed_on', 'utc_missing_on',
-                'first_posted_on');
+                'first_posted_on', 'pool', 'board');
+        const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
         const ids = new Set(saved.map(job => job.external_id));
         const byName = new Map(found.map(job =>
@@ -440,6 +462,18 @@ export class JobModel {
             }
             const newer = !!now.posted_on && !!job.posted_on
                 && daysBetween(job.posted_on, now.posted_on) >= REPOST_DAYS;
+            // Most of them, every time: one update for all.
+            if (
+                same && !job.utc_closed_on && !job.utc_missing_on
+                && job.pool === !!now.pool
+                && (!now.board || now.board === job.board)
+                && (!now.posted_on || (now.posted_on === job.posted_on
+                    && !!job.first_posted_on
+                    && job.first_posted_on <= now.posted_on))
+            ) {
+                unchanged.push(job.id);
+                continue;
+            }
             await this.db('jobs').where({ id: job.id }).update({
                 utc_last_seen_on: this.db.fn.now(),
                 utc_closed_on: null,
@@ -456,6 +490,10 @@ export class JobModel {
                 ...newer && { reposts: job.reposts + 1 }
             });
         }
+        await this.locking(unchanged, async trx => {
+            await trx('jobs').whereIn('id', unchanged)
+                .update({ utc_last_seen_on: trx.fn.now() });
+        });
     }
 
     /** Out of its board twice, half a day apart: closed. */
@@ -472,26 +510,71 @@ export class JobModel {
         }
     }
 
-    /** Works out again how hot each job is: it changes by the day. */
-    async reheat(): Promise<void> {
-        const jobs = await this.db<Job & { heat_points: number | null }>('jobs')
-            .select('id', 'title', 'description', 'source', 'regions',
-                'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
-                'reposts', 'pool', 'heat', 'heat_points', 'heat_why');
+    /**
+     * Before a list: gives the jobs that just came in their heat, and
+     * once a day sets off the whole table, which nobody waits for.
+     */
+    private async keepHeated(): Promise<void> {
+        if (this.heatedOn !== today()) {
+            this.heatedOn = today();
+            this.reheat().catch(err => {
+                this.heatedOn = '';
+                console.error('[jobs] heat failed', err);
+            });
+        }
+        // Several lists can ask at the same time: one works it out.
+        if (await this.db('jobs').whereNull('heat').first('id')) {
+            this.heating ??= this.reheat(true).finally(() => {
+                this.heating = undefined;
+            });
+            await this.heating;
+        }
+    }
+
+    /**
+     * Works out again how hot each job is: it changes by the day. It
+     * reads every description, so it goes in parts and lets the app
+     * answer in between.
+     *
+     * @param onlyNew - the ones that never had it
+     */
+    async reheat(onlyNew = false): Promise<void> {
         const { known } = await new ProfileModel(this.db).get();
         // Not the ones everyone is in: those do not make a pool smaller.
         const home = known.regions.filter(one =>
             one !== 'worldwide' && one !== 'americas');
-        const opened = new Map<string, number>();
-        const since = Date.now() - 14 * DAY;
-        for (const { source, first_posted_on } of jobs) {
-            if (
-                source.includes(':') && first_posted_on
-                && Date.parse(first_posted_on) >= since
-            ) {
-                opened.set(source, (opened.get(source) ?? 0) + 1);
-            }
+        const since = new Date(Date.now() - 14 * DAY);
+        const boards = await this.db('jobs')
+            .select('source').count('* as count')
+            .where('source', 'like', '%:%')
+            .where('first_posted_on', '>', since.toISOString().slice(0, 10))
+            .groupBy('source') as unknown as
+            { source: string; count: string }[];
+        const opened = new Map(boards.map(({ source, count }) =>
+            [source, Number(count)]));
+
+        const ids: string[] = await this.db('jobs').pluck('id')
+            .where(query => {
+                if (onlyNew) {
+                    query.whereNull('heat');
+                }
+            });
+        for (let at = 0; at < ids.length; at += HEAT_BATCH) {
+            await this.reheatSome(
+                ids.slice(at, at + HEAT_BATCH), opened, home
+            );
         }
+    }
+
+    private async reheatSome(
+        ids: string[], opened: Map<string, number>, home: Region[]
+    ): Promise<void> {
+        const jobs = await this.db<Job & { heat_points: number | null }>('jobs')
+            .select('id', 'title', 'description', 'source', 'regions',
+                'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
+                'reposts', 'pool', 'heat', 'heat_points', 'heat_why')
+            .whereIn('id', ids);
+        const changed = [];
         for (const job of jobs) {
             const { heat, points, why } = heatOf(
                 job, opened.get(job.source), home
@@ -500,12 +583,47 @@ export class JobModel {
                 heat !== job.heat || points !== job.heat_points
                 || plainReasons(why) !== plainReasons(job.heat_why)
             ) {
-                await this.db('jobs').where({ id: job.id }).update({
-                    heat, heat_points: points, heat_why: JSON.stringify(why)
+                changed.push({
+                    id: job.id, heat, heat_points: points, heat_why: why
                 });
             }
         }
-        this.heatedOn = today();
+        await this.updateMany(changed, {
+            heat: 'text', heat_points: 'integer', heat_why: 'jsonb'
+        });
+    }
+
+    /** One UPDATE for many jobs, each with its own values. */
+    private async updateMany(
+        jobs: { id: string }[], columns: Record<string, string>
+    ): Promise<void> {
+        if (!jobs.length) {
+            return;
+        }
+        const names = Object.keys(columns);
+        await this.locking(jobs.map(({ id }) => id), trx => trx.raw(`
+            UPDATE jobs SET ${names.map(name =>
+                `${name} = new.${name}`).join(', ')}
+            FROM jsonb_to_recordset(?::jsonb) AS new (
+                id uuid, ${names.map(name =>
+                    `${name} ${columns[name]}`).join(', ')}
+            )
+            WHERE jobs.id = new.id
+        `, [JSON.stringify(jobs)]));
+    }
+
+    /**
+     * A search and a page can write to the same jobs at once: taking
+     * them always in the same order, neither waits for the other forever.
+     */
+    private async locking(
+        ids: string[], write: (trx: Knex.Transaction) => PromiseLike<unknown>
+    ): Promise<void> {
+        await this.db.transaction(async trx => {
+            await trx('jobs').select('id').whereIn('id', ids)
+                .orderBy('id').forUpdate();
+            await write(trx);
+        });
     }
 
     /**
@@ -553,12 +671,14 @@ export class JobModel {
         const jobs = await this.db<Job>('jobs')
             .select('id', 'title', 'location', 'skills', 'areas', 'regions',
                 'seniority', 'match');
+        const changed = [];
         for (const job of jobs) {
             const match = matchOf(job, known);
             if (match !== job.match) {
-                await this.db('jobs').where({ id: job.id }).update({ match });
+                changed.push({ id: job.id, match });
             }
         }
+        await this.updateMany(changed, { match: 'integer' });
     }
 
     /**
