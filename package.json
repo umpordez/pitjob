@@ -1,6 +1,6 @@
 {
     "name": "pitjob",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Reads the job sites for you, an AI scores each job against your resume, and you track it all in one place. Runs on your computer.",
     "license": "MIT",
     "repository": {
