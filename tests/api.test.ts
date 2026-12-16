@@ -131,8 +131,10 @@ test('the profile keeps its lists', async () => {
 
 test('keys go in and never come out', async () => {
     const { data } = await call('PATCH', 'settings', {
-        provider: 'deepseek', deepseek_key: 'sk-secret', sources: ['remotive']
+        provider: 'deepseek', deepseek_key: 'sk-secret', sources: ['remotive'],
+        locale: 'pt-BR'
     });
+    assert.equal(data.settings.locale, 'pt-BR');
     assert.equal(data.settings.has_key.deepseek, true);
     assert.equal(data.settings.has_key.openai, false);
     assert.deepEqual(data.settings.sources, ['remotive']);

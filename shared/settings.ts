@@ -1,3 +1,5 @@
+import type { Locale } from './locales.js';
+
 /**
  * claudeCode: the `claude` command of this computer, no key needed.
  * anthropic: the Claude API, with a key.
@@ -36,6 +38,8 @@ export interface SettingsInput {
     boards: string;
     /** Search again every N hours while the app runs. 0 turns it off. */
     auto_hours: number;
+    /** What the AI writes about a job comes in this language. */
+    locale: Locale;
 }
 
 /** Keys go in but never come back out. */

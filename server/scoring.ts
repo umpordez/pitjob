@@ -1,5 +1,6 @@
 import type { Hirer } from '../shared/facts.js';
 import type { Eligible, Job, Verdict } from '../shared/jobs.js';
+import type { Locale } from '../shared/locales.js';
 import type { Profile } from '../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import type { JobModel } from './models/jobs.js';
@@ -62,10 +63,13 @@ export async function scoreJobs(
     jobs: JobModel,
     profile: Profile,
     batch: Job[],
+    locale: Locale,
     signal?: AbortSignal
 ): Promise<Job[]> {
     const answer = await ai.ask({
-        prompt: scorePrompt(profile, batch, await jobs.taste(HISTORY)),
+        prompt: scorePrompt(
+            profile, batch, await jobs.taste(HISTORY), locale
+        ),
         schema: scoreAnswer,
         effort: 'low',
         signal

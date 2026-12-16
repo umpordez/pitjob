@@ -31,6 +31,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { AssistantProvider, useAssistant } from '@/hooks/use-assistant';
 import { useHunts } from '@/hooks/use-hunts';
 import { useNow } from '@/hooks/use-now';
+import { useSyncLocale } from '@/hooks/use-settings';
 import { useSetup } from '@/hooks/use-setup';
 import { useStats } from '@/hooks/use-stats';
 import { cn, formatAge, formatAgo } from '@/lib/utils';
@@ -58,6 +59,7 @@ const PAGES = [
 ];
 
 export default function App() {
+    useSyncLocale();
     return (
         <ThemeProvider>
             <BrowserRouter>
@@ -142,7 +144,7 @@ function Sidebar() {
             aria-label={t('nav.label')}
             className={cn(
                 'flex shrink-0 gap-0.5 overflow-x-auto border-b bg-card p-2',
-                'md:w-52 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-3'
+                'md:w-56 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-3'
             )}
         >
             <Link
@@ -272,7 +274,7 @@ function Folder({ status, icon: Icon, current, count }: {
             className={cn(ITEM, current && CURRENT)}
         >
             <Icon className="h-4 w-4" />
-            <span className="flex-1">{t(`folders.${status}`)}</span>
+            <span className="flex-1 whitespace-nowrap">{t(`folders.${status}`)}</span>
             <span className="text-xs tabular-nums text-muted-foreground">{count || ''}</span>
         </Link>
     );
@@ -288,7 +290,7 @@ function Item({ to, icon: Icon, label, current = false, children }: {
     return (
         <NavLink to={to} className={({ isActive }) => cn(ITEM, (isActive || current) && CURRENT)}>
             <Icon className="h-4 w-4" />
-            <span className="flex-1">{label}</span>
+            <span className="flex-1 whitespace-nowrap">{label}</span>
             {children}
         </NavLink>
     );

@@ -8,6 +8,7 @@ import {
     type DraftInput,
     type Job
 } from '../shared/jobs.js';
+import { LANGUAGES, type Locale } from '../shared/locales.js';
 import type { Profile } from '../shared/profile.js';
 import {
     SEVERITIES,
@@ -78,13 +79,20 @@ const TLDR_RULES = `company: what the company does and for whom, in one
    Both only from the posting. Do not fill in from memory or guess by
    the name: what it does not say is "".`;
 
+/** The posting can be in any language; the person reads the app's. */
+const writeIn = (locale: Locale) =>
+    `in ${LANGUAGES[locale].inEnglish}, whatever the language of the
+posting and of the profile. Names of technologies and products stay as
+they are, and so do words of the trade that people do not translate`;
+
 /** Only the two sentences, for a job that is not being scored. */
-export function tldrPrompt(job: Job): string {
+export function tldrPrompt(job: Job, locale: Locale): string {
     return `<posting>
 ${posting(job, 8000)}
 </posting>
 
-Someone wants to know what this job is before reading it. Write:
+Someone wants to know what this job is before reading it. Write
+${writeIn(locale)}:
    ${TLDR_RULES}`;
 }
 
@@ -139,7 +147,7 @@ ${dismissed.join('\n') || '(none yet)'}
 }
 
 export function scorePrompt(
-    profile: Profile, jobs: Job[], taste: Taste
+    profile: Profile, jobs: Job[], taste: Taste, locale: Locale
 ): string {
     const postings = jobs.map((job, at) =>
         `<posting n="${at + 1}">\n${posting(job, 8000)}\n</posting>`);
@@ -150,6 +158,12 @@ minutes; missing a good job costs much more. Today is ${today()}.
 ${describe(profile)}
 
 ${tasteText(taste)}${postings.join('\n\n')}
+
+Write how_to_apply, tldr, summary, pros and cons
+${writeIn(locale)}.
+What is asked in the posting's own words stays in them: requirements,
+eligible_quote, and any word the applicant has to copy. tags are in
+English.
 
 For each posting, by its n, work in this order.
 

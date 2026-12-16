@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
+import { LOCALES } from '../../shared/locales.js';
 import { KEYED, PROVIDERS } from '../../shared/settings.js';
 import { aiFor, defaultModel, modelsFor } from '../ai/index.js';
 import { SettingsModel } from '../models/settings.js';
@@ -17,6 +18,7 @@ const changes = z.object({
     sources: z.array(z.string().max(60)).max(100),
     boards: z.string().max(10_000),
     auto_hours: z.number().int().min(0).max(168),
+    locale: z.enum(LOCALES),
     custom_url: address,
     anthropic_key: key,
     openai_key: key,

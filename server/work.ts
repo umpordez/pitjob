@@ -59,10 +59,12 @@ export class Work {
     }
 
     async score(ids: string[], signal?: AbortSignal): Promise<Job[]> {
-        const ai = aiFor(await this.settings.get(), 'score');
+        const settings = await this.settings.get();
+        const ai = aiFor(settings, 'score');
         const batch = await Promise.all(ids.map(id => this.jobs.get(id)));
         const scored = await scoreJobs(
-            ai, this.jobs, await this.profiles.get(), batch, signal
+            ai, this.jobs, await this.profiles.get(), batch,
+            settings.locale, signal
         );
         if (!scored.length) {
             throw new HttpError('aiFailed', 502, 'The AI skipped the job');
@@ -73,9 +75,13 @@ export class Work {
     /** What the company does and what the work is, without a score. */
     async tldr(id: string, signal?: AbortSignal): Promise<Job> {
         const job = await this.jobs.get(id);
-        const ai = aiFor(await this.settings.get(), 'score');
+        const settings = await this.settings.get();
+        const ai = aiFor(settings, 'score');
         return this.jobs.saveTldr(id, await ai.ask({
-            prompt: tldrPrompt(job), schema: tldrAnswer, effort: 'low', signal
+            prompt: tldrPrompt(job, settings.locale),
+            schema: tldrAnswer,
+            effort: 'low',
+            signal
         }));
     }
 

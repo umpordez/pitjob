@@ -652,7 +652,7 @@ export default {
         theme: 'Theme',
         contrast: 'High contrast',
         language: 'Language',
-        languageHint: 'Changes the app, not the jobs. Those come in the language they were posted in, and the search works in every one.',
+        languageHint: 'Changes the app and what the AI writes about a job from now on. The postings stay in their own language, and the search works in every one.',
         ai: 'AI',
         aiHint: 'Searches the web, scores jobs and writes drafts.',
         keySaved: 'Saved. Type to replace it.',

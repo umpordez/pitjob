@@ -135,7 +135,7 @@ and its texts under `settings` in i18n.
 1. Copy `web/src/i18n/locales/en.ts` and translate it. The type of `en`
    makes `tsc` point at what is missing; `tests/i18n.test.ts` checks the
    `{{blanks}}`.
-2. List it in `web/src/i18n/locales/index.ts`.
+2. List it in `shared/locales.ts` and `web/src/i18n/locales/index.ts`.
 
 ### Add a page
 

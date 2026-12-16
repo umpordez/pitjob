@@ -652,7 +652,7 @@ const ptBR: Messages = {
         theme: 'Tema',
         contrast: 'Alto contraste',
         language: 'Idioma',
-        languageHint: 'Muda o app, não as vagas. Elas vêm no idioma em que foram publicadas, e a busca funciona em todos.',
+        languageHint: 'Muda o app e o que a IA escrever sobre as vagas daqui pra frente. Os anúncios ficam no idioma deles, e a busca funciona em todos.',
         ai: 'IA',
         aiHint: 'Pesquisa na web, dá nota às vagas e escreve rascunhos.',
         keySaved: 'Salva. Digite pra trocar.',

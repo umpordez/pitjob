@@ -652,7 +652,7 @@ const es: Messages = {
         theme: 'Tema',
         contrast: 'Alto contraste',
         language: 'Idioma',
-        languageHint: 'Cambia la app, no los empleos. Llegan en el idioma en que se publicaron, y la búsqueda funciona en todos.',
+        languageHint: 'Cambia la app y lo que la IA escriba de los empleos desde ahora. Los anuncios quedan en su idioma, y la búsqueda funciona en todos.',
         ai: 'IA',
         aiHint: 'Busca en la web, puntúa empleos y escribe borradores.',
         keySaved: 'Guardada. Escribe para reemplazarla.',

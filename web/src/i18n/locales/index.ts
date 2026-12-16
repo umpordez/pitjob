@@ -1,5 +1,10 @@
 // Languages this app speaks. To add one: copy a file next to this one,
-// translate it and list it here in the three places below.
+// translate it, and list it in shared/locales.ts and in `resources`.
+import {
+    LANGUAGES,
+    LOCALES,
+    type Locale
+} from '../../../../shared/locales.js';
 import en from './en';
 import es from './es';
 import ptBR from './pt-BR';
@@ -10,15 +15,7 @@ export const DEFAULT_LOCALE = 'en';
 // language that is missing one.
 export type Messages = typeof en;
 
-export const LANGUAGES = {
-    en: { name: 'English', flag: '🇺🇸' },
-    'pt-BR': { name: 'Português', flag: '🇧🇷' },
-    es: { name: 'Español', flag: '🇪🇸' }
-};
-
-export type Locale = keyof typeof LANGUAGES;
-
-export const LOCALES = Object.keys(LANGUAGES) as Locale[];
+export { LANGUAGES, LOCALES, type Locale };
 
 export const resources: Record<Locale, { translation: Messages }> = {
     en: { translation: en },

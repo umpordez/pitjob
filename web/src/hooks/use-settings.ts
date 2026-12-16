@@ -1,4 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { matchLocale, type Locale } from '@/i18n';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate, queryClient } from '@/lib/query-client';
 import type {
@@ -53,6 +56,28 @@ export function useChangeSettings() {
             }
         }
     });
+}
+
+/**
+ * Tells the server the language of the app, so that a search that runs
+ * on its own writes in it too. A failure is not tried again until the
+ * next change.
+ */
+export function useSyncLocale() {
+    const { i18n } = useTranslation();
+    const { data: settings } = useSettings();
+    const { mutate } = useChangeSettings();
+    const told = useRef<Locale>(undefined);
+    const saved = settings?.locale;
+    const locale = matchLocale(i18n.language);
+    useEffect(() => {
+        if (saved && saved !== locale && told.current !== locale) {
+            mutate({ locale });
+        }
+        if (saved) {
+            told.current = locale;
+        }
+    }, [saved, locale, mutate]);
 }
 
 export interface Connection {

@@ -356,6 +356,7 @@ export class Hunter {
             await say('Nothing new to score');
             return;
         }
+        const { locale } = await this.settings.get();
         await say(`${ai.name} is scoring ${waiting.length} jobs`);
         let scored = 0;
         let lastError: unknown;
@@ -365,7 +366,7 @@ export class Hunter {
                 signal.throwIfAborted();
                 try {
                     const saved = await scoreJobs(
-                        ai, this.jobs, profile, batch, signal
+                        ai, this.jobs, profile, batch, locale, signal
                     );
                     scored += saved.length;
                     await this.hunts.addScored(id, saved.length);

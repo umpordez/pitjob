@@ -147,7 +147,8 @@ Settings also has twelve themes, each one light and dark.
 
 The app speaks English, Portuguese and Spanish. It starts in the language
 of your browser, and you change it in the corner of the menu or in
-Settings. The jobs come in whatever language they were posted in.
+Settings. The postings stay in the language they were written in, but what
+the AI tells you about them comes in yours.
 
 ## Your data
 
