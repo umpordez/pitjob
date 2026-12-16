@@ -190,6 +190,8 @@ test('boards: read from a link or a line, and taken out', async () => {
     assert.equal(
         boardOfLink('acme.recruitee.com/o/dev')?.id, 'recruitee:acme'
     );
+    assert.equal(boardOfLink('acme.breezy.hr/p/1-dev')?.id, 'breezy:acme');
+    assert.equal(boardOfLink('app.breezy.hr/signin'), null);
     assert.equal(boardOfLink('https://acme.com/careers'), null);
 
     const text = '# Mine\nlever:RyzLabs\nashby:acme\nother:acme';

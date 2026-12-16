@@ -7,6 +7,7 @@ import {
     parseAshby,
     parseGreenhouse,
     parseLever,
+    parseBreezy,
     parseGem,
     parseWorkable
 } from '../server/sources/boards.js';
@@ -565,6 +566,25 @@ test('gem and workable boards', () => {
     }] }, 'lawnstarter');
     assert.equal(workableJob.location, 'Remote, Brazil');
     assert.equal(workableJob.description, 'Employment: Contract\n\nHi');
+});
+
+test('breezy: every country, and the pay', () => {
+    const [found] = parseBreezy([{
+        id: '6afe', name: ' Engineer ', url: 'https://acme.breezy.hr/p/6afe',
+        published_date: '2026-10-06T14:33:51.958Z', type: { name: 'Contract' },
+        salary: '$6,000 – $9,000 / month', company: { name: 'Acme' },
+        location: { name: 'Colombia', is_remote: true },
+        locations: [
+            { name: 'Colombia', is_remote: true },
+            { name: 'Brazil', is_remote: true }
+        ],
+        description: '<p>Build.</p>'
+    }], 'acme');
+    assert.equal(found.title, 'Engineer');
+    assert.equal(found.location, 'Remote, Colombia, Brazil, Contract');
+    assert.equal(found.salary, '$6,000 – $9,000 / month');
+    assert.equal(found.description, 'Build.');
+    assert.equal(found.posted_on, '2026-10-06');
 });
 
 test('freehire: regions in words, closed jobs out', () => {

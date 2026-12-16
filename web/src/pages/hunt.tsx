@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, LoaderCircle, Radar, RefreshCw, Square } from 'lucide-react';
+import {
+    ExternalLink, LoaderCircle, Radar, RefreshCw, Square, type LucideIcon
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -9,11 +11,12 @@ import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import { useHunt, useHunts, useStartHunt, useStopHunt } from '@/hooks/use-hunts';
 import { useJobs } from '@/hooks/use-jobs';
+import { useNow } from '@/hooks/use-now';
 import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
-import { cn, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
-import type { Hunt, HuntStatus } from '@shared/hunts';
+import { cn, formatAgo, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
+import { isDeep, lastUpdate, type Hunt, type HuntStatus } from '@shared/hunts';
 
 const STATUS_TONES = {
     running: 'action',
@@ -27,6 +30,7 @@ const WAYS = [
     { id: 'deep', web: true, icon: Radar }
 ] as const;
 const BEST = 6;
+const DAY = 24 * 60 * 60 * 1000;
 
 /** LinkedIn's own search: remote, the last 7 days, newest first. */
 function linkedInSearch(title: string, place: string): string {
@@ -129,6 +133,12 @@ export default function HuntPage() {
                                                 <button type="button" className="text-left">
                                                     {formatDateTime(hunt.utc_created_on)}
                                                 </button>
+                                                {isDeep(hunt) && (
+                                                    <Radar
+                                                        aria-label={t('hunt.deep')}
+                                                        className="ml-2 inline h-3.5 w-3.5 text-primary"
+                                                    />
+                                                )}
                                             </td>
                                             <td className="p-2"><StatusTag status={hunt.status} /></td>
                                             <td className="p-2 text-right tabular-nums">
@@ -165,36 +175,19 @@ export default function HuntPage() {
                         )}
                     </Running>
                 ) : (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {WAYS.map(({ id, web, icon: Icon }) => (
-                            <section
+                    <section className="divide-y rounded-lg border bg-card">
+                        {WAYS.map(({ id, web, icon }) => (
+                            <Way
                                 key={id}
-                                className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5"
-                            >
-                                <h2 className="flex items-center gap-2 text-lg font-semibold leading-tight">
-                                    <Icon className="h-5 w-5 text-primary" />
-                                    {t(`hunt.${id}`)}
-                                </h2>
-                                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
-                                    <dt className="text-muted-foreground">{t('hunt.takes')}</dt>
-                                    <dd className="font-medium">{t(`hunt.${id}Time`)}</dd>
-                                    <dt className="text-muted-foreground">{t('hunt.goodFor')}</dt>
-                                    <dd className="font-medium">{t(`hunt.${id}When`)}</dd>
-                                </dl>
-                                <p className="flex-1 text-sm text-muted-foreground">
-                                    {t(web && !canWeb ? 'hunt.deepOff' : `hunt.${id}Hint`)}
-                                </p>
-                                <Button
-                                    variant={web ? 'outline' : 'default'}
-                                    disabled={start.isPending || (web && !canWeb)}
-                                    aria-label={t(`hunt.${id}`)}
-                                    onClick={() => handleStart(web)}
-                                >
-                                    {t('hunt.start')}
-                                </Button>
-                            </section>
+                                id={id}
+                                icon={icon}
+                                last={lastUpdate(data?.rows ?? [], web)}
+                                off={web && !canWeb}
+                                disabled={start.isPending}
+                                onStart={() => handleStart(web)}
+                            />
                         ))}
-                    </div>
+                    </section>
                 )}
                 <p className="text-sm text-muted-foreground">
                     {settings && !hasAi && `${t('hunt.noScore')} `}
@@ -214,6 +207,62 @@ function StatusTag({ status }: { status: HuntStatus }) {
     return <Tag tone={STATUS_TONES[status]}>{t(`huntStatus.${status}`)}</Tag>;
 }
 
+/** One way to search: how long ago it ran, what came, and run it again. */
+function Way({ id, icon: Icon, last, off, disabled, onStart }: {
+    id: typeof WAYS[number]['id'];
+    icon: LucideIcon;
+    last?: Hunt;
+    off: boolean;
+    disabled: boolean;
+    onStart: () => void;
+}) {
+    const { t } = useTranslation();
+    const now = useNow();
+    const quick = id === 'quick';
+    const when = last && formatAgo(last.utc_finished_on ?? last.utc_created_on, now);
+    // Jobs go cold fast: a day without looking is worth a color.
+    const old = quick && !!last && now - new Date(last.utc_created_on).getTime() > DAY;
+    return (
+        <div className="flex flex-wrap items-center gap-4 p-5">
+            <span
+                className={cn(
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                    old ? 'bg-maybe/10 text-maybe'
+                        : last && quick ? 'bg-go/10 text-go' : 'bg-primary/10 text-primary'
+                )}
+            >
+                <Icon className="h-5 w-5" />
+            </span>
+            <div className="min-w-52 flex-1">
+                <h2 className="text-lg font-semibold leading-tight">
+                    {quick && when ? t('hunt.updated', { when }) : t(`hunt.${id}`)}
+                </h2>
+                {last && when && (
+                    <p className={cn('mt-1', old && 'text-maybe')}>
+                        {old
+                            ? t('hunt.old')
+                            : quick
+                                ? t('hunt.brought', { count: last.created })
+                                : t('hunt.lastRun', { when, jobs: formatNumber(last.created) })}
+                    </p>
+                )}
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {t(off ? 'hunt.deepOff' : `hunt.${id}Hint`)}
+                    {!off && ` ${t(`hunt.${id}Time`)}`}
+                </p>
+            </div>
+            <Button
+                variant={quick ? 'default' : 'outline'}
+                disabled={disabled || off}
+                aria-label={t(`hunt.${id}`)}
+                onClick={onStart}
+            >
+                {t(last && quick ? 'hunt.updateNow' : 'hunt.start')}
+            </Button>
+        </div>
+    );
+}
+
 /** Takes the place of the two ways while one of them runs. */
 function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
     const { t } = useTranslation();
@@ -230,7 +279,11 @@ function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
                     )}
                 </h2>
                 <p className="mt-1 break-words" role="status">{hunt?.log.at(-1)?.text}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{t('hunt.leave')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {hunt && hunt.created > 0
+                        && `${t('hunt.soFar', { count: hunt.created })} `}
+                    {t('hunt.leave')}
+                </p>
             </div>
             {children}
         </section>
@@ -250,7 +303,9 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
     const failed = hunt.sources.filter(source => source.error).length;
     return (
         <Section
-            title={t('hunt.of', { when: formatDateTime(hunt.utc_created_on) })}
+            title={latest
+                ? t('hunt.last')
+                : t('hunt.of', { when: formatDateTime(hunt.utc_created_on) })}
             action={<StatusTag status={hunt.status} />}
         >
             {hunt.error && <p className="pb-3 text-destructive">{hunt.error}</p>}

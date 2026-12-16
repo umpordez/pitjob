@@ -1,11 +1,12 @@
+<img src="web/public/favicon.svg" alt="" width="72">
+
 # pitjob
 
-**Find a job without reading 500 postings a day.**
+**Looking for a job is boring. Let the computer read the postings.**
 
-You give it your resume. It reads around 120 job sites and company pages,
-an AI gives each job a score and says why, and you keep track of
-everything in one place. It runs on your own computer: no account, no
-tracking.
+You give it your resume. It reads around 140 job sites and company pages, an AI
+scores each job and tells you why, and you keep track of everything in
+one place. It runs on your computer. No account, no tracking.
 
 ![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
 
@@ -20,28 +21,25 @@ terminal:
 npx pitjob
 ```
 
-That is it. The first time, it walks you through the setup:
+That's it. The first time it helps you set things up:
 
-1. **Database.** Your jobs are saved in PostgreSQL. If you don't have
-   it, the terminal helps you: it can start it, install it (Homebrew or
-   apt) or run it in Docker. It shows you the command before running it.
-   On Windows it tells you where to download it.
+1. **Database.** Your jobs live in PostgreSQL. Don't have it? The terminal
+   can start it, install it (Homebrew or apt) or run it in Docker, and
+   shows you the command first. On Windows it tells you where to get it.
 2. **AI.** Your browser opens at http://localhost:5858. If you have
-   Claude Code, or a key like `ANTHROPIC_API_KEY`, it finds it on its
-   own. If not, you pick one. You can also go without an AI, just with no
-   scores.
+   Claude Code, or a key like `ANTHROPIC_API_KEY`, it finds it. If not,
+   you pick one. No AI works too, you just get no scores.
 3. **Resume.** Drop a PDF or Word file, type the address of your site, or
-   paste the text. The AI fills your profile, you check it and fix what
-   is wrong.
-4. **First search.** About ten minutes. When it ends you are on the best
-   job it found. You don't have to wait: "See the jobs now" is right
-   there.
+   paste the text. The AI fills your profile, you fix what is wrong.
+4. **First search.** About ten minutes, go get a coffee. Or click "See
+   the jobs now" and start reading while it works.
 
 Next time, run the same command and it opens where you left off.
 
 ### Every day
 
-1. **Find jobs**, then **Quick update**. It brings only what is new.
+1. **Find jobs**, then **Update now**. It brings only what is new, and
+   tells you how long ago you last looked.
 2. Open the **Inbox** and start with "Good fit". Read why it fits and
    what to watch out for. `j` and `k` move, `s` saves, `x` archives, `?`
    shows the other keys.
@@ -51,7 +49,7 @@ Next time, run the same command and it opens where you left off.
 4. Press `a` when you applied. From there it lives in **Applications**,
    which also tells you who to follow up with.
 
-### If something goes wrong
+### If something breaks
 
 | It says | Do this |
 |---|---|
@@ -62,14 +60,14 @@ Next time, run the same command and it opens where you left off.
 
 ## What it does for you
 
-- **It says why, not just a number.** What fits, what to watch out for,
-  and each requirement checked against your resume.
-- **It knows what is still worth it.** A job from yesterday is hot. One
-  that keeps coming back for months may be a ghost, and it says so.
-- **It checks if they can hire you.** "Remote" many times means one
-  country. If you can't be hired from where you live, it tells you.
-- **It writes one text at a time**, the one this job asks for, and tells
-  you which facts are missing.
+- **It tells you why, not just a number.** What fits, what to watch out
+  for, and each requirement checked against your resume.
+- **It knows what is still worth your time.** A job from yesterday is hot.
+  One that has been coming back for months is probably a ghost.
+- **It checks if they can hire you.** "Remote" a lot of times means remote
+  in one country. If yours is out, it tells you.
+- **It writes what the form asks**, one text at a time, from your resume,
+  and tells you what is missing.
 
 ## How a search works
 
@@ -99,14 +97,14 @@ the app is open.
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, Vagas BR on GitHub
   and a few smaller feeds.
-- **Company pages:** it starts with 99 that hire remotely, and you can
-  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee or Gem
-  in Settings, by its name or by a link. When a company has a good job on
+- **Company pages:** it starts with 117 that hire remotely, and you can
+  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem
+  or Breezy in Settings, by its name or by a link. When a company has a good job on
   another site, pitjob looks for its page and follows it.
 - **LinkedIn:** it does not let programs read its pages, so pitjob does
   not. A deep search uses what search engines show, and Find jobs has
-  links that open LinkedIn's own search, already filtered, in your
-  browser.
+  links that open LinkedIn's own search in your browser, already
+  filtered.
 
 Only public feeds and APIs: no login to other sites, no scraping.
 
@@ -149,8 +147,7 @@ Settings also has eight themes, each one light and dark.
 
 The app speaks English, Portuguese and Spanish. It starts in the language
 of your browser, and you change it in the corner of the menu or in
-Settings. The jobs are another story: pitjob brings them in whatever
-language they were posted.
+Settings. The jobs come in whatever language they were posted in.
 
 ## Your data
 

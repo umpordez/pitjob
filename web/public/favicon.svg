@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <title>pitjob</title>
+    <rect width="32" height="32" rx="7.5" fill="#243049"/>
+    <g stroke-width="0.8" stroke-linejoin="round">
+        <path fill="#ff7a59" stroke="#ff7a59" d="M5.41 4.4H13.21L11.81 7.9H6.81zM7.01 10H11.61L13.81 21.4 9.31 27 4.81 21.4z"/>
+        <path fill="#f5f1e8" stroke="#f5f1e8" d="M13.67 9.6A7.6 7.6 0 1 1 15.87 21z"/>
+    </g>
+    <circle cx="19.59" cy="14.37" r="3.1" fill="#243049"/>
+</svg>

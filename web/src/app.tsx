@@ -30,9 +30,10 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Toaster } from '@/components/ui/sonner';
 import { AssistantProvider, useAssistant } from '@/hooks/use-assistant';
 import { useHunts } from '@/hooks/use-hunts';
+import { useNow } from '@/hooks/use-now';
 import { useSetup } from '@/hooks/use-setup';
 import { useStats } from '@/hooks/use-stats';
-import { cn } from '@/lib/utils';
+import { cn, formatAge, formatAgo } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
 import ChatPage from '@/pages/chat';
 import HuntPage from '@/pages/hunt';
@@ -42,6 +43,7 @@ import ProfilePage from '@/pages/profile';
 import ResumePage from '@/pages/resume';
 import SettingsPage from '@/pages/settings';
 import WelcomePage, { hasSkippedWelcome } from '@/pages/welcome';
+import { lastUpdate } from '@shared/hunts';
 import { APPLIED, type Status } from '@shared/jobs';
 
 // The first run is read from top to bottom: a column in the middle.
@@ -129,6 +131,8 @@ function Sidebar() {
     const [params] = useSearchParams();
     const { data: stats } = useStats();
     const { data: hunts } = useHunts();
+    const now = useNow();
+    const updated = lastUpdate(hunts?.rows ?? [])?.utc_finished_on;
     const onJobs = pathname === '/jobs';
     const folder = params.get('status') ?? 'new';
     const due = stats?.follow_ups.length ?? 0;
@@ -141,19 +145,32 @@ function Sidebar() {
                 'md:w-52 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-3'
             )}
         >
-            <Link to="/jobs" className="hidden px-2.5 pb-3 pt-1 text-lg font-semibold md:block">
+            <Link
+                to="/jobs"
+                className="hidden items-center gap-2 px-2.5 pb-3 pt-1 text-lg font-semibold md:flex"
+            >
+                <img src="/favicon.svg" alt="" className="h-6 w-6" />
                 {'pitjob'}
             </Link>
 
             <Ask />
             <Rule />
             <Item to="/hunt" icon={Radar} label={t('nav.hunt')}>
-                {hunts?.running && (
-                    <span
-                        title={t('hunt.running')}
-                        className="h-2 w-2 animate-pulse rounded-full bg-primary"
-                    />
-                )}
+                {hunts?.running
+                    ? (
+                        <span
+                            title={t('hunt.running')}
+                            className="h-2 w-2 animate-pulse rounded-full bg-primary"
+                        />
+                    )
+                    : updated && (
+                        <span
+                            title={t('hunt.updated', { when: formatAgo(updated, now) })}
+                            className="hidden text-xs font-normal text-muted-foreground md:inline"
+                        >
+                            {formatAge(updated, now)}
+                        </span>
+                    )}
             </Item>
             {FOLDERS.map(({ status, icon }) => (
                 <Folder

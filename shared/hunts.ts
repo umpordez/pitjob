@@ -28,6 +28,20 @@ export interface HuntSource {
     error: string;
 }
 
+/** The AI searched the web too, not only the job sites. */
+export function isDeep(hunt: Pick<Hunt, 'sources'>): boolean {
+    return hunt.sources.some(({ id }) => id === 'web');
+}
+
+/**
+ * The last one that read the job sites to the end. The ones that only
+ * scored, failed or were stopped leave the jobs as old as they were.
+ */
+export function lastUpdate(hunts: Hunt[], deep = false): Hunt | undefined {
+    return hunts.find(hunt => hunt.status === 'done' && hunt.sources.length > 0
+        && (!deep || isDeep(hunt)));
+}
+
 export interface Hunt {
     id: string;
     status: HuntStatus;

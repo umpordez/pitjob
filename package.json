@@ -1,7 +1,7 @@
 {
     "name": "pitjob",
     "version": "0.2.0",
-    "description": "Job search cockpit: your profile, an AI that hunts the web, one board for every lead",
+    "description": "Reads the job sites for you, an AI scores each job against your resume, and you track it all in one place. Runs on your computer.",
     "license": "MIT",
     "repository": {
         "type": "git",
