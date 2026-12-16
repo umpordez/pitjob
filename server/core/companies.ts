@@ -164,10 +164,8 @@ export class Companies {
             site: isWeb(answer.site) ? answer.site : '',
             links: answer.links.filter(isWeb).slice(0, 5)
         };
-        const site = about.site && new URL(about.site).origin;
-        const key = keyOf({
-            company: job.company, company_site: job.company_site || site
-        });
+        const site = await this.correct(job, about.site);
+        const key = keyOf({ company: job.company, company_site: site });
         if (key) {
             await this.db('companies')
                 .insert({ key, about: JSON.stringify(about) })
@@ -176,9 +174,27 @@ export class Companies {
                     utc_updated_on: this.db.fn.now()
                 });
         }
-        if (site && !job.company_site) {
-            await this.jobs.saveCompany(job.id, job.company, site);
-        }
         return about;
+    }
+
+    /**
+     * Who read about the company knows its site better than the page of a
+     * job site, which mixes up those with the same name. Not better than
+     * the company's own board.
+     */
+    private async correct(job: Job, found: string): Promise<string> {
+        const { company, company_site } = job;
+        const site = found && new URL(found).origin;
+        const isSure = company_site && await this.db('board_companies')
+            .where({ site: company_site }).first();
+        if (
+            !site || isSure
+            || linkTo(site)?.host === linkTo(company_site)?.host
+        ) {
+            return company_site;
+        }
+        await this.db('jobs').where({ company, company_site })
+            .update({ company_site: site });
+        return site;
     }
 }

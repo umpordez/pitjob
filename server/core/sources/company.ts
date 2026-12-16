@@ -63,7 +63,9 @@ const NOT_THEIRS = new RegExp('(^|\\.)(?:facebook|twitter|x|instagram|youtube'
 /** Only the address of a site of their own, without the page. */
 export function siteOf(url: string): string {
     const link = /^https?:\/\//i.test(url) ? linkTo(url) : null;
-    if (link?.kind !== 'site' || NOT_THEIRS.test(link.host)) {
+    // Some job sites cut the address short: "https://acme.".
+    const isWhole = /\.[a-z0-9-]{2,}$/.test(link?.host ?? '');
+    if (link?.kind !== 'site' || !isWhole || NOT_THEIRS.test(link.host)) {
         return '';
     }
     return new URL(url).origin;

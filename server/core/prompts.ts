@@ -123,7 +123,8 @@ the web.
 
 <posting>
 ${posting(job, 5000)}
-Site of the company: ${job.company_site || 'not known'}
+Site of the company: ${job.company_site || 'not known'} (it may be of another
+one with the same name)
 </posting>
 
 First make sure which company it is: many share a name. What the posting
