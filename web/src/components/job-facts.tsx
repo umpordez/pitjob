@@ -1,19 +1,22 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { Job } from '@shared/jobs';
 
 /** "3d", "2w", "4mo": how long ago a calendar day was. */
-export function ago(day: string | null): string {
+export function ago(t: TFunction, day: string | null): string {
     if (!day) {
         return '';
     }
     const days = Math.floor((Date.now() - new Date(day).getTime()) / 86_400_000);
     if (days <= 0) {
-        return 'today';
+        return t('ago.today');
     }
     if (days < 14) {
-        return `${days}d`;
+        return t('ago.days', { count: days });
     }
-    return days < 60 ? `${Math.floor(days / 7)}w` : `${Math.floor(days / 30)}mo`;
+    return days < 60
+        ? t('ago.weeks', { count: Math.floor(days / 7) })
+        : t('ago.months', { count: Math.floor(days / 30) });
 }
 
 /**

@@ -27,7 +27,7 @@ export default function AnswersPage() {
     }
 
     return (
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
             <PageHeader title={t('answers.title')} subtitle={t('answers.subtitle')}>
                 <Button size="sm" onClick={() => handleAdd()}>
                     <Plus />
@@ -64,9 +64,9 @@ export default function AnswersPage() {
                 </div>
             )}
             {!!answers?.length && (
-                <ul className="divide-y rounded-lg border bg-card">
+                <ul className="grid items-start gap-4 xl:grid-cols-2">
                     {answers.map(answer => (
-                        <li key={answer.id} className="p-4">
+                        <li key={answer.id} className="rounded-lg border bg-card p-4">
                             {editing === answer.id
                                 ? <AnswerForm answer={answer} onClose={() => setEditing(null)} />
                                 : (

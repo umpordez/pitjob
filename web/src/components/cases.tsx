@@ -5,6 +5,7 @@ import { Section } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { areaName } from '@/lib/facts';
 import { cn } from '@/lib/utils';
 import { AREA_NAMES } from '@shared/facts';
 import type { Case } from '@shared/profile';
@@ -52,7 +53,9 @@ export function Cases({ value, onChange }: {
             )}
         >
             <datalist id={listId}>
-                {AREA_NAMES.map(area => <option key={area} value={area} />)}
+                {AREA_NAMES.map(area => (
+                    <option key={area} value={area} label={areaName(t, area)} />
+                ))}
             </datalist>
             {value.length === 0 && (
                 <p className="text-sm text-muted-foreground">{t('profile.casesEmpty')}</p>
@@ -61,7 +64,7 @@ export function Cases({ value, onChange }: {
                 {[...groups].map(([area, rows]) => (
                     <div key={area}>
                         <h3 className="pb-1 text-sm text-primary">
-                            {area || t('profile.caseNoArea')}
+                            {area ? areaName(t, area) : t('profile.caseNoArea')}
                         </h3>
                         {rows.map(at => (
                             // The area is typed loose: a new key when rows shift

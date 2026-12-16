@@ -1,6 +1,6 @@
 /**
- * Companies seen hiring engineers remotely for Latin America or
- * worldwide, checked in December 2026 (doc/research/job-sources.md).
+ * Companies seen hiring engineers remotely, in Latin America, the
+ * Americas or worldwide, checked in December 2026.
  * A new install starts following them; the list is edited in Settings.
  */
 export const STARTER_BOARDS = `# Remote for Latin America
@@ -47,7 +47,7 @@ greenhouse:stackblitz
 greenhouse:strike
 greenhouse:postscript
 recruitee:tether
-# Latin America, second round (doc/research/more-sources.md)
+# More in Latin America
 ashby:silver
 ashby:solvd
 ashby:latamcent
@@ -92,7 +92,6 @@ workable:workana-premium
 workable:bolderapps
 workable:devpro
 workable:surglobal
-# Latin America, third round (doc/research/third-round.md)
 greenhouse:launch2
 greenhouse:clara
 ashby:canals

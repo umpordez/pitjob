@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Cases } from '@/components/cases';
 import { ChipInput } from '@/components/chips';
 import { Field } from '@/components/field';
-import { PageHeader, Section } from '@/components/page';
+import { Columns, PageHeader, Section } from '@/components/page';
 import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -18,7 +18,7 @@ export default function ProfilePage() {
     const { t } = useTranslation();
     const { data: profile } = useProfile();
     return (
-        <div className="mx-auto max-w-4xl space-y-4">
+        <div className="space-y-4">
             <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
             {profile ? <ProfileForm profile={profile} /> : <Skeleton className="h-96" />}
         </div>
@@ -101,86 +101,91 @@ function ProfileForm({ profile }: { profile: Profile }) {
         >
             {!hadResume && resumeSection}
 
-            <Section title={t('profile.about')}>
-                <div className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <Field
-                            label={t('profile.name')}
-                            value={values.name}
-                            onChange={e => change({ name: e.target.value })}
-                        />
-                        <Field
-                            label={t('profile.headline')}
-                            placeholder={t('profile.headlineHint')}
-                            value={values.headline}
-                            onChange={e => change({ headline: e.target.value })}
-                        />
-                        <Field
-                            label={t('profile.location')}
-                            placeholder={t('profile.locationHint')}
-                            value={values.location}
-                            onChange={e => change({ location: e.target.value })}
-                        />
-                    </div>
-                    <Chips
-                        label={t('profile.skills')}
-                        hint={t('profile.skillsHint')}
-                        value={values.skills}
-                        onChange={skills => change({ skills })}
-                    />
-                </div>
-            </Section>
-
-            <Section title={t('profile.looking')} subtitle={t('profile.lookingHint')}>
-                <div className="space-y-4">
-                    <Chips
-                        label={t('profile.titles')}
-                        hint={t('profile.titlesHint')}
-                        value={values.titles}
-                        onChange={titles => change({ titles })}
-                    />
-                    <Chips
-                        label={t('profile.terms')}
-                        hint={t('profile.termsHint')}
-                        value={values.terms}
-                        onChange={terms => change({ terms })}
-                    />
-                    <div>
-                        <Label htmlFor={wantsId}>{t('profile.wants')}</Label>
-                        <p className="pb-1.5 text-xs text-muted-foreground">
-                            {t('profile.wantsHint')}
-                        </p>
-                        <Textarea
-                            id={wantsId}
-                            rows={4}
-                            value={values.wants}
-                            onChange={e => change({ wants: e.target.value })}
+            <Columns
+                side={(
+                    <>
+                        <Cases value={values.cases} onChange={cases => change({ cases })} />
+                        {hadResume && resumeSection}
+                    </>
+                )}
+            >
+                <Section title={t('profile.about')}>
+                    <div className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <Field
+                                label={t('profile.name')}
+                                value={values.name}
+                                onChange={e => change({ name: e.target.value })}
+                            />
+                            <Field
+                                label={t('profile.headline')}
+                                placeholder={t('profile.headlineHint')}
+                                value={values.headline}
+                                onChange={e => change({ headline: e.target.value })}
+                            />
+                            <Field
+                                label={t('profile.location')}
+                                placeholder={t('profile.locationHint')}
+                                value={values.location}
+                                onChange={e => change({ location: e.target.value })}
+                            />
+                        </div>
+                        <Chips
+                            label={t('profile.skills')}
+                            hint={t('profile.skillsHint')}
+                            value={values.skills}
+                            onChange={skills => change({ skills })}
                         />
                     </div>
-                </div>
-            </Section>
+                </Section>
 
-            <Section title={t('profile.avoid')} subtitle={t('profile.avoidHint')}>
-                <Textarea
-                    rows={4}
-                    aria-label={t('profile.avoid')}
-                    value={values.avoid}
-                    onChange={e => change({ avoid: e.target.value })}
-                />
-            </Section>
+                <Section title={t('profile.looking')} subtitle={t('profile.lookingHint')}>
+                    <div className="space-y-4">
+                        <Chips
+                            label={t('profile.titles')}
+                            hint={t('profile.titlesHint')}
+                            value={values.titles}
+                            onChange={titles => change({ titles })}
+                        />
+                        <Chips
+                            label={t('profile.terms')}
+                            hint={t('profile.termsHint')}
+                            value={values.terms}
+                            onChange={terms => change({ terms })}
+                        />
+                        <div>
+                            <Label htmlFor={wantsId}>{t('profile.wants')}</Label>
+                            <p className="pb-1.5 text-xs text-muted-foreground">
+                                {t('profile.wantsHint')}
+                            </p>
+                            <Textarea
+                                id={wantsId}
+                                rows={4}
+                                value={values.wants}
+                                onChange={e => change({ wants: e.target.value })}
+                            />
+                        </div>
+                    </div>
+                </Section>
 
-            <Cases value={values.cases} onChange={cases => change({ cases })} />
+                <Section title={t('profile.avoid')} subtitle={t('profile.avoidHint')}>
+                    <Textarea
+                        rows={4}
+                        aria-label={t('profile.avoid')}
+                        value={values.avoid}
+                        onChange={e => change({ avoid: e.target.value })}
+                    />
+                </Section>
 
-            <Section title={t('profile.voice')} subtitle={t('profile.voiceHint')}>
-                <Textarea
-                    rows={4}
-                    aria-label={t('profile.voice')}
-                    value={values.voice}
-                    onChange={e => change({ voice: e.target.value })}
-                />
-            </Section>
-
-            {hadResume && resumeSection}
+                <Section title={t('profile.voice')} subtitle={t('profile.voiceHint')}>
+                    <Textarea
+                        rows={4}
+                        aria-label={t('profile.voice')}
+                        value={values.voice}
+                        onChange={e => change({ voice: e.target.value })}
+                    />
+                </Section>
+            </Columns>
 
             {/* The form is long: saving stays in reach. */}
             <div className="sticky bottom-0 border-t bg-background py-3">

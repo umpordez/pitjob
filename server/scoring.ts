@@ -1,4 +1,5 @@
-import type { Job, Verdict } from '../shared/jobs.js';
+import type { Hirer } from '../shared/facts.js';
+import type { Eligible, Job, Verdict } from '../shared/jobs.js';
 import type { Profile } from '../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import type { JobModel } from './models/jobs.js';
@@ -15,6 +16,11 @@ const MAYBE = 55;
 // A job they cannot be hired for stays at the bottom however well it
 // fits, but in order among its kind.
 const NOT_ELIGIBLE_CAP = 25;
+// Among equals, the company itself goes before a staffing firm, and who
+// says what it pays before who does not. It only orders: it never takes
+// a job to another pile.
+const AGENCY = 4;
+const NO_PAY = 3;
 const HISTORY = 6;
 
 type Ratings = Record<keyof typeof WEIGHTS, number>;
@@ -24,7 +30,10 @@ type Ratings = Record<keyof typeof WEIGHTS, number>;
  * worked out here, so the same ratings always give the same score.
  */
 export function grade(
-    ratings: Ratings, eligible: 'yes' | 'unclear' | 'no'
+    ratings: Ratings,
+    { eligible, salary, hirer }: {
+        eligible: Eligible; salary: string; hirer: Hirer;
+    }
 ): { score: number; verdict: Verdict } {
     const fit = Math.round(Object.entries(WEIGHTS).reduce(
         (sum, [part, weight]) => {
@@ -35,9 +44,15 @@ export function grade(
     if (eligible === 'no') {
         return { score: Math.min(fit, NOT_ELIGIBLE_CAP), verdict: 'no' };
     }
+    if (fit < MAYBE) {
+        return { score: fit, verdict: 'no' };
+    }
+    // "Competitive" is not a figure.
+    const less = (/\d/.test(salary) ? 0 : NO_PAY)
+        + (hirer === 'agency' ? AGENCY : 0);
     return {
-        score: fit,
-        verdict: fit >= GO ? 'go' : fit >= MAYBE ? 'maybe' : 'no'
+        score: Math.max(fit >= GO ? GO : MAYBE, fit - less),
+        verdict: fit >= GO ? 'go' : 'maybe'
     };
 }
 
@@ -61,7 +76,9 @@ export async function scoreJobs(
         if (job) {
             saved.push(await jobs.saveScore(job, {
                 ...read,
-                ...grade(read, read.eligible),
+                ...grade(read, {
+                    ...read, salary: job.salary || read.salary
+                }),
                 contract: read.contract === 'unclear' ? '' : read.contract,
                 seniority: read.seniority === 'unclear'
                     ? ''

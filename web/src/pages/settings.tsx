@@ -4,12 +4,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { AiSettings } from '@/components/ai-settings';
 import { BoardSettings } from '@/components/board-settings';
 import { Choices } from '@/components/choices';
-import { PageHeader, Section } from '@/components/page';
+import { Columns, PageHeader, Section } from '@/components/page';
 import { byResults, SourceTable } from '@/components/source-table';
 import { useTheme } from '@/components/theme-provider';
 import { ThemeSettings } from '@/components/theme-settings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeSettings, useSettings, useSourceStats } from '@/hooks/use-settings';
+import { getCurrentLocale, LANGUAGES, LOCALES, setLocale } from '@/i18n';
 import { PALETTES } from '@/lib/themes';
 import { readBoards } from '@shared/boards';
 import type { Settings } from '@shared/settings';
@@ -37,26 +38,51 @@ export default function SettingsPage() {
             {settings ? (
                 <>
                     <Contents settings={settings} />
-                    <Part id="appearance">
-                        <Section
-                            title={t('settings.appearance')}
-                            subtitle={t('settings.appearanceHint')}
-                        >
-                            <ThemeSettings />
-                        </Section>
-                    </Part>
-                    <Part id="ai">
-                        <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
-                            <AiSettings settings={settings} />
-                        </Section>
-                    </Part>
-                    <Part id="auto"><AutoSettings settings={settings} /></Part>
-                    <Part id="sources"><SiteSettings settings={settings} /></Part>
-                    <Part id="boards">
-                        <Section title={t('settings.boards')} subtitle={t('settings.boardsHint')}>
-                            <BoardSettings settings={settings} />
-                        </Section>
-                    </Part>
+                    <Columns
+                        side={(
+                            <>
+                                <Part id="sources"><SiteSettings settings={settings} /></Part>
+                                <Part id="boards">
+                                    <Section
+                                        title={t('settings.boards')}
+                                        subtitle={t('settings.boardsHint')}
+                                    >
+                                        <BoardSettings settings={settings} />
+                                    </Section>
+                                </Part>
+                            </>
+                        )}
+                    >
+                        <Part id="appearance">
+                            <Section
+                                title={t('settings.appearance')}
+                                subtitle={t('settings.appearanceHint')}
+                            >
+                                <ThemeSettings />
+                            </Section>
+                        </Part>
+                        <Part id="language">
+                            <Section
+                                title={t('settings.language')}
+                                subtitle={t('settings.languageHint')}
+                            >
+                                <Choices
+                                    label={t('settings.language')}
+                                    options={LOCALES.map(value => ({
+                                        value, label: LANGUAGES[value].name
+                                    }))}
+                                    value={getCurrentLocale()}
+                                    onChange={locale => void setLocale(locale)}
+                                />
+                            </Section>
+                        </Part>
+                        <Part id="ai">
+                            <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
+                                <AiSettings settings={settings} />
+                            </Section>
+                        </Part>
+                        <Part id="auto"><AutoSettings settings={settings} /></Part>
+                    </Columns>
                 </>
             ) : <Skeleton className="h-96" />}
         </div>
@@ -74,7 +100,8 @@ function Contents({ settings }: { settings: Settings }) {
     const { palette } = useTheme();
     const { all_sources: sites, auto_hours: hours, sources } = settings;
     const parts = [
-        ['appearance', PALETTES[palette]],
+        ['appearance', palette === 'contrast' ? t('settings.contrast') : PALETTES[palette]],
+        ['language', LANGUAGES[getCurrentLocale()].name],
         ['ai', t(`providers.${settings.provider}`)],
         ['auto', hours ? t('settings.autoEvery', { count: hours }) : t('settings.autoOff')],
         ['sources', t('settings.sourcesOn', {

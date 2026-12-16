@@ -1,6 +1,7 @@
 import type {
     Contract, Hirer, Region, Seniority
 } from './facts.js';
+import type { HeatReason } from './heat.js';
 
 // What the server sends and the web app gets.
 
@@ -129,8 +130,8 @@ export interface Job extends JobInput {
     how_to_apply: string;
     /** Worked out from dates and wording, without an AI. */
     heat: Heat | null;
-    /** Why, the strongest reason first, in plain English. */
-    heat_why: string[];
+    /** Why, the strongest reason first. */
+    heat_why: HeatReason[];
     /** The earliest date a site gave; posted_on moves when renewed. */
     first_posted_on: string | null;
     pool: boolean;

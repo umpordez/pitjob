@@ -1,6 +1,8 @@
 // Languages this app speaks. To add one: copy a file next to this one,
 // translate it and list it here in the three places below.
 import en from './en';
+import es from './es';
+import ptBR from './pt-BR';
 
 export const DEFAULT_LOCALE = 'en';
 
@@ -9,7 +11,9 @@ export const DEFAULT_LOCALE = 'en';
 export type Messages = typeof en;
 
 export const LANGUAGES = {
-    en: { name: 'English', flag: '🇺🇸' }
+    en: { name: 'English', flag: '🇺🇸' },
+    'pt-BR': { name: 'Português', flag: '🇧🇷' },
+    es: { name: 'Español', flag: '🇪🇸' }
 };
 
 export type Locale = keyof typeof LANGUAGES;
@@ -17,7 +21,9 @@ export type Locale = keyof typeof LANGUAGES;
 export const LOCALES = Object.keys(LANGUAGES) as Locale[];
 
 export const resources: Record<Locale, { translation: Messages }> = {
-    en: { translation: en }
+    en: { translation: en },
+    'pt-BR': { translation: ptBR },
+    es: { translation: es }
 };
 
 /** Best language for a device / browser tag: "pt-PT" → "pt-BR". */

@@ -2,18 +2,20 @@ import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import {
     ArrowUp, Check, ChevronRight, Copy, PencilLine, Sparkles, Square, TriangleAlert, X
 } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Markdown } from '@/components/markdown';
 import { Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAssistant, type Run } from '@/hooks/use-assistant';
+import { useAssistant, type Doing, type Run } from '@/hooks/use-assistant';
 import { useMessages } from '@/hooks/use-chats';
 import { useCopy } from '@/hooks/use-copy';
 import { useJob } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
+import type { Messages } from '@/i18n';
 import { plainText } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, ChatStep } from '@shared/chat';
@@ -21,7 +23,7 @@ import type { ErrorCode } from '@shared/errors';
 import type { Job } from '@shared/jobs';
 import type { Settings } from '@shared/settings';
 
-const STARTERS = ['today', 'compare', 'usd', 'profile'] as const;
+const STARTERS = ['today', 'compare', 'pay', 'profile'] as const;
 const JOB_STARTERS = ['worth', 'write', 'interview', 'company'] as const;
 
 // Within this of the end, what comes next is followed.
@@ -176,6 +178,22 @@ function By() {
     );
 }
 
+/** The name of a tool the AI made up has no text: it shows as it came. */
+function stepText(t: TFunction, { tool, detail, label }: ChatStep): string {
+    if (label) {
+        return label;
+    }
+    const text = t(`chat.did.${tool as keyof Messages['chat']['did']}`, { defaultValue: tool });
+    return detail ? `${text}: ${detail}` : text;
+}
+
+function doingText(t: TFunction, { tool, detail }: Doing): string {
+    const text = t(`chat.doing.${tool as keyof Messages['chat']['doing']}`, { defaultValue: '' });
+    return text
+        ? [text, detail].filter(Boolean).join(': ')
+        : stepText(t, { tool, detail, ok: true, changed: false });
+}
+
 /** What the assistant did: a pencil is something it changed. */
 function Steps({ steps }: { steps: ChatStep[] }) {
     const { t } = useTranslation();
@@ -191,7 +209,7 @@ function Steps({ steps }: { steps: ChatStep[] }) {
                     <li key={at} title={hint} className="flex items-start gap-2">
                         <Icon aria-label={hint} className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', color)} />
                         <span className={cn('min-w-0 break-words', step.changed && 'text-foreground')}>
-                            {step.label}
+                            {stepText(t, step)}
                         </span>
                     </li>
                 );
@@ -211,7 +229,7 @@ function Progress({ run }: { run: Run }) {
             {run.state === 'working' && (
                 <p role="status" className="flex items-center gap-2 text-sm">
                     <span className="mx-[3px] h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
-                    <span className="min-w-0 break-words">{run.doing || t('chat.sending')}</span>
+                    <span className="min-w-0 break-words">{run.doing ? doingText(t, run.doing) : t('chat.sending')}</span>
                     {/* Not read aloud every second. */}
                     <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
                         {t('chat.seconds', { seconds })}

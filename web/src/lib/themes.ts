@@ -1,6 +1,6 @@
 /** The colors of each are in themes.css, light and dark. */
 export const PALETTES = {
-    pitjob: 'Pitjob',
+    pitjob: 'pitjob',
     mono: 'Mono',
     terminal: 'Terminal',
     gruvbox: 'Gruvbox',

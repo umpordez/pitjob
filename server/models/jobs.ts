@@ -28,9 +28,10 @@ import {
     type Readable,
     type Seniority
 } from '../../shared/facts.js';
-import { heatOf } from '../../shared/heat.js';
+import { heatOf, type HeatReason } from '../../shared/heat.js';
 import { HttpError } from '../errors.js';
 import type { FoundJob } from '../sources/types.js';
+import { ProfileModel } from './profile.js';
 
 // The list leaves the description out: it is most of the weight.
 const LIST_COLUMNS = [
@@ -94,6 +95,10 @@ const daysBetween = (from: string, to: string) =>
     (Date.parse(to) - Date.parse(from)) / DAY;
 
 const today = () => new Date().toDateString();
+
+/** To compare: PostgreSQL gives the keys of a JSON in its own order. */
+const plainReasons = (why: HeatReason[]) =>
+    why.map(({ code, count = '' }) => code + count).join();
 
 /** The same posting shows up on several sites: one way to compare. */
 function sameAs(title: string, company: string): string {
@@ -471,6 +476,10 @@ export class JobModel {
             .select('id', 'title', 'description', 'source', 'regions',
                 'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
                 'reposts', 'pool', 'heat', 'heat_points', 'heat_why');
+        const { known } = await new ProfileModel(this.db).get();
+        // Not the ones everyone is in: those do not make a pool smaller.
+        const home = known.regions.filter(one =>
+            one !== 'worldwide' && one !== 'americas');
         const opened = new Map<string, number>();
         const since = Date.now() - 14 * DAY;
         for (const { source, first_posted_on } of jobs) {
@@ -482,10 +491,12 @@ export class JobModel {
             }
         }
         for (const job of jobs) {
-            const { heat, points, why } = heatOf(job, opened.get(job.source));
+            const { heat, points, why } = heatOf(
+                job, opened.get(job.source), home
+            );
             if (
                 heat !== job.heat || points !== job.heat_points
-                || why.join() !== job.heat_why.join()
+                || plainReasons(why) !== plainReasons(job.heat_why)
             ) {
                 await this.db('jobs').where({ id: job.id }).update({
                     heat, heat_points: points, heat_why: JSON.stringify(why)

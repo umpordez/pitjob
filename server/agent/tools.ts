@@ -28,10 +28,11 @@ export interface Tool {
     /** For the AI: what it does and when to use it. */
     about: string;
     input: z.ZodType;
-    /** For the person, when it is done: "Read 2 postings". */
-    label(input: unknown): string;
-    /** While it runs, for the ones that take long. */
-    doing?(input: unknown): string;
+    /**
+     * What it was used on, for the person: "2", "react, hot". The web
+     * app writes what the tool did, under `chat.did` in i18n.
+     */
+    detail(input: unknown): string;
     changes: boolean;
     run(input: unknown, signal: AbortSignal): Promise<unknown>;
 }
@@ -46,10 +47,9 @@ export function whole(job: Job): object {
 const RESEARCH_TIME = 90_000;
 
 function tool<T>(
-    one: Omit<Tool, 'input' | 'label' | 'doing' | 'run' | 'changes'> & {
+    one: Omit<Tool, 'input' | 'detail' | 'run' | 'changes'> & {
         input: z.ZodType<T>;
-        label: (input: T) => string;
-        doing?: (input: T) => string;
+        detail?: (input: T) => string;
         changes?: boolean;
         run: (input: T, signal: AbortSignal) => Promise<unknown>;
     }
@@ -57,8 +57,10 @@ function tool<T>(
     return {
         ...one,
         changes: !!one.changes,
-        label: input => one.label(one.input.parse(input)),
-        doing: input => (one.doing ?? one.label)(one.input.parse(input)),
+        detail: input => {
+            const parsed = one.input.parse(input);
+            return one.detail?.(parsed) ?? '';
+        },
         run: (input, signal) => one.run(one.input.parse(input), signal)
     };
 }
@@ -146,21 +148,13 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 limit: z.number().int().min(1).max(40).default(15),
                 page: z.number().int().min(1).default(1)
             }),
-            label: filters => {
-                const words = [
-                    filters.search && `"${filters.search}"`,
-                    filters.heat, filters.status, filters.skill,
-                    filters.area, filters.region, filters.seniority,
-                    filters.contract, filters.hirer, filters.source,
-                    filters.remote && `remote: ${filters.remote}`,
-                    filters.eligible && `hires you: ${filters.eligible}`,
-                    filters.favorite && 'favorites',
-                    filters.minScore && `score ${filters.minScore}+`
-                ].filter(Boolean);
-                return `Looked for jobs${words.length
-                    ? `: ${words.join(', ')}`
-                    : ''}`;
-            },
+            detail: filters => [
+                filters.search && `"${filters.search}"`,
+                filters.heat, filters.status, filters.skill,
+                filters.area, filters.region, filters.seniority,
+                filters.contract, filters.hirer, filters.source,
+                filters.remote, filters.minScore && `${filters.minScore}+`
+            ].filter(Boolean).join(', '),
             async run(filters) {
                 const page = await jobs.list(filters);
                 const top = (list: { value: string; count: number }[]) =>
@@ -182,8 +176,7 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 + 'what the AI said, what it requires, notes, dates. '
                 + 'Read a job before saying anything about its text.',
             input: z.object({ ids: z.array(id).min(1).max(5) }),
-            label: input => `Read ${input.ids.length} `
-                + `${input.ids.length === 1 ? 'posting' : 'postings'}`,
+            detail: input => String(input.ids.length),
             run: async input => Promise.all(
                 input.ids.map(async one => whole(await jobs.get(one)))
             )
@@ -201,9 +194,7 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 add_note: z.string().max(2000).optional(),
                 follow_up_on: z.iso.date().optional()
             }),
-            label: input => `Changed ${input.ids.length} `
-                + `${input.ids.length === 1 ? 'job' : 'jobs'}`
-                + (input.status ? ` to ${input.status}` : ''),
+            detail: input => String(input.ids.length),
             async run({ ids: which, add_note, ...changes }) {
                 const changed = [];
                 for (const one of which) {
@@ -230,7 +221,7 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 + 'there are and get a yes before using it.',
             changes: true,
             input: z.object({ maxScore: z.number().int().min(1).max(100) }),
-            label: input => `Archived new jobs under ${input.maxScore}`,
+            detail: input => `< ${input.maxScore}`,
             run: async input => ({ archived: await jobs.sweep(input.maxScore) })
         }),
         tool({
@@ -239,8 +230,7 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 + 'profile and scores them. Takes about a minute.',
             changes: true,
             input: z.object({ ids: z.array(id).min(1).max(3) }),
-            label: input => `Scored ${input.ids.length} `
-                + `${input.ids.length === 1 ? 'job' : 'jobs'}`,
+            detail: input => String(input.ids.length),
             run: async (input, signal) =>
                 (await work.score(input.ids, signal)).map(job => ({
                     ...brief(job), pros: job.pros, cons: job.cons,
@@ -263,16 +253,6 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
             input: z.object({
                 id, kind: z.enum(DRAFTS), question: z.string().default('')
             }),
-            label: input => ({
-                cover: 'Wrote a cover letter',
-                why: 'Wrote why this company',
-                about: 'Wrote about you',
-                experience: 'Wrote your relevant experience',
-                pitch: 'Wrote a one-line summary',
-                answer: 'Wrote an answer',
-                message: 'Wrote a message',
-                resume: 'Reworked the resume'
-            })[input.kind],
             run: ({ id: one, ...input }, signal) =>
                 work.draft(one, input, signal)
         }),
@@ -281,7 +261,6 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
             about: 'Saves a job from the link of its posting.',
             changes: true,
             input: z.object({ url: z.url({ protocol: /^https?$/ }) }),
-            label: () => 'Saved a job from its link',
             run: async (input, signal) =>
                 brief(await work.addFromUrl(input.url, signal))
         }),
@@ -295,9 +274,7 @@ export function makeTools(db: Knex, hunter: Hunter): Tool[] {
                 + 'outside services: it never carries the name, email, '
                 + 'phone or employers of the person.',
             input: z.object({ question: z.string().min(5).max(1000) }),
-            label: input => `Searched the web: ${input.question.slice(0, 80)}`,
-            doing: input =>
-                `Searching the web: ${input.question.slice(0, 80)}`,
+            detail: input => input.question.slice(0, 80),
             async run({ question }, signal) {
                 if (isPrivate(question, await profiles.get())) {
                     throw new HttpError('invalid', 400,
@@ -344,7 +321,6 @@ ${question}`,
                 + 'an hour) and spends a lot: only when asked for.',
             changes: true,
             input: z.object({ web: z.boolean().default(false) }),
-            label: () => 'Started a search for new jobs',
             async run({ web }) {
                 const { hunt } = await hunter.start({
                     sources: true, web, score: true
@@ -357,7 +333,6 @@ ${question}`,
             about: 'How the last searches for jobs went: when, how many '
                 + 'were found, per site, and what failed.',
             input: z.object({}),
-            label: () => 'Looked at the last searches',
             run: async () => (await hunts.list(3)).map(({ log, ...hunt }) => ({
                 ...hunt, last_lines: log.slice(-5).map(line => line.text)
             }))
@@ -371,7 +346,7 @@ ${question}`,
                 question: z.string().min(3).max(1000),
                 answer: z.string().min(1).max(5000)
             }),
-            label: input => `Saved an answer: ${input.question.slice(0, 60)}`,
+            detail: input => input.question.slice(0, 60),
             run: input => answers.create(input)
         }),
         tool({
@@ -386,7 +361,7 @@ ${question}`,
                 title: z.string().min(1).max(200),
                 text: z.string().min(1).max(3000)
             }),
-            label: input => `Added to your profile: ${input.title}`,
+            detail: input => input.title,
             async run(input) {
                 const { cases } = await profiles.get();
                 const profile = await profiles.update({

@@ -6,8 +6,8 @@ import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 // One search over hundreds of job boards. Free without a key for
-// personal use only: a Pitjob that is sold or hosted for others needs
-// their paid plan (doc/research/more-sources.md).
+// personal use only: a pitjob that is sold or hosted for others needs
+// their paid plan.
 const API = 'https://freehire.me/api/v1/agent/jobs/search';
 const PAGES = 5;
 const PER_PAGE = 100;
@@ -47,6 +47,13 @@ const REGIONS: Record<string, string> = {
     latam: 'Latin America', global: 'Worldwide'
 };
 
+const NAMES = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
+
+/** "br" → "Brazil", or '' when it is not a country. */
+function countryName(code: string): string {
+    return /^[a-z]{2}$/i.test(code) ? NAMES.of(code.toUpperCase()) ?? '' : '';
+}
+
 /** Their id for a job on a company's board is "<board>:<job>". */
 function boardOf({ source, external_id }: z.infer<typeof job>): string {
     const [slug, id] = external_id?.split(':') ?? [];
@@ -67,7 +74,7 @@ export function parse(data: unknown): FoundJob[] {
                 'Remote', found.location,
                 // They call a job for Peru alone "latam" too: the region
                 // counts only when no country is named.
-                ...(found.countries ?? []).includes('br') ? ['Brazil'] : [],
+                ...(found.countries ?? []).map(countryName),
                 ...found.countries?.length
                     ? []
                     : (found.regions ?? []).map(one => REGIONS[one])

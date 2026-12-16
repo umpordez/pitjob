@@ -24,6 +24,7 @@ import {
     useSearchParams
 } from 'react-router-dom';
 import { ChatPanel } from '@/components/chat-panel';
+import { LanguageMenu } from '@/components/language-menu';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Toaster } from '@/components/ui/sonner';
@@ -43,15 +44,15 @@ import SettingsPage from '@/pages/settings';
 import WelcomePage, { hasSkippedWelcome } from '@/pages/welcome';
 import { APPLIED, type Status } from '@shared/jobs';
 
-// Pages that are read, not triaged: a column of text in the middle.
+// The first run is read from top to bottom: a column in the middle.
 const PAGES = [
-    { path: '/pipeline', Page: PipelinePage, wide: true },
+    { path: '/pipeline', Page: PipelinePage },
     { path: '/hunt', Page: HuntPage },
     { path: '/profile', Page: ProfilePage },
-    { path: '/resume', Page: ResumePage, wide: true },
+    { path: '/resume', Page: ResumePage },
     { path: '/answers', Page: AnswersPage },
     { path: '/settings', Page: SettingsPage },
-    { path: '/welcome', Page: WelcomePage }
+    { path: '/welcome', Page: WelcomePage, narrow: true }
 ];
 
 export default function App() {
@@ -66,12 +67,12 @@ export default function App() {
                             <Routes>
                                 <Route path="/jobs" element={<JobsPage />} />
                                 <Route path="/chat" element={<ChatPage />} />
-                                {PAGES.map(({ path, Page, wide }) => (
+                                {PAGES.map(({ path, Page, narrow }) => (
                                     <Route
                                         key={path}
                                         path={path}
                                         element={(
-                                            <Column wide={wide}>
+                                            <Column narrow={narrow}>
                                                 <Page />
                                             </Column>
                                         )}
@@ -89,9 +90,9 @@ export default function App() {
     );
 }
 
-function Column({ wide, children }: { wide?: boolean; children: ReactNode }) {
+function Column({ narrow, children }: { narrow?: boolean; children: ReactNode }) {
     return (
-        <div className={cn('mx-auto px-5 py-8 md:px-10', wide ? 'max-w-7xl' : 'max-w-3xl')}>
+        <div className={cn('mx-auto px-5 py-8 md:px-10', narrow ? 'max-w-3xl' : 'max-w-[100rem]')}>
             {children}
         </div>
     );
@@ -141,7 +142,7 @@ function Sidebar() {
             )}
         >
             <Link to="/jobs" className="hidden px-2.5 pb-3 pt-1 text-lg font-semibold md:block">
-                {'Pitjob'}
+                {'pitjob'}
             </Link>
 
             <Ask />
@@ -197,8 +198,9 @@ function Sidebar() {
             <Item to="/answers" icon={MessageSquareText} label={t('nav.answers')} />
             <Item to="/settings" icon={Settings} label={t('nav.settings')} />
 
-            <div className="md:mt-auto md:pt-3">
+            <div className="flex shrink-0 gap-1 md:mt-auto md:pt-3">
                 <ThemeToggle />
+                <LanguageMenu />
             </div>
         </nav>
     );

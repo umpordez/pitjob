@@ -10,13 +10,19 @@ import type { Chat, ChatStep } from '@shared/chat';
 // What a tool of the assistant can change. The stats are under jobs.
 const CHANGES = [['jobs'], ['profile'], ['answers'], ['hunts']];
 
+/** What it is at now: a tool, or "thinking" and "reading". */
+export interface Doing {
+    tool: string;
+    detail: string;
+}
+
 /** The message being answered, or the last one when it did not end well. */
 export interface Run {
     chatId: string;
     /** null once it is among the saved messages. */
     question: string | null;
     state: 'working' | 'stopped' | 'failed';
-    doing: string;
+    doing: Doing | null;
     steps: ChatStep[];
     error: { code: string; detail: string } | null;
 }
@@ -74,11 +80,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             }
             setRun({
                 chatId: id, question: text, state: 'working',
-                doing: '', steps: [], error: null
+                doing: null, steps: [], error: null
             });
             taken = await ask(id, { text, job_id: jobId }, controller.signal, event => {
                 if (event.type === 'doing') {
-                    change(() => ({ doing: event.label }));
+                    const { tool, detail } = event;
+                    change(() => ({ doing: { tool, detail } }));
                 } else if (event.type === 'step') {
                     change(({ steps }) => ({ steps: [...steps, event.step] }));
                     if (event.step.changed) {

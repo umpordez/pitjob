@@ -29,7 +29,7 @@ function scripted(turns: object[]): Ai & { prompts: string[] } {
 const double: Tool = {
     name: 'double', about: 'Doubles', changes: false,
     input: z.object({ n: z.number() }),
-    label: () => 'Doubled',
+    detail: input => String((input as { n: number }).n),
     run: async input => (input as { n: number }).n * 2
 };
 
@@ -51,7 +51,7 @@ test('agent: a tool runs, and its result is in the next question', async () => {
     const { text, steps, told } = await run(ai);
     assert.equal(text, 'It is 42.');
     assert.deepEqual(steps, [
-        { tool: 'double', label: 'Doubled', ok: true, changed: false }
+        { tool: 'double', detail: '21', ok: true, changed: false }
     ]);
     assert.deepEqual(told, steps);
     assert.match(ai.prompts[1], /<result>\n42\n<\/result>/);

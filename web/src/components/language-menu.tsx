@@ -21,9 +21,10 @@ export function LanguageMenu() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    variant="outline"
+                    variant="ghost"
                     size="icon"
-                    className="h-9 w-9"
+                    className="h-9 w-9 text-muted-foreground"
+                    title={t('common.language')}
                     aria-label={t('common.language')}
                 >
                     <Languages />

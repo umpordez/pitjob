@@ -50,7 +50,7 @@ function prompt(
     const results = done.map(one =>
         `<call tool="${one.tool}">\n${one.input}\n</call>\n`
         + `<result>\n${one.result}\n</result>`);
-    return `You are the assistant inside Pitjob, an app that runs on this
+    return `You are the assistant inside pitjob, an app that runs on this
 person's computer and helps them find a job. You know the jobs saved in
 it through your tools, and you can have its agents score, write and
 research. Today is ${new Date().toISOString().slice(0, 10)}.
@@ -123,7 +123,10 @@ ${results.length
 /** Runs one message to its answer, telling each step as it happens. */
 export async function converse(
     ai: Ai, tools: Tool[], conversation: Conversation, signal: AbortSignal,
-    tell: { doing(label: string): void; step(step: ChatStep): void }
+    tell: {
+        doing(tool: string, detail: string): void;
+        step(step: ChatStep): void;
+    }
 ): Promise<{ text: string; steps: ChatStep[] }> {
     const done: Done[] = [];
     const steps: ChatStep[] = [];
@@ -131,7 +134,7 @@ export async function converse(
     for (let round = 1; round <= MAX_ROUNDS; round++) {
         signal.throwIfAborted();
         const last = round === MAX_ROUNDS;
-        tell.doing(done.length ? 'Reading what came back' : 'Thinking');
+        tell.doing(done.length ? 'reading' : 'thinking', '');
         const { calls, reply } = await ai.ask({
             prompt: prompt(conversation, tools, done, last),
             schema: turn,
@@ -146,7 +149,7 @@ export async function converse(
         for (const call of calls) {
             signal.throwIfAborted();
             const tool = tools.find(({ name }) => name === call.tool);
-            let label = call.tool;
+            let detail = '';
             let result: string;
             let ok = true;
             try {
@@ -154,8 +157,8 @@ export async function converse(
                     throw new Error(`There is no tool "${call.tool}"`);
                 }
                 const input: unknown = JSON.parse(call.input || '{}');
-                label = tool.label(input);
-                tell.doing(tool.doing?.(input) ?? label);
+                detail = tool.detail(input);
+                tell.doing(call.tool, detail);
                 result = JSON.stringify(await tool.run(input, signal));
             } catch (err) {
                 signal.throwIfAborted();
@@ -165,7 +168,7 @@ export async function converse(
                 result = `Failed: ${errorText(err)}`;
             }
             const step = {
-                tool: call.tool, label, ok, changed: ok && !!tool?.changes
+                tool: call.tool, detail, ok, changed: ok && !!tool?.changes
             };
             steps.push(step);
             tell.step(step);

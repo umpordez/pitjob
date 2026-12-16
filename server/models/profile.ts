@@ -15,11 +15,18 @@ type Stored = Omit<Profile, 'known'>;
 // they live. A job open to the world is open to anyone.
 const HOME: [RegExp, Region[]][] = [
     [/bra[sz]il/i, ['brazil', 'latam', 'americas']],
-    [/argentina|chile|colombia|mexico|peru|uruguay|latam|latin america/i,
-        ['latam', 'americas']],
-    [/united states|\bUSA?\b/, ['us', 'americas']],
+    [new RegExp('argentina|chile|colombia|m[eé]xico|per[uú]|uruguay'
+        + '|paraguay|bolivia|ecuador|venezuela|costa rica|panam[aá]'
+        + '|guatemala|latam|latin america', 'i'), ['latam', 'americas']],
+    [/[Uu]nited [Ss]tates|\bUSA?\b/, ['us', 'americas']],
     [/canada/i, ['canada', 'americas']],
-    [/portugal|spain|germany|france|italy|europe|\bUK\b/i, ['europe']]
+    [new RegExp('portugal|spain|espa[ñn]a|germany|france|italy|netherlands'
+        + '|belgium|ireland|united kingdom|england|poland|romania|ukraine'
+        + '|sweden|norway|denmark|finland|austria|switzerland|czech|greece'
+        + '|hungary|europe|\\bUK\\b', 'i'), ['europe']],
+    [new RegExp('india|pakistan|bangladesh|philippines|indonesia|vietnam'
+        + '|malaysia|singapore|thailand|japan|korea|\\basia\\b', 'i'),
+    ['asia']]
 ];
 
 /** What the profile knows, in the words the facts of a job use. */

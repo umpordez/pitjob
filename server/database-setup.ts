@@ -139,7 +139,7 @@ export function fixesFor(
         if (found.container) {
             // It was picked before, so it goes over the others.
             fixes.unshift({
-                label: 'Start the one Pitjob made in Docker',
+                label: 'Start the one pitjob made in Docker',
                 commands: [['docker', 'start', CONTAINER]]
             });
         } else {
@@ -241,7 +241,7 @@ export async function setUpDatabase(
     first: unknown, saved?: string
 ): Promise<string | undefined> {
     console.log('');
-    console.log(`${styleText('bold', 'Pitjob')} keeps your jobs in PostgreSQL,`
+    console.log(`${styleText('bold', 'pitjob')} keeps your jobs in PostgreSQL,`
         + ' a database on this computer.');
     let err = first;
     let url = saved;

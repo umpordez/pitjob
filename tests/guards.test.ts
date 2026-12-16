@@ -57,19 +57,37 @@ test('guard: a quote is found across line breaks and curly quotes', () => {
 
 test('grade: the score comes from the ratings', () => {
     const top = { stack: 4, role: 4, level: 4, terms: 4 };
-    assert.deepEqual(grade(top, 'yes'), { score: 100, verdict: 'go' });
-    assert.deepEqual(grade(top, 'no'), { score: 25, verdict: 'no' });
+    const facts = {
+        eligible: 'yes', salary: 'USD 100,000', hirer: 'company'
+    } as const;
+    assert.deepEqual(grade(top, facts), { score: 100, verdict: 'go' });
+    assert.deepEqual(
+        grade(top, { ...facts, eligible: 'no' }), { score: 25, verdict: 'no' }
+    );
     // Nothing said about who can be hired or the pay: still worth it.
     assert.deepEqual(
-        grade({ stack: 3, role: 4, level: 4, terms: 2 }, 'unclear'),
+        grade(
+            { stack: 3, role: 4, level: 4, terms: 2 },
+            { ...facts, eligible: 'unclear' }
+        ),
         { score: 81, verdict: 'go' }
     );
     assert.equal(
-        grade({ stack: 2, role: 3, level: 4, terms: 2 }, 'yes').verdict,
+        grade({ stack: 2, role: 3, level: 4, terms: 2 }, facts).verdict,
         'maybe'
     );
     assert.equal(
-        grade({ stack: 1, role: 2, level: 2, terms: 2 }, 'yes').verdict, 'no'
+        grade({ stack: 1, role: 2, level: 2, terms: 2 }, facts).verdict, 'no'
+    );
+    // No figure and a staffing firm go after their equals, not away.
+    const quiet = { ...facts, salary: 'Competitive' };
+    const agency = { ...facts, hirer: 'agency' } as const;
+    assert.equal(grade(top, quiet).score, 97);
+    assert.equal(grade(top, agency).score, 96);
+    assert.deepEqual(
+        grade({ stack: 3, role: 4, level: 4, terms: 2 },
+            { ...agency, salary: '' }),
+        { score: 78, verdict: 'go' }
     );
 });
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ago } from '@/components/job-facts';
-import { PageHeader, Section, Stat, Tag } from '@/components/page';
+import { Columns, PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import { useHunt, useHunts, useStartHunt, useStopHunt } from '@/hooks/use-hunts';
@@ -12,7 +12,7 @@ import { useJobs } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
 import type { Hunt, HuntStatus } from '@shared/hunts';
 
 const STATUS_TONES = {
@@ -77,126 +77,134 @@ export default function HuntPage() {
         <div className="space-y-6">
             <PageHeader title={t('hunt.title')} subtitle={t('hunt.subtitle')} />
 
-            {running ? (
-                <Running hunt={live}>
-                    {live && (
-                        <Button
-                            variant="outline"
-                            disabled={stop.isPending}
-                            onClick={() => stop.mutate(live.id)}
-                        >
-                            <Square />
-                            {t('hunt.stop')}
-                        </Button>
-                    )}
-                </Running>
-            ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
-                    {WAYS.map(({ id, web, icon: Icon }) => (
-                        <section
-                            key={id}
-                            className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5"
-                        >
-                            <h2 className="flex items-center gap-2 text-lg font-semibold leading-tight">
-                                <Icon className="h-5 w-5 text-primary" />
-                                {t(`hunt.${id}`)}
-                            </h2>
-                            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
-                                <dt className="text-muted-foreground">{t('hunt.takes')}</dt>
-                                <dd className="font-medium">{t(`hunt.${id}Time`)}</dd>
-                                <dt className="text-muted-foreground">{t('hunt.goodFor')}</dt>
-                                <dd className="font-medium">{t(`hunt.${id}When`)}</dd>
-                            </dl>
-                            <p className="flex-1 text-sm text-muted-foreground">
-                                {t(web && !canWeb ? 'hunt.deepOff' : `hunt.${id}Hint`)}
-                            </p>
-                            <Button
-                                variant={web ? 'outline' : 'default'}
-                                disabled={start.isPending || (web && !canWeb)}
-                                aria-label={t(`hunt.${id}`)}
-                                onClick={() => handleStart(web)}
-                            >
-                                {t('hunt.start')}
-                            </Button>
-                        </section>
-                    ))}
-                </div>
-            )}
-            <p className="text-sm text-muted-foreground">
-                {settings && !hasAi && `${t('hunt.noScore')} `}
-                <Link to="/settings#sources" className="text-primary hover:underline">
-                    {t('hunt.follows')}
-                </Link>
-            </p>
-
-            {shown && <HuntView hunt={shown} latest={shown.id === data?.rows[0]?.id} />}
-
-            {!!profile?.titles.length && (
-                <Section title={t('hunt.linkedin')} subtitle={t('hunt.linkedinHint')}>
-                    <ul className="flex flex-wrap gap-x-5 gap-y-2">
-                        {profile.titles.map(title => (
-                            <li key={title}>
-                                <a
-                                    href={linkedInSearch(title, profile.location.split(',')[0])}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-primary hover:underline"
-                                >
-                                    {title}
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </Section>
-            )}
-
-            <Section title={t('hunt.history')}>
-                <table className="w-full text-sm">
-                    <thead>
-                        <tr className="border-b text-left text-muted-foreground">
-                            <th className="p-2 font-normal">{t('hunt.when')}</th>
-                            <th className="p-2 font-normal">{t('hunt.status')}</th>
-                            <th className="p-2 text-right font-normal">{t('hunt.found')}</th>
-                            <th className="p-2 text-right font-normal">{t('hunt.created')}</th>
-                            <th className="p-2 text-right font-normal">{t('hunt.scored')}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {data?.rows.map(hunt => (
-                            <tr
-                                key={hunt.id}
-                                aria-current={hunt.id === shownId || undefined}
-                                onClick={() => setPicked(hunt.id)}
-                                className={cn(
-                                    'cursor-pointer border-b last:border-0 hover:bg-background',
-                                    hunt.id === shownId && 'bg-background font-medium'
-                                )}
-                            >
-                                <td className="p-2">
-                                    {/* For the keyboard: the click goes up to the row. */}
-                                    <button type="button" className="text-left">
-                                        {formatDateTime(hunt.utc_created_on)}
-                                    </button>
-                                </td>
-                                <td className="p-2"><StatusTag status={hunt.status} /></td>
-                                <td className="p-2 text-right tabular-nums">
-                                    {hunt.found.toLocaleString()}
-                                </td>
-                                <td className="p-2 text-right tabular-nums">{hunt.created}</td>
-                                <td className="p-2 text-right tabular-nums">{hunt.scored}</td>
-                            </tr>
-                        ))}
-                        {data && !data.rows.length && (
-                            <tr>
-                                <td colSpan={5} className="p-8 text-center text-muted-foreground">
-                                    {t('hunt.empty')}
-                                </td>
-                            </tr>
+            <Columns
+                side={(
+                    <>
+                        {!!profile?.titles.length && (
+                            <Section title={t('hunt.linkedin')} subtitle={t('hunt.linkedinHint')}>
+                                <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                                    {profile.titles.map(title => (
+                                        <li key={title}>
+                                            <a
+                                                href={linkedInSearch(
+                                                    title, profile.location.split(',')[0]
+                                                )}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                                            >
+                                                {title}
+                                                <ExternalLink className="h-3.5 w-3.5" />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Section>
                         )}
-                    </tbody>
-                </table>
-            </Section>
+
+                        <Section title={t('hunt.history')}>
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b text-left text-muted-foreground">
+                                        <th className="p-2 font-normal">{t('hunt.when')}</th>
+                                        <th className="p-2 font-normal">{t('hunt.status')}</th>
+                                        <th className="p-2 text-right font-normal">{t('hunt.found')}</th>
+                                        <th className="p-2 text-right font-normal">{t('hunt.created')}</th>
+                                        <th className="p-2 text-right font-normal">{t('hunt.scored')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {data?.rows.map(hunt => (
+                                        <tr
+                                            key={hunt.id}
+                                            aria-current={hunt.id === shownId || undefined}
+                                            onClick={() => setPicked(hunt.id)}
+                                            className={cn(
+                                                'cursor-pointer border-b last:border-0 hover:bg-background',
+                                                hunt.id === shownId && 'bg-background font-medium'
+                                            )}
+                                        >
+                                            <td className="p-2">
+                                                {/* For the keyboard: the row takes the click. */}
+                                                <button type="button" className="text-left">
+                                                    {formatDateTime(hunt.utc_created_on)}
+                                                </button>
+                                            </td>
+                                            <td className="p-2"><StatusTag status={hunt.status} /></td>
+                                            <td className="p-2 text-right tabular-nums">
+                                                {formatNumber(hunt.found)}
+                                            </td>
+                                            <td className="p-2 text-right tabular-nums">{hunt.created}</td>
+                                            <td className="p-2 text-right tabular-nums">{hunt.scored}</td>
+                                        </tr>
+                                    ))}
+                                    {data && !data.rows.length && (
+                                        <tr>
+                                            <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                                                {t('hunt.empty')}
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </Section>
+                    </>
+                )}
+            >
+                {running ? (
+                    <Running hunt={live}>
+                        {live && (
+                            <Button
+                                variant="outline"
+                                disabled={stop.isPending}
+                                onClick={() => stop.mutate(live.id)}
+                            >
+                                <Square />
+                                {t('hunt.stop')}
+                            </Button>
+                        )}
+                    </Running>
+                ) : (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {WAYS.map(({ id, web, icon: Icon }) => (
+                            <section
+                                key={id}
+                                className="flex flex-col items-start gap-3 rounded-lg border bg-card p-5"
+                            >
+                                <h2 className="flex items-center gap-2 text-lg font-semibold leading-tight">
+                                    <Icon className="h-5 w-5 text-primary" />
+                                    {t(`hunt.${id}`)}
+                                </h2>
+                                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+                                    <dt className="text-muted-foreground">{t('hunt.takes')}</dt>
+                                    <dd className="font-medium">{t(`hunt.${id}Time`)}</dd>
+                                    <dt className="text-muted-foreground">{t('hunt.goodFor')}</dt>
+                                    <dd className="font-medium">{t(`hunt.${id}When`)}</dd>
+                                </dl>
+                                <p className="flex-1 text-sm text-muted-foreground">
+                                    {t(web && !canWeb ? 'hunt.deepOff' : `hunt.${id}Hint`)}
+                                </p>
+                                <Button
+                                    variant={web ? 'outline' : 'default'}
+                                    disabled={start.isPending || (web && !canWeb)}
+                                    aria-label={t(`hunt.${id}`)}
+                                    onClick={() => handleStart(web)}
+                                >
+                                    {t('hunt.start')}
+                                </Button>
+                            </section>
+                        ))}
+                    </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                    {settings && !hasAi && `${t('hunt.noScore')} `}
+                    <Link to="/settings#sources" className="text-primary hover:underline">
+                        {t('hunt.follows')}
+                    </Link>
+                </p>
+
+                {shown && <HuntView hunt={shown} latest={shown.id === data?.rows[0]?.id} />}
+            </Columns>
         </div>
     );
 }
@@ -247,9 +255,9 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
         >
             {hunt.error && <p className="pb-3 text-destructive">{hunt.error}</p>}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Stat label={t('hunt.created')} value={hunt.created.toLocaleString()} />
-                <Stat label={t('hunt.scored')} value={hunt.scored.toLocaleString()} />
-                <Stat label={t('hunt.found')} value={hunt.found.toLocaleString()} />
+                <Stat label={t('hunt.created')} value={formatNumber(hunt.created)} />
+                <Stat label={t('hunt.scored')} value={formatNumber(hunt.scored)} />
+                <Stat label={t('hunt.found')} value={formatNumber(hunt.found)} />
                 <Stat label={t('hunt.took')} value={duration(hunt)} />
             </div>
             {latest && <Best hunt={hunt} />}
@@ -290,7 +298,7 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
                             className={cn('flex gap-3', line.level === 'error' && 'text-destructive')}
                         >
                             <span className="shrink-0 tabular-nums text-muted-foreground">
-                                {new Date(line.at).toLocaleTimeString()}
+                                {formatTime(line.at)}
                             </span>
                             <span className="whitespace-pre-wrap break-words">{line.text}</span>
                         </li>
@@ -337,7 +345,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                                 <span className="text-muted-foreground">{`, ${job.company}`}</span>
                             </span>
                             <span className="text-xs tabular-nums text-muted-foreground">
-                                {ago(job.posted_on)}
+                                {ago(t, job.posted_on)}
                             </span>
                         </Link>
                     </li>

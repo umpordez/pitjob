@@ -37,7 +37,7 @@ export function ThemeSettings() {
                     >
                         <Preview palette={one} isDark={isDark} />
                         <span className="flex items-center justify-between px-3 py-2">
-                            {PALETTES[one]}
+                            {one === 'contrast' ? t('settings.contrast') : PALETTES[one]}
                             {one === palette && <Check className="h-4 w-4" />}
                         </span>
                     </button>

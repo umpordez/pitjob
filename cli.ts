@@ -15,7 +15,7 @@ import { askForAi } from './server/setup.js';
 const DB_ENV = 'PITJOB_DATABASE_URL';
 const COMMANDS = ['setup', 'hunt'];
 
-const HELP = `Pitjob
+const HELP = `pitjob
 
 Usage: pitjob [command] [options]
 
@@ -72,7 +72,7 @@ function explain(err: unknown, port?: string): string {
             return `"${port}" is not a port. Use a number, like `
                 + '--port 6000.';
         case 'noProfile':
-            return 'Pitjob does not know you yet. Run "pitjob" and give it '
+            return 'pitjob does not know you yet. Run "pitjob" and give it '
                 + 'your resume first.';
         default:
             return message;
@@ -149,7 +149,7 @@ async function main(): Promise<void> {
         const url = `http://localhost:${port}`;
 
         console.log('');
-        console.log(`  ${styleText('bold', 'Pitjob')}`);
+        console.log(`  ${styleText('bold', 'pitjob')}`);
         console.log(`  ${styleText('cyan', url)}`);
         console.log(`  ${styleText('dim', 'Ctrl+C to stop')}`);
         console.log('');

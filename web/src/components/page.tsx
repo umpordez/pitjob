@@ -22,6 +22,22 @@ export function PageHeader({ title, subtitle, children }: {
 }
 
 /**
+ * The sections of a page side by side on a big screen, and one after
+ * the other on a small one: first all of `children`, then `side`.
+ */
+export function Columns({ side, children }: {
+    side: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+            <div className="min-w-0 space-y-4">{children}</div>
+            <div className="min-w-0 space-y-4">{side}</div>
+        </div>
+    );
+}
+
+/**
  * A part of a page, on a card. What goes inside is divided by lines or
  * space, never by another card.
  */

@@ -42,6 +42,7 @@ import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useAddJobFromUrl, useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
+import { heatText } from '@/lib/facts';
 import { cn } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/versions';
@@ -585,10 +586,10 @@ function JobRow({ job, others, selected, onSelect }: {
                         <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />
                     )}
                     <span
-                        title={job.heat_why.join('. ')}
+                        title={heatText(t, job.heat_why)}
                         className="shrink-0 text-xs tabular-nums text-muted-foreground"
                     >
-                        {ago(job.posted_on)}
+                        {ago(t, job.posted_on)}
                     </span>
                 </span>
                 <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">

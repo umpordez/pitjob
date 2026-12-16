@@ -40,6 +40,7 @@ import {
 } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
+import { areaName, heatText } from '@/lib/facts';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
 import {
@@ -412,7 +413,7 @@ function Terms({ job }: { job: Job }) {
         {
             name: t('facts.posted'),
             value: job.posted_on
-                ? `${formatCalendarDate(job.posted_on)} (${ago(job.posted_on)})`
+                ? `${formatCalendarDate(job.posted_on)} (${ago(t, job.posted_on)})`
                 : '',
             note: job.utc_closed_on
                 ? t('fit.closed')
@@ -589,11 +590,13 @@ function More({ job, mine }: { job: Job; mine: Set<string> }) {
     const facts: [string, ReactNode][] = [
         [t('facts.skills'), mark(sortSkills(job.skills, mine)
             .map(({ skill, mine: has }) => ({ name: skill, has })))],
-        [t('facts.about'), mark(job.areas.map(name => ({ name, has: myAreas.has(name) })))],
+        [t('facts.about'), mark(job.areas.map(name => ({
+            name: areaName(t, name), has: myAreas.has(name)
+        })))],
         [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
         [t('facts.where'), job.location],
         [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],
-        [t('facts.timing'), job.heat_why.length > 0 && job.heat_why.join('. ')],
+        [t('facts.timing'), heatText(t, job.heat_why)],
         [t('facts.found'), (
             <>
                 {[job.source, link && link.host !== job.source && link.host]

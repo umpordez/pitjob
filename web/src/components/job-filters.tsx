@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { areaName } from '@/lib/facts';
 import { cn } from '@/lib/utils';
 import type { Contract, Hirer, Region, Seniority } from '@shared/facts';
 import {
@@ -62,6 +63,8 @@ function useLabel() {
                 return t(`seniorities.${value as Seniority}`);
             case 'hirer':
                 return t(`hirers.${value as Hirer}`);
+            case 'area':
+                return areaName(t, String(value));
             default:
                 return String(value);
         }

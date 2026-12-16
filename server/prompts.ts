@@ -614,9 +614,10 @@ wording of sentences are other reviewers' work. You check:
    you say the role they want, their seniority and their years?
 2. The location line: city, country, UTC offset, and the hours they
    overlap with the employer.
-3. Whether it says in one true line how they can be engaged (contractor
-   from abroad, no sponsorship needed), in the words a form will ask.
-4. English level, shown by the experience (foreign clients, documents).
+3. When the work is in another country, whether it says in one true line
+   how they can be engaged (employee, contractor, with sponsorship or
+   without), in the words a form will ask.
+4. The level of the language the job is in, shown by the experience.
 5. Roles newest first, each with company, title and month and year on
    one line. Gaps over six months, overlapping dates.
 6. Titles that show progression, the latest one matching what they

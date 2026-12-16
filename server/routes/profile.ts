@@ -106,7 +106,11 @@ export function profileRoutes(db: Knex): Router {
         const profile = await profiles.update(changes);
         // What they know changed, so how much each job looks like
         // them did too.
-        await new JobModel(db).rematch(profile.known);
+        const jobs = new JobModel(db);
+        await jobs.rematch(profile.known);
+        if (changes.location !== undefined) {
+            await jobs.reheat();
+        }
         res.json({ ok: true, profile });
     });
 

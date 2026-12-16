@@ -8,9 +8,12 @@ export interface Chat {
 
 /** One thing the assistant did on the way to an answer. */
 export interface ChatStep {
+    /** Its text is under `chat.did` in i18n. */
     tool: string;
-    /** For people: "Looked for jobs: payments, LATAM" */
-    label: string;
+    /** What it was used on: "react, hot", "2". */
+    detail?: string;
+    /** The whole text, in English: only in conversations of 0.1. */
+    label?: string;
     ok: boolean;
     /** It changed something, like the status of a job. */
     changed: boolean;
@@ -39,7 +42,7 @@ export interface ChatInput {
  * line, as they happen.
  */
 export type ChatEvent =
-    | { type: 'doing'; label: string }
+    | { type: 'doing'; tool: string; detail: string }
     | { type: 'step'; step: ChatStep }
     | { type: 'message'; message: ChatMessage }
     | { type: 'error'; code: string; detail: string };

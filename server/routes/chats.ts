@@ -81,7 +81,8 @@ export function chatRoutes(db: Knex, hunter: Hunter): Router {
         try {
             const answer = await converse(
                 ai, tools, conversation, abort.signal, {
-                    doing: label => send({ type: 'doing', label }),
+                    doing: (tool, detail) =>
+                        send({ type: 'doing', tool, detail }),
                     step: step => send({ type: 'step', step })
                 }
             );

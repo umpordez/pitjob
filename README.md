@@ -1,4 +1,4 @@
-# Pitjob
+# pitjob
 
 **Find a job without reading 500 postings a day.**
 
@@ -57,7 +57,7 @@ Next time, run the same command and it opens where you left off.
 |---|---|
 | PostgreSQL is not answering | Run it in a terminal, not from a script, and pick one of the options |
 | Port 5858 is in use | It is probably already open. If not, use `--port 6000` |
-| Pitjob does not know you yet | Open it once and give it your resume, then `hunt` works |
+| pitjob does not know you yet | Open it once and give it your resume, then `hunt` works |
 | A job site failed | Nothing to do: the others go on, and it tries again next time |
 
 ## What it does for you
@@ -80,7 +80,9 @@ Next time, run the same command and it opens where you left off.
 2. **Search the web.** Only in the deep search. The AI looks for jobs
    that are not on those sites, and opens each one before adding it.
 3. **Score.** The AI reads the new jobs against your profile and gives
-   them 0 to 100.
+   them 0 to 100. Between two that fit the same, the one straight from
+   the company goes before a staffing firm, and the one that says what it
+   pays before the one that does not.
 
 | | Steps | Takes | When |
 |---|---|---|---|
@@ -100,8 +102,8 @@ the app is open.
 - **Company pages:** it starts with 99 that hire remotely, and you can
   add any company on Greenhouse, Lever, Ashby, Workable, Recruitee or Gem
   in Settings, by its name or by a link. When a company has a good job on
-  another site, Pitjob looks for its page and follows it.
-- **LinkedIn:** it does not let programs read its pages, so Pitjob does
+  another site, pitjob looks for its page and follows it.
+- **LinkedIn:** it does not let programs read its pages, so pitjob does
   not. A deep search uses what search engines show, and Find jobs has
   links that open LinkedIn's own search, already filtered, in your
   browser.
@@ -135,17 +137,24 @@ Only public feeds and APIs: no login to other sites, no scraping.
 | Any other | the address of an OpenAI-style API: OpenRouter, Groq, Ollama | with a [Tavily](https://tavily.com) key, or `TAVILY_API_KEY` |
 
 An AI with no search of its own still does a deep search: it says what
-to look up and which pages to open, and Pitjob does that for it.
+to look up and which pages to open, and pitjob does that for it.
 
 Choose the model in Settings. With a DeepSeek key, DeepSeek can do the
 scoring, which costs less, while another AI searches and writes.
-Without an AI, Pitjob still reads the job sites and keeps the board.
+Without an AI, pitjob still reads the job sites and keeps the board.
 
 Settings also has eight themes, each one light and dark.
 
+## Languages
+
+The app speaks English, Portuguese and Spanish. It starts in the language
+of your browser, and you change it in the corner of the menu or in
+Settings. The jobs are another story: pitjob brings them in whatever
+language they were posted.
+
 ## Your data
 
-Pitjob listens only on `127.0.0.1`. What leaves your computer is the
+pitjob listens only on `127.0.0.1`. What leaves your computer is the
 requests to the job sites and what the AI you picked needs to work: your
 profile and the postings. With Ollama, that stays on your machine too,
 except for the web searches, which go to Tavily without your name.
@@ -183,7 +192,7 @@ Tailwind in the browser. [AGENTS.md](./AGENTS.md) has the map of the
 code and short recipes to add a job site, an AI, a field or a page. The
 tests never call an AI or a job site.
 
-Before you sell or host Pitjob for other people, read the terms of each
+Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
 
 ## License

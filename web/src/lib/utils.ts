@@ -35,9 +35,11 @@ export function formatDay(date: string | Date): string {
     }).format(new Date(date));
 }
 
-export function formatCurrency(value: number, currency = 'BRL'): string {
-    return new Intl.NumberFormat(getCurrentLocale(), {
-        style: 'currency',
-        currency
-    }).format(value);
+export function formatTime(date: string | Date): string {
+    return new Intl.DateTimeFormat(getCurrentLocale(), { timeStyle: 'medium' })
+        .format(new Date(date));
+}
+
+export function formatNumber(value: number): string {
+    return new Intl.NumberFormat(getCurrentLocale()).format(value);
 }
