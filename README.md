@@ -17,11 +17,10 @@ You need [Node.js](https://nodejs.org) 22.12 or newer. Then, in the
 terminal:
 
 ```bash
-npx github:umpordez/pitjob
+npx pitjob
 ```
 
-That is it. The first time takes a minute, because it builds the app.
-After that it walks you through the setup:
+That is it. The first time, it walks you through the setup:
 
 1. **Database.** Your jobs are saved in PostgreSQL. If you don't have
    it, the terminal helps you: it can start it, install it (Homebrew or
@@ -154,12 +153,10 @@ except for the web searches, which go to Tavily without your name.
 ## Commands
 
 These also go after the `npx` command, like
-`npx github:umpordez/pitjob hunt`. To type just `pitjob`, install it:
+`npx pitjob hunt`. To type just `pitjob`, install it:
 
 ```bash
-git clone https://github.com/umpordez/pitjob.git
-cd pitjob
-npm install && npm link
+npm install -g pitjob
 ```
 
 ```

@@ -3,7 +3,10 @@
     "version": "0.1.0",
     "description": "Job search cockpit: your profile, an AI that hunts the web, one board for every lead",
     "license": "MIT",
-    "repository": "github:umpordez/pitjob",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/umpordez/pitjob.git"
+    },
     "type": "module",
     "bin": {
         "pitjob": "dist/cli.js"
