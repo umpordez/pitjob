@@ -216,6 +216,15 @@ export default {
         company: 'The company itself',
         agency: 'Agency'
     },
+    client: {
+        via: 'via {{agency}}',
+        postedBy: 'Posted by',
+        unknown: 'An agency: it does not say who the client is.',
+        found: 'Probably. The posting does not name it, so do not bring it up.',
+        ask: 'Find out who the client is',
+        hint: 'Looks for the same job on the page of the client, and for what people say of it. Only names one with proof. Takes a few minutes.',
+        angles: 'What to talk about'
+    },
     company: {
         search: 'Search for it',
         title: 'About {{company}}',

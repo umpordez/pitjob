@@ -1,7 +1,12 @@
 import type { Knex } from 'knex';
 import { boardOfLink, readBoard } from '../../shared/boards.js';
 import { linkTo } from '../../shared/facts.js';
-import { plainName, type About } from '../../shared/company.js';
+import {
+    employerOf,
+    plainName,
+    type About,
+    type Client
+} from '../../shared/company.js';
 import type { Job } from '../../shared/jobs.js';
 import { aiFor } from './ai/index.js';
 import { HttpError } from './errors.js';
@@ -9,7 +14,12 @@ import { JobModel, type Siteless } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { readHtml } from './page.js';
-import { aboutAnswer, aboutPrompt } from './prompts.js';
+import {
+    aboutAnswer,
+    aboutPrompt,
+    anglesAnswer,
+    anglesPrompt
+} from './prompts.js';
 import {
     employerIn, readCompany, siteIn, type Company, type FoundJob
 } from './sources/index.js';
@@ -19,11 +29,13 @@ const AT_ONCE = 4;
 // Per search: each can be the page of a posting to read.
 const LIMIT = 300;
 
-type Named = Pick<Job, 'company' | 'company_site'>;
+type Named = Pick<Job, 'company' | 'company_site' | 'client'>;
 
 /** By the site when there is one: two companies can share a name. */
-const keyOf = ({ company, company_site }: Named) =>
-    linkTo(company_site)?.host ?? plainName(company);
+function keyOf(job: Named): string {
+    const { name, site } = employerOf(job);
+    return linkTo(site)?.host ?? plainName(name);
+}
 
 /**
  * Who is behind a job: the name, the site, and what the web says. The
@@ -136,6 +148,10 @@ export class Companies {
             await this.db('companies').pluck('key') as string[]
         );
         return jobs.filter(job => {
+            // Each posting of an agency can be for another client.
+            if (job.hirer === 'agency') {
+                return !job.utc_researched_on;
+            }
             const key = keyOf(job);
             const isNew = !!key && !seen.has(key);
             seen.add(key);
@@ -150,22 +166,38 @@ export class Companies {
         if (!ai.canSearch) {
             throw new HttpError('noAi', 409, `${ai.name} has no web search`);
         }
-        const { location } = await new ProfileModel(this.db).get();
-        const answer = await ai.ask({
-            prompt: aboutPrompt(job, location, settings.locale),
+        const profile = await new ProfileModel(this.db).get();
+        const {
+            hirer, client: name, client_how, client_why, ...answer
+        } = await ai.ask({
+            prompt: aboutPrompt(job, profile.location, settings.locale),
             schema: aboutAnswer,
             web: true,
             signal
         });
         const isWeb = (url: string) => /^https?:\/\//i.test(url)
             && URL.canParse(url);
-        const about = {
+        const about: About = {
             ...answer,
             site: isWeb(answer.site) ? answer.site : '',
             links: answer.links.filter(isWeb).slice(0, 5)
         };
-        const site = await this.correct(job, about.site);
-        const key = keyOf({ company: job.company, company_site: site });
+        const client: Client | null = hirer === 'agency' && name.trim()
+            && client_how !== 'unknown'
+            ? {
+                name: name.trim(),
+                site: about.site && new URL(about.site).origin,
+                how: client_how,
+                why: client_how === 'found' ? client_why : ''
+            }
+            : null;
+
+        // With a client, the site that was read is not of who posts it.
+        const company_site = client
+            ? job.company_site
+            : await this.correct(job, about.site);
+        const read = { ...job, hirer, client, company_site };
+        const key = keyOf(read);
         if (key) {
             await this.db('companies')
                 .insert({ key, about: JSON.stringify(about) })
@@ -174,6 +206,17 @@ export class Companies {
                     utc_updated_on: this.db.fn.now()
                 });
         }
+
+        const { angles } = about.what
+            ? await ai.ask({
+                prompt: anglesPrompt(profile, read, about, settings.locale),
+                schema: anglesAnswer,
+                signal
+            })
+            : { angles: [] };
+        await this.jobs.saveResearch(job.id, {
+            hirer, client, angles: angles.slice(0, 3)
+        });
         return about;
     }
 

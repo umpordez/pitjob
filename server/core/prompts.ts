@@ -54,7 +54,8 @@ function describe(profile: Profile, forDraft = false): string {
 function posting(job: Job, maxChars: number): string {
     return [
         `Title: ${job.title}`,
-        `Company: ${job.company}`,
+        `Posted by: ${job.company || 'not stated'}`,
+        ...job.client ? [`The work is for: ${job.client.name}`] : [],
         `Location: ${job.location || 'not stated'}`,
         `Salary: ${job.salary || 'not stated'}`,
         `Found on: ${job.source}`,
@@ -66,7 +67,9 @@ function posting(job: Job, maxChars: number): string {
 
 const tldr = z.object({ company: z.string(), work: z.string() });
 
-export const tldrAnswer = tldr.extend({ name: z.string() });
+export const tldrAnswer = tldr.extend({
+    name: z.string(), client: z.string()
+});
 
 const TLDR_RULES = `company: what the company does and for whom, in one
      sentence of up to 25 words, the way you would tell a friend: "Makes
@@ -84,6 +87,12 @@ const NAME_RULE = `the name of the company that posts the job, as it
      writes it: in the text, or in an email or a link of its own. "" when
      it does not say. Not the job site.`;
 
+const CLIENT_RULE = `when who posts is an agency, a recruiter or a job
+     site, the name of the company the work is for, only if the posting
+     names it. "" when it does not ("our client, a US fintech"), and ""
+     when the company posts its own job. Not a past client it brags
+     about, an investor or a partner.`;
+
 /** The posting can be in any language; the person reads the app's. */
 const writeIn = (locale: Locale) =>
     `in ${LANGUAGES[locale].inEnglish}, whatever the language of the
@@ -99,10 +108,11 @@ ${posting(job, 8000)}
 Someone wants to know what this job is before reading it. Write
 ${writeIn(locale)}:
    ${TLDR_RULES}
-   name: ${NAME_RULE}`;
+   name: ${NAME_RULE}
+   client: ${CLIENT_RULE}`;
 }
 
-export const aboutAnswer = z.object({
+const about = z.object({
     site: z.string(),
     what: z.string(),
     size: z.string(),
@@ -115,6 +125,13 @@ export const aboutAnswer = z.object({
     links: z.array(z.string())
 }) satisfies z.ZodType<About>;
 
+export const aboutAnswer = about.extend({
+    hirer: z.enum(HIRERS),
+    client: z.string(),
+    client_how: z.enum(['said', 'found', 'unknown']),
+    client_why: z.string()
+});
+
 /** Who the company is, from the web. `from`: where the person lives. */
 export function aboutPrompt(job: Job, from: string, locale: Locale): string {
     return `Someone${from && ` who lives in ${from}`} is deciding whether to
@@ -122,25 +139,49 @@ apply to this job, and wants to know who they would work for. Find out on
 the web.
 
 <posting>
-${posting(job, 5000)}
-Site of the company: ${job.company_site || 'not known'} (it may be of another
-one with the same name)
+${posting(job, 8000)}
+Site of who posts it: ${job.company_site || 'not known'} (it may be of
+another company with the same name)
 </posting>
 
-First make sure which company it is: many share a name. What the posting
+First, whose job is it?
+
+hirer: "company" when who posts it is who the work is for. "agency" when
+it is a staffing, outsourcing or talent firm, a recruiter, or a job site
+reposting for someone else. Look at its own site when in doubt: "we
+connect talent with companies" is an agency.
+
+client: for an agency, the company the work is for. Look for it:
+1. The posting may name it.
+2. If not, companies often post the same job on their own page. Search a
+   distinctive sentence of the posting in quotes, and then its details
+   together: what the product does, the market, the investors, the
+   city, the size, an odd mix of tools.
+3. Open what you find and compare it with the posting.
+client_how: "said" when the posting, or a page about this same job, names
+it. "found" when two or more particular details of the posting point to
+one company and no other; a market and a stack are not enough, many have
+both. "unknown" for all the rest, with client "": the person may mention
+this company to the agency, so a wrong name costs them the job.
+client_why: for "found", the details that match, in one sentence.
+
+Everything from here on is about the client when you know it, and about
+who posts the job when you do not.
+
+Make sure it is the right company: many share a name. What the posting
 says of the product, the people or the place has to match what you find.
-If it does not name the company, or you cannot tell which one it is, leave
-every field "".
+If you cannot tell which one it is, leave the fields below "".
 
 Then read its site (home, about, careers) and search for what others say:
 news of funding or layoffs, its size, and reviews from people who worked
-there (Glassdoor, Indeed, Reddit, Blind). Six searches are enough.
+there (Glassdoor, Indeed, Reddit, Blind). Ten searches in all are enough.
 
 Write ${writeIn(locale)}. One or two short sentences each, plain, with
 numbers and the year of each when there are any:
 - site: the address of its own site, "https://acme.com".
 - what: what it makes, who pays for it, and how it earns money.
-- hiring: where it hires people from and how (contractor, through an
+- hiring: for an agency with no known client, how it works: who signs the
+  contract, who pays. Else where it hires people from and how (contractor, through an
   employer of record), and whether it has people${from && ` in ${from} or`}
   working remotely from other countries.
 - reviews: the rating with the number of reviews, and what people praise
@@ -167,6 +208,7 @@ export const scoreAnswer = z.object({
         contract: z.enum([...CONTRACTS, 'unclear']),
         seniority: z.enum([...SENIORITIES, 'unclear']),
         hirer: z.enum(HIRERS),
+        client: z.string(),
         requirements: z.array(z.object({
             text: z.string(), has: z.enum(HAS)
         })),
@@ -239,7 +281,7 @@ For each posting, by its n, work in this order.
      talent firm that places people with its clients, or a job board
      reposting for someone else; "company" when the work is for who
      posts it.
-
+   - client: ${CLIENT_RULE}
    - requirements: up to 6 things the posting requires, the ones it
      insists on first, each copied in the posting's own words and cut
      to 12 words. Only what can be checked against a resume: a
@@ -300,6 +342,71 @@ level 4, terms 2.</example>
 the US, no sponsorship": eligible "no"; stack 4, role 4, level 4,
 terms 2.</example>
 </examples>`;
+}
+
+export const anglesAnswer = z.object({ angles: z.array(z.string()) });
+
+/**
+ * Apart from the search, so that nothing of the person is near a search
+ * engine.
+ */
+export function anglesPrompt(
+    profile: Profile, job: Job, found: About, locale: Locale
+): string {
+    return `${describe(profile, true)}
+
+<posting>
+${posting(job, 8000)}
+</posting>
+
+${research(found)}
+
+This person will apply to this job. Find what they have in common with
+this company in particular: where something it makes, needs or is going
+through meets something they have done.
+
+angles: up to 3, the strongest first. Each is one or two sentences of up
+to 45 words, written to them as "you": the fact of the company, then the
+case of theirs that answers it and what to say of it. "They settle
+payments in 40 countries: tell them how you handled chargebacks and
+reconciliation at your own gateway."
+
+- The fact comes from the research or the posting, the case from the
+  profile. Invent nothing on either side.
+- Pick what few applicants could say. "They use React and so do you" is
+  true of all of them: leave it out.
+- Fewer is fine, and none when nothing really meets.
+Write ${writeIn(locale)}.`;
+}
+
+/** What was found about the company, for a prompt. */
+function research({ what, size, money, base, hiring }: About): string {
+    const lines = Object.entries({ what, size, money, base, hiring })
+        .filter(([, text]) => text).map(([name, text]) => `${name}: ${text}`);
+    return lines.length
+        ? `<company>\nFrom the web, not from the posting:\n`
+            + `${lines.join('\n')}\n</company>`
+        : '';
+}
+
+/** What a letter can use of it. */
+function companyText(job: Job, found: About | null): string {
+    const known = found ? research(found) : '';
+    if (!known && !job.angles.length) {
+        return '';
+    }
+    return [
+        known,
+        job.angles.length && '<angles>\nWhere the company meets what they '
+            + `have done:\n${job.angles.map(one => `- ${one}`).join('\n')}\n`
+            + '</angles>',
+        `Use one fact of the company at most, where it makes a sentence
+specific to this job and to no other. Never as praise, and never its
+funding, reviews or size back at them.`,
+        job.hirer === 'agency' && `An agency posts this job and is who
+reads the text.${job.client?.how === 'found' ? ` It did not say who the
+client is: do not name it or hint that they know.` : ''}`
+    ].filter(Boolean).join('\n\n') + '\n\n';
 }
 
 export const planAnswer = z.object({ angles: z.array(z.string()) });
@@ -639,7 +746,7 @@ ${pairs.join('\n\n')}
 
 export function draftPrompt(
     profile: Profile, job: Job, { kind, question }: DraftInput,
-    answers: Answer[]
+    answers: Answer[], about: About | null
 ): string {
     return `You write for a person applying to a job. They will paste
 your text as it is. The reader is a recruiter or an engineering manager
@@ -655,7 +762,7 @@ ${bank(answers)}<posting>
 ${posting(job, 10000)}
 </posting>
 
-${asked(job)}
+${companyText(job, about)}${asked(job)}
 ${DRAFTS[kind](question)}
 
 Before writing, choose from the posting the ${kind === 'experience' ? 'three to five' : 'two'} things it most needs

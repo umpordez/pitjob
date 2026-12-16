@@ -469,3 +469,23 @@ test('a database has one jobhunter at a time', async () => {
     assert.ok(next);
     await next.end();
 });
+
+test('a client counts only when the posting names it', async () => {
+    const jobs = new JobModel(db);
+    const { data } = await call('POST', 'jobs', {
+        title: 'Client test', company: 'Staffing Co',
+        description: 'Our client Acme Robots (acmerobots.io) needs you.'
+    });
+    const tldr = { company: 'Robots.', work: 'Robots.' };
+    const made = await jobs.saveTldr(data.job, tldr, '', 'Initech');
+    assert.equal(made.client, null);
+    const said = await jobs.saveTldr(data.job, tldr, '', 'Acme Robots');
+    assert.deepEqual(said.client, {
+        name: 'Acme Robots', site: 'https://acmerobots.io', how: 'said',
+        why: ''
+    });
+    // Once known, another reading does not replace it.
+    const again = await jobs.saveTldr(said, tldr, '', 'Staffing');
+    assert.equal(again.client?.name, 'Acme Robots');
+    await call('DELETE', `jobs/${data.job.id}`);
+});

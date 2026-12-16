@@ -44,6 +44,7 @@ import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
 import { heatText } from '@/lib/facts';
 import { cn } from '@/lib/utils';
+import { employerOf } from '@shared/company';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/versions';
 
@@ -577,7 +578,12 @@ function JobRow({ job, others, selected, onSelect }: {
                 <span className="line-clamp-2 font-semibold leading-snug">{job.title}</span>
                 <span className="flex items-baseline gap-2 text-sm">
                     <span className="min-w-0 flex-1 truncate" title={facts}>
-                        {job.company}
+                        {employerOf(job).name}
+                        {job.client && (
+                            <span className="text-muted-foreground">
+                                {` ${t('client.via', { agency: job.company })}`}
+                            </span>
+                        )}
                         {facts && (
                             <span className="text-muted-foreground">{` · ${facts}`}</span>
                         )}

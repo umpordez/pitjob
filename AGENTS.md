@@ -107,7 +107,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/jobs/export.csv` | | every job, as a file |
 | `POST /api/jobs/:id/score` | | `job`, scored again |
 | `POST /api/jobs/:id/tldr` | | `job`, with what the company does and what the work is |
-| `POST /api/jobs/:id/about` | | `about`: the company, looked up on the web |
+| `POST /api/jobs/:id/about` | | `about`: the company the work is for, looked up on the web. It also sets `client` and `angles` of the job |
 | `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |

@@ -216,6 +216,15 @@ const es: Messages = {
         company: 'La propia empresa',
         agency: 'Consultora'
     },
+    client: {
+        via: 'vía {{agency}}',
+        postedBy: 'Publicada por',
+        unknown: 'Una agencia: no dice quién es el cliente.',
+        found: 'Probable. El anuncio no lo nombra, así que no lo menciones.',
+        ask: 'Averiguar quién es el cliente',
+        hint: 'Busca el mismo puesto en la página del cliente y lo que dicen de él. Solo da un nombre con pruebas. Tarda unos minutos.',
+        angles: 'De qué hablar'
+    },
     company: {
         search: 'Buscarla',
         title: 'Sobre {{company}}',

@@ -16,6 +16,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
 import { cn, formatAgo, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
+import { employerOf } from '@shared/company';
 import { isDeep, lastUpdate, type Hunt, type HuntStatus } from '@shared/hunts';
 
 const STATUS_TONES = {
@@ -403,7 +404,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                             <ScoreBadge job={job} />
                             <span className="min-w-0 flex-1 truncate">
                                 <span className="font-medium">{job.title}</span>
-                                <span className="text-muted-foreground">{`, ${job.company}`}</span>
+                                <span className="text-muted-foreground">{`, ${employerOf(job).name}`}</span>
                             </span>
                             <span className="text-xs tabular-nums text-muted-foreground">
                                 {ago(t, job.posted_on)}

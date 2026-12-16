@@ -28,3 +28,27 @@ export const ABOUT_FACTS = [
 export const plainName = (company: string) => company.toLowerCase()
     .replace(/\b(?:inc|llc|ltd|corp|technology|technologies|labs)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
+
+/** Who the work is for, when who posts the job is an agency. */
+export interface Client {
+    name: string;
+    /** "https://acme.com", or '' when not known. */
+    site: string;
+    /** Named in the posting, or found on the web by what it tells. */
+    how: 'said' | 'found';
+    /** What it rests on, for the person to judge. '' when said. */
+    why: string;
+}
+
+interface Posted {
+    company: string;
+    company_site: string;
+    client: Client | null;
+}
+
+/** The company someone would work for, as far as it is known. */
+export function employerOf(job: Posted): { name: string; site: string } {
+    return job.client
+        ? { name: job.client.name, site: job.client.site }
+        : { name: job.company, site: job.company_site };
+}

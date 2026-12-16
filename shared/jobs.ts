@@ -1,3 +1,4 @@
+import type { Client } from './company.js';
 import type {
     Contract, Hirer, Region, Seniority
 } from './facts.js';
@@ -114,6 +115,12 @@ export interface Job extends JobInput {
     posted_on: string | null;
     /** "https://acme.com", or '' when not known. */
     company_site: string;
+    /** null when the company posts for itself, or does not tell. */
+    client: Client | null;
+    /** What to write about: the company meets what they have done. */
+    angles: string[];
+    /** When the company behind it was looked up on the web. */
+    utc_researched_on: string | null;
     /** 0 to 100, null until the AI reads it. */
     score: number | null;
     verdict: Verdict | null;

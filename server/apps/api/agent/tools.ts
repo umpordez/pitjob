@@ -74,6 +74,8 @@ function brief(job: Job) {
         id: job.id,
         title: job.title,
         company: job.company,
+        // Who the work is for, when an agency posts it.
+        client: job.client,
         status: job.status,
         score: job.score,
         match: job.match,

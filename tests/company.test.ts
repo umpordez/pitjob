@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { plainName } from '../shared/company.js';
+import { employerOf, plainName } from '../shared/company.js';
 import {
     employerIn, parseCompany, siteIn, siteOf
 } from '../server/core/sources/company.js';
@@ -51,4 +51,15 @@ test('company: who hires, as the page tells Google', () => {
         page({ name: 'Acme', sameAs: null, url: 'http://acme.com' }), at
     ).site, 'http://acme.com');
     assert.deepEqual(employerIn('<p>none</p>', at), { name: '', site: '' });
+});
+
+test('company: the work is for the client, not for the agency', () => {
+    const job = {
+        company: 'Staff & Co', company_site: 'https://staff.co', client: null
+    };
+    assert.equal(employerOf(job).name, 'Staff & Co');
+    assert.deepEqual(employerOf({
+        ...job,
+        client: { name: 'Acme', site: '', how: 'found', why: 'the same text' }
+    }), { name: 'Acme', site: '' });
 });

@@ -216,6 +216,15 @@ const ptBR: Messages = {
         company: 'A própria empresa',
         agency: 'Consultoria'
     },
+    client: {
+        via: 'via {{agency}}',
+        postedBy: 'Anunciada pela',
+        unknown: 'Uma agência: não diz quem é o cliente.',
+        found: 'Provável. O anúncio não diz o nome, então não comente com eles.',
+        ask: 'Descobrir quem é o cliente',
+        hint: 'Procura a mesma vaga na página do cliente e o que falam dele. Só dá um nome com prova. Leva alguns minutos.',
+        angles: 'Do que falar'
+    },
     company: {
         search: 'Procurar',
         title: 'Sobre a {{company}}',

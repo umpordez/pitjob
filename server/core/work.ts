@@ -83,13 +83,13 @@ export class Work {
         const job = await this.jobs.get(id);
         const settings = await this.settings.get();
         const ai = aiFor(settings, 'score');
-        const { name, ...tldr } = await ai.ask({
+        const { name, client, ...tldr } = await ai.ask({
             prompt: tldrPrompt(job, settings.locale),
             schema: tldrAnswer,
             effort: 'low',
             signal
         });
-        return this.jobs.saveTldr(job, tldr, name);
+        return this.jobs.saveTldr(job, tldr, name, client);
     }
 
     /** Looks the company up on the web, for this job and its others. */
@@ -108,7 +108,7 @@ export class Work {
         const draft = await aiFor(await this.settings.get()).ask({
             prompt: draftPrompt(
                 await this.profiles.get(), job, input,
-                await this.answers.list()
+                await this.answers.list(), await this.companies.about(job)
             ),
             schema: draftAnswer,
             signal

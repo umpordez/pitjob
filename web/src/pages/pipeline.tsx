@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useStats } from '@/hooks/use-stats';
 import { cn, formatCalendarDate } from '@/lib/utils';
+import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
 
@@ -144,7 +145,7 @@ function Column({ stage, due, dragging, onDrag, onDrop }: {
                         <ScoreBadge job={job} />
                         <div className="min-w-0 flex-1">
                             <p className="line-clamp-3 font-medium leading-tight">{job.title}</p>
-                            <p className="truncate pt-0.5 text-sm">{job.company}</p>
+                            <p className="truncate pt-0.5 text-sm">{employerOf(job).name}</p>
                             {job.applied_on && (
                                 <p className="pt-1.5 text-xs text-muted-foreground">
                                     {t('pipeline.applied', {

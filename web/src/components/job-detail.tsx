@@ -45,7 +45,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useSeconds } from '@/hooks/use-seconds';
 import { areaName, heatText } from '@/lib/facts';
 import { cn, formatCalendarDate, formatNumber } from '@/lib/utils';
-import { ABOUT_FACTS, type About } from '@shared/company';
+import { ABOUT_FACTS, employerOf, type About } from '@shared/company';
 import { linkTo } from '@shared/facts';
 import {
     KIT_TEXTS,
@@ -154,10 +154,12 @@ function Detail({
                             {job.title}
                         </h2>
                         <p className="mt-1">
-                            {job.company}
+                            {employerOf(job).name}
                             {job.hirer === 'agency' && (
                                 <span className="text-muted-foreground" title={t('jobs.linkAgency')}>
-                                    {` (${t('hirers.agency').toLowerCase()})`}
+                                    {job.client
+                                        ? ` (${t('client.via', { agency: job.company })})`
+                                        : ` (${t('hirers.agency').toLowerCase()})`}
                                 </span>
                             )}
                         </p>
@@ -466,37 +468,72 @@ function TlDr({ job, mine, readable }: {
     );
 }
 
-/** Its name, its site and what it does. */
+/** Who the work is for, its site and what it does. */
 function Company({ job }: { job: Job }) {
     const { t } = useTranslation();
-    const site = job.company_site && linkTo(job.company_site);
+    const { name, site } = employerOf(job);
+    const { client } = job;
     return (
         <>
-            <span className="font-semibold">{job.company}</span>
-            {site ? (
+            <Named name={name} site={site} />
+            {job.hirer === 'agency' && (
+                <span className="block text-sm text-muted-foreground">
+                    {client
+                        ? (
+                            <>
+                                {t('client.postedBy')}
+                                {' '}
+                                <Named name={job.company} site={job.company_site} quiet />
+                            </>
+                        )
+                        : t('client.unknown')}
+                </span>
+            )}
+            {client?.how === 'found' && (
+                <span className="my-1 block border-l-2 border-maybe pl-3 text-sm">
+                    <span className="font-semibold text-maybe">{t('client.found')}</span>
+                    {` ${client.why}`}
+                </span>
+            )}
+            {job.tldr && (
+                <span className={cn('block', !job.tldr.company && 'text-muted-foreground')}>
+                    {job.tldr.company || t('tldr.unsaid')}
+                </span>
+            )}
+        </>
+    );
+}
+
+/** A company and its site, or a search for it. */
+function Named({ name, site, quiet = false }: {
+    name: string;
+    site: string;
+    quiet?: boolean;
+}) {
+    const { t } = useTranslation();
+    const link = site && linkTo(site);
+    return (
+        <>
+            <span className={cn(!quiet && 'font-semibold')}>{name}</span>
+            {link ? (
                 <a
-                    href={job.company_site}
+                    href={site}
                     target="_blank"
                     rel="noreferrer"
                     className="ml-2 inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                    {site.host}
+                    {link.host}
                     <ExternalLink className="h-3 w-3" />
                 </a>
-            ) : job.company && (
+            ) : name && !quiet && (
                 <a
-                    href={`https://www.google.com/search?q=${encodeURIComponent(`"${job.company}"`)}`}
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`"${name}"`)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="ml-2 text-sm text-muted-foreground hover:underline"
                 >
                     {t('company.search')}
                 </a>
-            )}
-            {job.tldr && (
-                <span className={cn('block', !job.tldr.company && 'text-muted-foreground')}>
-                    {job.tldr.company || t('tldr.unsaid')}
-                </span>
             )}
         </>
     );
@@ -508,11 +545,14 @@ function AboutCompany({ job, about }: { job: Job; about: About | null | undefine
     const { data: settings } = useSettings();
     const ask = useAbout();
     const facts = ABOUT_FACTS.filter(fact => about?.[fact]);
+    // Who the client is comes first: the rest is about the agency.
+    const hunts = job.hirer === 'agency' && !job.client;
     if (!job.company || about === undefined || (!about && !settings?.can_search)) {
         return null;
     }
     return (
-        <Section title={t('company.title', { company: job.company })}>
+        <Section title={t('company.title', { company: employerOf(job).name })}>
+            <Angles angles={job.angles} />
             {about && (
                 <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_1fr] sm:gap-y-2">
                     {facts.map(fact => (
@@ -558,14 +598,34 @@ function AboutCompany({ job, about }: { job: Job; about: About | null | undefine
                         <Sparkles />
                         {t(ask.isPending
                             ? 'company.asking'
-                            : about ? 'company.askAgain' : 'company.ask')}
+                            : job.utc_researched_on
+                                ? 'company.askAgain'
+                                : hunts ? 'client.ask' : 'company.ask')}
                     </Button>
-                    {!about && (
-                        <p className="text-sm text-muted-foreground">{t('company.hint')}</p>
+                    {!job.utc_researched_on && (
+                        <p className="text-sm text-muted-foreground">
+                            {t(hunts ? 'client.hint' : 'company.hint')}
+                        </p>
                     )}
                 </div>
             )}
         </Section>
+    );
+}
+
+/** What to write about: the company meets what they have done. */
+function Angles({ angles }: { angles: string[] }) {
+    const { t } = useTranslation();
+    if (!angles.length) {
+        return null;
+    }
+    return (
+        <div className="mb-4 max-w-[72ch] border-l-2 border-primary pl-4">
+            <h4 className="font-semibold">{t('client.angles')}</h4>
+            <ol className="mt-1 list-decimal space-y-2 pl-5">
+                {angles.map(angle => <li key={angle}>{angle}</li>)}
+            </ol>
+        </div>
     );
 }
 

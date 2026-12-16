@@ -66,8 +66,11 @@ Next time, run the same command and it opens where you left off.
   One that has been coming back for months is probably a ghost.
 - **It checks if they can hire you.** "Remote" a lot of times means remote
   in one country. If yours is out, it tells you.
-- **It tells you who they are.** What the company does, its site, and on
-  request a web search for its size, money and what people say about it.
+- **It tells you who they are.** What the company does, its site, its size
+  and what people say about it. When an agency posts the job, it looks for
+  the real client, and only names one with proof.
+- **It tells you what to talk about**: where that company meets something
+  you have done.
 - **It writes what the form asks**, one text at a time, from your resume,
   and tells you what is missing.
 

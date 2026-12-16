@@ -32,7 +32,11 @@ import {
 } from '../../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../../shared/heat.js';
 import { HttpError } from '../errors.js';
-import { plainName } from '../../../shared/company.js';
+import {
+    employerOf,
+    plainName,
+    type Client
+} from '../../../shared/company.js';
 import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
 import { ProfileModel } from './profile.js';
@@ -40,7 +44,8 @@ import { ProfileModel } from './profile.js';
 // The list leaves the description out: it is most of the weight.
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
-    'company_site', 'location', 'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
+    'company_site', 'client', 'location', 'salary', 'posted_on', 'status',
+    'favorite', 'tags', 'notes',
     'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
@@ -87,6 +92,7 @@ export interface Score {
     how_to_apply: string;
     tags: string[];
     company: string;
+    client: string;
     salary: string;
     location: string;
 }
@@ -120,6 +126,25 @@ function factColumns(job: Readable) {
         regions: JSON.stringify(regions),
         areas: JSON.stringify(areas)
     };
+}
+
+/**
+ * The client the AI read in a posting. Only when its text does have the
+ * name, and never over one that was already known.
+ */
+function clientIn(job: Job, name: string): { client?: string } {
+    const client = name.trim();
+    const isSaid = client.length > 1
+        && job.description.toLowerCase().includes(client.toLowerCase())
+        && plainName(client) !== plainName(job.company);
+    if (!isSaid || job.client) {
+        return {};
+    }
+    const said: Client = {
+        name: client, site: siteIn(job.description, client),
+        how: 'said', why: ''
+    };
+    return { client: JSON.stringify(said) };
 }
 
 export type Siteless = Pick<
@@ -762,18 +787,34 @@ export class JobModel {
         });
     }
 
+    /** What a search on the web found of who is behind a job. */
+    async saveResearch(id: string, { hirer, client, angles }: {
+        hirer: Hirer; client: Client | null; angles: string[];
+    }): Promise<void> {
+        await this.db('jobs').where({ id }).update({
+            hirer,
+            client: client && JSON.stringify(client),
+            angles: JSON.stringify(angles),
+            utc_researched_on: this.db.fn.now()
+        });
+    }
+
     /** Where this person already applied in the same company. */
     async appliedAt(job: Job): Promise<Applied[]> {
-        const name = plainName(job.company);
+        const name = plainName(employerOf(job).name);
         if (!name) {
             return [];
         }
         const applied = await this.db<Job>('jobs')
             .whereIn('status', [...APPLIED]).whereNot({ id: job.id })
-            .select('id', 'title', 'company', 'status', 'applied_on')
+            .select('id', 'title', 'company', 'company_site', 'client', 'status',
+                'applied_on')
             .orderBy('applied_on', 'desc');
-        return applied.filter(({ company }) => plainName(company) === name)
-            .map(({ company: _company, ...rest }) => rest);
+        return applied
+            .filter(other => plainName(employerOf(other).name) === name)
+            .map(({ id, title, status, applied_on }) => ({
+                id, title, status, applied_on
+            }));
     }
 
     /** Archives what is new and scored low. Says how many. */
@@ -815,10 +856,14 @@ export class JobModel {
             .limit(limit);
     }
 
-    async saveTldr(job: Job, tldr: Tldr, name = ''): Promise<Job> {
+    async saveTldr(
+        job: Job, tldr: Tldr, name = '', client = ''
+    ): Promise<Job> {
         const [saved] = await this.db('jobs').where({ id: job.id }).update({
             tldr: JSON.stringify(tldr),
-            company: job.company || name, utc_updated_on: this.db.fn.now()
+            company: job.company || name,
+            ...clientIn(job, client),
+            utc_updated_on: this.db.fn.now()
         }).returning('*');
         return saved;
     }
@@ -845,6 +890,7 @@ export class JobModel {
             tags: JSON.stringify(tags),
             // What the site said wins over what the AI read.
             company: job.company || score.company,
+            ...score.hirer === 'agency' && clientIn(job, score.client),
             salary: job.salary || score.salary,
             location: job.location || score.location,
             utc_scored_on: this.db.fn.now(),
