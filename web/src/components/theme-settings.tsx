@@ -79,6 +79,15 @@ function Preview({ palette, isDark }: { palette: Palette; isDark: boolean }) {
                     style={{ background: 'var(--action)' }}
                 />
             </span>
+            <span className="flex gap-1.5 pt-2">
+                {['action', 'go', 'maybe', 'blocker'].map(color => (
+                    <span
+                        key={color}
+                        className="h-1.5 flex-1 rounded-sm"
+                        style={{ background: `var(--${color})` }}
+                    />
+                ))}
+            </span>
         </span>
     );
 }

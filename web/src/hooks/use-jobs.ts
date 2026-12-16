@@ -68,6 +68,14 @@ export function useScoreJob() {
     });
 }
 
+export function useTldr() {
+    return useMutation({
+        mutationFn: (id: string) =>
+            fetchApi<{ job: Job }>(`jobs/${id}/tldr`, {}, 'POST'),
+        onSuccess: refresh
+    });
+}
+
 /** The AI writes one text, and all but the answers stay in the job. */
 export function useDraft() {
     return useMutation({

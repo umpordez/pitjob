@@ -214,7 +214,18 @@ const ptBR: Messages = {
         company: 'A própria empresa',
         agency: 'Consultoria'
     },
+    tldr: {
+        title: 'TL;DR',
+        company: 'A empresa',
+        work: 'O trabalho',
+        stack: 'Com',
+        ask: 'Resumir a vaga',
+        asking: 'Lendo...',
+        hint: 'O que a empresa faz e no que você ia trabalhar. Leva uns segundos.',
+        unsaid: 'O anúncio não diz.'
+    },
     facts: {
+        aMonth: '≈ {{pay}} / mês',
         title: 'O que o anúncio diz',
         where: 'Onde',
         mode: 'Modelo',

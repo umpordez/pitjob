@@ -62,6 +62,32 @@ function posting(job: Job, maxChars: number): string {
     ].join('\n');
 }
 
+export const tldrAnswer = z.object({
+    company: z.string(), work: z.string()
+});
+
+const TLDR_RULES = `company: what the company does and for whom, in one
+     sentence of up to 25 words, the way you would tell a friend: "Makes
+     the software gyms use to book classes and charge members." When a
+     staffing firm posts it, say that and what its client does. Not its
+     slogan, size, funding or values.
+   work: what this person would build or look after, in one sentence of
+     up to 30 words, with the product or the part of it: "Build the
+     checkout and the integrations with payment providers." Not what
+     every job says, like working with a team or writing clean code.
+   Both only from the posting. Do not fill in from memory or guess by
+   the name: what it does not say is "".`;
+
+/** Only the two sentences, for a job that is not being scored. */
+export function tldrPrompt(job: Job): string {
+    return `<posting>
+${posting(job, 8000)}
+</posting>
+
+Someone wants to know what this job is before reading it. Write:
+   ${TLDR_RULES}`;
+}
+
 const rating = z.number();
 
 export const scoreAnswer = z.object({
@@ -83,6 +109,7 @@ export const scoreAnswer = z.object({
         role: rating,
         level: rating,
         terms: rating,
+        tldr: tldrAnswer,
         summary: z.string(),
         pros: z.array(z.string()),
         cons: z.array(z.string()),
@@ -174,7 +201,10 @@ For each posting, by its n, work in this order.
    Use the whole range. A 4 is common for a good match and is not kept
    for a perfect one.
 
-4. For the person, written to them as "you":
+4. tldr: what the job is, before whether it fits.
+   ${TLDR_RULES}
+
+5. For the person, written to them as "you":
    - summary: one plain sentence, the reason to apply or to skip.
    - pros, cons: up to 4 short facts each, from the posting. When
      eligible is "unclear", the first con is what to confirm.

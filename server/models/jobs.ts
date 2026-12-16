@@ -15,6 +15,7 @@ import {
     type Pile,
     type Remote,
     type Requirement,
+    type Tldr,
     type Status,
     type Verdict
 } from '../../shared/jobs.js';
@@ -37,8 +38,8 @@ import { ProfileModel } from './profile.js';
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company', 'location',
     'salary', 'posted_on', 'status', 'favorite', 'tags', 'notes',
-    'applied_on', 'follow_up_on', 'score', 'verdict', 'summary', 'pros',
-    'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
+    'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
+    'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
     'requirements', 'how_to_apply', 'heat', 'heat_why',
     'utc_last_seen_on', 'reposts', 'utc_closed_on',
@@ -69,6 +70,7 @@ const ORDER = {
 export interface Score {
     score: number;
     verdict: Verdict;
+    tldr: Tldr;
     summary: string;
     pros: string[];
     cons: string[];
@@ -636,11 +638,19 @@ export class JobModel {
             .limit(limit);
     }
 
+    async saveTldr(id: string, tldr: Tldr): Promise<Job> {
+        const [saved] = await this.db('jobs').where({ id }).update({
+            tldr: JSON.stringify(tldr), utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        return saved;
+    }
+
     async saveScore(job: Job, score: Score): Promise<Job> {
         const tags = [...new Set([...job.tags, ...score.tags])];
         const [saved] = await this.db('jobs').where({ id: job.id }).update({
             score: Math.max(0, Math.min(100, Math.round(score.score))),
             verdict: score.verdict,
+            tldr: JSON.stringify(score.tldr),
             summary: score.summary,
             pros: JSON.stringify(score.pros),
             cons: JSON.stringify(score.cons),

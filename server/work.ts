@@ -11,7 +11,9 @@ import {
     draftAnswer,
     draftPrompt,
     pageAnswer,
-    pagePrompt
+    pagePrompt,
+    tldrAnswer,
+    tldrPrompt
 } from './prompts.js';
 import { scoreJobs } from './scoring.js';
 
@@ -66,6 +68,15 @@ export class Work {
             throw new HttpError('aiFailed', 502, 'The AI skipped the job');
         }
         return scored;
+    }
+
+    /** What the company does and what the work is, without a score. */
+    async tldr(id: string, signal?: AbortSignal): Promise<Job> {
+        const job = await this.jobs.get(id);
+        const ai = aiFor(await this.settings.get(), 'score');
+        return this.jobs.saveTldr(id, await ai.ask({
+            prompt: tldrPrompt(job), schema: tldrAnswer, effort: 'low', signal
+        }));
     }
 
     /**

@@ -36,12 +36,13 @@ import {
     useDraft,
     useJob,
     useSaveJob,
-    useScoreJob
+    useScoreJob,
+    useTldr
 } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { areaName, heatText } from '@/lib/facts';
-import { cn, formatCalendarDate } from '@/lib/utils';
+import { cn, formatCalendarDate, formatNumber } from '@/lib/utils';
 import { linkTo } from '@shared/facts';
 import {
     KIT_TEXTS,
@@ -51,6 +52,7 @@ import {
     type KitText,
     type Status
 } from '@shared/jobs';
+import { monthlyPay } from '@shared/pay';
 
 const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
@@ -328,6 +330,7 @@ function ReadTab({
     return (
         <div className="max-w-4xl space-y-4">
             <div className="space-y-4 rounded-lg border bg-card p-5">
+                <TlDr job={job} mine={mine} readable={!!description} />
                 <Terms job={job} />
                 {versions.length > 0 && (
                     <Versions
@@ -336,7 +339,7 @@ function ReadTab({
                         onDropVersions={onDropVersions}
                     />
                 )}
-                <More job={job} mine={mine} />
+                <More job={job} />
             </div>
 
             {job.summary && (
@@ -388,18 +391,113 @@ function ReadTab({
 const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
 const HEAT_TONES = { hot: 'action', warm: 'quiet', cold: 'quiet', ghost: 'blocker' } as const;
 
+/**
+ * What the company does, what the work is and with what: enough to know
+ * whether to go on reading.
+ */
+function TlDr({ job, mine, readable }: {
+    job: Job;
+    mine: Set<string>;
+    /** There is a posting to read it from. */
+    readable: boolean;
+}) {
+    const { t } = useTranslation();
+    const ask = useTldr();
+    const rows: { name: string; value: ReactNode }[] = [];
+    if (job.tldr) {
+        rows.push(
+            { name: t('tldr.company'), value: job.tldr.company },
+            { name: t('tldr.work'), value: job.tldr.work }
+        );
+    }
+    if (job.skills.length) {
+        rows.push({
+            name: t('tldr.stack'),
+            value: (
+                <Marked
+                    items={sortSkills(job.skills, mine)
+                        .map(({ skill, mine: has }) => ({ name: skill, has }))}
+                />
+            )
+        });
+    }
+    if (!rows.length && !readable) {
+        return null;
+    }
+    return (
+        <div className="space-y-3 border-b pb-4">
+            <h3 className="font-semibold">{t('tldr.title')}</h3>
+            {!job.tldr && readable && (
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={ask.isPending}
+                        onClick={() => ask.mutate(job.id)}
+                    >
+                        <Sparkles />
+                        {t(ask.isPending ? 'tldr.asking' : 'tldr.ask')}
+                    </Button>
+                    <p className="text-sm text-muted-foreground">{t('tldr.hint')}</p>
+                </div>
+            )}
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[6rem_1fr] sm:gap-y-2">
+                {rows.map(({ name, value }) => (
+                    <div key={name} className="contents">
+                        <dt className="text-sm text-muted-foreground sm:pt-0.5">{name}</dt>
+                        <dd className={cn('max-w-[68ch]', !value && 'text-muted-foreground')}>
+                            {value || t('tldr.unsaid')}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        </div>
+    );
+}
+
+/** Names in a row, with a check on the ones the person has. */
+function Marked({ items }: { items: { name: string; has: boolean }[] }) {
+    return (
+        <span className="flex flex-wrap gap-x-4">
+            {items.map(({ name, has }) => (
+                <span
+                    key={name}
+                    className={cn(
+                        'inline-flex items-center gap-1',
+                        !has && 'text-muted-foreground'
+                    )}
+                >
+                    {has && <Check className="h-3 w-3 text-go" />}
+                    {name}
+                </span>
+            ))}
+        </span>
+    );
+}
+
 /** The four facts that settle most jobs before reading anything. */
 function Terms({ job }: { job: Job }) {
     const { t } = useTranslation();
     const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
         || job.location;
+    const monthly = monthlyPay(payOf(job));
     const terms: {
         name: string;
         value: string;
         note?: string;
         tone?: ComponentProps<typeof Tag>['tone'];
     }[] = [
-        { name: t('facts.pay'), value: payOf(job) },
+        {
+            name: t('facts.pay'),
+            value: payOf(job),
+            note: monthly
+                ? t('facts.aMonth', {
+                    pay: `${monthly.currency} ${[...new Set([monthly.min, monthly.max])]
+                        .map(formatNumber).join(' – ')}`
+                })
+                : undefined,
+            tone: 'quiet'
+        },
         { name: t('facts.contract'), value: job.contract && t(`contracts.${job.contract}`) },
         {
             name: t('facts.where'),
@@ -566,33 +664,19 @@ function ScoreButton({ job }: { job: Job }) {
 }
 
 /** True and sometimes useful, but not what decides: closed at first. */
-function More({ job, mine }: { job: Job; mine: Set<string> }) {
+function More({ job }: { job: Job }) {
     const { t } = useTranslation();
     const { data: profile } = useProfile();
     const myAreas = new Set(profile?.known.areas);
     const link = linkTo(job.url);
-    const mark = (items: { name: string; has: boolean }[]) => items.length > 0 && (
-        <span className="flex flex-wrap gap-x-4">
-            {items.map(({ name, has }) => (
-                <span
-                    key={name}
-                    className={cn(
-                        'inline-flex items-center gap-1',
-                        !has && 'text-muted-foreground'
-                    )}
-                >
-                    {has && <Check className="h-3 w-3 text-go" />}
-                    {name}
-                </span>
-            ))}
-        </span>
-    );
     const facts: [string, ReactNode][] = [
-        [t('facts.skills'), mark(sortSkills(job.skills, mine)
-            .map(({ skill, mine: has }) => ({ name: skill, has })))],
-        [t('facts.about'), mark(job.areas.map(name => ({
-            name: areaName(t, name), has: myAreas.has(name)
-        })))],
+        [t('facts.about'), job.areas.length > 0 && (
+            <Marked
+                items={job.areas.map(name => ({
+                    name: areaName(t, name), has: myAreas.has(name)
+                }))}
+            />
+        )],
         [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
         [t('facts.where'), job.location],
         [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],

@@ -5,37 +5,38 @@
   in Settings.
 */
 @layer base {
+    /* The colors of the logo: navy, cream and coral. */
     :root,
     [data-theme='pitjob'] {
         color-scheme: light;
-        --background: #fafaf8;
-        --raised: #ffffff;
-        --hover: #eeeff1;
-        --line: #dcdee3;
-        --text: #1b1d22;
-        --quiet: #5f6672;
-        --action: #2f5fcc;
+        --background: #faf7f0;
+        --raised: #fffdf8;
+        --hover: #f1ebde;
+        --line: #dfd7c6;
+        --text: #243049;
+        --quiet: #5a6377;
+        --action: #b5401c;
         --on-action: #ffffff;
-        --go: #2c784c;
-        --maybe: #8e660d;
-        --no: #6b717c;
-        --blocker: #c0392f;
+        --go: #28704c;
+        --maybe: #835e08;
+        --no: #666d7d;
+        --blocker: #b0213f;
     }
 
     .dark {
         color-scheme: dark;
-        --background: #15171c;
-        --raised: #1c1f26;
-        --hover: #252932;
-        --line: #2b303a;
-        --text: #e7e4dd;
-        --quiet: #9097a3;
-        --action: #7da7f5;
-        --on-action: #10131a;
-        --go: #63b57e;
-        --maybe: #d8a548;
-        --no: #858b97;
-        --blocker: #e47269;
+        --background: #141a29;
+        --raised: #1c2436;
+        --hover: #273147;
+        --line: #35415c;
+        --text: #f5f1e8;
+        --quiet: #a5adbf;
+        --action: #ff8c6e;
+        --on-action: #1d1418;
+        --go: #74c99a;
+        --maybe: #e9bd62;
+        --no: #939cb0;
+        --blocker: #f58299;
     }
 
     [data-theme='mono'] {
@@ -228,6 +229,134 @@
         --maybe: #f9e2af;
         --no: #9298b3;
         --blocker: #f38ba8;
+    }
+
+    [data-theme='tokyo'] {
+        color-scheme: light;
+        --background: #e9eaf0;
+        --raised: #f7f7fa;
+        --hover: #dcdee8;
+        --line: #c6c9d8;
+        --text: #343b58;
+        --quiet: #575d7a;
+        --action: #2a5bb8;
+        --on-action: #ffffff;
+        --go: #3a6626;
+        --maybe: #7d5a14;
+        --no: #5f6480;
+        --blocker: #a8304a;
+    }
+
+    .dark[data-theme='tokyo'] {
+        color-scheme: dark;
+        --background: #1a1b26;
+        --raised: #222436;
+        --hover: #2c2f45;
+        --line: #3b4061;
+        --text: #c8d3f5;
+        --quiet: #a0a8cb;
+        --action: #7aa2f7;
+        --on-action: #14151f;
+        --go: #9ece6a;
+        --maybe: #e0af68;
+        --no: #929abd;
+        --blocker: #f7849b;
+    }
+
+    [data-theme='rosepine'] {
+        color-scheme: light;
+        --background: #faf4ed;
+        --raised: #fffaf3;
+        --hover: #f2e9e1;
+        --line: #dfd5cd;
+        --text: #464261;
+        --quiet: #69657f;
+        --action: #9c4a60;
+        --on-action: #ffffff;
+        --go: #286983;
+        --maybe: #8c5b12;
+        --no: #6c6882;
+        --blocker: #a8324f;
+    }
+
+    .dark[data-theme='rosepine'] {
+        color-scheme: dark;
+        --background: #191724;
+        --raised: #211f2e;
+        --hover: #2c293d;
+        --line: #403d52;
+        --text: #e0def4;
+        --quiet: #a6a2be;
+        --action: #ebbcba;
+        --on-action: #1b1825;
+        --go: #9ccfd8;
+        --maybe: #f6c177;
+        --no: #9591ad;
+        --blocker: #f0819f;
+    }
+
+    [data-theme='dracula'] {
+        color-scheme: light;
+        --background: #fffbeb;
+        --raised: #fffdf6;
+        --hover: #f1ecd8;
+        --line: #dcd6bf;
+        --text: #1f1f1f;
+        --quiet: #5f5b49;
+        --action: #5f45c4;
+        --on-action: #ffffff;
+        --go: #14690b;
+        --maybe: #7a6410;
+        --no: #66624f;
+        --blocker: #b83224;
+    }
+
+    .dark[data-theme='dracula'] {
+        color-scheme: dark;
+        --background: #282a36;
+        --raised: #303341;
+        --hover: #3b3f51;
+        --line: #515670;
+        --text: #f8f8f2;
+        --quiet: #b3b9d3;
+        --action: #c7a2fb;
+        --on-action: #1c1d26;
+        --go: #50fa7b;
+        --maybe: #f1fa8c;
+        --no: #a8aec8;
+        --blocker: #ff8a8a;
+    }
+
+    [data-theme='everforest'] {
+        color-scheme: light;
+        --background: #fdf6e3;
+        --raised: #fffbef;
+        --hover: #f2ecd8;
+        --line: #dfd8c1;
+        --text: #46545b;
+        --quiet: #5f6b66;
+        --action: #2f7166;
+        --on-action: #ffffff;
+        --go: #556400;
+        --maybe: #875c00;
+        --no: #646f69;
+        --blocker: #b8362f;
+    }
+
+    .dark[data-theme='everforest'] {
+        color-scheme: dark;
+        --background: #2d353b;
+        --raised: #343f44;
+        --hover: #3d484d;
+        --line: #525d62;
+        --text: #ddd0b3;
+        --quiet: #b3beaf;
+        --action: #8fcb9e;
+        --on-action: #20272b;
+        --go: #afc888;
+        --maybe: #dbbc7f;
+        --no: #a1aca0;
+        --blocker: #f5abad;
     }
 
     [data-theme='contrast'] {

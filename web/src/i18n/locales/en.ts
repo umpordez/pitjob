@@ -214,7 +214,18 @@ export default {
         company: 'The company itself',
         agency: 'Agency'
     },
+    tldr: {
+        title: 'TL;DR',
+        company: 'The company',
+        work: 'The work',
+        stack: 'With',
+        ask: 'Sum it up',
+        asking: 'Reading...',
+        hint: 'What the company does and what you would work on. A few seconds.',
+        unsaid: 'The posting does not say.'
+    },
     facts: {
+        aMonth: '≈ {{pay}} / month',
         title: 'What the posting says',
         where: 'Where',
         mode: 'Work mode',

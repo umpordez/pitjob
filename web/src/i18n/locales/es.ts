@@ -214,7 +214,18 @@ const es: Messages = {
         company: 'La propia empresa',
         agency: 'Consultora'
     },
+    tldr: {
+        title: 'TL;DR',
+        company: 'La empresa',
+        work: 'El trabajo',
+        stack: 'Con',
+        ask: 'Resumir el empleo',
+        asking: 'Leyendo...',
+        hint: 'Qué hace la empresa y en qué trabajarías. Unos segundos.',
+        unsaid: 'El anuncio no lo dice.'
+    },
     facts: {
+        aMonth: '≈ {{pay}} / mes',
         title: 'Lo que dice el anuncio',
         where: 'Dónde',
         mode: 'Modalidad',

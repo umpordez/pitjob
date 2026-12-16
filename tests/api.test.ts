@@ -85,10 +85,12 @@ test('a job goes from found to applied', async () => {
     assert.equal((await call('GET', 'jobs?minScore=50')).data.total, 0);
 
     const saved = await jobs.saveScore(changed.data.job, {
-        score: 140, verdict: 'go', summary: 'Fits', pros: ['Node'],
+        score: 140, verdict: 'go', summary: 'Fits',
+        tldr: { company: 'Makes maps', work: 'Build the API' }, pros: ['Node'],
         cons: [], tags: ['node', 'contract'], salary: '$90k', location: 'US'
     });
     assert.equal(saved.score, 100);
+    assert.equal(saved.tldr?.company, 'Makes maps');
     assert.deepEqual(saved.tags, ['node', 'latam', 'contract']);
     // What the site said about the place stays.
     assert.equal(saved.location, FOUND.location);

@@ -7,6 +7,10 @@ export const PALETTES = {
     solarized: 'Solarized',
     nord: 'Nord',
     catppuccin: 'Catppuccin',
+    tokyo: 'Tokyo Night',
+    rosepine: 'Rosé Pine',
+    dracula: 'Dracula',
+    everforest: 'Everforest',
     contrast: 'High contrast'
 };
 

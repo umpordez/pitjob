@@ -137,6 +137,11 @@ export function jobRoutes(db: Knex): Router {
         res.json({ ok: true, job });
     });
 
+    router.post('/:id/tldr', async (req, res) => {
+        const job = await work.tldr(params.parse(req.params).id);
+        res.json({ ok: true, job });
+    });
+
     router.post('/:id/draft', async (req, res) => {
         const { id } = params.parse(req.params);
         const draft = await work.draft(id, draftInput.parse(req.body));

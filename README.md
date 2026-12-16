@@ -141,7 +141,7 @@ Choose the model in Settings. With a DeepSeek key, DeepSeek can do the
 scoring, which costs less, while another AI searches and writes.
 Without an AI, pitjob still reads the job sites and keeps the board.
 
-Settings also has eight themes, each one light and dark.
+Settings also has twelve themes, each one light and dark.
 
 ## Languages
 

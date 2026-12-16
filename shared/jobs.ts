@@ -78,6 +78,14 @@ export interface Requirement {
     has: typeof HAS[number];
 }
 
+/** A posting in two sentences, or '' for what it does not say. */
+export interface Tldr {
+    /** What the company does. */
+    company: string;
+    /** What the person would work on. */
+    work: string;
+}
+
 /** What a person can change. */
 export interface JobInput {
     title: string;
@@ -107,6 +115,8 @@ export interface Job extends JobInput {
     /** 0 to 100, null until the AI reads it. */
     score: number | null;
     verdict: Verdict | null;
+    /** null until the AI reads it. */
+    tldr: Tldr | null;
     summary: string;
     pros: string[];
     cons: string[];
