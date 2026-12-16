@@ -520,6 +520,11 @@ export default {
     settings: {
         title: 'Settings',
         saved: 'Settings saved',
+        appearance: 'Appearance',
+        appearanceHint: 'Saved in this browser.',
+        mode: 'Light or dark',
+        modes: { light: 'Light', dark: 'Dark', system: 'Same as the computer' },
+        theme: 'Theme',
         ai: 'AI',
         aiHint: 'Searches the web, scores jobs and writes drafts.',
         keySaved: 'Saved. Type to replace it.',

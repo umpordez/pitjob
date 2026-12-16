@@ -2,11 +2,11 @@ import { Toaster as Sonner } from 'sonner';
 import { useTheme } from '@/components/theme-provider';
 
 export function Toaster() {
-    const { theme } = useTheme();
+    const { mode } = useTheme();
 
     return (
         <Sonner
-            theme={theme as 'light' | 'dark' | 'system'}
+            theme={mode}
             position="bottom-center"
             className="toaster group"
             toastOptions={{

@@ -1,0 +1,264 @@
+/*
+  The colors of each theme, light and then dark. The names are in
+  lib/themes.ts, and tests/themes.test.ts checks that all can be read.
+  data-theme also works on an element inside the page: see the previews
+  in Settings.
+*/
+@layer base {
+    :root,
+    [data-theme='pitjob'] {
+        color-scheme: light;
+        --background: #fafaf8;
+        --raised: #ffffff;
+        --hover: #eeeff1;
+        --line: #dcdee3;
+        --text: #1b1d22;
+        --quiet: #5f6672;
+        --action: #2f5fcc;
+        --on-action: #ffffff;
+        --go: #2e7d4f;
+        --maybe: #946a0e;
+        --no: #6b717c;
+        --blocker: #c0392f;
+    }
+
+    .dark {
+        color-scheme: dark;
+        --background: #15171c;
+        --raised: #1c1f26;
+        --hover: #252932;
+        --line: #2b303a;
+        --text: #e7e4dd;
+        --quiet: #9097a3;
+        --action: #7da7f5;
+        --on-action: #10131a;
+        --go: #63b57e;
+        --maybe: #d8a548;
+        --no: #858b97;
+        --blocker: #e2665c;
+    }
+
+    [data-theme='mono'] {
+        color-scheme: light;
+        --background: #fafafa;
+        --raised: #ffffff;
+        --hover: #efefef;
+        --line: #dcdcdc;
+        --text: #171717;
+        --quiet: #5c5c5c;
+        --action: #171717;
+        --on-action: #ffffff;
+        --go: #2c7549;
+        --maybe: #8a620c;
+        --no: #6b6b6b;
+        --blocker: #b8352b;
+    }
+
+    .dark[data-theme='mono'] {
+        color-scheme: dark;
+        --background: #121212;
+        --raised: #1b1b1b;
+        --hover: #272727;
+        --line: #313131;
+        --text: #ededed;
+        --quiet: #a0a0a0;
+        --action: #f2f2f2;
+        --on-action: #121212;
+        --go: #74b88a;
+        --maybe: #d3a75a;
+        --no: #8c8c8c;
+        --blocker: #e8746a;
+    }
+
+    [data-theme='terminal'] {
+        color-scheme: light;
+        --background: #f4f7f2;
+        --raised: #fcfdfb;
+        --hover: #e6ede2;
+        --line: #d0dacb;
+        --text: #14231a;
+        --quiet: #4f6255;
+        --action: #1c6b3a;
+        --on-action: #ffffff;
+        --go: #1c6b3a;
+        --maybe: #85600c;
+        --no: #616f65;
+        --blocker: #b3372c;
+    }
+
+    .dark[data-theme='terminal'] {
+        color-scheme: dark;
+        --background: #0b0f0c;
+        --raised: #121813;
+        --hover: #1c261e;
+        --line: #27342a;
+        --text: #cfe8d4;
+        --quiet: #85a08c;
+        --action: #5fdc85;
+        --on-action: #07120a;
+        --go: #5fdc85;
+        --maybe: #e0b84f;
+        --no: #7c9282;
+        --blocker: #f07a6a;
+    }
+
+    [data-theme='gruvbox'] {
+        color-scheme: light;
+        --background: #fbf1c7;
+        --raised: #fdf6da;
+        --hover: #f0e3b4;
+        --line: #dccb9c;
+        --text: #3c3836;
+        --quiet: #665c54;
+        --action: #076678;
+        --on-action: #ffffff;
+        --go: #5f5c08;
+        --maybe: #8a5508;
+        --no: #6c625a;
+        --blocker: #9d0006;
+    }
+
+    .dark[data-theme='gruvbox'] {
+        color-scheme: dark;
+        --background: #282828;
+        --raised: #32302f;
+        --hover: #3c3836;
+        --line: #504945;
+        --text: #ebdbb2;
+        --quiet: #b5a594;
+        --action: #8ec07c;
+        --on-action: #1d2021;
+        --go: #b8bb26;
+        --maybe: #fabd2f;
+        --no: #a39586;
+        --blocker: #fb7362;
+    }
+
+    [data-theme='solarized'] {
+        color-scheme: light;
+        --background: #fdf6e3;
+        --raised: #fffbf0;
+        --hover: #eee8d5;
+        --line: #ddd6c1;
+        --text: #2f4a52;
+        --quiet: #56696f;
+        --action: #1a6ba5;
+        --on-action: #ffffff;
+        --go: #5c6a00;
+        --maybe: #856300;
+        --no: #5f7076;
+        --blocker: #c02a27;
+    }
+
+    .dark[data-theme='solarized'] {
+        color-scheme: dark;
+        --background: #002b36;
+        --raised: #073642;
+        --hover: #0e4350;
+        --line: #1c5160;
+        --text: #d5dcd6;
+        --quiet: #9aabab;
+        --action: #5cb0ec;
+        --on-action: #00212a;
+        --go: #a5b81f;
+        --maybe: #d9a520;
+        --no: #8d9f9f;
+        --blocker: #f58078;
+    }
+
+    [data-theme='nord'] {
+        color-scheme: light;
+        --background: #eceff4;
+        --raised: #f8f9fb;
+        --hover: #dfe4ec;
+        --line: #cdd4e0;
+        --text: #2e3440;
+        --quiet: #556072;
+        --action: #3f668f;
+        --on-action: #ffffff;
+        --go: #3f6b3a;
+        --maybe: #7f5c12;
+        --no: #5c6778;
+        --blocker: #a83f4a;
+    }
+
+    .dark[data-theme='nord'] {
+        color-scheme: dark;
+        --background: #2e3440;
+        --raised: #353c4a;
+        --hover: #3f4758;
+        --line: #4c566a;
+        --text: #e5e9f0;
+        --quiet: #a9b4c6;
+        --action: #88c0d0;
+        --on-action: #20262f;
+        --go: #a3be8c;
+        --maybe: #ebcb8b;
+        --no: #a0abbd;
+        --blocker: #e8909a;
+    }
+
+    [data-theme='catppuccin'] {
+        color-scheme: light;
+        --background: #eff1f5;
+        --raised: #fafbfc;
+        --hover: #e2e5ec;
+        --line: #ccd0da;
+        --text: #40435c;
+        --quiet: #5f6279;
+        --action: #7a35dc;
+        --on-action: #ffffff;
+        --go: #2d7a20;
+        --maybe: #8f5d0d;
+        --no: #65687e;
+        --blocker: #c40d36;
+    }
+
+    .dark[data-theme='catppuccin'] {
+        color-scheme: dark;
+        --background: #1e1e2e;
+        --raised: #27273a;
+        --hover: #313244;
+        --line: #45475a;
+        --text: #cdd6f4;
+        --quiet: #a3a9c4;
+        --action: #cba6f7;
+        --on-action: #1a1a28;
+        --go: #a6e3a1;
+        --maybe: #f9e2af;
+        --no: #9298b3;
+        --blocker: #f38ba8;
+    }
+
+    [data-theme='contrast'] {
+        color-scheme: light;
+        --background: #ffffff;
+        --raised: #ffffff;
+        --hover: #e8e8e8;
+        --line: #767676;
+        --text: #000000;
+        --quiet: #333333;
+        --action: #0033cc;
+        --on-action: #ffffff;
+        --go: #005c25;
+        --maybe: #6b4700;
+        --no: #444444;
+        --blocker: #a80000;
+    }
+
+    .dark[data-theme='contrast'] {
+        color-scheme: dark;
+        --background: #000000;
+        --raised: #0a0a0a;
+        --hover: #262626;
+        --line: #8a8a8a;
+        --text: #ffffff;
+        --quiet: #d6d6d6;
+        --action: #8ab8ff;
+        --on-action: #000000;
+        --go: #6ee796;
+        --maybe: #ffd45c;
+        --no: #c2c2c2;
+        --blocker: #ff9a90;
+    }
+}

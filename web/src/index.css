@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './themes.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -70,39 +71,6 @@
 }
 
 @layer base {
-    :root {
-        --background: #fafaf8;
-        --raised: #ffffff;
-        --hover: #eeeff1;
-        --line: #dcdee3;
-        --text: #1b1d22;
-        --quiet: #5f6672;
-        --action: #2f5fcc;
-        --on-action: #ffffff;
-        --go: #2e7d4f;
-        --maybe: #946a0e;
-        --no: #6b717c;
-        --blocker: #c0392f;
-        --radius: 8px;
-    }
-
-    .dark {
-        --background: #15171c;
-        --raised: #1c1f26;
-        --hover: #252932;
-        --line: #2b303a;
-        --text: #e7e4dd;
-        --quiet: #9097a3;
-        --action: #7da7f5;
-        --on-action: #10131a;
-        --go: #63b57e;
-        --maybe: #d8a548;
-        --no: #7c828d;
-        --blocker: #e2665c;
-    }
-}
-
-@layer base {
     html {
         font-size: 14.5px;
     }
@@ -123,6 +91,11 @@
     .font-semibold,
     .font-bold {
         font-weight: 600;
+    }
+
+    /* Checkboxes and the like, which the browser draws. */
+    :root {
+        accent-color: var(--action);
     }
 
     :focus-visible {

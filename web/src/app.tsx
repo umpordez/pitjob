@@ -56,7 +56,7 @@ const PAGES = [
 
 export default function App() {
     return (
-        <ThemeProvider defaultTheme="dark">
+        <ThemeProvider>
             <BrowserRouter>
                 <AssistantProvider>
                     <FirstRun />

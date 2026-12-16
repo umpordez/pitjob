@@ -4,11 +4,11 @@ import { useTheme } from './theme-provider';
 
 export function ThemeToggle() {
     const { t } = useTranslation();
-    const { theme, setTheme } = useTheme();
+    const { isDark, setMode } = useTheme();
 
     return (
         <button
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onClick={() => setMode(isDark ? 'light' : 'dark')}
             className="inline-flex items-center justify-center h-9 w-9 rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
         >
             <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

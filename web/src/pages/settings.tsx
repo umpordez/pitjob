@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { AiSettings } from '@/components/ai-settings';
 import { BoardSettings } from '@/components/board-settings';
+import { Choices } from '@/components/choices';
 import { PageHeader, Section } from '@/components/page';
 import { byResults, SourceTable } from '@/components/source-table';
+import { ThemeSettings } from '@/components/theme-settings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeSettings, useSettings, useSourceStats } from '@/hooks/use-settings';
-import { cn } from '@/lib/utils';
 import type { Settings } from '@shared/settings';
 
 const HOURS = [0, 3, 6, 12, 24];
@@ -17,6 +18,9 @@ export default function SettingsPage() {
     return (
         <div className="mx-auto max-w-3xl space-y-8">
             <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
+            <Section title={t('settings.appearance')} subtitle={t('settings.appearanceHint')}>
+                <ThemeSettings />
+            </Section>
             {settings ? (
                 <>
                     <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
@@ -105,26 +109,17 @@ function AutoSettings({ settings }: { settings: Settings }) {
     const options = [...new Set([...HOURS, hours])].sort((a, b) => a - b);
     return (
         <Section title={t('settings.auto')} subtitle={t('settings.autoHint')}>
-            <div role="group" aria-label={t('settings.auto')} className="flex flex-wrap gap-2">
-                {options.map(option => (
-                    <button
-                        key={option}
-                        type="button"
-                        aria-pressed={option === hours}
-                        onClick={() => change.mutate({ auto_hours: option })}
-                        className={cn(
-                            'h-9 rounded-md border px-3 text-sm',
-                            option === hours
-                                ? 'border-primary font-medium text-primary'
-                                : 'hover:bg-accent'
-                        )}
-                    >
-                        {option
-                            ? t('settings.autoEvery', { count: option })
-                            : t('settings.autoOff')}
-                    </button>
-                ))}
-            </div>
+            <Choices
+                label={t('settings.auto')}
+                options={options.map(value => ({
+                    value,
+                    label: value
+                        ? t('settings.autoEvery', { count: value })
+                        : t('settings.autoOff')
+                }))}
+                value={hours}
+                onChange={value => change.mutate({ auto_hours: value })}
+            />
         </Section>
     );
 }

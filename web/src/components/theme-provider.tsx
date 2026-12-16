@@ -5,65 +5,79 @@ import {
     useState,
     type ReactNode
 } from 'react';
+import { MODES, PALETTES, type Mode, type Palette } from '@/lib/themes';
 
-type Theme = 'dark' | 'light' | 'system';
+// index.html reads both before the page shows, so it never flashes.
+const MODE_KEY = 'ui-theme';
+const PALETTE_KEY = 'ui-palette';
 
-interface ThemeProviderState {
-    theme: Theme;
-    setTheme: (theme: Theme) => void;
+interface ThemeState {
+    mode: Mode;
+    /** What is on the screen: 'system' already decided. */
+    isDark: boolean;
+    palette: Palette;
+    setMode: (mode: Mode) => void;
+    setPalette: (palette: Palette) => void;
 }
 
-const ThemeProviderContext = createContext<ThemeProviderState>({
-    theme: 'system',
-    setTheme: () => null
-});
+const ThemeContext = createContext<ThemeState | undefined>(undefined);
 
-interface ThemeProviderProps {
-    children: ReactNode;
-    defaultTheme?: Theme;
-    storageKey?: string;
+function savedMode(): Mode {
+    const saved = localStorage.getItem(MODE_KEY);
+    return MODES.find(mode => mode === saved) ?? 'dark';
 }
 
-export function ThemeProvider({
-    children,
-    defaultTheme = 'system',
-    storageKey = 'ui-theme'
-}: ThemeProviderProps) {
-    const [theme, setTheme] = useState<Theme>(
-        () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
+function savedPalette(): Palette {
+    const saved = localStorage.getItem(PALETTE_KEY);
+    return saved && Object.hasOwn(PALETTES, saved)
+        ? saved as Palette : 'pitjob';
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+    const [mode, setMode] = useState(savedMode);
+    const [palette, setPalette] = useState(savedPalette);
+    const [systemDark, setSystemDark] = useState(
+        () => window.matchMedia('(prefers-color-scheme: dark)').matches
     );
+    const isDark = mode === 'system' ? systemDark : mode === 'dark';
 
     useEffect(() => {
-        const root = window.document.documentElement;
-        root.classList.remove('light', 'dark');
+        const query = window.matchMedia('(prefers-color-scheme: dark)');
+        const follow = () => setSystemDark(query.matches);
+        query.addEventListener('change', follow);
+        return () => query.removeEventListener('change', follow);
+    }, []);
 
-        if (theme === 'system') {
-            const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-            root.classList.add(systemTheme);
-        } else {
-            root.classList.add(theme);
-        }
-    }, [theme]);
+    useEffect(() => {
+        const root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        root.classList.toggle('light', !isDark);
+        root.dataset.theme = palette;
+    }, [isDark, palette]);
 
-    const value = {
-        theme,
-        setTheme: (newTheme: Theme) => {
-            localStorage.setItem(storageKey, newTheme);
-            setTheme(newTheme);
+    const value: ThemeState = {
+        mode,
+        isDark,
+        palette,
+        setMode: next => {
+            localStorage.setItem(MODE_KEY, next);
+            setMode(next);
+        },
+        setPalette: next => {
+            localStorage.setItem(PALETTE_KEY, next);
+            setPalette(next);
         }
     };
 
     return (
-        <ThemeProviderContext.Provider value={value}>
+        <ThemeContext.Provider value={value}>
             {children}
-        </ThemeProviderContext.Provider>
+        </ThemeContext.Provider>
     );
 }
 
-export function useTheme() {
-    const context = useContext(ThemeProviderContext);
+export function useTheme(): ThemeState {
+    const context = useContext(ThemeContext);
     if (context === undefined) {
         throw new Error('useTheme must be used within a ThemeProvider');
     }
