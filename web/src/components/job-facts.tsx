@@ -17,9 +17,8 @@ export function ago(day: string | null): string {
 }
 
 /**
- * The few words that place a job: where, on what contract, for how
- * much. Being remote is what everybody looks for, so only the
- * exception is said.
+ * The few words that place a job: where and on what contract. Being
+ * remote is what everybody looks for, so only the exception is said.
  */
 export function useFactsLine() {
     const { t } = useTranslation();
@@ -29,8 +28,7 @@ export function useFactsLine() {
             : job.location,
         (job.remote === 'hybrid' || job.remote === 'onsite')
             && t(`remote.${job.remote}`),
-        job.contract && t(`contracts.${job.contract}`),
-        payOf(job)
+        job.contract && t(`contracts.${job.contract}`)
     ].filter(Boolean).join(', ');
 }
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import {
-    ArrowUp, Check, ChevronRight, Copy, PencilLine, Square, TriangleAlert, X
+    ArrowUp, Check, ChevronRight, Copy, PencilLine, Sparkles, Square, TriangleAlert, X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Markdown } from '@/components/markdown';
+import { Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant, type Run } from '@/hooks/use-assistant';
@@ -76,7 +77,7 @@ export function ChatThread({ onFollow }: {
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-                <div className="mx-auto max-w-2xl space-y-5">
+                <div className="mx-auto max-w-2xl space-y-6">
                     {!chatId && !here && !noAi && (
                         <Starters job={job} onPick={text => void send(text, job?.id)} />
                     )}
@@ -109,9 +110,11 @@ function Question({ text, ref }: {
     text: string;
     ref?: React.Ref<HTMLDivElement>;
 }) {
+    const { t } = useTranslation();
     return (
         <div ref={ref} className="flex justify-end">
-            <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-md bg-accent px-3 py-2">
+            <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-primary/10 px-3 py-2">
+                <span className="sr-only">{`${t('chat.you')}: `}</span>
                 {text}
             </p>
         </div>
@@ -121,19 +124,29 @@ function Question({ text, ref }: {
 function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => void }) {
     const { t } = useTranslation();
     const copy = useCopy();
+    const changed = message.steps.filter(step => step.ok && step.changed).length;
     return (
         <div className="space-y-2">
-            {message.steps.length > 0 && (
-                <details className="group text-sm text-muted-foreground">
-                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-foreground">
-                        <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
-                        {t('chat.steps', { count: message.steps.length })}
+            {message.steps.length > 0 ? (
+                <details className="group">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                        <By />
+                        <span className="inline-flex items-center gap-1">
+                            {t('chat.steps', { count: message.steps.length })}
+                            <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+                        </span>
+                        {changed > 0 && (
+                            <Tag tone="action">
+                                <PencilLine className="h-3 w-3" />
+                                {t('chat.changed', { count: changed })}
+                            </Tag>
+                        )}
                     </summary>
-                    <div className="pt-1.5">
+                    <div className="mt-2 border-l-2 pl-3">
                         <Steps steps={message.steps} />
                     </div>
                 </details>
-            )}
+            ) : <By />}
             <Markdown text={message.text} onFollow={onFollow} />
             <Button
                 size="sm"
@@ -145,6 +158,17 @@ function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => v
                 {t('jobs.copy')}
             </Button>
         </div>
+    );
+}
+
+/** Whose words come next. */
+function By() {
+    const { t } = useTranslation();
+    return (
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <Sparkles className="h-4 w-4" />
+            {t('chat.assistant')}
+        </span>
     );
 }
 
@@ -177,6 +201,7 @@ function Progress({ run }: { run: Run }) {
     const { t } = useTranslation();
     return (
         <div className="space-y-2">
+            <By />
             <Steps steps={run.steps} />
             {run.state === 'working' && (
                 <p role="status" className="flex items-center gap-2 text-sm">
@@ -221,7 +246,7 @@ function Starters({ job, onPick }: { job?: Job; onPick: (text: string) => void }
                         <button
                             type="button"
                             onClick={() => onPick(text)}
-                            className="w-full rounded-md border px-3 py-2 text-left hover:border-primary"
+                            className="w-full rounded-md border bg-background px-3 py-2 text-left hover:border-primary hover:bg-accent"
                         >
                             {text}
                         </button>
@@ -279,7 +304,7 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
             <div className="mx-auto max-w-2xl space-y-2">
                 {job && (
                     <p className="flex">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary">
                             <span className="truncate" title={job.title}>
                                 {t('chat.about', { title: job.title })}
                             </span>
@@ -304,7 +329,7 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
                         onKeyDown={handleKey}
                         placeholder={t('chat.placeholder')}
                         aria-label={t('chat.placeholder')}
-                        className="field-sizing-content max-h-48 min-h-9 min-w-0 flex-1 resize-none rounded-md border bg-transparent px-3 py-2 placeholder:text-muted-foreground"
+                        className="field-sizing-content max-h-48 min-h-9 min-w-0 flex-1 resize-none rounded-md border bg-background px-3 py-2 placeholder:text-muted-foreground"
                     />
                     {working ? (
                         <Button type="button" size="sm" variant="outline" onClick={stop}>

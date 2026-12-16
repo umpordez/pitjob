@@ -1,12 +1,26 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-    ArrowLeft, Check, CircleDashed, Copy, ExternalLink, Minus, Sparkles, Star, Trash2
+    ArrowLeft,
+    Ban,
+    Check,
+    CircleDashed,
+    Copy,
+    ExternalLink,
+    Minus,
+    Send,
+    Sparkles,
+    Star,
+    ThumbsUp,
+    Trash2,
+    TriangleAlert,
+    type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
 import { Field } from '@/components/field';
 import { ago, payOf, sortSkills } from '@/components/job-facts';
+import { Section, Tag } from '@/components/page';
 import { Posting } from '@/components/posting';
 import { TellSummary } from '@/components/tells';
 import { Button } from '@/components/ui/button';
@@ -43,7 +57,11 @@ export const TABS = ['read', 'apply', 'notes'] as const;
 /** read: should I, and what it says. apply: what to paste. */
 export type Tab = typeof TABS[number];
 
-const VERDICT_COLORS = { go: 'text-go', maybe: 'text-maybe', no: 'text-no' };
+const VERDICT_COLORS = {
+    go: 'bg-go/10 text-go',
+    maybe: 'bg-maybe/10 text-maybe',
+    no: 'bg-accent text-muted-foreground'
+};
 
 interface Shared {
     /** The same opening, posted for other places. */
@@ -110,7 +128,7 @@ function Detail({
 
     return (
         <article className="flex h-full flex-col">
-            <header className="border-b px-5 pt-5 md:px-8">
+            <header className="border-b bg-card px-5 pt-5 md:px-8">
                 <div className="flex items-start gap-4">
                     <Button
                         variant="ghost"
@@ -122,8 +140,10 @@ function Detail({
                         <ArrowLeft />
                     </Button>
                     <div className="min-w-0 flex-1">
-                        <h2 className="text-xl font-semibold leading-snug">{job.title}</h2>
-                        <p>
+                        <h2 className="text-xl font-semibold leading-tight md:text-2xl">
+                            {job.title}
+                        </h2>
+                        <p className="mt-1">
                             {job.company}
                             {job.hirer === 'agency' && (
                                 <span className="text-muted-foreground" title={t('jobs.linkAgency')}>
@@ -146,11 +166,16 @@ function Detail({
                             </button>
                         ))}
                     </div>
-                    <p className={cn('shrink-0 text-right leading-tight', VERDICT_COLORS[job.verdict ?? 'no'])}>
+                    <p
+                        className={cn(
+                            'shrink-0 rounded-lg px-3 py-2 text-center leading-tight',
+                            VERDICT_COLORS[job.verdict ?? 'no']
+                        )}
+                    >
                         <span className="block text-2xl font-semibold tabular-nums">
                             {job.score ?? '–'}
                         </span>
-                        <span className="text-sm">
+                        <span className="text-sm font-medium">
                             {job.verdict ? t(`verdict.${job.verdict}`) : t('jobs.notScored')}
                         </span>
                     </p>
@@ -240,7 +265,7 @@ function Detail({
                 </div>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8">
                 {tab === 'read' && (
                     <ReadTab
                         job={job}
@@ -260,13 +285,35 @@ function Detail({
     );
 }
 
-function Heading({ children }: { children: ReactNode }) {
-    return <h3 className="pb-2 font-semibold">{children}</h3>;
+const PANELS = {
+    go: ['bg-go/10', 'text-go'],
+    maybe: ['bg-maybe/10', 'text-maybe'],
+    blocker: ['bg-blocker/10', 'text-blocker'],
+    action: ['bg-primary/10', 'text-primary']
+};
+
+/** What must not be missed, on a tint of what it means. */
+function Panel({ tone, icon: Icon, title, children }: {
+    tone: keyof typeof PANELS;
+    icon: LucideIcon;
+    title: string;
+    children: ReactNode;
+}) {
+    const [tint, color] = PANELS[tone];
+    return (
+        <section className={cn('rounded-lg p-4', tint)}>
+            <h3 className={cn('flex items-center gap-2 pb-2 font-semibold', color)}>
+                <Icon className="h-4 w-4 shrink-0" />
+                {title}
+            </h3>
+            {children}
+        </section>
+    );
 }
 
 /**
- * One page, in the order people decide: the terms, the verdict, what
- * to check, what is missing, and then the posting itself.
+ * One page, in the order people decide: the terms, the verdict, why
+ * and why not, what is missing, and then the posting itself.
  */
 function ReadTab({
     job, description, mine, versions, onVersion, onDropVersions
@@ -277,18 +324,22 @@ function ReadTab({
     const { t } = useTranslation();
     const scored = job.score !== null;
     return (
-        <div className="max-w-[72ch] space-y-7">
-            <Terms job={job} />
+        <div className="max-w-4xl space-y-4">
+            <div className="space-y-4 rounded-lg border bg-card p-5">
+                <Terms job={job} />
+                {versions.length > 0 && (
+                    <Versions
+                        versions={versions}
+                        onVersion={onVersion}
+                        onDropVersions={onDropVersions}
+                    />
+                )}
+                <More job={job} mine={mine} />
+            </div>
 
-            {versions.length > 0 && (
-                <Versions
-                    versions={versions}
-                    onVersion={onVersion}
-                    onDropVersions={onDropVersions}
-                />
+            {job.summary && (
+                <p className="max-w-[68ch] py-1 text-lg leading-relaxed">{job.summary}</p>
             )}
-
-            {job.summary && <p className="text-lg leading-relaxed">{job.summary}</p>}
             {!scored && (
                 <div className="space-y-2">
                     <ScoreButton job={job} />
@@ -296,29 +347,28 @@ function ReadTab({
                 </div>
             )}
 
-            <HowToApply job={job} />
-
             {job.blockers.length > 0 && (
-                <div className="border-l-2 border-blocker pl-3">
-                    <p className="font-semibold">{t('eligibleHints.no')}</p>
-                    {job.blockers.map(blocker => (
-                        <p key={blocker} className="text-muted-foreground">{`"${blocker}"`}</p>
-                    ))}
-                </div>
+                <Panel tone="blocker" icon={Ban} title={t('blockers')}>
+                    {job.blockers.map(blocker => <p key={blocker}>{`"${blocker}"`}</p>)}
+                </Panel>
             )}
 
             {(job.pros.length > 0 || job.cons.length > 0) && (
-                <div className="grid gap-6 sm:grid-cols-2">
-                    <Points title={t('jobs.cons')} points={job.cons} mark="−" color="text-maybe" />
-                    <Points title={t('jobs.pros')} points={job.pros} mark="+" color="text-go" />
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4">
+                    <Points tone="go" icon={ThumbsUp} title={t('jobs.pros')} points={job.pros} />
+                    <Points
+                        tone="maybe"
+                        icon={TriangleAlert}
+                        title={t('jobs.cons')}
+                        points={job.cons}
+                    />
                 </div>
             )}
 
+            <HowToApply job={job} />
             <Requirements job={job} />
-            <More job={job} mine={mine} />
 
-            <section className="border-t pt-6">
-                <h3 className="pb-4 text-xl font-semibold">{t('read.posting')}</h3>
+            <Section title={t('read.posting')}>
                 {description === undefined
                     ? (
                         <div className="space-y-3">
@@ -328,19 +378,25 @@ function ReadTab({
                     : description
                         ? <Posting text={description} />
                         : <p className="text-muted-foreground">{t('jobs.noDescription')}</p>}
-            </section>
+            </Section>
         </div>
     );
 }
 
-const ELIGIBLE_COLORS = { yes: 'text-go', unclear: 'text-maybe', no: 'text-blocker' };
+const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
+const HEAT_TONES = { hot: 'action', warm: 'quiet', cold: 'quiet', ghost: 'blocker' } as const;
 
 /** The four facts that settle most jobs before reading anything. */
 function Terms({ job }: { job: Job }) {
     const { t } = useTranslation();
     const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
         || job.location;
-    const terms: { name: string; value: string; note?: string; color?: string }[] = [
+    const terms: {
+        name: string;
+        value: string;
+        note?: string;
+        tone?: ComponentProps<typeof Tag>['tone'];
+    }[] = [
         { name: t('facts.pay'), value: payOf(job) },
         { name: t('facts.contract'), value: job.contract && t(`contracts.${job.contract}`) },
         {
@@ -350,7 +406,7 @@ function Terms({ job }: { job: Job }) {
                 (job.remote === 'hybrid' || job.remote === 'onsite') && t(`remote.${job.remote}`)
             ].filter(Boolean).join(', '),
             note: job.eligible ? t(`eligible.${job.eligible}`) : undefined,
-            color: job.eligible ? ELIGIBLE_COLORS[job.eligible] : undefined
+            tone: job.eligible ? ELIGIBLE_TONES[job.eligible] : undefined
         },
         {
             name: t('facts.posted'),
@@ -360,12 +416,12 @@ function Terms({ job }: { job: Job }) {
             note: job.utc_closed_on
                 ? t('fit.closed')
                 : job.heat && job.heat !== 'warm' ? t(`fit.heat.${job.heat}`) : undefined,
-            color: job.utc_closed_on ? 'text-blocker' : job.heat ? HEAT_COLORS[job.heat] : undefined
+            tone: job.utc_closed_on ? 'blocker' : job.heat ? HEAT_TONES[job.heat] : undefined
         }
     ];
     return (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-b pb-5 xl:grid-cols-4">
-            {terms.map(({ name, value, note, color }) => (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 xl:grid-cols-4">
+            {terms.map(({ name, value, note, tone }) => (
                 <div key={name} className="min-w-0">
                     <dt className="text-sm text-muted-foreground">{name}</dt>
                     <dd>
@@ -378,7 +434,13 @@ function Terms({ job }: { job: Job }) {
                         >
                             {value || t('facts.unknown')}
                         </span>
-                        {note && <span className={cn('block text-sm', color)}>{note}</span>}
+                        {note && (
+                            <span className="mt-1 block">
+                                <Tag tone={tone}>
+                                    <span className="whitespace-normal">{note}</span>
+                                </Tag>
+                            </span>
+                        )}
                     </dd>
                 </div>
             ))}
@@ -440,23 +502,26 @@ function Requirements({ job }: { job: Job }) {
     const met = requirements.length - gaps.length;
     const shown = all ? requirements : gaps;
     return (
-        <section>
-            <div className="flex flex-wrap items-baseline gap-x-3 pb-2">
-                <h3 className="font-semibold">
-                    {t('read.meets', { met, total: requirements.length })}
-                </h3>
-                {met > 0 && (
-                    <button
-                        type="button"
-                        aria-expanded={all}
-                        className="text-sm text-primary hover:underline"
-                        onClick={() => setAll(!all)}
-                    >
-                        {t(all ? 'read.onlyGaps' : 'read.allRequirements')}
-                    </button>
-                )}
+        <Section
+            title={t('read.meets', { met, total: requirements.length })}
+            action={met > 0 && (
+                <button
+                    type="button"
+                    aria-expanded={all}
+                    className="text-sm text-primary hover:underline"
+                    onClick={() => setAll(!all)}
+                >
+                    {t(all ? 'read.onlyGaps' : 'read.allRequirements')}
+                </button>
+            )}
+        >
+            <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-accent">
+                <div
+                    className="h-full bg-go"
+                    style={{ width: `${met / requirements.length * 100}%` }}
+                />
             </div>
-            <ul className="space-y-1.5">
+            <ul className="space-y-2 pt-4 empty:hidden">
                 {shown.map(({ text, has }) => (
                     <li key={text} className="flex items-start gap-2">
                         <Has has={has} />
@@ -465,7 +530,7 @@ function Requirements({ job }: { job: Job }) {
                             {has !== 'yes' && (
                                 <span
                                     className={cn(
-                                        'ml-2 text-sm',
+                                        'block text-sm',
                                         has === 'partly' ? 'text-maybe' : 'text-muted-foreground'
                                     )}
                                 >
@@ -476,7 +541,7 @@ function Requirements({ job }: { job: Job }) {
                     </li>
                 ))}
             </ul>
-        </section>
+        </Section>
     );
 }
 
@@ -575,41 +640,32 @@ function HowToApply({ job }: { job: Job }) {
         return null;
     }
     return (
-        <div className="max-w-[68ch] border-l-2 border-primary bg-primary/10 py-2 pl-3 pr-3">
-            <p className="text-sm font-semibold">{t('fit.howToApply')}</p>
+        <Panel tone="action" icon={Send} title={t('fit.howToApply')}>
             <p>{job.how_to_apply}</p>
-        </div>
+        </Panel>
     );
 }
 
-const HEAT_COLORS = {
-    hot: 'text-go',
-    warm: 'text-foreground',
-    cold: 'text-muted-foreground',
-    ghost: 'text-blocker'
-};
-
-function Points({ title, points, mark, color }: {
+/** A side of the verdict; the signs tell them apart without color. */
+function Points({ points, ...panel }: {
+    tone: 'go' | 'maybe';
+    icon: LucideIcon;
     title: string;
     points: string[];
-    mark: string;
-    color: string;
 }) {
-    if (!points.length) {
-        return null;
-    }
-    return (
-        <section>
-            <Heading>{title}</Heading>
+    return points.length > 0 && (
+        <Panel {...panel}>
             <ul className="space-y-1.5">
                 {points.map(point => (
                     <li key={point} className="flex gap-2">
-                        <span className={cn('font-semibold', color)}>{mark}</span>
+                        <span className={cn('font-semibold', PANELS[panel.tone][1])}>
+                            {panel.tone === 'go' ? '+' : '−'}
+                        </span>
                         {point}
                     </li>
                 ))}
             </ul>
-        </section>
+        </Panel>
     );
 }
 
@@ -625,24 +681,21 @@ function ApplyTab({ job }: { job: Job }) {
     const { data: answers } = useAnswers();
 
     return (
-        <div className="max-w-3xl space-y-8">
+        <div className="max-w-4xl space-y-4">
             <HowToApply job={job} />
-            <section>
-                <p className="max-w-[68ch] text-muted-foreground">{t('kit.hint')}</p>
-                <div className="mt-3 divide-y border-y">
+            <Section title={t('kit.title')} subtitle={t('kit.hint')}>
+                <div className="-mb-3 divide-y">
                     {KIT_TEXTS.map(kind => <TextBlock key={kind} job={job} kind={kind} />)}
                 </div>
-            </section>
+            </Section>
 
-            <section>
-                <Heading>{t('kit.question')}</Heading>
+            <Section title={t('kit.question')}>
                 <QuestionBlock jobId={job.id} />
-            </section>
+            </Section>
 
             {!!answers?.length && (
-                <section className="border-t pt-5">
-                    <Heading>{t('kit.answers')}</Heading>
-                    <ul className="divide-y">
+                <Section title={t('kit.answers')}>
+                    <ul className="-my-2.5 divide-y">
                         {answers.map(answer => (
                             <li key={answer.id} className="flex items-start gap-3 py-2.5">
                                 <div className="min-w-0 flex-1">
@@ -660,7 +713,7 @@ function ApplyTab({ job }: { job: Job }) {
                             </li>
                         ))}
                     </ul>
-                </section>
+                </Section>
             )}
         </div>
     );
@@ -857,9 +910,8 @@ function NotesTab({ job, tagSuggestions, onClose }: {
     }
 
     return (
-        <div className="max-w-2xl space-y-7">
-            <section>
-                <Heading>{t('jobs.notes')}</Heading>
+        <div className="max-w-4xl space-y-4">
+            <Section title={t('jobs.notes')}>
                 <Textarea
                     rows={6}
                     value={notes}
@@ -873,20 +925,18 @@ function NotesTab({ job, tagSuggestions, onClose }: {
                         }
                     }}
                 />
-            </section>
+            </Section>
 
-            <section>
-                <Heading>{t('jobs.tags')}</Heading>
+            <Section title={t('jobs.tags')}>
                 <ChipInput
                     value={job.tags}
                     onChange={tags => save.mutate({ id: job.id, tags })}
                     placeholder={t('jobs.addTag')}
                     suggestions={tagSuggestions}
                 />
-            </section>
+            </Section>
 
-            <section>
-                <Heading>{t('jobs.tracking')}</Heading>
+            <Section title={t('jobs.tracking')}>
                 <div className="flex flex-wrap items-end gap-4">
                     <label className="space-y-1 text-sm text-muted-foreground">
                         {t('jobs.status')}
@@ -916,7 +966,7 @@ function NotesTab({ job, tagSuggestions, onClose }: {
                         </label>
                     ))}
                 </div>
-            </section>
+            </Section>
 
             <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}>
                 <Trash2 />

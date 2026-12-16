@@ -110,7 +110,8 @@ export function ModelPicker({ provider, value, onChange }: {
                 aria-label={t('settings.model')}
                 className={cn(
                     'max-h-72 overflow-y-auto',
-                    (options.length > 0 || typed) && 'rounded-md border bg-background p-1'
+                    // A list that scrolls needs to show where it ends.
+                    !short && (options.length > 0 || typed) && 'border-y py-1'
                 )}
             >
                 {options.map(model => {
@@ -123,13 +124,15 @@ export function ModelPicker({ provider, value, onChange }: {
                             aria-pressed={model === value}
                             onClick={() => pick(model)}
                             className={cn(
-                                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent',
-                                model === value && 'font-medium'
+                                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
+                                model === value
+                                    ? 'bg-primary/10 font-medium text-primary'
+                                    : 'hover:bg-accent'
                             )}
                         >
                             <Check
                                 className={cn(
-                                    'h-4 w-4 shrink-0 text-primary',
+                                    'h-4 w-4 shrink-0',
                                     model !== value && 'invisible'
                                 )}
                             />
@@ -137,7 +140,12 @@ export function ModelPicker({ provider, value, onChange }: {
                                 {nameOf(model)}
                             </span>
                             {note && (
-                                <span className="text-xs font-normal text-muted-foreground">
+                                <span
+                                    className={cn(
+                                        'text-xs font-normal',
+                                        model !== value && 'text-muted-foreground'
+                                    )}
+                                >
                                     {t(`claudeModels.${note}`)}
                                 </span>
                             )}
@@ -148,7 +156,7 @@ export function ModelPicker({ provider, value, onChange }: {
                     <button
                         type="button"
                         onClick={() => pick(typed)}
-                        className="w-full break-all rounded-sm px-2 py-1.5 pl-8 text-left text-sm text-primary hover:bg-accent"
+                        className="w-full break-all rounded-md px-2 py-1.5 pl-8 text-left text-sm text-primary hover:bg-primary/10"
                     >
                         {t('settings.modelUse', { model: typed })}
                     </button>

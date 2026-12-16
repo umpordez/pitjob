@@ -58,7 +58,7 @@ export function ChatPanel() {
             role="dialog"
             data-chat
             aria-label={t('nav.ask')}
-            className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l bg-background shadow-xl sm:w-[420px]"
+            className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l bg-card sm:w-[420px]"
         >
             <header className="flex items-center gap-1 border-b py-2 pl-4 pr-2">
                 <h2 className="flex-1 font-semibold">{t('nav.ask')}</h2>

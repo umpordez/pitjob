@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { Field } from '@/components/field';
 import { PageHeader } from '@/components/page';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAnswers, useDeleteAnswer, useSaveAnswer } from '@/hooks/use-answers';
 import { useConfirm } from '@/hooks/use-confirm';
-import { copyText } from '@/lib/read-file';
+import { useCopy } from '@/hooks/use-copy';
 import type { Answer } from '@shared/answers';
 
 // What forms ask again and again: a click fills the question.
@@ -37,7 +36,13 @@ export default function AnswersPage() {
             </PageHeader>
 
             {editing === 'new' && (
-                <AnswerForm key={question} question={question} onClose={() => setEditing(null)} />
+                <div className="rounded-lg border bg-card p-4">
+                    <AnswerForm
+                        key={question}
+                        question={question}
+                        onClose={() => setEditing(null)}
+                    />
+                </div>
             )}
             {!answers && <Skeleton className="h-40" />}
             {answers && !answers.length && editing !== 'new' && (
@@ -58,31 +63,31 @@ export default function AnswersPage() {
                     </div>
                 </div>
             )}
-            {answers?.map(answer => (editing === answer.id ? (
-                <AnswerForm key={answer.id} answer={answer} onClose={() => setEditing(null)} />
-            ) : (
-                <AnswerCard
-                    key={answer.id}
-                    answer={answer}
-                    onEdit={() => setEditing(answer.id)}
-                />
-            )))}
+            {!!answers?.length && (
+                <ul className="divide-y rounded-lg border bg-card">
+                    {answers.map(answer => (
+                        <li key={answer.id} className="p-4">
+                            {editing === answer.id
+                                ? <AnswerForm answer={answer} onClose={() => setEditing(null)} />
+                                : (
+                                    <AnswerRow
+                                        answer={answer}
+                                        onEdit={() => setEditing(answer.id)}
+                                    />
+                                )}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }
 
-function AnswerCard({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
+function AnswerRow({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
     const { t } = useTranslation();
     const confirm = useConfirm();
+    const copy = useCopy();
     const remove = useDeleteAnswer();
-
-    async function handleCopy() {
-        if (await copyText(answer.answer)) {
-            toast.success(t('jobs.copied'));
-        } else {
-            toast.error(t('jobs.copyFailed'));
-        }
-    }
 
     async function handleDelete() {
         const ok = await confirm({
@@ -97,29 +102,42 @@ function AnswerCard({ answer, onEdit }: { answer: Answer; onEdit: () => void }) 
     }
 
     return (
-        <div className="border-t py-4">
-            <div className="flex items-start gap-2">
-                <p className="flex-1 text-sm font-medium">{answer.question}</p>
-                <Button size="sm" variant="outline" onClick={handleCopy}>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 sm:flex-nowrap">
+            <div className="min-w-0 basis-full sm:flex-1">
+                <p className="text-sm font-medium">{answer.question}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                    {answer.answer}
+                </p>
+            </div>
+            <div className="flex shrink-0 items-start gap-1">
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="mr-1 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                    onClick={() => void copy(answer.answer)}
+                >
                     <Copy />
                     {t('jobs.copy')}
                 </Button>
-                <Button size="icon" variant="ghost" title={t('common.edit')} onClick={onEdit}>
+                <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9 text-muted-foreground"
+                    title={t('common.edit')}
+                    onClick={onEdit}
+                >
                     <Pencil />
                 </Button>
                 <Button
                     size="icon"
                     variant="ghost"
-                    className="text-destructive"
+                    className="h-9 w-9 text-muted-foreground hover:text-destructive"
                     title={t('common.delete')}
                     onClick={handleDelete}
                 >
                     <Trash2 />
                 </Button>
             </div>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                {answer.answer}
-            </p>
         </div>
     );
 }
@@ -142,7 +160,7 @@ function AnswerForm({ answer, question = '', onClose }: {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-md bg-card p-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
             <Field
                 label={t('answers.question')}
                 value={values.question}

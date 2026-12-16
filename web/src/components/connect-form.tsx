@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { KeyField, type Keys } from '@/components/ai-fields';
+import { Choices } from '@/components/choices';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { useConnect } from '@/hooks/use-settings';
@@ -16,11 +17,11 @@ const KEY_PAGES: Partial<Record<Keyed, string>> = {
 
 // The usual ones, so nobody has to look the address up.
 const SERVERS = [
-    ['Ollama', 'http://localhost:11434/v1'],
-    ['LM Studio', 'http://localhost:1234/v1'],
-    ['OpenRouter', 'https://openrouter.ai/api/v1'],
-    ['Groq', 'https://api.groq.com/openai/v1']
-] as const;
+    { label: 'Ollama', value: 'http://localhost:11434/v1' },
+    { label: 'LM Studio', value: 'http://localhost:1234/v1' },
+    { label: 'OpenRouter', value: 'https://openrouter.ai/api/v1' },
+    { label: 'Groq', value: 'https://api.groq.com/openai/v1' }
+];
 
 /** Asks for what a provider needs, and checks it before saving. */
 export function ConnectForm({ provider, settings, use, onDone }: {
@@ -63,19 +64,12 @@ export function ConnectForm({ provider, settings, use, onDone }: {
                         value={url}
                         onChange={e => setUrl(e.target.value)}
                     />
-                    <div className="flex flex-wrap gap-1">
-                        {SERVERS.map(([name, address]) => (
-                            <button
-                                key={name}
-                                type="button"
-                                aria-pressed={url === address}
-                                onClick={() => setUrl(address)}
-                                className="rounded-sm bg-accent px-2 py-0.5 text-sm hover:text-primary aria-pressed:text-primary"
-                            >
-                                {name}
-                            </button>
-                        ))}
-                    </div>
+                    <Choices
+                        label={t('settings.customUrl')}
+                        options={SERVERS}
+                        value={url}
+                        onChange={setUrl}
+                    />
                 </div>
             )}
             <KeyField

@@ -15,8 +15,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Field } from '@/components/field';
 import { JobDetail, type Tab } from '@/components/job-detail';
-import { ago, mySkills, useFactsLine } from '@/components/job-facts';
+import { ago, mySkills, payOf, useFactsLine } from '@/components/job-facts';
 import { ActiveFilters, FilterMenu, type Picked } from '@/components/job-filters';
+import { Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -271,7 +272,7 @@ export default function JobsPage() {
                     selectedId && 'hidden lg:flex'
                 )}
             >
-                <header className="relative space-y-2.5 border-b p-3">
+                <header className="relative space-y-3 border-b p-3">
                     <div className="flex items-baseline gap-2 px-1">
                         <h1 className="text-xl font-semibold">{t(`folders.${status}`)}</h1>
                         {data && !inbox && (
@@ -340,14 +341,14 @@ export default function JobsPage() {
                         <button
                             type="button"
                             onClick={() => setParams({}, { replace: true })}
-                            className="inline-flex items-center gap-1 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary"
+                            className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary"
                         >
                             {t('jobs.fromLastHunt')}
                             <X className="h-3 w-3" aria-label={t('filters.remove')} />
                         </button>
                     )}
                     {inbox && piles && (
-                        <div role="group" aria-label={t('jobs.piles')} className="-mb-3 flex gap-4 px-1">
+                        <div role="group" aria-label={t('jobs.piles')} className="flex flex-wrap gap-0.5">
                             {PILES.map(option => (
                                 <button
                                     key={option}
@@ -356,56 +357,58 @@ export default function JobsPage() {
                                     title={t(`pileHints.${option}`)}
                                     onClick={() => pickPile(option)}
                                     className={cn(
-                                        'whitespace-nowrap border-b-2 border-transparent pb-2 pt-1 text-sm text-muted-foreground hover:text-foreground',
-                                        option === pile && 'border-primary font-medium text-foreground'
+                                        'whitespace-nowrap rounded-md px-1.5 py-1 text-sm',
+                                        option === pile
+                                            ? 'bg-primary/10 font-medium text-primary'
+                                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                                     )}
                                 >
                                     {t(`piles.${option}`)}
-                                    <span className="ml-1 text-xs font-normal tabular-nums text-muted-foreground">
+                                    <span className="ml-1 text-xs font-normal tabular-nums">
                                         {piles[option]}
                                     </span>
                                 </button>
                             ))}
                         </div>
                     )}
-                </header>
-
-                <div className="flex items-center gap-2 border-b px-4 py-2 text-sm">
-                    <button
-                        type="button"
-                        aria-pressed={picked.heat === 'hot'}
-                        title={t('jobs.hotHint')}
-                        onClick={() => narrow({
-                            ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
-                        })}
-                        className={cn(
-                            'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 hover:border-primary',
-                            picked.heat === 'hot' && 'border-go bg-go/15 text-go'
-                        )}
-                    >
-                        <Flame className="h-3.5 w-3.5" />
-                        {t('jobs.hotOnly')}
-                    </button>
-                    <label className="ml-auto flex items-center gap-1.5 text-muted-foreground">
-                        {t('jobs.sort')}
-                        <select
-                            value={sort}
-                            onChange={e => {
-                                setSort(e.target.value as Sort);
-                                paging.setPage(1);
-                            }}
-                            className="rounded-sm bg-background py-0.5 text-foreground"
+                    <div className="flex items-center gap-2 text-sm">
+                        <button
+                            type="button"
+                            aria-pressed={picked.heat === 'hot'}
+                            title={t('jobs.hotHint')}
+                            onClick={() => narrow({
+                                ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
+                            })}
+                            className={cn(
+                                'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 hover:border-primary',
+                                picked.heat === 'hot'
+                                    && 'border-primary bg-primary/10 font-medium text-primary'
+                            )}
                         >
-                            {SORTS.map(option => (
-                                <option key={option} value={option}>{t(`sort.${option}`)}</option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
+                            <Flame className="h-3.5 w-3.5" />
+                            {t('jobs.hotOnly')}
+                        </button>
+                        <label className="ml-auto flex items-center gap-1.5 text-muted-foreground">
+                            {t('jobs.sort')}
+                            <select
+                                value={sort}
+                                onChange={e => {
+                                    setSort(e.target.value as Sort);
+                                    paging.setPage(1);
+                                }}
+                                className="rounded-sm bg-background py-0.5 text-foreground"
+                            >
+                                {SORTS.map(option => (
+                                    <option key={option} value={option}>{t(`sort.${option}`)}</option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+                </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {inbox && rows.length > 0 && (
-                        <p className="px-4 pt-2.5 text-xs text-muted-foreground">
+                        <p className="px-4 pt-3 text-xs text-muted-foreground">
                             {t(`pileHints.${pile}`)}
                             {pile === 'unread' && !hunting && (
                                 <button
@@ -433,15 +436,17 @@ export default function JobsPage() {
                             onUnread={() => pickPile('unread')}
                         />
                     )}
-                    {rows.map((job, at) => (
-                        <JobRow
-                            key={groups[at][0].id}
-                            job={job}
-                            others={groups[at].length - 1}
-                            selected={job.id === selectedId}
-                            onSelect={() => select(job.id)}
-                        />
-                    ))}
+                    <div className="space-y-1 p-2">
+                        {rows.map((job, at) => (
+                            <JobRow
+                                key={groups[at][0].id}
+                                job={job}
+                                others={groups[at].length - 1}
+                                selected={job.id === selectedId}
+                                onSelect={() => select(job.id)}
+                            />
+                        ))}
+                    </div>
                 </div>
 
                 {data && data.totalPages > 1 && (
@@ -532,27 +537,11 @@ export default function JobsPage() {
     );
 }
 
-/** The one thing to know before opening it, the worst first. */
-function useAlert(job: Job): { text: string; color: string } | null {
-    const { t } = useTranslation();
-    if (job.utc_closed_on) {
-        return { text: t('heats.closed'), color: 'text-muted-foreground' };
-    }
-    if (job.eligible === 'no') {
-        return { text: t('eligible.no'), color: 'text-blocker' };
-    }
-    if (job.heat === 'ghost') {
-        return { text: t('heats.ghost'), color: 'text-blocker' };
-    }
-    if (job.eligible === 'unclear') {
-        return { text: t('eligible.unclear'), color: 'text-maybe' };
-    }
-    return null;
-}
+const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
 
 /**
- * What it takes to choose which one to open, and no more: the whole
- * title, who, where and for how much. The rest is one click away.
+ * What it takes to choose which one to open, and no more. Color only
+ * for what decides: is it fresh, does it pay, can they be hired.
  */
 function JobRow({ job, others, selected, onSelect }: {
     job: Job;
@@ -562,9 +551,9 @@ function JobRow({ job, others, selected, onSelect }: {
     onSelect: () => void;
 }) {
     const { t } = useTranslation();
-    const factsLine = useFactsLine();
-    const alert = useAlert(job);
-    const facts = factsLine(job);
+    const facts = useFactsLine()(job);
+    const pay = payOf(job);
+    const closed = !!job.utc_closed_on;
     return (
         <button
             type="button"
@@ -577,41 +566,54 @@ function JobRow({ job, others, selected, onSelect }: {
                 }
             }}
             className={cn(
-                'flex w-full items-start gap-3 border-b border-l-2 border-l-transparent py-3.5 pl-3 pr-4 text-left hover:bg-accent/50 focus-visible:-outline-offset-2',
-                selected && 'border-l-primary bg-card'
+                'flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2.5',
+                'text-left hover:bg-card focus-visible:-outline-offset-2',
+                selected && 'border-primary bg-card'
             )}
         >
-            <ScoreBadge job={job} className="pt-px" />
+            <ScoreBadge job={job} />
             <span className="min-w-0 flex-1 space-y-1">
                 <span className="line-clamp-2 font-semibold leading-snug">{job.title}</span>
                 <span className="flex items-baseline gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{job.company}</span>
+                    <span className="min-w-0 flex-1 truncate" title={facts}>
+                        {job.company}
+                        {facts && (
+                            <span className="text-muted-foreground">{` · ${facts}`}</span>
+                        )}
+                    </span>
                     {job.favorite && (
                         <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />
                     )}
                     <span
                         title={job.heat_why.join('. ')}
-                        className={cn(
-                            'shrink-0 text-xs tabular-nums',
-                            job.heat === 'hot' ? 'font-medium text-go' : 'text-muted-foreground'
-                        )}
+                        className="shrink-0 text-xs tabular-nums text-muted-foreground"
                     >
                         {ago(job.posted_on)}
                     </span>
                 </span>
-                {facts && (
-                    <span className="line-clamp-1 text-sm text-muted-foreground">{facts}</span>
-                )}
-                {(alert || others > 0) && (
-                    <span className="flex gap-3 text-sm">
-                        {alert && <span className={alert.color}>{alert.text}</span>}
-                        {others > 0 && (
-                            <span className="text-muted-foreground">
-                                {t('jobs.versions', { count: others })}
-                            </span>
-                        )}
-                    </span>
-                )}
+                <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
+                    {closed && <Tag>{t('heats.closed')}</Tag>}
+                    {!closed && job.heat === 'hot' && (
+                        <Tag tone="action">
+                            <Flame className="h-3 w-3" />
+                            {t('heats.hot')}
+                        </Tag>
+                    )}
+                    {!closed && job.heat === 'ghost' && (
+                        <Tag tone="blocker">{t('heats.ghost')}</Tag>
+                    )}
+                    {job.eligible && (
+                        <Tag tone={ELIGIBLE_TONES[job.eligible]}>
+                            {t(`eligible.${job.eligible}`)}
+                        </Tag>
+                    )}
+                    {pay && (
+                        <Tag tone="go">
+                            <span title={pay} className="max-w-56 truncate">{pay}</span>
+                        </Tag>
+                    )}
+                    {others > 0 && <Tag>{t('jobs.versions', { count: others })}</Tag>}
+                </span>
             </span>
         </button>
     );

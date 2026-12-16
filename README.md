@@ -133,6 +133,8 @@ Choose the model in Settings. With a DeepSeek key, DeepSeek can do the
 scoring, which costs less, while another AI searches and writes.
 Without an AI, Pitjob still reads the job sites and keeps the board.
 
+Settings also has eight themes, each one light and dark.
+
 ## Your data
 
 Pitjob listens only on `127.0.0.1`. What leaves your computer is the

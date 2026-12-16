@@ -8,7 +8,7 @@ export function Field({ label, ...props }: ComponentProps<'input'> & {
 }) {
     const id = useId();
     return (
-        <div className="space-y-2">
+        <div className="grid content-start gap-1.5">
             <Label htmlFor={id}>{label}</Label>
             <Input id={id} {...props} />
         </div>
@@ -24,7 +24,7 @@ export function SelectField<T extends string>({ label, options, value, onChange 
 }) {
     const id = useId();
     return (
-        <div className="space-y-2">
+        <div className="grid content-start gap-1.5">
             <Label htmlFor={id}>{label}</Label>
             <select
                 id={id}

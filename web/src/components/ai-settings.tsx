@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { isKeyed, SearchKey } from '@/components/ai-fields';
 import { ConnectForm } from '@/components/connect-form';
 import { ModelPicker } from '@/components/model-picker';
+import { Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useChangeSettings, useSaveSettings, useTestAi } from '@/hooks/use-settings';
@@ -62,9 +63,6 @@ export function AiSettings({ settings }: { settings: Settings }) {
         if (provider === settings.provider) {
             return t('settings.inUse');
         }
-        if (provider === 'none') {
-            return '';
-        }
         if (isConnected(provider, settings)) {
             return t(provider === 'custom' ? 'settings.needsModel' : 'settings.ready');
         }
@@ -75,7 +73,7 @@ export function AiSettings({ settings }: { settings: Settings }) {
     }
 
     return (
-        <ul className="divide-y rounded-md border bg-card">
+        <ul className="divide-y border-t">
             {ORDER.map(provider => {
                 const used = provider === settings.provider;
                 const connected = isConnected(provider, settings);
@@ -87,7 +85,7 @@ export function AiSettings({ settings }: { settings: Settings }) {
                             aria-expanded={provider === 'none' ? undefined : open === provider}
                             aria-current={used || undefined}
                             onClick={() => choose(provider)}
-                            className="flex w-full items-center gap-3 rounded-md px-4 py-3 text-left hover:bg-accent"
+                            className="flex w-full items-center gap-3 py-3 text-left hover:bg-background"
                         >
                             <span
                                 aria-hidden
@@ -106,19 +104,14 @@ export function AiSettings({ settings }: { settings: Settings }) {
                                         : `providerHints.${provider}`)}
                                 </span>
                             </span>
-                            <span
-                                className={cn(
-                                    'shrink-0 text-sm',
-                                    used
-                                        ? 'font-medium text-primary'
-                                        : connected ? 'text-go' : 'text-muted-foreground'
-                                )}
-                            >
-                                {statusOf(provider)}
-                            </span>
+                            {(used || provider !== 'none') && (
+                                <Tag tone={used ? 'action' : connected ? 'go' : 'quiet'}>
+                                    {statusOf(provider)}
+                                </Tag>
+                            )}
                         </button>
                         {open === provider && provider !== 'none' && !missing && (
-                            <div className="space-y-5 pb-5 pl-11 pr-4 pt-1">
+                            <div className="space-y-5 pb-5 pt-1 sm:pl-7">
                                 <Details
                                     provider={provider}
                                     settings={settings}

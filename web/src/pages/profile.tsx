@@ -1,11 +1,11 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Cases } from '@/components/cases';
 import { ChipInput } from '@/components/chips';
 import { Field } from '@/components/field';
-import { PageHeader } from '@/components/page';
+import { PageHeader, Section } from '@/components/page';
 import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -18,7 +18,7 @@ export default function ProfilePage() {
     const { t } = useTranslation();
     const { data: profile } = useProfile();
     return (
-        <div className="mx-auto max-w-4xl space-y-6">
+        <div className="mx-auto max-w-4xl space-y-4">
             <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
             {profile ? <ProfileForm profile={profile} /> : <Skeleton className="h-96" />}
         </div>
@@ -30,6 +30,10 @@ function ProfileForm({ profile }: { profile: Profile }) {
     const { t } = useTranslation();
     const save = useSaveProfile();
     const guess = useGuessProfile();
+    const wantsId = useId();
+    // An empty profile starts from the resume; later it is the last thing
+    // to change. Read once, so saving does not move it.
+    const [hadResume] = useState(() => !!profile.resume.trim());
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
             name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
@@ -53,27 +57,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
         });
     }
 
-    return (
-        <form
-            className="space-y-6"
-            onSubmit={e => {
-                e.preventDefault();
-                // A case with no title is a row that was added and left.
-                const cases = values.cases.filter(one => one.title.trim());
-                change({ cases });
-                save.mutate({ ...values, cases }, {
-                    onSuccess: () => toast.success(t('profile.saved'))
-                });
-            }}
-        >
-            <ResumeImport onText={resume => change({ resume })} />
-            <Area
-                label={t('profile.resume')}
-                hint={t('profile.resumeHint')}
-                rows={14}
-                value={values.resume}
-                onChange={resume => change({ resume })}
-            >
+    const resumeSection = (
+        <Section
+            title={t('profile.resume')}
+            subtitle={t('profile.resumeHint')}
+            action={(
                 <Button
                     type="button"
                     size="sm"
@@ -84,103 +72,123 @@ function ProfileForm({ profile }: { profile: Profile }) {
                     <Sparkles />
                     {t(guess.isPending ? 'profile.guessing' : 'profile.guess')}
                 </Button>
-            </Area>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-                <Field
-                    label={t('profile.name')}
-                    value={values.name}
-                    onChange={e => change({ name: e.target.value })}
-                />
-                <Field
-                    label={t('profile.headline')}
-                    placeholder={t('profile.headlineHint')}
-                    value={values.headline}
-                    onChange={e => change({ headline: e.target.value })}
-                />
-                <Field
-                    label={t('profile.location')}
-                    placeholder={t('profile.locationHint')}
-                    value={values.location}
-                    onChange={e => change({ location: e.target.value })}
+            )}
+        >
+            <div className="space-y-4">
+                <ResumeImport onText={resume => change({ resume })} />
+                <Textarea
+                    rows={14}
+                    aria-label={t('profile.resume')}
+                    value={values.resume}
+                    onChange={e => change({ resume: e.target.value })}
                 />
             </div>
+        </Section>
+    );
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <Chips
-                    label={t('profile.titles')}
-                    hint={t('profile.titlesHint')}
-                    value={values.titles}
-                    onChange={titles => change({ titles })}
+    return (
+        <form
+            className="space-y-4"
+            onSubmit={e => {
+                e.preventDefault();
+                // A case with no title is a row that was added and left.
+                const cases = values.cases.filter(one => one.title.trim());
+                change({ cases });
+                save.mutate({ ...values, cases }, {
+                    onSuccess: () => toast.success(t('profile.saved'))
+                });
+            }}
+        >
+            {!hadResume && resumeSection}
+
+            <Section title={t('profile.about')}>
+                <div className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Field
+                            label={t('profile.name')}
+                            value={values.name}
+                            onChange={e => change({ name: e.target.value })}
+                        />
+                        <Field
+                            label={t('profile.headline')}
+                            placeholder={t('profile.headlineHint')}
+                            value={values.headline}
+                            onChange={e => change({ headline: e.target.value })}
+                        />
+                        <Field
+                            label={t('profile.location')}
+                            placeholder={t('profile.locationHint')}
+                            value={values.location}
+                            onChange={e => change({ location: e.target.value })}
+                        />
+                    </div>
+                    <Chips
+                        label={t('profile.skills')}
+                        hint={t('profile.skillsHint')}
+                        value={values.skills}
+                        onChange={skills => change({ skills })}
+                    />
+                </div>
+            </Section>
+
+            <Section title={t('profile.looking')} subtitle={t('profile.lookingHint')}>
+                <div className="space-y-4">
+                    <Chips
+                        label={t('profile.titles')}
+                        hint={t('profile.titlesHint')}
+                        value={values.titles}
+                        onChange={titles => change({ titles })}
+                    />
+                    <Chips
+                        label={t('profile.terms')}
+                        hint={t('profile.termsHint')}
+                        value={values.terms}
+                        onChange={terms => change({ terms })}
+                    />
+                    <div>
+                        <Label htmlFor={wantsId}>{t('profile.wants')}</Label>
+                        <p className="pb-1.5 text-xs text-muted-foreground">
+                            {t('profile.wantsHint')}
+                        </p>
+                        <Textarea
+                            id={wantsId}
+                            rows={4}
+                            value={values.wants}
+                            onChange={e => change({ wants: e.target.value })}
+                        />
+                    </div>
+                </div>
+            </Section>
+
+            <Section title={t('profile.avoid')} subtitle={t('profile.avoidHint')}>
+                <Textarea
+                    rows={4}
+                    aria-label={t('profile.avoid')}
+                    value={values.avoid}
+                    onChange={e => change({ avoid: e.target.value })}
                 />
-                <Chips
-                    label={t('profile.skills')}
-                    hint={t('profile.skillsHint')}
-                    value={values.skills}
-                    onChange={skills => change({ skills })}
-                />
-                <Chips
-                    label={t('profile.terms')}
-                    hint={t('profile.termsHint')}
-                    value={values.terms}
-                    onChange={terms => change({ terms })}
-                />
-            </div>
+            </Section>
 
             <Cases value={values.cases} onChange={cases => change({ cases })} />
 
-            <Area
-                label={t('profile.wants')}
-                hint={t('profile.wantsHint')}
-                value={values.wants}
-                onChange={wants => change({ wants })}
-            />
-            <Area
-                label={t('profile.avoid')}
-                hint={t('profile.avoidHint')}
-                value={values.avoid}
-                onChange={avoid => change({ avoid })}
-            />
-            <Area
-                label={t('profile.voice')}
-                hint={t('profile.voiceHint')}
-                value={values.voice}
-                onChange={voice => change({ voice })}
-            />
+            <Section title={t('profile.voice')} subtitle={t('profile.voiceHint')}>
+                <Textarea
+                    rows={4}
+                    aria-label={t('profile.voice')}
+                    value={values.voice}
+                    onChange={e => change({ voice: e.target.value })}
+                />
+            </Section>
 
-            <Button type="submit" disabled={save.isPending}>
-                {t(save.isPending ? 'common.saving' : 'common.save')}
-            </Button>
-        </form>
-    );
-}
+            {hadResume && resumeSection}
 
-/** Label, one line saying what to write, a textarea, and its buttons. */
-function Area({ label, hint, value, onChange, rows = 4, children }: {
-    label: string;
-    hint: string;
-    value: string;
-    onChange: (value: string) => void;
-    rows?: number;
-    children?: ReactNode;
-}) {
-    const id = useId();
-    return (
-        <div className="space-y-2">
-            <div className="flex flex-wrap items-end gap-2">
-                <div className="flex-1">
-                    <Label htmlFor={id}>{label}</Label>
-                    <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-                </div>
-                {children}
+            {/* The form is long: saving stays in reach. */}
+            <div className="sticky bottom-0 border-t bg-background py-3">
+                <Button type="submit" disabled={save.isPending}>
+                    {t(save.isPending ? 'common.saving' : 'common.save')}
+                </Button>
             </div>
-            <Textarea
-                id={id}
-                rows={rows}
-                value={value}
-                onChange={e => onChange(e.target.value)}
-            />
-        </div>
+        </form>
     );
 }
 
@@ -191,8 +199,8 @@ function Chips({ label, hint, value, onChange }: {
     onChange: (value: string[]) => void;
 }) {
     return (
-        <div className="space-y-2">
-            <p className="text-sm font-medium leading-none">{label}</p>
+        <div className="space-y-1.5">
+            <p className="text-sm font-medium">{label}</p>
             <ChipInput value={value} onChange={onChange} placeholder={hint} />
         </div>
     );

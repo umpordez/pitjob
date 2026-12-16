@@ -1,19 +1,41 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import {
+    Bookmark,
+    CircleX,
+    MessagesSquare,
+    Send,
+    Trophy,
+    type LucideIcon
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { PageHeader } from '@/components/page';
+import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useStats } from '@/hooks/use-stats';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import type { Job, Status } from '@shared/jobs';
+import type { Stats } from '@shared/stats';
 
-const COLUMNS: Status[] = ['saved', 'applied', 'interview', 'offer', 'rejected'];
+interface Stage {
+    status: Status;
+    icon: LucideIcon;
+    tone: 'quiet' | 'action' | 'maybe' | 'go' | 'blocker';
+}
+
+const STAGES: Stage[] = [
+    { status: 'saved', icon: Bookmark, tone: 'quiet' },
+    { status: 'applied', icon: Send, tone: 'action' },
+    { status: 'interview', icon: MessagesSquare, tone: 'maybe' },
+    { status: 'offer', icon: Trophy, tone: 'go' },
+    { status: 'rejected', icon: CircleX, tone: 'blocker' }
+];
 
 export default function PipelinePage() {
     const { t } = useTranslation();
     const save = useSaveJob();
+    const { data: stats } = useStats();
     // The card being dragged; dataTransfer can't be read while over a column.
     const [dragging, setDragging] = useState<Job | null>(null);
 
@@ -27,15 +49,21 @@ export default function PipelinePage() {
     return (
         <div className="space-y-4">
             <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')} />
-            <StatsRow />
-            <div className="grid gap-3 md:grid-cols-5">
-                {COLUMNS.map(status => (
+            {stats ? (
+                <>
+                    {stats.follow_ups.length > 0 && <FollowUps jobs={stats.follow_ups} />}
+                    <Numbers stats={stats} />
+                </>
+            ) : <Skeleton className="h-28" />}
+            <div className="flex flex-col gap-x-3 gap-y-5 pt-2 md:flex-row">
+                {STAGES.map(stage => (
                     <Column
-                        key={status}
-                        status={status}
+                        key={stage.status}
+                        stage={stage}
+                        due={stats?.follow_ups.map(({ id }) => id) ?? []}
                         dragging={dragging}
                         onDrag={setDragging}
-                        onDrop={() => handleDrop(status)}
+                        onDrop={() => handleDrop(stage.status)}
                     />
                 ))}
             </div>
@@ -43,15 +71,20 @@ export default function PipelinePage() {
     );
 }
 
-function Column({ status, dragging, onDrag, onDrop }: {
-    status: Status;
+/** One with no cards is narrow, and leaves its room to the others. */
+function Column({ stage, due, dragging, onDrag, onDrop }: {
+    stage: Stage;
+    /** Ids of the jobs to follow up today. */
+    due: string[];
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
     onDrop: () => void;
 }) {
+    const { status, icon: Icon, tone } = stage;
     const { t } = useTranslation();
     const [over, setOver] = useState(false);
     const { data } = useJobs({ status, sort: 'score', page: 1, limit: 100 });
+    const empty = data?.total === 0;
 
     return (
         <section
@@ -66,18 +99,29 @@ function Column({ status, dragging, onDrag, onDrop }: {
                 onDrop();
             }}
             className={cn(
-                'min-h-40 rounded-md bg-card/70 p-2',
-                over && dragging && dragging.status !== status && 'border-primary bg-primary/10'
+                'min-w-0 rounded-lg md:min-h-60',
+                empty ? 'md:w-32 md:shrink-0' : 'md:flex-1',
+                over && dragging && dragging.status !== status
+                    && 'outline-2 outline-offset-4 outline-primary'
             )}
         >
-            <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
+            <h2 className="flex items-center gap-2 pb-2">
                 <Link to={`/jobs?status=${status}`} className="hover:underline">
-                    {t(`status.${status}`)}
+                    <Tag tone={tone}>
+                        <Icon className="h-3.5 w-3.5" />
+                        {t(`status.${status}`)}
+                    </Tag>
                 </Link>
-                <span className="tabular-nums text-muted-foreground">{data?.total}</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{data?.total}</span>
             </h2>
-            <div className="space-y-2">
-                {!data && <Skeleton className="h-16" />}
+            {!data && <Skeleton className="h-16" />}
+            {empty && (
+                <p className="hidden rounded-lg border border-dashed p-3 text-xs text-muted-foreground md:block">
+                    {t('pipeline.drop')}
+                </p>
+            )}
+            {/* As many side by side as the width of the column takes. */}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2">
                 {data?.rows.map(job => (
                     <Link
                         key={job.id}
@@ -91,23 +135,24 @@ function Column({ status, dragging, onDrag, onDrop }: {
                         }}
                         onDragEnd={() => onDrag(null)}
                         className={cn(
-                            'flex gap-2 rounded-md border bg-background p-2 hover:border-primary',
+                            'flex items-start gap-3 rounded-lg border bg-card p-3 hover:border-primary',
                             dragging?.id === job.id && 'opacity-50'
                         )}
                     >
                         <ScoreBadge job={job} />
-                        <div className="min-w-0">
-                            <p className="line-clamp-2 text-sm font-medium leading-tight">
-                                {job.title}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                                {job.company}
-                            </p>
+                        <div className="min-w-0 flex-1">
+                            <p className="line-clamp-3 font-medium leading-tight">{job.title}</p>
+                            <p className="truncate pt-0.5 text-sm">{job.company}</p>
                             {job.applied_on && (
-                                <p className="text-xs text-muted-foreground">
+                                <p className="pt-1.5 text-xs text-muted-foreground">
                                     {t('pipeline.applied', {
                                         date: formatCalendarDate(job.applied_on)
                                     })}
+                                </p>
+                            )}
+                            {due.includes(job.id) && (
+                                <p className="pt-1.5">
+                                    <Tag tone="maybe">{t('pipeline.due')}</Tag>
                                 </p>
                             )}
                         </div>
@@ -118,74 +163,82 @@ function Column({ status, dragging, onDrag, onDrop }: {
     );
 }
 
-/** How the search is going, and who is waiting for a second message. */
-function StatsRow() {
+/** Who is waiting for a second message: the one thing to do here. */
+function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     const { t } = useTranslation();
-    const { data: stats } = useStats();
-    if (!stats) {
-        return <Skeleton className="h-20" />;
-    }
-    const most = Math.max(1, ...stats.weeks.map(week => week.applied));
-    const rate = stats.applied ? Math.round(stats.answered / stats.applied * 100) : 0;
     return (
-        <div className="space-y-3">
-            <div className="flex flex-wrap items-end gap-10 border-b pb-5">
-                <Stat label={t('pipeline.sent')}>{stats.applied}</Stat>
-                <Stat label={t('pipeline.rate')}>
-                    {stats.applied ? `${rate}%` : '–'}
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {t('pipeline.answered', { count: stats.answered })}
-                    </span>
-                </Stat>
-                <div>
-                    <p className="text-xs text-muted-foreground">{t('pipeline.weeks')}</p>
-                    <div className="mt-1 flex h-10 items-end gap-1">
-                        {stats.weeks.map(({ week, applied }) => (
-                            <div
-                                key={week}
-                                title={t('pipeline.week', {
-                                    date: formatCalendarDate(week), count: applied
+        <Section
+            title={t('pipeline.followUp')}
+            subtitle={t('pipeline.followUpHint')}
+            action={<Tag tone="maybe">{t('pipeline.dueCount', { count: jobs.length })}</Tag>}
+        >
+            <ul className="-mx-2">
+                {jobs.map(job => (
+                    <li key={job.id}>
+                        <Link
+                            to={`/jobs?status=applied&job=${job.id}`}
+                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-accent"
+                        >
+                            <span className="min-w-0 flex-1">
+                                <span className="font-medium">{job.title}</span>
+                                <span className="text-muted-foreground">{`, ${job.company}`}</span>
+                            </span>
+                            <span className="text-sm tabular-nums text-muted-foreground">
+                                {t('pipeline.since', {
+                                    date: formatCalendarDate(job.follow_up_on)
                                 })}
-                                className={cn(
-                                    'w-5 rounded-sm',
-                                    applied ? 'bg-primary' : 'bg-muted'
-                                )}
-                                style={{ height: `${Math.max(8, applied / most * 100)}%` }}
-                            />
-                        ))}
-                    </div>
-                </div>
-            </div>
-            {stats.follow_ups.length > 0 && (
-                <div className="border-l-2 border-maybe pl-3">
-                    <h2 className="text-sm font-semibold">
-                        {t('pipeline.followUp', { count: stats.follow_ups.length })}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">{t('pipeline.followUpHint')}</p>
-                    <ul className="mt-2 space-y-1 text-sm">
-                        {stats.follow_ups.map(job => (
-                            <li key={job.id}>
-                                <Link to={`/jobs?status=applied&job=${job.id}`} className="hover:underline">
-                                    <span className="font-medium">{job.title}</span>
-                                    {`, ${job.company}, `}
-                                    <span className="text-muted-foreground">
-                                        {formatCalendarDate(job.follow_up_on)}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-        </div>
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </Section>
     );
 }
 
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/** How the search is going. */
+function Numbers({ stats }: { stats: Stats }) {
+    const { t } = useTranslation();
+    const { applied, answered, follow_ups: due, weeks } = stats;
+    const most = Math.max(1, ...weeks.map(week => week.applied));
     return (
-        <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="text-2xl font-semibold tabular-nums">{children}</p>
+        <div className="flex flex-wrap gap-x-12 gap-y-4 rounded-lg border bg-card p-5">
+            <Stat label={t('pipeline.sent')} value={applied} />
+            <Stat
+                label={t('pipeline.rate')}
+                value={applied ? `${Math.round(answered / applied * 100)}%` : '–'}
+                note={t('pipeline.answered', { count: answered })}
+            />
+            <Stat
+                label={t('pipeline.dueToday')}
+                value={due.length}
+                note={!due.length && t('pipeline.dueNone')}
+            />
+            <div>
+                <p className="text-sm text-muted-foreground">{t('pipeline.weeks')}</p>
+                <div className="mt-1 flex gap-1.5">
+                    {weeks.map(({ week, applied: sent }) => (
+                        <div
+                            key={week}
+                            title={t('pipeline.week', {
+                                date: formatCalendarDate(week), count: sent
+                            })}
+                            className="w-6 text-center text-xs tabular-nums text-muted-foreground"
+                        >
+                            <div className="flex h-8 items-end">
+                                <div
+                                    className={cn(
+                                        'w-full rounded-sm',
+                                        sent ? 'bg-primary' : 'bg-accent'
+                                    )}
+                                    style={{ height: `${Math.max(12, sent / most * 100)}%` }}
+                                />
+                            </div>
+                            {sent}
+                        </div>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }

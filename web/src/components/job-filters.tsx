@@ -151,7 +151,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                     className={cn(
                         // Under the whole bar, so it opens over the reading pane.
                         'absolute left-3 top-full z-30 mt-1 max-h-[70vh] w-[min(92vw,44rem)]',
-                        'overflow-y-auto rounded-md border bg-popover p-4 shadow-xl'
+                        'overflow-y-auto rounded-lg border bg-popover p-5'
                     )}
                 >
                     <div className="gap-x-8 sm:columns-2">
@@ -184,7 +184,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
 function FacetGroup({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <section className="mb-5 break-inside-avoid">
-            <h3 className="pb-1.5 text-sm text-muted-foreground">{title}</h3>
+            <h3 className="pb-1.5 text-sm font-semibold">{title}</h3>
             <div className="flex flex-wrap gap-1.5">{children}</div>
         </section>
     );
@@ -203,12 +203,19 @@ function Toggle({ on, count, onClick, children }: {
             onClick={onClick}
             className={cn(
                 'rounded-sm border px-2 py-0.5 text-sm hover:border-primary',
-                on && 'border-primary bg-primary/15 text-primary'
+                on && 'border-primary bg-primary/10 font-medium text-primary'
             )}
         >
             {children}
             {count !== undefined && (
-                <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{count}</span>
+                <span
+                    className={cn(
+                        'ml-1.5 text-xs font-normal tabular-nums',
+                        !on && 'text-muted-foreground'
+                    )}
+                >
+                    {count}
+                </span>
             )}
         </button>
     );
@@ -233,7 +240,7 @@ export function ActiveFilters({ picked, onChange }: {
                     key={key}
                     type="button"
                     onClick={() => onChange({ ...picked, [key]: undefined })}
-                    className="inline-flex items-center gap-1 rounded-sm bg-primary/15 px-2 py-0.5 text-sm text-primary"
+                    className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary"
                 >
                     {label(key, value)}
                     <X className="h-3 w-3" aria-label={t('filters.remove')} />

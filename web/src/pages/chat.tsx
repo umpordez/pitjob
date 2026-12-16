@@ -47,16 +47,16 @@ export default function ChatPage() {
                     listing ? 'flex' : 'hidden'
                 )}
             >
-                <header className="flex items-center gap-2 border-b p-3 pl-4">
+                <header className="flex items-center gap-2 p-3 pl-5">
                     <h1 className="flex-1 text-xl font-semibold">{t('nav.ask')}</h1>
                     <Button size="sm" variant="outline" onClick={() => pick(null)}>
                         <SquarePen />
                         {t('chat.newShort')}
                     </Button>
                 </header>
-                <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
                     {chats?.length === 0 && (
-                        <p className="p-4 text-sm text-muted-foreground">{t('chat.none')}</p>
+                        <p className="px-3 py-2 text-sm text-muted-foreground">{t('chat.none')}</p>
                     )}
                     {chats?.map(chat => {
                         const working = run?.state === 'working' && run.chatId === chat.id;
@@ -64,18 +64,20 @@ export default function ChatPage() {
                             <div
                                 key={chat.id}
                                 className={cn(
-                                    'group flex items-center border-b border-l-2 border-l-transparent pr-2 hover:bg-accent/50',
-                                    chat.id === chatId && 'border-l-primary bg-card'
+                                    'group flex items-center rounded-md pr-1',
+                                    chat.id === chatId
+                                        ? 'bg-accent font-semibold'
+                                        : 'hover:bg-accent/50'
                                 )}
                             >
                                 <button
                                     type="button"
                                     aria-current={chat.id === chatId}
                                     onClick={() => pick(chat.id)}
-                                    className="min-w-0 flex-1 py-2.5 pl-3.5 text-left"
+                                    className="min-w-0 flex-1 px-3 py-2 text-left"
                                 >
                                     <span className="block truncate">{chat.title}</span>
-                                    <span className="text-xs text-muted-foreground">
+                                    <span className="text-xs font-normal text-muted-foreground">
                                         {working
                                             ? t('chat.working')
                                             : formatDateTime(chat.utc_updated_on)}

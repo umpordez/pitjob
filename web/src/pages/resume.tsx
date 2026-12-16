@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, Sparkles, Undo2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PageHeader, Section } from '@/components/page';
+import { PageHeader, Section, Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,21 +13,21 @@ import {
     useSaveProfile
 } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
-import { cn } from '@/lib/utils';
 import {
     REWRITES,
     SEVERITIES,
     type Finding,
-    type Report,
-    type Severity
+    type Report
 } from '@shared/review';
 import { findTells, TELL_KINDS, tellLevel, type Tell } from '@shared/tells';
 
-const SEVERITY_COLORS: Record<Severity, string> = {
-    high: 'bg-blocker/15 text-blocker',
-    medium: 'bg-maybe/15 text-maybe',
-    low: 'bg-accent text-muted-foreground'
-};
+const SEVERITY_TONES = {
+    high: 'blocker',
+    medium: 'maybe',
+    low: 'quiet'
+} as const;
+
+const LEVEL_TONES = { clean: 'go', some: 'maybe', heavy: 'blocker' } as const;
 
 export default function ResumePage() {
     const { t } = useTranslation();
@@ -85,40 +85,14 @@ function Workbench({ saved }: { saved: string }) {
 
     return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="space-y-3">
-                <Textarea
-                    ref={textarea}
-                    rows={28}
-                    className="text-sm leading-relaxed md:text-sm"
-                    aria-label={t('resume.text')}
-                    value={text}
-                    onChange={e => setText(e.target.value)}
-                />
+            {/* The text stays in sight while what to fix scrolls beside it. */}
+            <div className="space-y-3 lg:sticky lg:top-6">
                 <div className="flex flex-wrap gap-2">
-                    <Button
-                        size="sm"
-                        disabled={text === saved || save.isPending}
-                        onClick={() => save.mutate({ resume: text }, {
-                            onSuccess: () => toast.success(t('resume.saved'))
-                        })}
-                    >
-                        {t(save.isPending ? 'common.saving' : 'resume.save')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={text === saved}
-                        onClick={() => setText(saved)}
-                    >
-                        <Undo2 />
-                        {t('resume.revert')}
-                    </Button>
                     {REWRITES.map(mode => (
                         <Button
                             key={mode}
                             size="sm"
                             variant="outline"
-                            className={cn(mode === REWRITES[0] && 'ml-auto')}
                             disabled={!canAsk || rewrite.isPending}
                             onClick={() => rewrite.mutate({ resume: text, mode }, {
                                 onSuccess: rewritten => {
@@ -133,11 +107,40 @@ function Workbench({ saved }: { saved: string }) {
                                 : t(`rewrites.${mode}`)}
                         </Button>
                     ))}
+                    <div className="ml-auto flex gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={text === saved}
+                            onClick={() => setText(saved)}
+                        >
+                            <Undo2 />
+                            {t('resume.revert')}
+                        </Button>
+                        <Button
+                            size="sm"
+                            disabled={text === saved || save.isPending}
+                            onClick={() => save.mutate({ resume: text }, {
+                                onSuccess: () => toast.success(t('resume.saved'))
+                            })}
+                        >
+                            {t(save.isPending ? 'common.saving' : 'resume.save')}
+                        </Button>
+                    </div>
                 </div>
                 {settings && !hasAi && (
                     <p className="text-xs text-muted-foreground">{t('resume.noAi')}</p>
                 )}
+                <Textarea
+                    ref={textarea}
+                    className="h-[60dvh] text-sm leading-relaxed md:text-sm lg:h-[calc(100dvh-12rem)]"
+                    aria-label={t('resume.text')}
+                    value={text}
+                    onChange={e => setText(e.target.value)}
+                />
+            </div>
 
+            <div className="min-w-0 space-y-4">
                 {proposed !== null && (
                     <Section
                         title={t('resume.proposed')}
@@ -150,10 +153,10 @@ function Workbench({ saved }: { saved: string }) {
                             </span>
                         )}
                     >
-                        <div className="space-y-3 p-3">
+                        <div className="space-y-3">
                             {added.length > 0 && (
-                                <div className="rounded-md border border-maybe/50 bg-maybe/10 p-3 text-sm">
-                                    <p className="font-medium">{t('resume.added')}</p>
+                                <div className="rounded-md bg-maybe/10 p-3 text-sm">
+                                    <p className="font-medium text-maybe">{t('resume.added')}</p>
                                     <p className="mt-1 text-sm">{added.join(', ')}</p>
                                 </div>
                             )}
@@ -187,30 +190,25 @@ function Workbench({ saved }: { saved: string }) {
                         </div>
                     </Section>
                 )}
-            </div>
 
-            <div className="space-y-4">
                 <Section
                     title={t('resume.tells')}
                     subtitle={t('resume.tellsHint')}
                     action={(
-                        <span className="text-sm tabular-nums text-muted-foreground">
+                        <Tag tone={LEVEL_TONES[tellLevel(text, tells)]}>
                             {t(`tellLevels.${tellLevel(text, tells)}`)}
                             {tells.length > 0 && `: ${tells.length}`}
-                        </span>
+                        </Tag>
                     )}
                 >
-                    <div className="space-y-4 p-4">
+                    <div className="space-y-4">
                         {!tells.length && (
                             <p className="text-sm text-muted-foreground">{t('resume.noTells')}</p>
                         )}
                         {TELL_KINDS.map(kind => {
                             const found = tells.filter(tell => tell.kind === kind);
                             return found.length > 0 && (
-                                <div
-                                    key={kind}
-                                    className={cn('space-y-1', kind === 'weak' && 'opacity-60')}
-                                >
+                                <div key={kind} className="space-y-1">
                                     <p className="text-sm font-medium">
                                         {t(`tellKinds.${kind}`)}
                                         <span className="ml-2 tabular-nums text-muted-foreground">
@@ -225,7 +223,7 @@ function Workbench({ saved }: { saved: string }) {
                                             key={tell.index}
                                             type="button"
                                             onClick={() => handleSelect(tell)}
-                                            className="block w-full rounded-md px-2 py-1 text-left text-xs hover:bg-muted"
+                                            className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
                                         >
                                             <TellLine tell={tell} text={text} />
                                         </button>
@@ -242,6 +240,8 @@ function Workbench({ saved }: { saved: string }) {
                     action={(
                         <Button
                             size="sm"
+                            // One main button at a time: with changes, it is Save.
+                            variant={text === saved ? 'default' : 'outline'}
                             disabled={!canAsk || review.isPending}
                             onClick={() => review.mutate(text, {
                                 onSuccess: found => setReports(found.reports)
@@ -252,19 +252,17 @@ function Workbench({ saved }: { saved: string }) {
                         </Button>
                     )}
                 >
-                    <div className="space-y-4 p-4">
-                        {review.isPending && <Skeleton className="h-32" />}
-                        {!review.isPending && reports.map(report => (
-                            <ReportCard
-                                key={report.reviewer}
-                                report={report}
-                                text={text}
-                                onApply={finding => handleApply(report, finding)}
-                                onDismiss={finding => removeFinding(report, finding)}
-                            />
-                        ))}
-                    </div>
+                    {review.isPending && <Skeleton className="h-32" />}
                 </Section>
+                {!review.isPending && reports.map(report => (
+                    <ReportSection
+                        key={report.reviewer}
+                        report={report}
+                        text={text}
+                        onApply={finding => handleApply(report, finding)}
+                        onDismiss={finding => removeFinding(report, finding)}
+                    />
+                ))}
             </div>
         </div>
     );
@@ -287,7 +285,7 @@ function TellLine({ tell, text }: { tell: Tell; text: string }) {
     );
 }
 
-function ReportCard({ report, text, onApply, onDismiss }: {
+function ReportSection({ report, text, onApply, onDismiss }: {
     report: Report;
     text: string;
     onApply: (finding: Finding) => void;
@@ -299,49 +297,39 @@ function ReportCard({ report, text, onApply, onDismiss }: {
     ));
 
     return (
-        <div className="rounded-md border">
-            <div className="flex items-start gap-3 border-b p-3">
-                <div className="flex-1">
-                    <p className="text-sm font-semibold">{t(`reviewers.${report.reviewer}`)}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {t(`reviewerHints.${report.reviewer}`)}
-                    </p>
-                </div>
-                {report.score !== null && (
-                    <span className="text-lg font-semibold tabular-nums">{report.score}</span>
-                )}
-            </div>
-            {report.error && <p className="p-3 text-sm text-destructive">{report.error}</p>}
-            {report.summary && <p className="p-3 text-sm">{report.summary}</p>}
+        <Section
+            title={t(`reviewers.${report.reviewer}`)}
+            subtitle={t(`reviewerHints.${report.reviewer}`)}
+            action={report.score !== null && (
+                <span className="text-2xl font-semibold tabular-nums">{report.score}</span>
+            )}
+        >
+            {report.error && <p className="text-sm text-destructive">{report.error}</p>}
+            {report.summary && <p className="text-sm">{report.summary}</p>}
             {!report.error && !findings.length && (
-                <p className="px-3 pb-3 text-xs text-muted-foreground">{t('resume.noFindings')}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{t('resume.noFindings')}</p>
             )}
             {findings.map((finding, index) => {
                 const present = !!finding.quote && text.includes(finding.quote);
                 return (
-                    <div key={index} className="space-y-2 border-t p-3 text-sm">
+                    <div key={index} className="mt-4 space-y-2 border-t pt-4 text-sm">
                         <div className="flex items-start gap-2">
-                            <span
-                                className={cn(
-                                    'shrink-0 rounded-sm px-2 py-0.5 text-xs',
-                                    SEVERITY_COLORS[finding.severity]
-                                )}
-                            >
+                            <Tag tone={SEVERITY_TONES[finding.severity]}>
                                 {t(`severity.${finding.severity}`)}
-                            </span>
-                            <p className="flex-1">{finding.problem}</p>
+                            </Tag>
+                            <p className="min-w-0 flex-1 font-medium">{finding.problem}</p>
                         </div>
                         {finding.quote && (
-                            <p className="whitespace-pre-wrap border-l-2 pl-2 text-sm text-muted-foreground">
+                            <p className="whitespace-pre-wrap border-l-2 pl-3 text-muted-foreground">
                                 {finding.quote}
                             </p>
                         )}
                         {finding.fix && (
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground">
+                            <div className="border-l-2 border-primary pl-3">
+                                <p className="text-xs font-medium text-primary">
                                     {t(finding.quote ? 'resume.write' : 'resume.advice')}
                                 </p>
-                                <p className="whitespace-pre-wrap text-sm">{finding.fix}</p>
+                                <p className="whitespace-pre-wrap">{finding.fix}</p>
                             </div>
                         )}
                         <div className="flex flex-wrap items-center gap-2">
@@ -367,6 +355,6 @@ function ReportCard({ report, text, onApply, onDismiss }: {
                     </div>
                 );
             })}
-        </div>
+        </Section>
     );
 }

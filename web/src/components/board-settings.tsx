@@ -105,7 +105,7 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                 )}
             </div>
             {useless.length > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l-2 border-maybe pl-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-maybe/10 p-3 text-sm">
                     <p className="min-w-0 flex-1 basis-60">
                         {t('settings.boardsUseless', {
                             count: useless.length,
@@ -136,7 +136,7 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                         <button
                             type="button"
                             aria-label={t('common.removeChip', { chip: name })}
-                            className="rounded-sm p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
+                            className="rounded-sm p-1 text-muted-foreground hover:bg-blocker/10 hover:text-blocker"
                             onClick={() => remove([id], name)}
                         >
                             <X className="h-4 w-4" />
@@ -199,12 +199,12 @@ function AddBoard({ settings }: { settings: Settings }) {
             <div role="status" className="text-sm">
                 {find.error && <p className="text-destructive">{find.error.message}</p>}
                 {find.data && !find.isPending && (find.data.length ? (
-                    <ul className="divide-y rounded-md border bg-card">
+                    <ul className="divide-y border-y">
                         {find.data.map(({ id, url, jobs }) => {
                             const board = readBoard(id);
                             const followed = following.has(id.toLowerCase());
                             return (
-                                <li key={id} className="flex items-center gap-3 px-3 py-2">
+                                <li key={id} className="flex items-center gap-3 py-2">
                                     <a
                                         href={url}
                                         target="_blank"

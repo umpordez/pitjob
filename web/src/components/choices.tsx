@@ -20,7 +20,7 @@ export function Choices<T extends string | number>({
                     className={cn(
                         'h-9 rounded-md border px-3 text-sm',
                         option.value === value
-                            ? 'border-primary font-medium text-primary'
+                            ? 'border-primary bg-primary/10 font-medium text-primary'
                             : 'hover:bg-accent'
                     )}
                 >

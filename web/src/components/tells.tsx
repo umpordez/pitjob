@@ -36,8 +36,8 @@ export function TellSummary({ text }: { text: string }) {
                 <mark
                     key={quote}
                     className={cn(
-                        'mr-1 rounded-sm bg-maybe/20 px-1 text-inherit',
-                        weak && 'opacity-60'
+                        'mr-1 rounded-sm bg-current/10 px-1 text-inherit',
+                        !weak && 'font-semibold'
                     )}
                 >
                     {quote}

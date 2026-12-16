@@ -58,8 +58,8 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                 void handleFile(e.dataTransfer.files[0]);
             }}
             className={cn(
-                'grid gap-4 rounded-md border border-dashed p-4 sm:grid-cols-2',
-                over && 'border-primary bg-primary/10'
+                'grid gap-4 rounded-md sm:grid-cols-2',
+                over && 'bg-primary/10 outline-2 outline-dashed outline-offset-8 outline-primary'
             )}
         >
             <div className="space-y-2">

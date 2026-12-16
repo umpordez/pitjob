@@ -7,6 +7,7 @@ import { ChipInput } from '@/components/chips';
 import { isKeyed, KeyField, SearchKey, type Keys } from '@/components/ai-fields';
 import { ModelPicker } from '@/components/model-picker';
 import { Field } from '@/components/field';
+import { PageHeader, Section, Stat } from '@/components/page';
 import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,23 +49,20 @@ export default function WelcomePage() {
     const { data: settings } = useSettings();
 
     return (
-        <div className="mx-auto max-w-3xl space-y-6">
-            <div className="flex items-start justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-semibold">{t('welcome.title')}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">{t('welcome.subtitle')}</p>
-                </div>
-                <button
-                    type="button"
-                    className="shrink-0 text-sm text-muted-foreground hover:underline"
+        <div className="mx-auto max-w-3xl space-y-4">
+            <PageHeader title={t('welcome.title')} subtitle={t('welcome.subtitle')}>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="-ml-3 text-muted-foreground"
                     onClick={() => {
                         localStorage.setItem(SKIP_KEY, '1');
                         navigate('/jobs');
                     }}
                 >
                     {t('welcome.skip')}
-                </button>
-            </div>
+                </Button>
+            </PageHeader>
             {setup && profile && settings
                 ? <Wizard setup={setup} profile={profile} settings={settings} />
                 : <Skeleton className="h-96" />}
@@ -143,43 +141,64 @@ function Wizard({ setup, profile, settings }: {
         });
     }
 
+    const chips = (field: 'titles' | 'skills' | 'terms') => (
+        <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t(`profile.${field}`)}</p>
+            <ChipInput
+                value={values[field]}
+                onChange={found => change({ [field]: found })}
+                placeholder={t(`profile.${field}Hint`)}
+            />
+        </div>
+    );
+
     const at = STEPS.indexOf(step);
     return (
-        <div className="space-y-6">
-            <ol className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                {STEPS.map((name, index) => (
-                    <li
-                        key={name}
-                        className={cn(
-                            'flex items-center gap-2',
-                            index === at ? 'font-semibold' : 'text-muted-foreground'
-                        )}
-                    >
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs">
-                            {index < at ? <Check className="h-3 w-3" /> : index + 1}
-                        </span>
-                        {t(`welcome.steps.${name}`)}
-                    </li>
-                ))}
+        <div className="space-y-4">
+            <ol className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {STEPS.map((name, index) => {
+                    const done = name === 'ai' ? hasAi : index < at;
+                    return (
+                        <li
+                            key={name}
+                            aria-current={index === at ? 'step' : undefined}
+                            className={cn(
+                                'flex items-center gap-2',
+                                index === at ? 'font-semibold' : 'text-muted-foreground'
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'flex h-6 w-6 items-center justify-center rounded-full text-xs',
+                                    index === at
+                                        ? 'bg-primary text-primary-foreground'
+                                        : done ? 'bg-go/10 text-go' : 'bg-accent'
+                                )}
+                            >
+                                {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
+                            </span>
+                            {t(`welcome.steps.${name}`)}
+                        </li>
+                    );
+                })}
             </ol>
 
             <AiStep setup={setup} settings={settings} />
 
             {step === 'resume' && (
-                <section className="space-y-3 rounded-md bg-card p-5">
-                    <div>
-                        <h2 className="font-semibold">{t('welcome.resume')}</h2>
-                        <p className="text-sm text-muted-foreground">
-                            {t(hasAi ? 'welcome.resumeHint' : 'welcome.resumeHintNoAi')}
-                        </p>
-                    </div>
+                <Section
+                    title={t('welcome.resume')}
+                    subtitle={t(hasAi ? 'welcome.resumeHint' : 'welcome.resumeHintNoAi')}
+                >
                     <ResumeImport
                         onText={resume => {
                             change({ resume });
                             read(resume);
                         }}
                     />
-                    <Label htmlFor="welcome-resume">{t('welcome.paste')}</Label>
+                    <Label htmlFor="welcome-resume" className="block pb-1.5 pt-5">
+                        {t('welcome.paste')}
+                    </Label>
                     <Textarea
                         id="welcome-resume"
                         ref={textarea}
@@ -195,118 +214,119 @@ function Wizard({ setup, profile, settings }: {
                             }
                         })}
                     />
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2 pt-4">
                         <Button disabled={!longEnough} onClick={() => read(values.resume)}>
                             {t('welcome.next')}
                         </Button>
-                        <button
-                            type="button"
-                            className="text-sm text-muted-foreground hover:underline"
+                        <Button
+                            variant="ghost"
+                            className="text-muted-foreground"
                             onClick={() => setStep('review')}
                         >
                             {t('welcome.noResume')}
-                        </button>
+                        </Button>
                     </div>
-                </section>
+                </Section>
             )}
 
             {step === 'review' && (
-                <section className="space-y-4 rounded-md bg-card p-5">
-                    <div>
-                        <h2 className="font-semibold">{t('welcome.review')}</h2>
-                        <p
-                            className={cn(
-                                'text-xs text-muted-foreground',
-                                guess.isPending && 'animate-pulse text-foreground'
-                            )}
-                        >
-                            {t(guess.isPending
-                                ? 'welcome.reading'
-                                : guess.isError
-                                    ? 'welcome.readFailed'
-                                    : guess.isSuccess ? 'welcome.reviewHint' : 'welcome.byHand')}
-                        </p>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <Field
-                            label={t('profile.name')}
-                            value={values.name}
-                            onChange={e => change({ name: e.target.value })}
-                        />
-                        <Field
-                            label={t('profile.headline')}
-                            placeholder={t('profile.headlineHint')}
-                            value={values.headline}
-                            onChange={e => change({ headline: e.target.value })}
-                        />
-                        <Field
-                            label={t('profile.location')}
-                            placeholder={t('profile.locationHint')}
-                            value={values.location}
-                            onChange={e => change({ location: e.target.value })}
-                        />
-                    </div>
-                    {(['titles', 'skills', 'terms'] as const).map(field => (
-                        <div key={field} className="space-y-2">
-                            <p className="text-sm font-medium leading-none">
-                                {t(`profile.${field}`)}
-                            </p>
-                            <ChipInput
-                                value={values[field]}
-                                onChange={chips => change({ [field]: chips })}
-                                placeholder={t(`profile.${field}Hint`)}
-                            />
+                <div className="space-y-4">
+                    <Section
+                        title={t('welcome.review')}
+                        subtitle={(
+                            <span
+                                className={cn(guess.isPending && 'animate-pulse text-foreground')}
+                            >
+                                {t(guess.isPending
+                                    ? 'welcome.reading'
+                                    : guess.isError
+                                        ? 'welcome.readFailed'
+                                        : guess.isSuccess
+                                            ? 'welcome.reviewHint'
+                                            : 'welcome.byHand')}
+                            </span>
+                        )}
+                    >
+                        <div className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <Field
+                                    label={t('profile.name')}
+                                    value={values.name}
+                                    onChange={e => change({ name: e.target.value })}
+                                />
+                                <Field
+                                    label={t('profile.headline')}
+                                    placeholder={t('profile.headlineHint')}
+                                    value={values.headline}
+                                    onChange={e => change({ headline: e.target.value })}
+                                />
+                                <Field
+                                    label={t('profile.location')}
+                                    placeholder={t('profile.locationHint')}
+                                    value={values.location}
+                                    onChange={e => change({ location: e.target.value })}
+                                />
+                            </div>
+                            {chips('skills')}
                         </div>
-                    ))}
-                    {(['wants', 'avoid'] as const).map(field => (
-                        <div key={field} className="space-y-2">
-                            <Label htmlFor={`welcome-${field}`}>{t(`profile.${field}`)}</Label>
-                            <p className="text-xs text-muted-foreground">
-                                {t(`welcome.${field}Hint`)}
-                            </p>
-                            <Textarea
-                                id={`welcome-${field}`}
-                                rows={3}
-                                value={values[field]}
-                                onChange={e => change({ [field]: e.target.value })}
-                            />
+                    </Section>
+                    <Section title={t('profile.looking')}>
+                        <div className="space-y-4">
+                            {chips('titles')}
+                            {chips('terms')}
+                            <div>
+                                <Label htmlFor="welcome-wants">{t('profile.wants')}</Label>
+                                <p className="pb-1.5 text-xs text-muted-foreground">
+                                    {t('welcome.wantsHint')}
+                                </p>
+                                <Textarea
+                                    id="welcome-wants"
+                                    rows={3}
+                                    value={values.wants}
+                                    onChange={e => change({ wants: e.target.value })}
+                                />
+                            </div>
                         </div>
-                    ))}
+                    </Section>
+                    <Section title={t('profile.avoid')} subtitle={t('welcome.avoidHint')}>
+                        <Textarea
+                            rows={3}
+                            aria-label={t('profile.avoid')}
+                            value={values.avoid}
+                            onChange={e => change({ avoid: e.target.value })}
+                        />
+                    </Section>
                     <Cases value={values.cases} onChange={cases => change({ cases })} />
                     {answers.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium leading-none">
-                                {t('welcome.answers')}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                                {t('welcome.answersHint')}
-                            </p>
-                            {answers.map((one, index) => (
-                                <div key={one.question} className="flex items-center gap-2">
-                                    <label className="grid flex-1 items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-2">
-                                        {one.question}
-                                        <Input
-                                            value={one.answer}
-                                            onChange={e => setAnswers(answers.map((other, at) =>
-                                                at === index
-                                                    ? { ...other, answer: e.target.value }
-                                                    : other))}
-                                        />
-                                    </label>
-                                    <Button
-                                        type="button"
-                                        size="icon"
-                                        variant="ghost"
-                                        aria-label={t('profile.caseRemove')}
-                                        onClick={() => setAnswers(
-                                            answers.filter((_, at) => at !== index)
-                                        )}
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
+                        <Section title={t('welcome.answers')} subtitle={t('welcome.answersHint')}>
+                            <div className="space-y-2">
+                                {answers.map((one, index) => (
+                                    <div key={one.question} className="flex items-center gap-2">
+                                        <label className="grid flex-1 items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-2">
+                                            {one.question}
+                                            <Input
+                                                value={one.answer}
+                                                onChange={e => setAnswers(answers.map((other, at) =>
+                                                    at === index
+                                                        ? { ...other, answer: e.target.value }
+                                                        : other))}
+                                            />
+                                        </label>
+                                        <Button
+                                            type="button"
+                                            size="icon"
+                                            variant="ghost"
+                                            aria-label={t('profile.caseRemove')}
+                                            onClick={() => setAnswers(
+                                                answers.filter((_, at) => at !== index)
+                                            )}
+                                        >
+                                            <Trash2 />
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        </Section>
                     )}
                     {searches && (
                         <label className="flex items-start gap-3 text-sm">
@@ -324,7 +344,8 @@ function Wizard({ setup, profile, settings }: {
                             </span>
                         </label>
                     )}
-                    <div className="flex items-center gap-3">
+                    {/* The form is long: the next step stays in reach. */}
+                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
                         <Button
                             disabled={
                                 save.isPending || saveAnswer.isPending || guess.isPending
@@ -335,15 +356,15 @@ function Wizard({ setup, profile, settings }: {
                             <Radar />
                             {t(save.isPending ? 'common.saving' : 'welcome.start')}
                         </Button>
-                        <button
-                            type="button"
-                            className="text-sm text-muted-foreground hover:underline"
+                        <Button
+                            variant="ghost"
+                            className="text-muted-foreground"
                             onClick={() => setStep('resume')}
                         >
                             {t('welcome.back')}
-                        </button>
+                        </Button>
                     </div>
-                </section>
+                </div>
             )}
 
             {step === 'hunt' && <FirstHunt web={web && searches} score={hasAi} />}
@@ -379,18 +400,20 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     if (settings.provider !== 'none' && !changing) {
         return (
             <div className="space-y-2">
-                <p className="flex flex-wrap items-center gap-2 py-1 text-sm">
-                    <Check className="h-4 w-4 text-go" />
-                    <span>
+                <p className="flex items-start gap-2 py-1 text-sm">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-go" />
+                    <span className="min-w-0 flex-1">
                         {t('welcome.using', { provider: t(`providers.${settings.provider}`) })}
                         {settings.provider === setup.suggested && ` ${t('welcome.found')}`}
+                        {!settings.can_search && (
+                            <span className="block text-xs text-muted-foreground">
+                                {t('welcome.noSearch')}
+                            </span>
+                        )}
                     </span>
-                    {!settings.can_search && (
-                        <span className="text-xs text-muted-foreground">{t('welcome.noSearch')}</span>
-                    )}
                     <button
                         type="button"
-                        className="ml-auto text-primary hover:underline"
+                        className="shrink-0 text-primary hover:underline"
                         onClick={() => setChanging(true)}
                     >
                         {t('welcome.change')}
@@ -407,87 +430,85 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
         ? !url.trim() || !model.trim()
         : isKeyed(provider) && !settings.has_key[provider] && !typed;
     return (
-        <section className="space-y-3 rounded-md bg-card p-5">
-            <div>
-                <h2 className="font-semibold">{t('welcome.pickAi')}</h2>
-                <p className="text-xs text-muted-foreground">{t('welcome.pickAiHint')}</p>
-            </div>
-            {PROVIDERS.filter(option => option !== 'none').map(option => {
-                const missing = option === 'claudeCode' && !setup.found.claude_code;
-                return (
-                    <label key={option} className="flex items-start gap-3 text-sm">
-                        <input
-                            type="radio"
-                            name="welcome-provider"
-                            className="mt-1"
-                            checked={provider === option}
-                            disabled={missing}
-                            onChange={() => {
-                                setProvider(option);
-                                setModel('');
-                            }}
-                        />
-                        <span>
-                            <span className="font-medium">{t(`providers.${option}`)}</span>
-                            <span className="block text-xs text-muted-foreground">
-                                {t(missing
-                                    ? 'providerHints.claudeCodeMissing'
-                                    : `providerHints.${option}`)}
+        <Section title={t('welcome.pickAi')} subtitle={t('welcome.pickAiHint')}>
+            <div className="space-y-3">
+                {PROVIDERS.filter(option => option !== 'none').map(option => {
+                    const missing = option === 'claudeCode' && !setup.found.claude_code;
+                    return (
+                        <label key={option} className="flex items-start gap-3 text-sm">
+                            <input
+                                type="radio"
+                                name="welcome-provider"
+                                className="mt-1"
+                                checked={provider === option}
+                                disabled={missing}
+                                onChange={() => {
+                                    setProvider(option);
+                                    setModel('');
+                                }}
+                            />
+                            <span>
+                                <span className="font-medium">{t(`providers.${option}`)}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {t(missing
+                                        ? 'providerHints.claudeCodeMissing'
+                                        : `providerHints.${option}`)}
+                                </span>
                             </span>
-                        </span>
-                    </label>
-                );
-            })}
-            {provider === 'custom' && (
-                <Field
-                    label={t('settings.customUrl')}
-                    type="url"
-                    placeholder="http://localhost:11434/v1"
-                    value={url}
-                    onChange={e => setUrl(e.target.value)}
-                />
-            )}
-            {isKeyed(provider) && (
-                <KeyField
-                    provider={provider}
-                    settings={settings}
-                    keys={keys}
-                    onChange={setKeys}
-                />
-            )}
-            {provider === 'custom' && (
-                <Field
-                    label={t('settings.model')}
-                    placeholder={t('settings.modelCustom')}
-                    value={model}
-                    onChange={e => setModel(e.target.value)}
-                />
-            )}
-            {provider === 'claudeCode' && (
-                <ModelPicker provider={provider} value={model} onChange={setModel} />
-            )}
-            <div className="flex items-center gap-3">
-                <Button
-                    size="sm"
-                    disabled={save.isPending || provider === 'none' || incomplete}
-                    onClick={() => save.mutate({
-                        provider,
-                        model: model.trim(),
-                        ...provider === 'custom' && { custom_url: url.trim() },
-                        ...typed && { [`${provider}_key`]: typed }
-                    }, {
-                        onSuccess: () => {
-                            invalidate(SETUP_KEY);
-                            setKeys({});
-                            setChanging(false);
-                        }
-                    })}
-                >
-                    {t(save.isPending ? 'common.saving' : 'welcome.useThis')}
-                </Button>
-                <p className="text-xs text-muted-foreground">{t('welcome.noAi')}</p>
+                        </label>
+                    );
+                })}
+                {provider === 'custom' && (
+                    <Field
+                        label={t('settings.customUrl')}
+                        type="url"
+                        placeholder="http://localhost:11434/v1"
+                        value={url}
+                        onChange={e => setUrl(e.target.value)}
+                    />
+                )}
+                {isKeyed(provider) && (
+                    <KeyField
+                        provider={provider}
+                        settings={settings}
+                        keys={keys}
+                        onChange={setKeys}
+                    />
+                )}
+                {provider === 'custom' && (
+                    <Field
+                        label={t('settings.model')}
+                        placeholder={t('settings.modelCustom')}
+                        value={model}
+                        onChange={e => setModel(e.target.value)}
+                    />
+                )}
+                {provider === 'claudeCode' && (
+                    <ModelPicker provider={provider} value={model} onChange={setModel} />
+                )}
+                <div className="flex items-center gap-3">
+                    <Button
+                        size="sm"
+                        disabled={save.isPending || provider === 'none' || incomplete}
+                        onClick={() => save.mutate({
+                            provider,
+                            model: model.trim(),
+                            ...provider === 'custom' && { custom_url: url.trim() },
+                            ...typed && { [`${provider}_key`]: typed }
+                        }, {
+                            onSuccess: () => {
+                                invalidate(SETUP_KEY);
+                                setKeys({});
+                                setChanging(false);
+                            }
+                        })}
+                    >
+                        {t(save.isPending ? 'common.saving' : 'welcome.useThis')}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">{t('welcome.noAi')}</p>
+                </div>
             </div>
-        </section>
+        </Section>
     );
 }
 
@@ -534,34 +555,26 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
 
     const failed = (start.isError && !huntId) || status === 'failed' || status === 'stopped';
     return (
-        <section className="space-y-4 rounded-md bg-card p-5">
-            <div className="flex flex-wrap items-center gap-4">
-                <div className="flex-1">
-                    <h2 className={cn('font-semibold', running && !failed && 'animate-pulse')}>
-                        {t(failed ? 'welcome.huntFailed' : 'welcome.hunting')}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                        {failed
-                            ? hunt?.error || start.error?.message || t('welcome.huntFailedBody')
-                            : t(web ? 'welcome.huntingWeb' : 'welcome.huntingBody')}
-                    </p>
-                </div>
+        <Section
+            title={(
+                <span className={cn(running && !failed && 'animate-pulse')}>
+                    {t(failed ? 'welcome.huntFailed' : 'welcome.hunting')}
+                </span>
+            )}
+            subtitle={failed
+                ? hunt?.error || start.error?.message || t('welcome.huntFailedBody')
+                : t(web ? 'welcome.huntingWeb' : 'welcome.huntingBody')}
+            action={(
                 <Button asChild size="sm" variant={failed ? 'default' : 'outline'}>
                     <Link to={failed ? '/hunt' : '/jobs'}>
                         {t(failed ? 'welcome.toHunt' : 'welcome.toJobs')}
                     </Link>
                 </Button>
-            </div>
-            <div className="flex gap-8">
-                {([
-                    ['welcome.newJobs', jobs?.counts.new],
-                    ['hunt.scored', hunt?.scored]
-                ] as const).map(([label, count]) => (
-                    <div key={label}>
-                        <p className="text-xs text-muted-foreground">{t(label)}</p>
-                        <p className="text-3xl font-semibold tabular-nums">{count ?? 0}</p>
-                    </div>
-                ))}
+            )}
+        >
+            <div className="flex gap-8 pb-4">
+                <Stat label={t('welcome.newJobs')} value={jobs?.counts.new ?? 0} />
+                <Stat label={t('hunt.scored')} value={hunt?.scored ?? 0} />
             </div>
             <ol className="max-h-64 space-y-1 overflow-y-auto text-sm">
                 {[...hunt?.log ?? []].reverse().map((line, index) => (
@@ -576,6 +589,6 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
                     </li>
                 ))}
             </ol>
-        </section>
+        </Section>
     );
 }

@@ -20,7 +20,7 @@ export const Markdown = memo(function Markdown({ text, onFollow }: {
                         return <ListBlock key={at} list={block} onFollow={onFollow} />;
                     case 'heading':
                         return (
-                            <h3 key={at} className="pt-1">
+                            <h3 key={at} className="pt-2">
                                 {inline(block.text, onFollow)}
                             </h3>
                         );
@@ -28,7 +28,7 @@ export const Markdown = memo(function Markdown({ text, onFollow }: {
                         return (
                             <pre
                                 key={at}
-                                className="whitespace-pre-wrap border-l-2 pl-3 font-sans"
+                                className="whitespace-pre-wrap rounded-md bg-accent p-3 font-sans"
                             >
                                 {block.text}
                             </pre>

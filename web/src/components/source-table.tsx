@@ -45,7 +45,7 @@ export function SourceTable({ title, rows, stats, before, after }: {
                     const { id, name, url, note, off } = row;
                     const found = stats?.get(id);
                     return (
-                        <tr key={id} className="border-b last:border-0 hover:bg-accent/50">
+                        <tr key={id} className="border-b last:border-0 hover:bg-background">
                             {before && <td className="py-2 align-top">{before(row)}</td>}
                             <td className="py-2 pr-2">
                                 <span className={off ? 'text-muted-foreground' : 'font-medium'}>

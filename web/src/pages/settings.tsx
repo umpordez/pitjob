@@ -1,12 +1,17 @@
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useLocation } from 'react-router-dom';
 import { AiSettings } from '@/components/ai-settings';
 import { BoardSettings } from '@/components/board-settings';
 import { Choices } from '@/components/choices';
 import { PageHeader, Section } from '@/components/page';
 import { byResults, SourceTable } from '@/components/source-table';
+import { useTheme } from '@/components/theme-provider';
 import { ThemeSettings } from '@/components/theme-settings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChangeSettings, useSettings, useSourceStats } from '@/hooks/use-settings';
+import { PALETTES } from '@/lib/themes';
+import { readBoards } from '@shared/boards';
 import type { Settings } from '@shared/settings';
 
 const HOURS = [0, 3, 6, 12, 24];
@@ -15,25 +20,89 @@ const HOURS = [0, 3, 6, 12, 24];
 export default function SettingsPage() {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
+    const { hash, key } = useLocation();
+    const loaded = !!settings;
+
+    // The router does not scroll. The key is new on every click, so the
+    // same part can be asked for twice.
+    useEffect(() => {
+        if (loaded && hash) {
+            document.getElementById(hash.slice(1))?.scrollIntoView();
+        }
+    }, [loaded, hash, key]);
+
     return (
-        <div className="mx-auto max-w-3xl space-y-8">
+        <div className="space-y-4">
             <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
-            <Section title={t('settings.appearance')} subtitle={t('settings.appearanceHint')}>
-                <ThemeSettings />
-            </Section>
             {settings ? (
                 <>
-                    <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
-                        <AiSettings settings={settings} />
-                    </Section>
-                    <SiteSettings settings={settings} />
-                    <Section title={t('settings.boards')} subtitle={t('settings.boardsHint')}>
-                        <BoardSettings settings={settings} />
-                    </Section>
-                    <AutoSettings settings={settings} />
+                    <Contents settings={settings} />
+                    <Part id="appearance">
+                        <Section
+                            title={t('settings.appearance')}
+                            subtitle={t('settings.appearanceHint')}
+                        >
+                            <ThemeSettings />
+                        </Section>
+                    </Part>
+                    <Part id="ai">
+                        <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
+                            <AiSettings settings={settings} />
+                        </Section>
+                    </Part>
+                    <Part id="auto"><AutoSettings settings={settings} /></Part>
+                    <Part id="sources"><SiteSettings settings={settings} /></Part>
+                    <Part id="boards">
+                        <Section title={t('settings.boards')} subtitle={t('settings.boardsHint')}>
+                            <BoardSettings settings={settings} />
+                        </Section>
+                    </Part>
                 </>
             ) : <Skeleton className="h-96" />}
         </div>
+    );
+}
+
+/** Where a link of the contents lands, clear of the list itself. */
+function Part({ id, children }: { id: string; children: ReactNode }) {
+    return <div id={id} className="scroll-mt-24">{children}</div>;
+}
+
+/** The parts of the page with what each is set to; it stays in sight. */
+function Contents({ settings }: { settings: Settings }) {
+    const { t } = useTranslation();
+    const { palette } = useTheme();
+    const { all_sources: sites, auto_hours: hours, sources } = settings;
+    const parts = [
+        ['appearance', PALETTES[palette]],
+        ['ai', t(`providers.${settings.provider}`)],
+        ['auto', hours ? t('settings.autoEvery', { count: hours }) : t('settings.autoOff')],
+        ['sources', t('settings.sourcesOn', {
+            on: sources.length || sites.length, all: sites.length
+        })],
+        ['boards', t('settings.boardsFollowing', { count: readBoards(settings.boards).length })]
+    ] as const;
+    return (
+        <nav
+            aria-label={t('settings.contents')}
+            className="sticky top-0 z-10 bg-background py-2"
+        >
+            <ul className="flex overflow-x-auto rounded-lg border bg-card p-1">
+                {parts.map(([id, value]) => (
+                    <li key={id} className="max-w-44 flex-auto whitespace-nowrap">
+                        <Link
+                            to={`#${id}`}
+                            className="block rounded-md px-3 py-1.5 hover:bg-accent"
+                        >
+                            <span className="block text-sm font-medium">{t(`settings.${id}`)}</span>
+                            <span className="block truncate text-xs text-muted-foreground" title={value}>
+                                {value}
+                            </span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     );
 }
 

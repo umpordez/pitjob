@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Choices } from '@/components/choices';
 import { useTheme } from '@/components/theme-provider';
@@ -30,12 +31,15 @@ export function ThemeSettings() {
                         className={cn(
                             'overflow-hidden rounded-md border text-left text-sm',
                             one === palette
-                                ? 'border-primary font-medium text-primary'
+                                ? 'border-primary bg-primary/10 font-medium text-primary'
                                 : 'hover:bg-accent'
                         )}
                     >
                         <Preview palette={one} isDark={isDark} />
-                        <span className="block px-3 py-2">{PALETTES[one]}</span>
+                        <span className="flex items-center justify-between px-3 py-2">
+                            {PALETTES[one]}
+                            {one === palette && <Check className="h-4 w-4" />}
+                        </span>
                     </button>
                 ))}
             </div>
