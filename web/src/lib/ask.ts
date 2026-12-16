@@ -1,22 +1,21 @@
 import type { ChatEvent, ChatInput } from '@shared/chat';
 
 /**
- * Sends a message and tells each event of the answer as it comes.
- * Resolves to whether the server took the message: one it refused is
- * not in the conversation.
+ * Tells each event of an answer as it comes: of a new message, or of the
+ * answer already on its way when there is no `input`. Resolves to
+ * whether the server took it: a message it refused is not in the
+ * conversation.
  */
 export async function ask(
     chatId: string,
-    input: ChatInput,
-    signal: AbortSignal,
+    input: ChatInput | null,
     tell: (event: ChatEvent) => void
 ): Promise<boolean> {
-    const response = await fetch(`/api/chats/${chatId}/messages`, {
+    const response = await fetch(`/api/chats/${chatId}/messages`, input ? {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-        signal
-    });
+        body: JSON.stringify(input)
+    } : undefined);
     if (!response.ok || !response.body) {
         const { code = 'internal', detail = '' } = await response.json()
             .catch(() => ({}));
@@ -36,7 +35,7 @@ export async function ask(
         rest = lines.pop() ?? '';
         for (const line of lines.filter(Boolean)) {
             const event = JSON.parse(line) as ChatEvent;
-            finished ||= event.type === 'message' || event.type === 'error';
+            finished ||= !['doing', 'step'].includes(event.type);
             tell(event);
         }
     }

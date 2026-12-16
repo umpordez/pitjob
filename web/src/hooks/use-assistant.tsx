@@ -1,12 +1,14 @@
 import {
-    createContext, useContext, useRef, useState, type ReactNode
+    createContext, useContext, useEffect, useRef, useState, type ReactNode
 } from 'react';
-import { CHATS_KEY } from '@/hooks/use-chats';
+import { CHATS_KEY, useChats } from '@/hooks/use-chats';
 import { ask } from '@/lib/ask';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate, queryClient, showError } from '@/lib/query-client';
-import type { Chat, ChatStep } from '@shared/chat';
+import type { Chat, ChatInput, ChatStep } from '@shared/chat';
 
+// The conversation on screen, for when this tab reloads.
+const ON_SCREEN = 'pitjob-chat';
 // What a tool of the assistant can change. The stats are under jobs.
 const CHANGES = [['jobs'], ['profile'], ['answers'], ['hunts']];
 
@@ -54,35 +56,36 @@ const AssistantContext = createContext<Assistant | null>(null);
  */
 export function AssistantProvider({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
-    const [chatId, setChatId] = useState<string | null>(null);
+    const [chatId, setChatId] = useState(() => sessionStorage.getItem(ON_SCREEN));
     const [run, setRun] = useState<Run | null>(null);
     const [draft, setDraft] = useState('');
     const [leftOut, leaveOut] = useState<string | null>(null);
-    const abort = useRef<AbortController | null>(null);
+    const busy = useRef(false);
+    const { data: chats } = useChats();
+    const waiting = chats?.find(({ working }) => working)?.id;
 
     const change = (changes: (current: Run) => Partial<Run>) =>
         setRun(current => current && { ...current, ...changes(current) });
 
-    async function send(text: string, jobId?: string) {
-        if (abort.current) {
-            return;
+    function show(id: string | null) {
+        setChatId(id);
+        if (id) {
+            sessionStorage.setItem(ON_SCREEN, id);
+        } else {
+            sessionStorage.removeItem(ON_SCREEN);
         }
-        const controller = new AbortController();
-        abort.current = controller;
-        setDraft('');
-        let id = chatId;
+    }
+
+    /** Without an `input`, the answer is already on its way. */
+    async function follow(id: string, input: ChatInput | null): Promise<boolean> {
         let taken = false;
         let answered = false;
+        setRun({
+            chatId: id, question: input?.text ?? null, state: 'working',
+            doing: null, steps: [], error: null
+        });
         try {
-            if (!id) {
-                id = (await fetchApi<{ chat: Chat }>('chats', {}, 'POST')).chat.id;
-                setChatId(id);
-            }
-            setRun({
-                chatId: id, question: text, state: 'working',
-                doing: null, steps: [], error: null
-            });
-            taken = await ask(id, { text, job_id: jobId }, controller.signal, event => {
+            taken = await ask(id, input, event => {
                 if (event.type === 'doing') {
                     const { tool, detail } = event;
                     change(() => ({ doing: { tool, detail } }));
@@ -94,47 +97,79 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                 } else if (event.type === 'error') {
                     const { code, detail } = event;
                     change(() => ({ state: 'failed', error: { code, detail } }));
+                } else if (event.type === 'stopped') {
+                    // A tool may have been at work when it stopped.
+                    invalidate(...CHANGES);
+                    change(() => ({ state: 'stopped' }));
                 } else {
                     answered = true;
                 }
             });
         } catch (err) {
-            if (controller.signal.aborted) {
-                // A tool may have been at work when it stopped.
-                invalidate(...CHANGES);
-                taken = true;
-                change(() => ({ state: 'stopped' }));
-            } else if (id) {
-                console.error('[assistant] failed', err);
-                change(() => ({
-                    state: 'failed', error: { code: 'network', detail: '' }
-                }));
-            } else {
-                showError(err);
-            }
-        }
-
-        if (!taken) {
-            // Back to the box, unless something else was typed there.
-            setDraft(current => current || text);
+            console.error('[assistant] failed', err);
+            change(() => ({
+                state: 'failed', error: { code: 'network', detail: '' }
+            }));
         }
         // The saved messages replace what was shown while it ran.
         await queryClient.invalidateQueries({
             queryKey: CHATS_KEY, refetchType: 'all'
         });
-        if (answered) {
+        // One that ended before this page came has nothing to say.
+        if (answered || (!input && !taken)) {
             setRun(null);
         } else {
             change(() => ({ question: null }));
         }
-        abort.current = null;
+        return taken;
     }
+
+    async function send(text: string, jobId?: string) {
+        if (busy.current) {
+            return;
+        }
+        busy.current = true;
+        // One asked again did not come from the box.
+        setDraft(current => current.trim() === text ? '' : current);
+        let taken = false;
+        try {
+            let id = chatId;
+            if (!id) {
+                id = (await fetchApi<{ chat: Chat }>('chats', {}, 'POST')).chat.id;
+                show(id);
+            }
+            taken = await follow(id, { text, job_id: jobId });
+        } catch (err) {
+            showError(err);
+        }
+        if (!taken) {
+            // Back to the box, unless something else was typed there.
+            setDraft(current => current || text);
+        }
+        busy.current = false;
+    }
+
+    async function stop() {
+        if (run) {
+            await fetchApi(`chats/${run.chatId}/stop`, {}, 'POST').catch(showError);
+        }
+    }
+
+    // The page was reloaded, or another tab asked.
+    useEffect(() => {
+        if (waiting && !busy.current) {
+            busy.current = true;
+            void follow(waiting, null).finally(() => {
+                busy.current = false;
+            });
+        }
+    }, [waiting]);
 
     return (
         <AssistantContext.Provider
             value={{
-                open, setOpen, chatId, show: setChatId, run, draft, setDraft,
-                leftOut, leaveOut, send, stop: () => abort.current?.abort()
+                open, setOpen, chatId, show, run, draft, setDraft,
+                leftOut, leaveOut, send, stop: () => void stop()
             }}
         >
             {children}

@@ -2,6 +2,8 @@ export interface Chat {
     id: string;
     /** The start of the first message. */
     title: string;
+    /** An answer is on its way. */
+    working: boolean;
     utc_created_on: string;
     utc_updated_on: string;
 }
@@ -38,11 +40,12 @@ export interface ChatInput {
 }
 
 /**
- * The answer to POST /api/chats/:id/messages comes as one of these per
- * line, as they happen.
+ * What /api/chats/:id/messages answers, to POST and to GET: one of
+ * these per line, as they happen.
  */
 export type ChatEvent =
     | { type: 'doing'; tool: string; detail: string }
     | { type: 'step'; step: ChatStep }
     | { type: 'message'; message: ChatMessage }
+    | { type: 'stopped' }
     | { type: 'error'; code: string; detail: string };

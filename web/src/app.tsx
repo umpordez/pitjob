@@ -3,6 +3,7 @@ import {
     Bookmark,
     Columns3,
     FileText,
+    History,
     Inbox,
     MessageSquareText,
     Radar,
@@ -156,6 +157,7 @@ function Sidebar() {
             </Link>
 
             <Ask />
+            <Item to="/chat" icon={History} label={t('nav.chats')} />
             <Rule />
             <Item to="/hunt" icon={Radar} label={t('nav.hunt')}>
                 {hunts?.running
@@ -229,14 +231,15 @@ function Sidebar() {
 function Ask() {
     const { t } = useTranslation();
     const { pathname } = useLocation();
-    const { open, setOpen, run } = useAssistant();
+    const { open, setOpen, run, show } = useAssistant();
+    // There it is the page itself, so it asks something new.
     const onChat = pathname === '/chat';
     return (
         <button
             type="button"
-            aria-expanded={onChat || open}
-            onClick={() => setOpen(onChat || !open)}
-            className={cn(ITEM, 'text-left', (onChat || open) && CURRENT)}
+            aria-expanded={!onChat && open}
+            onClick={() => onChat ? show(null) : setOpen(!open)}
+            className={cn(ITEM, 'text-left', !onChat && open && CURRENT)}
         >
             <Sparkles className="h-4 w-4" />
             <span className="flex-1">{t('nav.ask')}</span>

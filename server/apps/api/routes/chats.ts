@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import type { ChatEvent } from '../../../../shared/chat.js';
 import { converse } from '../agent/agent.js';
+import { Answers } from '../agent/answers.js';
 import { makeTools } from '../agent/tools.js';
 import { aiFor } from '../../../core/ai/index.js';
 import { HttpError } from '../../../core/errors.js';
@@ -28,9 +28,14 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     const profiles = new ProfileModel(db);
     const settings = new SettingsModel(db);
     const tools = makeTools(db, jobhunter);
+    const answers = new Answers();
 
     router.get('/', async (_req, res) => {
-        res.json({ ok: true, rows: await chats.list(50) });
+        const rows = await chats.list(200);
+        res.json({
+            ok: true,
+            rows: rows.map(row => ({ ...row, working: answers.has(row.id) }))
+        });
     });
 
     router.post('/', async (_req, res) => {
@@ -47,13 +52,15 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     });
 
     router.delete('/:id', async (req, res) => {
-        await chats.remove(params.parse(req.params).id);
+        const { id } = params.parse(req.params);
+        answers.stop(id);
+        await chats.remove(id);
         res.json({ ok: true });
     });
 
     // An answer takes from seconds to minutes, so it comes as one JSON
     // per line, a ChatEvent, while it happens. Closing the connection
-    // stops it.
+    // does not stop it.
     router.post('/:id/messages', async (req, res) => {
         const { id } = params.parse(req.params);
         const { text, job_id } = chatInput.parse(req.body);
@@ -61,48 +68,58 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
         const ai = aiFor(await settings.get());
         await chats.get(id);
         const history = await chats.messages(id);
+        // The last one got no answer, and is being asked again.
+        const last = history.at(-1);
+        const isAgain = last?.role === 'user' && last.text === text;
         const conversation = {
             profile: await profiles.get(),
-            history,
+            history: isAgain ? history.slice(0, -1) : history,
             text,
             job: job_id ? await jobs.get(job_id) : undefined,
             counts: await jobs.counts()
         };
-        await chats.add(id, 'user', text);
 
-        const abort = new AbortController();
-        res.on('close', () => abort.abort());
-        res.type('application/x-ndjson');
-        const send = (event: ChatEvent) => {
-            if (!res.writableEnded && !abort.signal.aborted) {
-                res.write(`${JSON.stringify(event)}\n`);
-            }
-        };
-        try {
-            const answer = await converse(
-                ai, tools, conversation, abort.signal, {
-                    doing: (tool, detail) =>
-                        send({ type: 'doing', tool, detail }),
-                    step: step => send({ type: 'step', step })
+        answers.start(id, async (send, signal) => {
+            try {
+                if (!isAgain) {
+                    await chats.add(id, 'user', text);
                 }
-            );
-            send({
-                type: 'message',
-                message: await chats.add(
-                    id, 'assistant', answer.text, answer.steps
-                )
-            });
-        } catch (err) {
-            if (!abort.signal.aborted) {
+                const answer = await converse(
+                    ai, tools, conversation, signal, {
+                        doing: (tool, detail) =>
+                            send({ type: 'doing', tool, detail }),
+                        step: step => send({ type: 'step', step })
+                    }
+                );
+                return {
+                    type: 'message',
+                    message: await chats.add(
+                        id, 'assistant', answer.text, answer.steps
+                    )
+                };
+            } catch (err) {
+                if (signal.aborted) {
+                    return { type: 'stopped' };
+                }
                 console.error('[chat] failed', err);
-                send({
+                return {
                     type: 'error',
                     code: err instanceof HttpError ? err.code : 'internal',
                     detail: errorText(err)
-                });
+                };
             }
-        }
-        res.end();
+        });
+        answers.follow(id, res);
+    });
+
+    // The answer on its way, for a page that did not ask or reloaded.
+    router.get('/:id/messages', (req, res) => {
+        answers.follow(params.parse(req.params).id, res);
+    });
+
+    router.post('/:id/stop', (req, res) => {
+        answers.stop(params.parse(req.params).id);
+        res.json({ ok: true });
     });
 
     return router;

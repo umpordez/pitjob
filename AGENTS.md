@@ -130,7 +130,9 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/stats` | | `stats`: counts, weeks, who to follow up |
 | `GET`, `POST /api/answers`, `PATCH`, `DELETE /api/answers/:id` | `question`, `answer` | the saved answers |
 | `GET`, `POST /api/chats`, `GET`, `DELETE /api/chats/:id` | | the conversations with the assistant |
-| `POST /api/chats/:id/messages` | `text`, `job_id` | one JSON per line, as it works |
+| `POST /api/chats/:id/messages` | `text`, `job_id` | one JSON per line, as it works. It goes on if the page closes |
+| `GET /api/chats/:id/messages` | | the same lines, of the answer on its way |
+| `POST /api/chats/:id/stop` | | |
 
 ## Recipes
 

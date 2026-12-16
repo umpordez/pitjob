@@ -22,6 +22,7 @@ const ptBR: Messages = {
     nav: {
         label: 'Principal',
         ask: 'Perguntar',
+        chats: 'Conversas',
         followUps: '{{count}} pra cobrar resposta',
         jobs: 'Vagas',
         pipeline: 'Candidaturas',
@@ -32,6 +33,8 @@ const ptBR: Messages = {
         settings: 'Ajustes'
     },
     chat: {
+        unanswered: 'Essa pergunta ficou sem resposta.',
+        again: 'Perguntar de novo',
         intro: 'Ele conhece todas as vagas daqui, seu perfil e suas respostas. Também avalia vagas, escreve candidaturas, muda status e começa uma busca.',
         starters: {
             today: 'Pra qual vaga eu me candidato hoje?',
@@ -64,7 +67,6 @@ const ptBR: Messages = {
         stoppedChanged: 'Parado. O que já tinha mudado continua mudado.',
         working: 'Preparando uma resposta',
         new: 'Nova conversa',
-        newShort: 'Nova',
         history: 'Conversas anteriores',
         close: 'Fechar',
         none: 'Suas conversas vão ficar aqui.',

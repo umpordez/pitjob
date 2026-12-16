@@ -1,6 +1,6 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import {
-    ArrowUp, Check, ChevronRight, Copy, PencilLine, Sparkles, Square, TriangleAlert, X
+    ArrowUp, Check, ChevronRight, Copy, PencilLine, RotateCcw, Sparkles, Square, TriangleAlert, X
 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant, type Doing, type Run } from '@/hooks/use-assistant';
-import { useMessages } from '@/hooks/use-chats';
+import { useChats, useMessages } from '@/hooks/use-chats';
 import { useCopy } from '@/hooks/use-copy';
 import { useJob } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
@@ -51,6 +51,7 @@ export function ChatThread({ onFollow }: {
     const { chatId, run, send } = useAssistant();
     const { data: settings } = useSettings();
     const { data: messages, isError } = useMessages(chatId);
+    const { data: chats } = useChats();
     const job = useJobOnScreen();
     const noAi = settings?.provider === 'none';
     const scroller = useRef<HTMLDivElement>(null);
@@ -60,6 +61,10 @@ export function ChatThread({ onFollow }: {
     // The server saves it at once, so it may be among the messages already.
     const isSaved = last?.role === 'user' && last.text === here?.question?.trim();
     const question = isSaved ? null : here?.question ?? null;
+    // Stopped, failed, or the server closed in the middle of it.
+    const isUnanswered = !noAi && last?.role === 'user'
+        && run?.state !== 'working'
+        && !chats?.some(({ id, working }) => id === chatId && working);
     const asked = messages?.filter(({ role }) => role === 'user').at(-1)?.id;
 
     // A new question, an answer or another conversation: the question
@@ -103,6 +108,23 @@ export function ChatThread({ onFollow }: {
                         : <Answer key={message.id} message={message} onFollow={onFollow} />)}
                     {question && <Question ref={lastQuestion} text={question} />}
                     {here && <Progress run={here} />}
+                    {isUnanswered && (
+                        <div className="space-y-2">
+                            {!here && (
+                                <p className="text-sm text-muted-foreground">
+                                    {t('chat.unanswered')}
+                                </p>
+                            )}
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void send(last.text, job?.id)}
+                            >
+                                <RotateCcw />
+                                {t('chat.again')}
+                            </Button>
+                        </div>
+                    )}
                     {/* Past conversations can still be read. */}
                     {noAi && <NoAi />}
                 </div>

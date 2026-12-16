@@ -22,6 +22,7 @@ const es: Messages = {
     nav: {
         label: 'Principal',
         ask: 'Preguntar',
+        chats: 'Conversaciones',
         followUps: '{{count}} por retomar',
         jobs: 'Empleos',
         pipeline: 'Postulaciones',
@@ -32,6 +33,8 @@ const es: Messages = {
         settings: 'Ajustes'
     },
     chat: {
+        unanswered: 'Esta pregunta quedó sin respuesta.',
+        again: 'Preguntar de nuevo',
         intro: 'Conoce todos los empleos que hay aquí, tu perfil y tus respuestas. También puntúa empleos, escribe postulaciones, cambia estados y empieza una búsqueda.',
         starters: {
             today: '¿A qué empleo me postulo hoy?',
@@ -64,7 +67,6 @@ const es: Messages = {
         stoppedChanged: 'Detenido. Lo que ya había cambiado sigue cambiado.',
         working: 'Preparando una respuesta',
         new: 'Nueva conversación',
-        newShort: 'Nueva',
         history: 'Conversaciones anteriores',
         close: 'Cerrar',
         none: 'Tus conversaciones estarán aquí.',

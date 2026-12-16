@@ -20,6 +20,7 @@ export default {
     nav: {
         label: 'Main',
         ask: 'Ask',
+        chats: 'Chats',
         followUps: '{{count}} to follow up',
         jobs: 'Jobs',
         pipeline: 'Applications',
@@ -30,6 +31,8 @@ export default {
         settings: 'Settings'
     },
     chat: {
+        unanswered: 'This question got no answer.',
+        again: 'Ask again',
         intro: 'It knows every job here, your profile and your answers. It can also score jobs, write applications, change statuses and start a search.',
         starters: {
             today: 'What should I apply to today?',
@@ -62,7 +65,6 @@ export default {
         stoppedChanged: 'Stopped. What it had already changed stays changed.',
         working: 'Working on an answer',
         new: 'New conversation',
-        newShort: 'New',
         history: 'Past conversations',
         close: 'Close',
         none: 'Your conversations will be here.',
