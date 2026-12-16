@@ -84,7 +84,10 @@ function Wizard({ setup, profile, settings }: {
     const { data: saved } = useAnswers();
     const [answers, setAnswers] = useState<AnswerInput[]>([]);
     const [step, setStep] = useState<Step>('resume');
-    const [web, setWeb] = useState(true);
+    // Up to an hour: the first search is better short.
+    const [web, setWeb] = useState(false);
+    // What the AI filled in, to tell it from what was typed.
+    const guessed = useRef<Partial<ProfileInput>>({});
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
             name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
@@ -109,13 +112,17 @@ function Wizard({ setup, profile, settings }: {
             return;
         }
         guess.mutate(resume, {
-            // Only what is still empty: they may have typed meanwhile.
+            // What they typed stays. What came from another resume does not.
             onSuccess: ({ answers: found, ...fields }) => {
+                const before = guessed.current;
+                guessed.current = fields;
                 setAnswers(found);
                 setValues(current => ({
                     ...current,
-                    ...Object.fromEntries(Object.entries(fields).filter(([field]) =>
-                        !current[field as keyof ProfileInput].length))
+                    ...Object.fromEntries(Object.entries(fields).filter(([name]) => {
+                        const field = name as keyof ProfileInput;
+                        return !current[field].length || current[field] === before[field];
+                    }))
                 }));
             }
         });
@@ -404,7 +411,6 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-go" />
                     <span className="min-w-0 flex-1">
                         {t('welcome.using', { provider: t(`providers.${settings.provider}`) })}
-                        {settings.provider === setup.suggested && ` ${t('welcome.found')}`}
                         {!settings.can_search && (
                             <span className="block text-xs text-muted-foreground">
                                 {t('welcome.noSearch')}

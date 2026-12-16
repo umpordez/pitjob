@@ -13,6 +13,7 @@ import { SettingsModel } from './server/models/settings.js';
 import { askForAi } from './server/setup.js';
 
 const DB_ENV = 'PITJOB_DATABASE_URL';
+const COMMANDS = ['setup', 'hunt'];
 
 const HELP = `Pitjob
 
@@ -64,6 +65,15 @@ function explain(err: unknown, port?: string): string {
         case '28000':
             return `PostgreSQL refused the login: ${message}\n`
                 + 'Use --db postgres://user:password@localhost/pitjob';
+        case 'ERR_INVALID_URL':
+            return 'That is not the address of a database. It looks like '
+                + 'postgres://user:password@localhost/pitjob';
+        case 'ERR_SOCKET_BAD_PORT':
+            return `"${port}" is not a port. Use a number, like `
+                + '--port 6000.';
+        case 'noProfile':
+            return 'Pitjob does not know you yet. Run "pitjob" and give it '
+                + 'your resume first.';
         default:
             return message;
     }
@@ -108,6 +118,11 @@ async function main(): Promise<void> {
         return;
     }
 
+    // Before the database: a typo should not create one.
+    if (command && !COMMANDS.includes(command)) {
+        throw new Error(`Unknown command "${command}". Try --help.`);
+    }
+
     try {
         const db = await connect(flags.db);
         const { provider } = await new SettingsModel(db).get();
@@ -125,9 +140,6 @@ async function main(): Promise<void> {
             }
             await db.destroy();
             return;
-        }
-        if (command) {
-            throw new Error(`Unknown command "${command}". Try --help.`);
         }
 
         const { port, hunter } = await startServer({
@@ -154,7 +166,7 @@ async function main(): Promise<void> {
 }
 
 main().catch(err => {
-    // Unknown flags end up here.
+    // Unknown commands and flags end up here.
     console.error(styleText('red', err.message));
     process.exit(1);
 });

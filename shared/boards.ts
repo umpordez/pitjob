@@ -91,7 +91,21 @@ workable:stackbuilders
 workable:workana-premium
 workable:bolderapps
 workable:devpro
-workable:surglobal`;
+workable:surglobal
+# Latin America, third round (doc/research/third-round.md)
+greenhouse:launch2
+greenhouse:clara
+ashby:canals
+ashby:savvy
+ashby:tilthq
+gem:trashlab
+gem:vantora
+lever:raya
+lever:zippi
+recruitee:wizdaa
+recruitee:somniosoftware
+workable:covergo
+workable:zipdev`;
 
 /** The job board services we can read whole, and where each one lives. */
 export const BOARD_PAGES = {

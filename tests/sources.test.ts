@@ -194,6 +194,12 @@ test('lever', () => {
     assert.equal(found.description,
         'Superside is hiring.\n\nWhat you will do\n- Own it\n\nWhy join us?');
     assert.equal(found.posted_on, '2026-02-25');
+
+    const [odd] = parseLever([{
+        id: '2', hostedUrl: 'https://jobs.lever.co/acme/2', text: 'Dev',
+        descriptionPlain: '', salaryDescriptionPlain: 'All of it is here.'
+    }], 'acme');
+    assert.equal(odd.description, 'All of it is here.');
 });
 
 test('ashby', () => {

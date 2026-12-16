@@ -168,11 +168,22 @@ const SENIORITY_WORDS: [Seniority, RegExp][] = [
 // "Contract" alone is also what one negotiates with customers.
 const CONTRACTOR = new RegExp(
     '\\b(?:contractors?|contract(?:-to-hire| role| position| basis)'
-    + '|employment: contract|freelance(?:r)?|1099)\\b'
-    + '|\\b(?-i:PJ|B2B contract)\\b', 'i'
+    + '|employment: contract|freelance(?:r)?|1099)\\b', 'i'
 );
-const EMPLOYEE =
-    /\b(?:full[- ]time employee|permanent)\b|\b(?-i:CLT|W-?2)\b/i;
+const EMPLOYEE = /\b(?:full[- ]time employee|permanent)\b/i;
+// These count only as written. On their own, and not as "(?-i:PJ)" in
+// the ones above: Node 22 and older browsers refuse that.
+const CONTRACTOR_AS_WRITTEN = /\b(?:PJ|B2B contract)\b/;
+const EMPLOYEE_AS_WRITTEN = /\b(?:CLT|W-?2)\b/;
+
+function contractOf(text: string): Contract | '' {
+    if (CONTRACTOR.test(text) || CONTRACTOR_AS_WRITTEN.test(text)) {
+        return 'contractor';
+    }
+    return EMPLOYEE.test(text) || EMPLOYEE_AS_WRITTEN.test(text)
+        ? 'employee'
+        : '';
+}
 
 const AGENCY_NAMES = new RegExp('^(?:' + [
     'turing', 'toptal', 'bairesdev', 'x-?team', 'truelogic', 'crossover',
@@ -226,9 +237,7 @@ export function readFacts(job: Readable): Facts {
         regions,
         seniority: SENIORITY_WORDS
             .find(([, pattern]) => pattern.test(job.title))?.[0] ?? '',
-        contract: CONTRACTOR.test(text)
-            ? 'contractor'
-            : EMPLOYEE.test(text) ? 'employee' : '',
+        contract: contractOf(text),
         hirer: AGENCY_NAMES.test(job.company.trim())
             || AGENCY_WORDS.test(job.description)
             ? 'agency'

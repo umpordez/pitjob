@@ -22,7 +22,8 @@
         "typecheck": "tsc --noEmit && tsc -p web",
         "lint": "eslint .",
         "test": "node --import tsx --test \"tests/**/*.test.ts\"",
-        "prepublishOnly": "npm run typecheck && npm run build"
+        "prepare": "npm run build",
+        "prepublishOnly": "npm run typecheck && npm run lint && npm test"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.21.0",

@@ -54,6 +54,7 @@ const leverJob = z.object({
         text: z.string(), content: z.string()
     })).default([]),
     additionalPlain: z.string().nullish(),
+    salaryDescriptionPlain: z.string().nullish(),
     salaryRange: z.object({
         min: z.number().nullish(),
         max: z.number().nullish(),
@@ -84,7 +85,9 @@ export function parseLever(data: unknown, slug: string): FoundJob[] {
                 found.descriptionPlain,
                 ...found.lists.map(list =>
                     `${list.text}\n${toText(list.content)}`),
-                found.additionalPlain
+                found.additionalPlain,
+                // Some companies put the whole posting here.
+                found.salaryDescriptionPlain
             ].filter(Boolean).join('\n\n').trim().slice(0, 12_000),
             posted_on: toDate(found.createdAt)
         };

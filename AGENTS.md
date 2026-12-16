@@ -46,7 +46,8 @@ web/src/i18n/locales/     every text of the UI
 ```bash
 npm run dev         # port 5858, reloads server and UI
 npm run typecheck && npm run lint && npm test   # before finishing
-npm run build       # dist/, what the installed command runs
+npm run build       # dist/, what the installed command runs;
+                    # `npm install` and `npx github:` run it too
 ```
 
 `npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
@@ -68,6 +69,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
 | `PATCH /api/jobs/:id` | any field of `JobInput` | `job` |
 | `DELETE /api/jobs/:id` | | |
+| `GET /api/jobs/export.csv` | | every job, as a file |
 | `POST /api/jobs/:id/score` | | `job`, scored again |
 | `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
 | `GET /api/profile` | | `profile` |
@@ -78,11 +80,20 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/profile/rewrite` | `resume`, `mode` | `text` |
 | `GET /api/settings` | | `settings`, never the keys |
 | `PATCH /api/settings` | any field, `anthropic_key`, `search_key`... | `settings` |
+| `GET /api/settings/models` | `provider` | `models`, `fallback` |
+| `POST /api/settings/connect` | `provider`, `key`, `custom_url` | `settings`; the key is saved only if it works |
+| `GET /api/settings/sources` | | `sources`: what each site has brought |
+| `GET /api/settings/boards` | `text`, a company or a link | `boards` found |
 | `POST /api/settings/test` | | `answer` |
 | `GET /api/hunts` | | `rows`, `running` |
 | `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
 | `GET /api/hunts/:id` | | `hunt`, with its log |
 | `POST /api/hunts/:id/stop` | | `hunt` |
+| `GET /api/setup` | | `setup`: what the first run still needs |
+| `GET /api/stats` | | `stats`: counts, weeks, who to follow up |
+| `GET`, `POST /api/answers`, `PATCH`, `DELETE /api/answers/:id` | `question`, `answer` | the saved answers |
+| `GET`, `POST /api/chats`, `GET`, `DELETE /api/chats/:id` | | the conversations with the assistant |
+| `POST /api/chats/:id/messages` | `text`, `job_id` | one JSON per line, as it works |
 
 ## Recipes
 
@@ -111,7 +122,7 @@ and its texts under `settings` in i18n.
 
 ### Add a field to jobs
 
-1. `migrations/0002-job-<field>.sql` with the `ALTER TABLE`.
+1. `migrations/NNNN-job-<field>.sql`, the next number, with the `ALTER TABLE`.
 2. The field in `JobInput` (`shared/jobs.ts`) and in `jobInput`
    (`server/routes/jobs.ts`). A list is saved as JSON: see `tags` in
    `server/models/jobs.ts`.
@@ -126,6 +137,8 @@ and its texts under `settings` in i18n.
 
 ## Rules
 
+- It has to run on Node 22.12. Node 23 is not the same: `(?-i:x)` in a
+  regex stopped the whole app there, so run the tests on 22 too.
 - A migration that already ran never changes. Add another.
 - The server listens only on `127.0.0.1` and checks the `Host` header.
   That is what protects the data without a login: don't open it to the

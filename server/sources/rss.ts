@@ -52,8 +52,13 @@ export const weworkremotely: Source = {
     url: 'https://weworkremotely.com',
     async find(_profile, signal) {
         const jobs: FoundJob[] = [];
-        for (const category of ['full-stack', 'back-end', 'front-end']) {
-            const url = `${WWR}/remote-${category}-programming-jobs.rss`;
+        for (const category of [
+            'full-stack-programming', 'back-end-programming',
+            'front-end-programming',
+            // Platform and backend jobs end up here too.
+            'devops-sysadmin'
+        ]) {
+            const url = `${WWR}/remote-${category}-jobs.rss`;
             jobs.push(...parse(await getText(url, signal), true));
             await pause(signal);
         }

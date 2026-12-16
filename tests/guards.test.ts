@@ -103,6 +103,14 @@ test('facts: what a posting says, read by words', async () => {
     assert.equal(facts.contract, 'contractor');
     assert.equal(facts.hirer, '');
 
+    const contract = (description: string) => readFacts({
+        title: 'Dev', company: 'Acme', location: '', description
+    }).contract;
+    assert.equal(contract('Contratação PJ'), 'contractor');
+    assert.equal(contract('Contratação CLT'), 'employee');
+    // Only as written: "pj" in the middle of a text is something else.
+    assert.equal(contract('see pj.txt'), '');
+
     const agency = readFacts({
         title: 'Java Developer', company: 'Talentify', location: 'USA',
         description: 'One of our clients is looking for a Java developer.'

@@ -224,14 +224,11 @@ export function isFixable(err: unknown): boolean {
 }
 
 /** Just installed or just started takes some seconds to answer. */
-async function waitFor(url?: string): Promise<unknown> {
-    let last: unknown;
-    for (let at = 0; at < READY_TRIES; at++) {
-        last = await problem(url);
-        if (!last || isRefused(last)) {
-            return last;
-        }
+async function waitFor(url: string | undefined): Promise<unknown> {
+    let last = await problem(url);
+    for (let at = 1; at < READY_TRIES && last && !isRefused(last); at++) {
         await setTimeout(1000);
+        last = await problem(url);
     }
     return last;
 }
@@ -266,6 +263,7 @@ export async function setUpDatabase(
             ...fixes.map(fix => ({
                 label: fix.label,
                 hint: fix.commands.map(one => one.join(' ')).join(' && '),
+                starts: true,
                 act: async () => {
                     for (const [at, command] of fix.commands.entries()) {
                         console.log(styleText('dim', `$ ${command.join(' ')}`));
@@ -283,19 +281,26 @@ export async function setUpDatabase(
             {
                 label: 'Use another one: type its address',
                 hint: 'postgres://user:password@localhost/pitjob',
+                starts: false,
                 act: async () => await ask('Address: ') || url
             },
-            { label: 'Try again', hint: '', act: async () => url },
             {
-                label: 'Leave', hint: '',
+                label: 'Try again', hint: '', starts: false,
+                act: async () => url
+            },
+            {
+                label: 'Leave', hint: '', starts: false,
                 act: async () => process.exit(1)
             }
         ]);
 
         try {
             const next = await picked.act();
-            console.log(styleText('dim', 'Waiting for it to answer...'));
-            err = await waitFor(next);
+            if (picked.starts) {
+                console.log(styleText('dim', 'Waiting for it to answer...'));
+            }
+            // An address with a typo will not start to work later.
+            err = await (picked.starts ? waitFor(next) : problem(next));
             url = next;
         } catch (error) {
             // The command already said why, right above.

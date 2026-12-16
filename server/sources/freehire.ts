@@ -121,6 +121,6 @@ export const freehire: Source = {
             }
             await pause(signal);
         }
-        return unique(jobs);
+        return unique(jobs, PAGES * PER_PAGE);
     }
 };

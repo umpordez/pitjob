@@ -1,84 +1,95 @@
 # Pitjob
 
-**A cockpit for your job search, running on your own computer.**
+**Find a job without reading 500 postings a day.**
 
-Give it your resume. It reads more than a hundred job sites and company
-pages, has an AI search the web for the rest, scores every posting
-against your profile, and keeps the whole search in one place, from the
-first look to the offer.
+You give it your resume. It reads around 120 job sites and company pages,
+an AI gives each job a score and says why, and you keep track of
+everything in one place. It runs on your own computer: no account, no
+tracking.
 
 ![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
 
 <sub>The people, companies and jobs in these pictures are made up.</sub>
 
-## Why
+## How to use
 
-Looking for a job is mostly reading: the same posting on five sites,
-jobs that closed a month ago, "remote" that means one country. Pitjob
-does that reading and leaves you with the part that needs you.
-
-- **It says why, not just how much.** Each job gets a score, what fits,
-  what to watch out for, and its requirements checked against your
-  resume, one by one.
-- **It knows what is still worth it.** A job posted yesterday is hot.
-  One that keeps coming back for months may be a ghost, and is marked
-  as one.
-- **It checks if you can be hired.** "Remote" is compared with where you
-  live, and a job closed to you says so.
-- **It writes one text at a time.** A cover letter, a form answer, a
-  note to the recruiter: you ask for the one this job wants. It works
-  from your resume and tells you which facts are missing.
-- **It stays with you.** Your data is in a PostgreSQL database on your
-  machine. There is no account and no tracking.
-
-## Quick start
-
-You need [Node.js](https://nodejs.org) 22.12 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer. Then, in the
+terminal:
 
 ```bash
-git clone https://github.com/umpordez/pitjob.git
-cd pitjob
-npm install
-npm run build && npm link
-pitjob
+npx github:umpordez/pitjob
 ```
 
-The first run takes you through the rest:
+That is it. The first time takes a minute, because it builds the app.
+After that it walks you through the setup:
 
-1. **Database.** Pitjob keeps your jobs in
-   [PostgreSQL](https://www.postgresql.org). If it is not running, the
-   terminal offers what your computer can do: start it, install it with
-   Homebrew or apt, or run it in Docker. You see each command before it
-   runs. On Windows it tells you where to get it.
-2. **AI.** The browser opens at http://localhost:5858 and uses the AI it
-   finds on your computer, or lets you pick one.
-3. **Resume.** Drop a PDF or a Word file, give the address of your own
-   site, or paste the text. The AI fills your profile from it: job
-   titles, skills, what you want, the projects worth telling and the
-   answers that application forms always ask. You check all of it
-   before it is saved.
-4. **First search.** You land on the best job it found.
+1. **Database.** Your jobs are saved in PostgreSQL. If you don't have
+   it, the terminal helps you: it can start it, install it (Homebrew or
+   apt) or run it in Docker. It shows you the command before running it.
+   On Windows it tells you where to download it.
+2. **AI.** Your browser opens at http://localhost:5858. If you have
+   Claude Code, or a key like `ANTHROPIC_API_KEY`, it finds it on its
+   own. If not, you pick one. You can also go without an AI, just with no
+   scores.
+3. **Resume.** Drop a PDF or Word file, type the address of your site, or
+   paste the text. The AI fills your profile, you check it and fix what
+   is wrong.
+4. **First search.** About ten minutes. When it ends you are on the best
+   job it found. You don't have to wait: "See the jobs now" is right
+   there.
+
+Next time, run the same command and it opens where you left off.
+
+### Every day
+
+1. **Find jobs**, then **Quick update**. It brings only what is new.
+2. Open the **Inbox** and start with "Good fit". Read why it fits and
+   what to watch out for. `j` and `k` move, `s` saves, `x` archives, `?`
+   shows the other keys.
+3. Going to apply? The **Apply** tab of the job writes the cover letter,
+   or the answer to a question of the form, from your resume. Read it
+   before you send it.
+4. Press `a` when you applied. From there it lives in **Applications**,
+   which also tells you who to follow up with.
+
+### If something goes wrong
+
+| It says | Do this |
+|---|---|
+| PostgreSQL is not answering | Run it in a terminal, not from a script, and pick one of the options |
+| Port 5858 is in use | It is probably already open. If not, use `--port 6000` |
+| Pitjob does not know you yet | Open it once and give it your resume, then `hunt` works |
+| A job site failed | Nothing to do: the others go on, and it tries again next time |
+
+## What it does for you
+
+- **It says why, not just a number.** What fits, what to watch out for,
+  and each requirement checked against your resume.
+- **It knows what is still worth it.** A job from yesterday is hot. One
+  that keeps coming back for months may be a ghost, and it says so.
+- **It checks if they can hire you.** "Remote" many times means one
+  country. If you can't be hired from where you live, it tells you.
+- **It writes one text at a time**, the one this job asks for, and tells
+  you which facts are missing.
 
 ## How a search works
 
 ![Find jobs: a quick update, a deep search, and the best of the last one](doc/img/find-jobs.jpg)
 
-1. **Read the job sites.** Public feeds and APIs, and the pages of the
-   companies you follow. A filter by title and skills drops what is
-   clearly not for you, at no cost.
-2. **Search the web** (deep search only). The AI plans several angles
-   for your profile and follows them side by side, opening a posting
-   before it lists it.
-3. **Score.** The AI reads each new posting against your profile, the
-   likely fits first: 0 to 100, with the reasons.
+1. **Read the job sites** and the pages of the companies you follow. What
+   is clearly not for you is dropped here, for free.
+2. **Search the web.** Only in the deep search. The AI looks for jobs
+   that are not on those sites, and opens each one before adding it.
+3. **Score.** The AI reads the new jobs against your profile and gives
+   them 0 to 100.
 
-| | Steps | Takes | Good for |
+| | Steps | Takes | When |
 |---|---|---|---|
-| **Quick update** | 1 and 3 | a few minutes | every day |
+| **Quick update** | 1 and 3 | a few minutes, the first one about ten | every day |
 | **Deep search** | 1, 2 and 3 | up to an hour | once or twice a week |
 
-Settings can also repeat the quick update every few hours while the app
-is open.
+In Settings you can make the quick update run again every few hours, while
+the app is open.
 
 ### Where it looks
 
@@ -87,8 +98,9 @@ is open.
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, Vagas BR on GitHub
   and a few smaller feeds.
-- **Company pages:** any board on Greenhouse, Lever, Ashby and similar
-  systems, written as `greenhouse:acme`. When a company has a good job on
+- **Company pages:** it starts with 99 that hire remotely, and you can
+  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee or Gem
+  in Settings, by its name or by a link. When a company has a good job on
   another site, Pitjob looks for its page and follows it.
 - **LinkedIn:** it does not let programs read its pages, so Pitjob does
   not. A deep search uses what search engines show, and Find jobs has
@@ -111,9 +123,6 @@ Only public feeds and APIs: no login to other sites, no scraping.
 | **Answers** | The questions every form asks, answered once |
 | **Ask** | An assistant that knows your jobs and your profile |
 | **Settings** | The AI, its key, the sites and the companies to follow |
-
-The inbox works from the keyboard: `j` and `k` move, `s` saves, `a`
-marks as applied, `x` archives, and `?` shows the rest.
 
 ## Pick your AI
 
@@ -144,8 +153,17 @@ except for the web searches, which go to Tavily without your name.
 
 ## Commands
 
+These also go after the `npx` command, like
+`npx github:umpordez/pitjob hunt`. To type just `pitjob`, install it:
+
+```bash
+git clone https://github.com/umpordez/pitjob.git
+cd pitjob
+npm install && npm link
 ```
-pitjob                open the cockpit
+
+```
+pitjob                open the app
 pitjob setup          pick the AI and its key
 pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
@@ -153,9 +171,12 @@ pitjob --port 6000    use another port
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```
 
-## Contributing
+## Working on the code
 
 ```bash
+git clone https://github.com/umpordez/pitjob.git
+cd pitjob
+npm install                                     # builds it too
 npm run dev                                     # reloads server and UI
 npm run typecheck && npm run lint && npm test   # before a pull request
 ```

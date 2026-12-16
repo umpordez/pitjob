@@ -365,7 +365,7 @@ export default {
     welcome: {
         title: 'Welcome to Pitjob',
         web: 'AI web search',
-        subtitle: 'Your resume in, scored jobs out. About five minutes, most of it waiting.',
+        subtitle: 'Your resume in, scored jobs out. About ten minutes, most of it waiting.',
         skip: 'Skip setup',
         open: 'Set it up',
         steps: {
@@ -375,7 +375,6 @@ export default {
             hunt: 'First search'
         },
         using: 'Using {{provider}}.',
-        found: 'Found on this computer.',
         noSearch: 'It scores and writes. To search the web it needs a search key.',
         change: 'change',
         pickAi: 'Pick an AI',
@@ -399,7 +398,7 @@ export default {
         byHand: 'Job titles and skills are what the search uses most.',
         wantsHint: 'Pay, contract, remote or not. The AI did not guess the pay: add it.',
         avoidHint: 'What makes you skip a job without reading the rest.',
-        webHint: 'The AI also searches the web for postings. Slower, and it uses more of your plan or credits.',
+        webHint: 'The AI also searches the web for postings. It can take an hour and uses more of your plan or credits. You can run it later, in Find jobs.',
         start: 'Save and find jobs',
         hunting: 'Looking for jobs...',
         huntingBody: 'Reading the job sites, then scoring what fits. You land on the best one when it ends.',
