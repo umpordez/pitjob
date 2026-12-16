@@ -29,12 +29,14 @@ export function toText(html: string): string {
         .replace(/<p[^>]*>/gi, '\n\n')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/(p|div|h[1-6]|ul|ol|tr|section|blockquote)>/gi, '\n\n')
+        // A quoted attribute may have a ">" in it.
+        .replace(/<\/?[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi, '')
         .replace(/<[^>]+>/g, '');
     return decodeEntities(text)
         .replace(/[ \t\r\f\v ]+/g, ' ')
         .replace(/ ?\n ?/g, '\n')
         // Lists of icons and menus leave a mark with nothing on it.
-        .replace(/^-(?=\n\n|$)/gm, '')
+        .replace(/^- ?$/gm, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim()
         .slice(0, MAX_DESCRIPTION);

@@ -28,6 +28,7 @@ server/setup.ts           the questions of `pitjob setup`
 server/database-setup.ts  helps to get a PostgreSQL when none answers
 server/config.ts          the address of the database, outside of it
 server/page.ts            reads web pages: postings, a site as a resume
+server/posting.ts         finds the posting among the menus of a page
 server/browser.ts         the same, for pages that need JavaScript
 shared/<name>.ts          types and constants of both sides
 shared/tells.ts           signs of AI wording, found without an AI

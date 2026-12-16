@@ -1,5 +1,6 @@
 import { renderPage } from './browser.js';
 import { HttpError } from './errors.js';
+import { postingIn } from './posting.js';
 import { toText } from './sources/index.js';
 
 const MAX_CHARS = 30_000;
@@ -58,12 +59,13 @@ async function get(url: string, signal?: AbortSignal): Promise<Fetched | null> {
 }
 
 /**
- * The text of a page, or '' when it has close to none: many career
+ * The posting in a page, or '' when it has close to none: many career
  * pages only fill in with JavaScript.
  */
 export async function readPage(url: string): Promise<string> {
     const page = await get(url);
-    const text = page ? toText(page.body.toString()).slice(0, MAX_CHARS) : '';
+    const text = page
+        ? postingIn(page.body.toString()).slice(0, MAX_CHARS) : '';
     return text.length > MIN_TEXT ? text : '';
 }
 
