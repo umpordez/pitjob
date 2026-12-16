@@ -110,7 +110,7 @@ function FirstRun() {
 
 const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm '
     + 'text-muted-foreground hover:bg-accent hover:text-foreground';
-const CURRENT = 'bg-accent text-foreground font-semibold';
+const CURRENT = 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary';
 
 const FOLDERS: { status: Status; icon: LucideIcon }[] = [
     { status: 'new', icon: Inbox },
@@ -136,7 +136,7 @@ function Sidebar() {
         <nav
             aria-label={t('nav.label')}
             className={cn(
-                'flex shrink-0 gap-0.5 overflow-x-auto border-b p-2',
+                'flex shrink-0 gap-0.5 overflow-x-auto border-b bg-card p-2',
                 'md:w-52 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-3'
             )}
         >

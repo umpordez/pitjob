@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function PageHeader({ title, subtitle, children }: {
     title: ReactNode;
@@ -21,8 +22,8 @@ export function PageHeader({ title, subtitle, children }: {
 }
 
 /**
- * A part of a page: a title over a hairline, then the content. No box
- * around it, so parts do not end up as boxes inside boxes.
+ * A part of a page, on a card. What goes inside is divided by lines or
+ * space, never by another card.
  */
 export function Section({ title, subtitle, action, children }: {
     title: ReactNode;
@@ -34,17 +35,58 @@ export function Section({ title, subtitle, action, children }: {
     children: ReactNode;
 }) {
     return (
-        <section className="border-t pt-5">
-            <div className="flex items-start gap-3 pb-3">
+        <section className="rounded-lg border bg-card p-5">
+            <div className="flex items-start gap-3 pb-4">
                 <div className="flex-1">
-                    <h2 className="font-semibold">{title}</h2>
+                    <h2 className="text-lg font-semibold leading-tight">{title}</h2>
                     {subtitle && (
-                        <p className="max-w-[68ch] text-sm text-muted-foreground">{subtitle}</p>
+                        <p className="mt-1 max-w-[68ch] text-sm text-muted-foreground">{subtitle}</p>
                     )}
                 </div>
                 {action}
             </div>
             {children}
         </section>
+    );
+}
+
+/** A number that matters, with what it counts above. */
+export function Stat({ label, value, note }: {
+    label: ReactNode;
+    value: ReactNode;
+    note?: ReactNode;
+}) {
+    return (
+        <div>
+            <div className="text-sm text-muted-foreground">{label}</div>
+            <div className="text-2xl font-semibold tabular-nums">{value}</div>
+            {note && <div className="text-xs text-muted-foreground">{note}</div>}
+        </div>
+    );
+}
+
+const TONES = {
+    go: 'bg-go/10 text-go',
+    maybe: 'bg-maybe/10 text-maybe',
+    blocker: 'bg-blocker/10 text-blocker',
+    action: 'bg-primary/10 text-primary',
+    quiet: 'bg-accent text-muted-foreground'
+};
+
+/** A short fact in color. The words say it too, never color alone. */
+export function Tag({ tone = 'quiet', children }: {
+    tone?: keyof typeof TONES;
+    children: ReactNode;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-sm',
+                'px-1.5 py-0.5 text-xs font-medium',
+                TONES[tone]
+            )}
+        >
+            {children}
+        </span>
     );
 }

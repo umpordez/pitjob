@@ -16,8 +16,8 @@
         --quiet: #5f6672;
         --action: #2f5fcc;
         --on-action: #ffffff;
-        --go: #2e7d4f;
-        --maybe: #946a0e;
+        --go: #2c784c;
+        --maybe: #8e660d;
         --no: #6b717c;
         --blocker: #c0392f;
     }
@@ -35,7 +35,7 @@
         --go: #63b57e;
         --maybe: #d8a548;
         --no: #858b97;
-        --blocker: #e2665c;
+        --blocker: #e47269;
     }
 
     [data-theme='mono'] {
@@ -130,8 +130,8 @@
         --on-action: #1d2021;
         --go: #b8bb26;
         --maybe: #fabd2f;
-        --no: #a39586;
-        --blocker: #fb7362;
+        --no: #a7998b;
+        --blocker: #fb8374;
     }
 
     [data-theme='solarized'] {
@@ -157,13 +157,13 @@
         --hover: #0e4350;
         --line: #1c5160;
         --text: #d5dcd6;
-        --quiet: #9aabab;
+        --quiet: #9eaeae;
         --action: #5cb0ec;
         --on-action: #00212a;
         --go: #a5b81f;
         --maybe: #d9a520;
         --no: #8d9f9f;
-        --blocker: #f58078;
+        --blocker: #f5857d;
     }
 
     [data-theme='nord'] {
@@ -189,13 +189,13 @@
         --hover: #3f4758;
         --line: #4c566a;
         --text: #e5e9f0;
-        --quiet: #a9b4c6;
+        --quiet: #acb7c8;
         --action: #88c0d0;
         --on-action: #20262f;
-        --go: #a3be8c;
+        --go: #a7c191;
         --maybe: #ebcb8b;
         --no: #a0abbd;
-        --blocker: #e8909a;
+        --blocker: #eda4ad;
     }
 
     [data-theme='catppuccin'] {
@@ -208,7 +208,7 @@
         --quiet: #5f6279;
         --action: #7a35dc;
         --on-action: #ffffff;
-        --go: #2d7a20;
+        --go: #2b751f;
         --maybe: #8f5d0d;
         --no: #65687e;
         --blocker: #c40d36;
