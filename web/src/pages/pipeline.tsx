@@ -9,12 +9,13 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { isDue } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useStats } from '@/hooks/use-stats';
-import { cn, formatCalendarDate } from '@/lib/utils';
+import { cn, formatCalendarDate, formatDay } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
@@ -61,7 +62,6 @@ export default function PipelinePage() {
                     <Column
                         key={stage.status}
                         stage={stage}
-                        due={stats?.follow_ups.map(({ id }) => id) ?? []}
                         dragging={dragging}
                         onDrag={setDragging}
                         onDrop={() => handleDrop(stage.status)}
@@ -73,10 +73,8 @@ export default function PipelinePage() {
 }
 
 /** One with no cards is narrow, and leaves its room to the others. */
-function Column({ stage, due, dragging, onDrag, onDrop }: {
+function Column({ stage, dragging, onDrag, onDrop }: {
     stage: Stage;
-    /** Ids of the jobs to follow up today. */
-    due: string[];
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
     onDrop: () => void;
@@ -119,7 +117,12 @@ function Column({ stage, due, dragging, onDrag, onDrop }: {
             </h2>
             {!data && <Skeleton className="h-16" />}
             {empty && (
-                <p className="hidden rounded-lg border border-dashed p-3 text-xs text-muted-foreground md:block">
+                <p
+                    className={cn(
+                        'hidden rounded-lg border border-dashed p-3 text-xs',
+                        'text-muted-foreground md:block'
+                    )}
+                >
                     {t('pipeline.drop')}
                 </p>
             )}
@@ -138,7 +141,8 @@ function Column({ stage, due, dragging, onDrag, onDrop }: {
                         }}
                         onDragEnd={() => onDrag(null)}
                         className={cn(
-                            'flex items-start gap-3 rounded-lg border bg-card p-3 hover:border-primary',
+                            'flex items-start gap-3 rounded-lg border bg-card p-3',
+                            'hover:border-primary',
                             dragging?.id === job.id && 'opacity-50'
                         )}
                     >
@@ -153,9 +157,16 @@ function Column({ stage, due, dragging, onDrag, onDrop }: {
                                     })}
                                 </p>
                             )}
-                            {due.includes(job.id) && (
+                            {isDue(job) && (
                                 <p className="pt-1.5">
                                     <Tag tone="maybe">{t('pipeline.due')}</Tag>
+                                </p>
+                            )}
+                            {!isDue(job) && job.status === 'applied' && job.follow_up_on && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('pipeline.next', {
+                                        date: formatDay(job.follow_up_on)
+                                    })}
                                 </p>
                             )}
                         </div>
@@ -180,7 +191,10 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
                     <li key={job.id}>
                         <Link
                             to={`/jobs?status=applied&job=${job.id}`}
-                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-accent"
+                            className={cn(
+                                'flex items-baseline gap-3 rounded-md px-2 py-1.5',
+                                'hover:bg-accent'
+                            )}
                         >
                             <span className="min-w-0 flex-1">
                                 <span className="font-medium">{job.title}</span>

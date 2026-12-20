@@ -25,6 +25,7 @@ import {
     useSearchParams
 } from 'react-router-dom';
 import { ChatPanel } from '@/components/chat-panel';
+import { ErrorBoundary } from '@/components/error-boundary';
 import { LanguageMenu } from '@/components/language-menu';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -59,6 +60,32 @@ const PAGES = [
     { path: '/welcome', Page: WelcomePage, narrow: true }
 ];
 
+/** The page of the address, or what went wrong drawing it. */
+function Pages() {
+    const { pathname } = useLocation();
+    return (
+        // The key gives the next page a clean start.
+        <ErrorBoundary key={pathname}>
+            <Routes>
+                <Route path="/jobs" element={<JobsPage />} />
+                <Route path="/chat" element={<ChatPage />} />
+                {PAGES.map(({ path, Page, narrow }) => (
+                    <Route
+                        key={path}
+                        path={path}
+                        element={(
+                            <Column narrow={narrow}>
+                                <Page />
+                            </Column>
+                        )}
+                    />
+                ))}
+                <Route path="*" element={<Navigate to="/jobs" replace />} />
+            </Routes>
+        </ErrorBoundary>
+    );
+}
+
 export default function App() {
     useSyncLocale();
     return (
@@ -69,22 +96,7 @@ export default function App() {
                     <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
                         <Sidebar />
                         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-                            <Routes>
-                                <Route path="/jobs" element={<JobsPage />} />
-                                <Route path="/chat" element={<ChatPage />} />
-                                {PAGES.map(({ path, Page, narrow }) => (
-                                    <Route
-                                        key={path}
-                                        path={path}
-                                        element={(
-                                            <Column narrow={narrow}>
-                                                <Page />
-                                            </Column>
-                                        )}
-                                    />
-                                ))}
-                                <Route path="*" element={<Navigate to="/jobs" replace />} />
-                            </Routes>
+                            <Pages />
                         </main>
                     </div>
                     <ChatPanel />

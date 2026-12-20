@@ -4,6 +4,7 @@ import { invalidate } from '@/lib/query-client';
 import type { About } from '@shared/company';
 import type {
     Applied,
+    Draft,
     DraftInput,
     Job,
     JobFilters,
@@ -92,9 +93,7 @@ export function useAbout() {
 export function useDraft() {
     return useMutation({
         mutationFn: ({ id, ...input }: DraftInput & { id: string }) =>
-            fetchApi<{ text: string; missing: string[] }>(
-                `jobs/${id}/draft`, input, 'POST'
-            ),
+            fetchApi<Draft>(`jobs/${id}/draft`, input, 'POST'),
         onSuccess: refresh
     });
 }

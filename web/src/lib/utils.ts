@@ -35,6 +35,26 @@ export function formatDay(date: string | Date): string {
     }).format(new Date(date));
 }
 
+/** Days from today to a calendar day: 1 is tomorrow, -1 yesterday. */
+export function daysUntil(day: string): number {
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((Date.parse(day.slice(0, 10)) - today) / 86_400_000);
+}
+
+/** "5 days ago", "tomorrow", "in 2 days", for a calendar day. */
+export function formatRelativeDay(day: string): string {
+    return new Intl.RelativeTimeFormat(getCurrentLocale(), { numeric: 'auto' })
+        .format(daysUntil(day), 'day');
+}
+
+/** The calendar day that many days from today, as "2026-12-31". */
+export function dayIn(days: number): string {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days))
+        .toISOString().slice(0, 10);
+}
+
 export function formatTime(date: string | Date): string {
     return new Intl.DateTimeFormat(getCurrentLocale(), { timeStyle: 'medium' })
         .format(new Date(date));

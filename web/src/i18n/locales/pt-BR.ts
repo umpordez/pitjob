@@ -17,6 +17,8 @@ const ptBR: Messages = {
         language: 'Idioma',
         removeChip: 'Remover {{chip}}',
         undo: 'Desfazer',
+        broke: 'Essa página quebrou.',
+        retry: 'Tentar de novo',
         close: 'Fechar'
     },
     nav: {
@@ -311,6 +313,21 @@ const ptBR: Messages = {
         }
     },
     kit: {
+        questionHint: 'Pro que só este formulário pergunta. Se a resposta ficar boa, salve nas suas respostas.',
+        chars: '{{chars}} caracteres',
+        fromAngles: 'Os textos partem de {{count}} pontos achados na web sobre essa empresa',
+        fromAngles_one: 'Os textos partem de {{count}} ponto achado na web sobre essa empresa',
+        researchFirst: 'Pesquise a empresa antes.',
+        researchFirstHint: 'Aí a carta fala do que eles fazem, não só de você.',
+        keep: 'Salvar nas minhas respostas',
+        kept: 'Salva nas suas respostas',
+        keepHint: 'Aparece aqui em toda vaga, e a IA usa quando a pergunta voltar.',
+        answersFilter: 'Filtrar respostas',
+        answersNone: 'Nenhuma resposta salva com isso.',
+        points: 'No que o texto se apoia:',
+        missingFix: 'Colocar no perfil',
+        sent: 'Enviou?',
+        sentHint: 'Marque e o pitjob lembra você de cobrar resposta em {{count}} dias.',
         title: 'Textos pro formulário',
         hint: 'Cada formulário pede uma coisa. Escreva só o que este pede e copie.',
         write: 'Escrever',
@@ -345,6 +362,13 @@ const ptBR: Messages = {
         maybe: 'Olhar melhor',
         no: 'Pular'
     },
+    follow: {
+        sent: 'Enviada em {{date}} ({{when}}).',
+        due: 'Hora de cobrar resposta.',
+        next: 'Cobrar resposta em {{date}} ({{when}}).',
+        write: 'Escrever a cobrança',
+        done: 'Já cobrei, lembrar em {{count}} dias'
+    },
     sort: {
         score: 'Combina mais',
         newest: 'Mais novas',
@@ -358,6 +382,7 @@ const ptBR: Messages = {
         a: 'marcar como enviada',
         x: 'descartar',
         f: 'favoritar',
+        tabs: 'ler, candidatar, notas',
         slash: 'buscar',
         help: 'esta lista'
     },
@@ -406,6 +431,8 @@ const ptBR: Messages = {
         versionsDropped_other: '{{count}} versões descartadas',
         sweep: 'Arquivar vagas novas com nota abaixo de {{score}}...',
         sweepConfirm: 'Arquivar',
+        sentAgo: 'enviada {{when}}',
+        blocked: 'Pode te deixar de fora',
         sweepTitle: 'Arquivar notas baixas',
         sweepBody: 'Toda vaga nova com nota abaixo de {{score}} vai pra Arquivadas. Dá pra achar elas lá depois.',
         swept: '{{count}} vagas arquivadas',
@@ -569,6 +596,7 @@ const ptBR: Messages = {
         due: 'Cobrar resposta',
         dueCount: '{{count}} pra escrever',
         dueToday: 'Pra cobrar resposta',
+        next: 'Cobrar em {{date}}',
         dueNone: 'Ninguém pra cobrar hoje',
         since: 'Desde {{date}}',
         drop: 'Solte um cartão aqui',

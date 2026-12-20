@@ -15,6 +15,8 @@ export default {
         language: 'Language',
         removeChip: 'Remove {{chip}}',
         undo: 'Undo',
+        broke: 'This page broke.',
+        retry: 'Try again',
         close: 'Close'
     },
     nav: {
@@ -311,6 +313,21 @@ export default {
         }
     },
     kit: {
+        questionHint: 'For what only this form asks. A good answer can go to your saved answers.',
+        chars: '{{chars}} characters',
+        fromAngles: 'The texts start from {{count}} points found on the web about this company',
+        fromAngles_one: 'The texts start from {{count}} point found on the web about this company',
+        researchFirst: 'Look the company up first.',
+        researchFirstHint: 'Then the letter talks about what they do, not only about you.',
+        keep: 'Save to my answers',
+        kept: 'Saved to your answers',
+        keepHint: 'It shows here in every job, and the AI uses it when the question comes back.',
+        answersFilter: 'Filter answers',
+        answersNone: 'No saved answer with that.',
+        points: 'What the text rests on:',
+        missingFix: 'Add it to your profile',
+        sent: 'Sent it?',
+        sentHint: 'Mark it and pitjob reminds you to follow up in {{count}} days.',
         title: 'Texts for the form',
         hint: 'Forms ask for different things. Write only what this one asks, then copy it.',
         write: 'Write',
@@ -345,6 +362,13 @@ export default {
         maybe: 'Look closer',
         no: 'Skip'
     },
+    follow: {
+        sent: 'Applied {{date}} ({{when}}).',
+        due: 'Time to follow up.',
+        next: 'Follow up on {{date}} ({{when}}).',
+        write: 'Write the follow-up',
+        done: 'Done, remind me in {{count}} days'
+    },
     sort: {
         score: 'Best fit',
         newest: 'Newest',
@@ -358,6 +382,7 @@ export default {
         a: 'mark as applied',
         x: 'dismiss it',
         f: 'favorite',
+        tabs: 'read, apply, notes',
         slash: 'search',
         help: 'this list'
     },
@@ -406,6 +431,8 @@ export default {
         versionsDropped_other: '{{count}} versions dismissed',
         sweep: 'Archive new jobs scored under {{score}}...',
         sweepConfirm: 'Archive',
+        sentAgo: 'sent {{when}}',
+        blocked: 'May rule you out',
         sweepTitle: 'Archive low scores',
         sweepBody: 'Every new job scored under {{score}} goes to Archived. You can still find them there.',
         swept: '{{count}} jobs archived',
@@ -569,6 +596,7 @@ export default {
         due: 'Follow up',
         dueCount: '{{count}} to write to',
         dueToday: 'Follow-ups due',
+        next: 'Follow up on {{date}}',
         dueNone: 'Nobody to write to today',
         since: 'Since {{date}}',
         drop: 'Drop a card here',

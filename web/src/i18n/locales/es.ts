@@ -17,6 +17,8 @@ const es: Messages = {
         language: 'Idioma',
         removeChip: 'Quitar {{chip}}',
         undo: 'Deshacer',
+        broke: 'Esta página falló.',
+        retry: 'Reintentar',
         close: 'Cerrar'
     },
     nav: {
@@ -311,6 +313,21 @@ const es: Messages = {
         }
     },
     kit: {
+        questionHint: 'Para lo que solo pregunta este formulario. Si la respuesta queda bien, guárdala en tus respuestas.',
+        chars: '{{chars}} caracteres',
+        fromAngles: 'Los textos parten de {{count}} puntos encontrados en la web sobre esta empresa',
+        fromAngles_one: 'Los textos parten de {{count}} punto encontrado en la web sobre esta empresa',
+        researchFirst: 'Investiga la empresa antes.',
+        researchFirstHint: 'Así la carta habla de lo que hacen, no solo de ti.',
+        keep: 'Guardar en mis respuestas',
+        kept: 'Guardada en tus respuestas',
+        keepHint: 'Aparece aquí en cada empleo, y la IA la usa cuando la pregunta vuelva.',
+        answersFilter: 'Filtrar respuestas',
+        answersNone: 'Ninguna respuesta guardada con eso.',
+        points: 'En qué se apoya el texto:',
+        missingFix: 'Añadirlo al perfil',
+        sent: '¿Lo enviaste?',
+        sentHint: 'Márcalo y pitjob te recuerda retomar en {{count}} días.',
         title: 'Textos para el formulario',
         hint: 'Cada formulario pide algo distinto. Escribe solo lo que pide este y cópialo.',
         write: 'Escribir',
@@ -345,6 +362,13 @@ const es: Messages = {
         maybe: 'Mirar mejor',
         no: 'Saltar'
     },
+    follow: {
+        sent: 'Enviado el {{date}} ({{when}}).',
+        due: 'Toca retomar.',
+        next: 'Retomar el {{date}} ({{when}}).',
+        write: 'Escribir el seguimiento',
+        done: 'Ya escribí, recordar en {{count}} días'
+    },
     sort: {
         score: 'Mejor encaje',
         newest: 'Más nuevos',
@@ -358,6 +382,7 @@ const es: Messages = {
         a: 'marcar como enviado',
         x: 'descartarlo',
         f: 'favorito',
+        tabs: 'leer, postularse, notas',
         slash: 'buscar',
         help: 'esta lista'
     },
@@ -406,6 +431,8 @@ const es: Messages = {
         versionsDropped_other: '{{count}} versiones descartadas',
         sweep: 'Archivar empleos nuevos con puntaje menor a {{score}}...',
         sweepConfirm: 'Archivar',
+        sentAgo: 'enviado {{when}}',
+        blocked: 'Puede dejarte fuera',
         sweepTitle: 'Archivar puntajes bajos',
         sweepBody: 'Todo empleo nuevo con puntaje menor a {{score}} va a Archivados. Ahí los puedes seguir encontrando.',
         swept: '{{count}} empleos archivados',
@@ -569,6 +596,7 @@ const es: Messages = {
         due: 'Retomar',
         dueCount: '{{count}} por escribir',
         dueToday: 'Por retomar',
+        next: 'Retomar el {{date}}',
         dueNone: 'Nadie a quien escribir hoy',
         since: 'Desde el {{date}}',
         drop: 'Suelta una tarjeta aquí',

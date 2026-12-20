@@ -243,7 +243,10 @@ export function ActiveFilters({ picked, onChange }: {
                     key={key}
                     type="button"
                     onClick={() => onChange({ ...picked, [key]: undefined })}
-                    className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary"
+                    className={cn(
+                        'inline-flex items-center gap-1 rounded-sm bg-primary/10',
+                        'px-2 py-0.5 text-sm text-primary'
+                    )}
                 >
                     {label(key, value)}
                     <X className="h-3 w-3" aria-label={t('filters.remove')} />

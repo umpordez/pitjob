@@ -111,17 +111,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
             >
                 <Section title={t('profile.about')}>
                     <div className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <Field
                                 label={t('profile.name')}
                                 value={values.name}
                                 onChange={e => change({ name: e.target.value })}
-                            />
-                            <Field
-                                label={t('profile.headline')}
-                                placeholder={t('profile.headlineHint')}
-                                value={values.headline}
-                                onChange={e => change({ headline: e.target.value })}
                             />
                             <Field
                                 label={t('profile.location')}
@@ -130,6 +124,12 @@ function ProfileForm({ profile }: { profile: Profile }) {
                                 onChange={e => change({ location: e.target.value })}
                             />
                         </div>
+                        <Field
+                            label={t('profile.headline')}
+                            placeholder={t('profile.headlineHint')}
+                            value={values.headline}
+                            onChange={e => change({ headline: e.target.value })}
+                        />
                         <Chips
                             label={t('profile.skills')}
                             hint={t('profile.skillsHint')}

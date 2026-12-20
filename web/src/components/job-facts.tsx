@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { daysUntil } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
 
 /** "3d", "2w", "4mo": how long ago a calendar day was. */
@@ -70,4 +71,10 @@ export function mySkills(skills: string[] = []): Set<string> {
         }
     }
     return set;
+}
+
+/** Applied, and the day to write again has come. */
+export function isDue(job: Pick<Job, 'status' | 'follow_up_on'>): boolean {
+    return job.status === 'applied' && !!job.follow_up_on
+        && daysUntil(job.follow_up_on) <= 0;
 }

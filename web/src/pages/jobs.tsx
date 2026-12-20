@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     ChevronLeft,
     ChevronRight,
@@ -7,23 +7,20 @@ import {
     Plus,
     Radar,
     Search,
-    Star,
     X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Field } from '@/components/field';
-import { JobDetail, type Tab } from '@/components/job-detail';
-import { ago, mySkills, payOf, useFactsLine } from '@/components/job-facts';
+import { AddJob } from '@/components/add-job';
+import { JobDetail, TABS, type Tab } from '@/components/job-detail';
+import { mySkills } from '@/components/job-facts';
 import { ActiveFilters, FilterMenu, type Picked } from '@/components/job-filters';
-import { Tag } from '@/components/page';
-import { ScoreBadge } from '@/components/score-badge';
+import { JobRow } from '@/components/job-row';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
-    DialogFooter,
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
@@ -34,23 +31,23 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
-import { useAddJobFromUrl, useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
+import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
-import { heatText } from '@/lib/facts';
 import { cn } from '@/lib/utils';
-import { employerOf } from '@shared/company';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/versions';
 
 // "Archive everything under": the first is what the AI calls a "no".
 const SWEEP_SCORES = [55, 40, 70];
-const SHORTCUTS = ['j', 'k', 'o', 's', 'a', 'x', 'f', '/', '?'] as const;
+// Each key and the name of what it does, under `shortcuts` in i18n.
+const SHORTCUTS = [
+    ['j', 'j'], ['k', 'k'], ['o', 'o'], ['s', 's'], ['a', 'a'], ['x', 'x'], ['f', 'f'],
+    ['1 2 3', 'tabs'], ['/', 'slash'], ['?', 'help']
+] as const;
 const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
 
 /** Keys only act on the list when nobody is typing. */
@@ -95,7 +92,7 @@ export default function JobsPage() {
     const { data: hunts } = useHunts();
     const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
-    const { data, isPlaceholderData } = useJobs({
+    const { data, isPlaceholderData, error, refetch, isFetching } = useJobs({
         ...paging.filters, ...picked, status, sort, since,
         favorite: picked.favorite || undefined,
         pile: inbox ? pile : undefined
@@ -232,6 +229,11 @@ export default function JobsPage() {
                 setHelping(true);
                 return;
             }
+            const wanted = TABS[Number(e.key) - 1];
+            if (wanted && selectedId) {
+                setTab(wanted);
+                return;
+            }
             if (!rows.length) {
                 return;
             }
@@ -290,7 +292,12 @@ export default function JobsPage() {
                     </div>
                     <div className="flex gap-2">
                         <div className="relative min-w-0 flex-1">
-                            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Search
+                                className={cn(
+                                    'absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
+                                    'text-muted-foreground'
+                                )}
+                            />
                             <input
                                 ref={searchBox}
                                 value={paging.search}
@@ -298,7 +305,10 @@ export default function JobsPage() {
                                 onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()}
                                 placeholder={t('jobs.search')}
                                 aria-label={t('jobs.search')}
-                                className="h-9 w-full rounded-md border bg-transparent pl-8 pr-2 text-sm placeholder:text-muted-foreground"
+                                className={cn(
+                                    'h-9 w-full rounded-md border bg-transparent pl-8 pr-2',
+                                    'text-sm placeholder:text-muted-foreground'
+                                )}
                             />
                         </div>
                         <FilterMenu
@@ -343,36 +353,16 @@ export default function JobsPage() {
                         <button
                             type="button"
                             onClick={() => setParams({}, { replace: true })}
-                            className="inline-flex items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary"
+                            className={cn(
+                                'inline-flex items-center gap-1 rounded-sm bg-primary/10',
+                                'px-2 py-0.5 text-sm text-primary'
+                            )}
                         >
                             {t('jobs.fromLastHunt')}
                             <X className="h-3 w-3" aria-label={t('filters.remove')} />
                         </button>
                     )}
-                    {inbox && piles && (
-                        <div role="group" aria-label={t('jobs.piles')} className="flex flex-wrap gap-0.5">
-                            {PILES.map(option => (
-                                <button
-                                    key={option}
-                                    type="button"
-                                    aria-pressed={option === pile}
-                                    title={t(`pileHints.${option}`)}
-                                    onClick={() => pickPile(option)}
-                                    className={cn(
-                                        'whitespace-nowrap rounded-md px-1.5 py-1 text-sm',
-                                        option === pile
-                                            ? 'bg-primary/10 font-medium text-primary'
-                                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                                    )}
-                                >
-                                    {t(`piles.${option}`)}
-                                    <span className="ml-1 text-xs font-normal tabular-nums">
-                                        {piles[option]}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                    )}
+                    {inbox && piles && <Piles counts={piles} pile={pile} onPick={pickPile} />}
                     <div className="flex items-center gap-2 text-sm">
                         <button
                             type="button"
@@ -382,7 +372,8 @@ export default function JobsPage() {
                                 ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
                             })}
                             className={cn(
-                                'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 hover:border-primary',
+                                'inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5',
+                                'hover:border-primary',
                                 picked.heat === 'hot'
                                     && 'border-primary bg-primary/10 font-medium text-primary'
                             )}
@@ -401,7 +392,9 @@ export default function JobsPage() {
                                 className="rounded-sm bg-background py-0.5 text-foreground"
                             >
                                 {SORTS.map(option => (
-                                    <option key={option} value={option}>{t(`sort.${option}`)}</option>
+                                    <option key={option} value={option}>
+                                        {t(`sort.${option}`)}
+                                    </option>
                                 ))}
                             </select>
                         </label>
@@ -426,7 +419,20 @@ export default function JobsPage() {
                             )}
                         </p>
                     )}
-                    {!data && (
+                    {!data && error && (
+                        <div className="space-y-3 p-8 text-center">
+                            <p className="text-sm text-destructive">{error.message}</p>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={isFetching}
+                                onClick={() => void refetch()}
+                            >
+                                {t('common.retry')}
+                            </Button>
+                        </div>
+                    )}
+                    {!data && !error && (
                         <div className="space-y-4 p-4">
                             {[1, 2, 3, 4, 5].map(n => <Skeleton key={n} className="h-14" />)}
                         </div>
@@ -452,7 +458,12 @@ export default function JobsPage() {
                 </div>
 
                 {data && data.totalPages > 1 && (
-                    <footer className="flex items-center justify-end gap-1 border-t px-4 py-2 text-sm text-muted-foreground">
+                    <footer
+                        className={cn(
+                            'flex items-center justify-end gap-1 border-t px-4 py-2',
+                            'text-sm text-muted-foreground'
+                        )}
+                    >
                         <Button
                             variant="ghost"
                             size="icon"
@@ -496,8 +507,8 @@ export default function JobsPage() {
                         onClose={() => select(null)}
                     />
                 ) : (
-                    <div className="flex h-full items-center justify-center p-10 text-center text-muted-foreground">
-                        <div className="max-w-sm space-y-2">
+                    <div className="flex h-full items-center justify-center p-10">
+                        <div className="max-w-sm space-y-2 text-center text-muted-foreground">
                             <p>{t('jobs.pick')}</p>
                             <p className="text-sm">{t('jobs.pickKeys')}</p>
                         </div>
@@ -519,110 +530,63 @@ export default function JobsPage() {
             </Dialog>
 
             <Dialog open={helping} onOpenChange={setHelping}>
-                <DialogContent className="max-w-sm" aria-describedby={undefined}>
-                    <DialogHeader>
-                        <DialogTitle>{t('jobs.shortcuts')}</DialogTitle>
-                    </DialogHeader>
-                    <dl className="grid grid-cols-[2.5rem_1fr] gap-y-2 text-sm">
-                        {SHORTCUTS.map(key => (
-                            <div key={key} className="contents">
-                                <dt>
-                                    <kbd className="rounded-sm border px-1.5 py-0.5">{key}</kbd>
-                                </dt>
-                                <dd>{t(`shortcuts.${key === '/' ? 'slash' : key === '?' ? 'help' : key}`)}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </DialogContent>
+                <Shortcuts />
             </Dialog>
         </div>
     );
 }
 
-const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
-
-/**
- * What it takes to choose which one to open, and no more. Color only
- * for what decides: is it fresh, does it pay, can they be hired.
- */
-function JobRow({ job, others, selected, onSelect }: {
-    job: Job;
-    /** How many more versions of it there are. */
-    others: number;
-    selected: boolean;
-    onSelect: () => void;
+/** The inbox in four, with how many wait in each. */
+function Piles({ counts, pile, onPick }: {
+    counts: Record<Pile, number>;
+    pile: Pile;
+    onPick: (pile: Pile) => void;
 }) {
     const { t } = useTranslation();
-    const facts = useFactsLine()(job);
-    const pay = payOf(job);
-    const closed = !!job.utc_closed_on;
     return (
-        <button
-            type="button"
-            aria-current={selected}
-            onClick={onSelect}
-            ref={element => {
-                // j and k can walk past the edge of the screen.
-                if (selected) {
-                    element?.scrollIntoView({ block: 'nearest' });
-                }
-            }}
-            className={cn(
-                'flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2.5',
-                'text-left hover:bg-card focus-visible:-outline-offset-2',
-                selected && 'border-primary bg-card'
-            )}
-        >
-            <ScoreBadge job={job} />
-            <span className="min-w-0 flex-1 space-y-1">
-                <span className="line-clamp-2 font-semibold leading-snug">{job.title}</span>
-                <span className="flex items-baseline gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate" title={facts}>
-                        {employerOf(job).name}
-                        {job.client && (
-                            <span className="text-muted-foreground">
-                                {` ${t('client.via', { agency: job.company })}`}
-                            </span>
-                        )}
-                        {facts && (
-                            <span className="text-muted-foreground">{` · ${facts}`}</span>
-                        )}
+        <div role="group" aria-label={t('jobs.piles')} className="flex flex-wrap gap-0.5">
+            {PILES.map(option => (
+                <button
+                    key={option}
+                    type="button"
+                    aria-pressed={option === pile}
+                    title={t(`pileHints.${option}`)}
+                    onClick={() => onPick(option)}
+                    className={cn(
+                        'whitespace-nowrap rounded-md px-1.5 py-1 text-sm',
+                        option === pile
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                >
+                    {t(`piles.${option}`)}
+                    <span className="ml-1 text-xs font-normal tabular-nums">
+                        {counts[option]}
                     </span>
-                    {job.favorite && (
-                        <Star className="h-3.5 w-3.5 shrink-0 self-center fill-maybe text-maybe" />
-                    )}
-                    <span
-                        title={heatText(t, job.heat_why)}
-                        className="shrink-0 text-xs tabular-nums text-muted-foreground"
-                    >
-                        {ago(t, job.posted_on)}
-                    </span>
-                </span>
-                <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
-                    {closed && <Tag>{t('heats.closed')}</Tag>}
-                    {!closed && job.heat === 'hot' && (
-                        <Tag tone="action">
-                            <Flame className="h-3 w-3" />
-                            {t('heats.hot')}
-                        </Tag>
-                    )}
-                    {!closed && job.heat === 'ghost' && (
-                        <Tag tone="blocker">{t('heats.ghost')}</Tag>
-                    )}
-                    {job.eligible && (
-                        <Tag tone={ELIGIBLE_TONES[job.eligible]}>
-                            {t(`eligible.${job.eligible}`)}
-                        </Tag>
-                    )}
-                    {pay && (
-                        <Tag tone="go">
-                            <span title={pay} className="max-w-56 truncate">{pay}</span>
-                        </Tag>
-                    )}
-                    {others > 0 && <Tag>{t('jobs.versions', { count: others })}</Tag>}
-                </span>
-            </span>
-        </button>
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function Shortcuts() {
+    const { t } = useTranslation();
+    return (
+        <DialogContent className="max-w-sm" aria-describedby={undefined}>
+            <DialogHeader>
+                <DialogTitle>{t('jobs.shortcuts')}</DialogTitle>
+            </DialogHeader>
+            <dl className="grid grid-cols-[4rem_1fr] gap-y-2 text-sm">
+                {SHORTCUTS.map(([key, name]) => (
+                    <div key={key} className="contents">
+                        <dt>
+                            <kbd className="rounded-sm border px-1.5 py-0.5">{key}</kbd>
+                        </dt>
+                        <dd>{t(`shortcuts.${name}`)}</dd>
+                    </div>
+                ))}
+            </dl>
+        </DialogContent>
     );
 }
 
@@ -672,108 +636,5 @@ function NoJobs() {
                 <Link to="/welcome">{t('welcome.open')}</Link>
             </Button>
         </div>
-    );
-}
-
-// Mounts with its dialog, so it always starts clean.
-function AddJob({ onClose, onAdded }: {
-    onClose: () => void;
-    onAdded: (job: Job) => void;
-}) {
-    const { t } = useTranslation();
-    const fromUrl = useAddJobFromUrl();
-    const save = useSaveJob();
-    const [byHand, setByHand] = useState(false);
-    const [values, setValues] = useState({
-        url: '', title: '', company: '', description: ''
-    });
-    const change = (changes: Partial<typeof values>) =>
-        setValues(current => ({ ...current, ...changes }));
-    const pending = fromUrl.isPending || save.isPending;
-
-    function handleSubmit(e: FormEvent) {
-        e.preventDefault();
-        const onSuccess = ({ job }: { job: Job }) => {
-            toast.success(t('jobs.added'));
-            onAdded(job);
-        };
-        if (byHand) {
-            save.mutate(values, { onSuccess });
-        } else {
-            fromUrl.mutate(values.url, { onSuccess });
-        }
-    }
-
-    return (
-        <DialogContent className="max-w-md" aria-describedby={undefined}>
-            <DialogHeader>
-                <DialogTitle>{t('jobs.add')}</DialogTitle>
-            </DialogHeader>
-            <div className="flex gap-2">
-                {[false, true].map(option => (
-                    <Button
-                        key={String(option)}
-                        size="sm"
-                        variant={option === byHand ? 'default' : 'outline'}
-                        aria-pressed={option === byHand}
-                        onClick={() => setByHand(option)}
-                    >
-                        {t(option ? 'jobs.byHand' : 'jobs.fromUrl')}
-                    </Button>
-                ))}
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-4">
-                {byHand && (
-                    <>
-                        <Field
-                            label={t('jobs.jobTitle')}
-                            value={values.title}
-                            onChange={e => change({ title: e.target.value })}
-                            maxLength={300}
-                            required
-                            autoFocus
-                        />
-                        <Field
-                            label={t('jobs.company')}
-                            value={values.company}
-                            onChange={e => change({ company: e.target.value })}
-                            maxLength={200}
-                        />
-                    </>
-                )}
-                <Field
-                    label={t('jobs.url')}
-                    type="url"
-                    placeholder="https://"
-                    value={values.url}
-                    onChange={e => change({ url: e.target.value })}
-                    required={!byHand}
-                    autoFocus={!byHand}
-                />
-                {byHand ? (
-                    <div className="space-y-2">
-                        <Label htmlFor="add-description">{t('jobs.description')}</Label>
-                        <Textarea
-                            id="add-description"
-                            rows={6}
-                            value={values.description}
-                            onChange={e => change({ description: e.target.value })}
-                        />
-                    </div>
-                ) : (
-                    <p className="text-xs text-muted-foreground">{t('jobs.fromUrlHint')}</p>
-                )}
-                <DialogFooter>
-                    <Button type="button" variant="outline" onClick={onClose}>
-                        {t('common.cancel')}
-                    </Button>
-                    <Button type="submit" disabled={pending}>
-                        {t(pending
-                            ? (byHand ? 'common.saving' : 'jobs.reading')
-                            : 'jobs.add')}
-                    </Button>
-                </DialogFooter>
-            </form>
-        </DialogContent>
     );
 }
