@@ -12,7 +12,7 @@ import {
     type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ago, payOf, sortSkills } from '@/components/job-facts';
+import { ago, payOf, postedOn, sortSkills } from '@/components/job-facts';
 import { Section, Tag } from '@/components/page';
 import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
@@ -139,7 +139,9 @@ export function ReadTab({
 }
 
 const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
-const HEAT_TONES = { hot: 'action', warm: 'quiet', cold: 'quiet', ghost: 'blocker' } as const;
+const HEAT_TONES = {
+    hot: 'action', warm: 'quiet', undated: 'quiet', cold: 'maybe', ghost: 'blocker'
+} as const;
 
 /**
  * What the company does, what the work is and with what: enough to know
@@ -408,6 +410,7 @@ function Terms({ job }: { job: Job }) {
     const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
         || job.location;
     const monthly = monthlyPay(payOf(job));
+    const posted = postedOn(job);
     const terms: {
         name: string;
         value: string;
@@ -437,12 +440,12 @@ function Terms({ job }: { job: Job }) {
         },
         {
             name: t('facts.posted'),
-            value: job.posted_on
-                ? `${formatCalendarDate(job.posted_on)} (${ago(t, job.posted_on)})`
+            value: posted
+                ? `${formatCalendarDate(posted)} (${ago(t, posted)})`
                 : '',
             note: job.utc_closed_on
                 ? t('fit.closed')
-                : job.heat && job.heat !== 'warm' ? t(`fit.heat.${job.heat}`) : undefined,
+                : heatText(t, job.heat === 'ghost' ? job.heat_why : job.heat_why.slice(0, 1)),
             tone: job.utc_closed_on ? 'blocker' : job.heat ? HEAT_TONES[job.heat] : undefined
         }
     ];
@@ -606,7 +609,7 @@ function More({ job }: { job: Job }) {
         [t('facts.level'), job.seniority && t(`seniorities.${job.seniority}`)],
         [t('facts.where'), job.location],
         [t('facts.hirer'), job.hirer && t(`hirers.${job.hirer}`)],
-        [t('facts.timing'), heatText(t, job.heat_why)],
+        [t('facts.timing'), job.heat === 'ghost' ? '' : heatText(t, job.heat_why.slice(1))],
         [t('facts.found'), (
             <>
                 {[job.source, link && link.host !== job.source && link.host]

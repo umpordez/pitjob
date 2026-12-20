@@ -161,57 +161,29 @@ real jobs: no false alarms, but no test on real scams either. Most scams arrive 
 
 ## 7. The rules
 
-Pure function, no AI. **Age** = days since the earliest of `posted_first` and `first_seen`; for Lever, since `first_seen`
-when watched. Start at **50** and add.
+Pure function, no AI (`shared/heat.ts`). **Age** = days since the earliest date a site gave, or since it was first seen,
+whichever is older. It settles the level alone:
 
-| # | Rule | Points | Line to show | Basis |
-|---|---|---|---|---|
-| A1 | 0-2 days | +30 | Posted {n} days ago: most people apply in the first two | data for the cut, judgement for the points |
-| A2 | 3-7 days | +20 | Up for {n} days: still in its first week | data (median ad life 7 days) |
-| A3 | 8-14 days | +5 | Up for {n} days: probably interviewing | judgement |
-| A4 | 15-30 days | 0 | Up for {n} days: hiring takes about 40 | data |
-| A5 | 31-60 days | -15 | Open {n} days: past the usual time to hire | data for the cut (40 days), rounded |
-| A6 | 61-90 days | -25 | Open {n} days: the first wave is long gone | judgement |
-| A7 | over 90 days | -35 | Open {n} days | judgement |
-| A8 | no date | -5 | No date: we first saw it {n} days ago | judgement |
-| A9 | date from a feed or the web | half of A1-A3 | The date is the job board's, it may be older | official for Ashby's meaning, judgement here |
-| A10 | Lever, not watched, over 30 days | -15 at most | Lever tells when it was created, not published | measured |
-| D1 | link to the company's own ATS | +5 | Straight to the company | vendor data |
-| D2 | names the region of the profile | +10 | Open to where you live: smaller pool | judgement |
-| D3 | `URGENT`, only up to 14 days | +10 | Says it starts right away | judgement |
-| D4 | `BACKFILL` | +10 | Replaces someone: the seat already exists | judgement |
-| D5 | `FIRST_TITLE` in title or `FIRST` | +10 | You would talk to whoever decides | judgement |
-| D6 | `SEVERAL` | +5 | More than one opening | judgement |
-| D7 | 3+ different engineering titles new at the company in 14 days, watched | +5 | {company} opened {n} engineering jobs in two weeks | judgement |
-| D8 | `EXISTING` | +5 | States that the vacancy exists | law (Ontario), points judgement |
-| N1 | `hirer = agency` | -10 | Staffing firm: the client may not be named | judgement |
-| N2 | 1 repost or return | -5 | Posted again: first on {date} | judgement |
-| N3 | 2 or more in 180 days | -15 | Posted {n} times since {date} | judgement |
+| Level | Name on screen | When | Basis |
+|---|---|---|---|
+| `hot` | First week | 0-7 days | data: 60% of applications in four days, median ad life 7 |
+| `warm` | Up to a month | 8-30 days | data: hiring takes about 40 |
+| `cold` | Over a month | 31 days or more | data for the cut, rounded |
+| `undated` | No date | no date, or a Lever record over 30 days old, and first seen up to 30 days ago | measured |
+| `ghost` | Doubtful | below | judgement, but for the pools |
 
-D1-D8 together add at most **+20**, so wording cannot make an old ad hot.
+**Doubtful**, any one of: Greenhouse `internal_job_id` null; `POOL_TITLE` in the title; `NOT_OPEN` in the text;
+`PAY_TO_WORK`; two of `CHAT_ONLY`, `FREE_MAIL`, `SHORT_LINK`, `ID_FIRST`, `RUN_REPO`, `EASY_MONEY`.
+Or **two** of: over 90 days; 2+ reposts; `ALWAYS`; `URGENT` and over 30 days; agency and over 30 days.
+Never hide or archive by it.
 
-**Levels, in this order:**
+Everything else (`URGENT`, `BACKFILL`, `FIRST`, `SEVERAL`, `EXISTING`, 3+ jobs opened in 14 days, reposts) is **told next
+to the level and moves nothing**.
 
-1. **Closed** (not a level, hide it): see section 4.
-2. **Ghost risk**, any one of: Greenhouse `internal_job_id` null; `POOL_TITLE` in the title; `NOT_OPEN` in the text; over
-   180 days on a trusted date (Greenhouse, Ashby, Recruitee, or watched).
-   Or **two** of: over 90 days on a trusted date; 2+ reposts; bumped date; `ALWAYS` in the text; `URGENT` and over 30
-   days; agency and over 30 days.
-   Lines: "The company says it is a talent pool", "Open {n} days", "Posted {n} times", "The date was renewed, up since
-   {date}", "Says it is always hiring", "Urgent for {n} days".
-3. **Hot**: 75 or more, 14 days or less, no scam warning.
-4. **Warm**: 50 or more.
-5. **Cold**: the rest.
-
-Only the pool signs rest on evidence. 90, 180 and "two of" are judgement, set so that age alone does not condemn a job
-before six months. Say "ghost *risk*", and never hide or archive by it.
-
-**Scam warning**, apart from heat: `PAY_TO_WORK` alone, or two of `CHAT_ONLY`, `FREE_MAIL`, `SHORT_LINK`, `ID_FIRST`,
-`RUN_REPO`, `EASY_MONEY`. Line: "Check before answering: {what matched}". It blocks "hot".
-
-**Tried on the 1,558 engineering jobs** (posted date only, no history yet): 150 (10%) hot, 343 (22%) warm, 803 (52%) cold, 262 (17%) ghost risk. Every hot one was 7
-days old or less; on a direct board that is exactly A1 or A2 plus D1. It checks that the split is usable, not that the
-levels predict a reply. Heat says *when*, `match` and `score` say *whether*: order by score, then heat.
+**Why not points.** Until 2026-12-20 each of these added or took points from 50. On 4,331 open jobs it called a job posted
+the same day "warm" because it came from a feed, one with no date seen that day "cold: likely far along", and one of 14
+days "hot" with "probably interviewing" as the reason. Over 180 days was "ghost" by itself, good companies included.
+Nobody could tell what a level meant. It says *when*; `match` and `score` say *whether*: order by score, then this.
 
 ```js
 const POOL_TITLE = /\b(?:talent (?:pool|community|pipeline|bank|network)|general (?:application|interest)|open application|future (?:opportunit(?:y|ies)|openings?|roles?)|expressions? of interest|speculative application|evergreen|always hiring)\b|banco de (?:talentos|curr[íi]culos)|candidatura espont[âa]nea|cadastro (?:de )?reserva|vagas? futuras?/i;
@@ -236,7 +208,7 @@ Run them on title + text with whitespace collapsed. In the trial, `POOL_TITLE` o
 on the body it was not ("future roles", "building a pipeline" are ordinary words), hence the two separate patterns.
 
 **Check it with their own data.** After 30 applications compare replies by age band and source kind; after 3 weeks of
-sightings use the real days-to-close instead of Dice's 7. Then move the points.
+sightings use the real days-to-close instead of Dice's 7. Then move the cuts.
 
 ## Not found
 

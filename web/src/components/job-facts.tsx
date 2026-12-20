@@ -20,6 +20,10 @@ export function ago(t: TFunction, day: string | null): string {
         : t('ago.months', { count: Math.floor(days / 30) });
 }
 
+/** When it first went up: a renewed ad moves the other date forward. */
+export const postedOn = (job: Job): string | null =>
+    job.first_posted_on ?? job.posted_on;
+
 /**
  * The few words that place a job: where and on what contract. Being
  * remote is what everybody looks for, so only the exception is said.

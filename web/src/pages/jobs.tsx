@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
     ChevronLeft,
     ChevronRight,
+    Clock,
     Ellipsis,
-    Flame,
     Plus,
     Radar,
     Search,
@@ -378,8 +378,8 @@ export default function JobsPage() {
                                     && 'border-primary bg-primary/10 font-medium text-primary'
                             )}
                         >
-                            <Flame className="h-3.5 w-3.5" />
-                            {t('jobs.hotOnly')}
+                            <Clock className="h-3.5 w-3.5" />
+                            {t('heats.hot')}
                         </button>
                         <label className="ml-auto flex items-center gap-1.5 text-muted-foreground">
                             {t('jobs.sort')}

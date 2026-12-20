@@ -103,37 +103,30 @@ export default {
         months_one: '{{count}}mo'
     },
     heats: {
-        hot: 'Hot',
-        warm: 'Warm',
-        cold: 'Cold',
-        ghost: 'Ghost?',
+        hot: 'First week',
+        warm: 'Up to a month',
+        undated: 'No date',
+        cold: 'Over a month',
+        ghost: 'Doubtful',
         closed: 'Closed'
     },
     // The codes of shared/heat.ts.
     heatWhy: {
-        posted_today: 'Posted today: most people apply in the first two days',
-        posted_days_ago: 'Posted {{count}} days ago: most people apply in the first two',
-        posted_days_ago_one: 'Posted {{count}} day ago: most people apply in the first two',
-        first_week: 'Up for {{count}} days: still in its first week',
-        likely_interviewing: 'Up for {{count}} days: probably interviewing',
-        up_for_weeks: 'Up for {{count}} days: hiring takes about 40',
-        past_usual_time: 'Open {{count}} days: past the usual time to hire',
-        first_wave_gone: 'Open {{count}} days: the first wave is long gone',
+        first_week: 'In its first week: most people apply in the first days',
+        still_hiring: 'Still in time: hiring takes about 40 days',
+        past_usual_time: 'Past the usual time to hire: make sure it is still open before you put work into it',
         open_for_days: 'Open {{count}} days',
         no_date_seen_today: 'No date: we first saw it today',
         no_date_seen_days_ago: 'No date: we first saw it {{count}} days ago',
         no_date_seen_days_ago_one: 'No date: we first saw it {{count}} day ago',
         date_of_the_board: 'The date is the job board\'s, it may be older',
         created_not_published: 'Lever tells when it was created, not published',
-        open_where_you_live: 'Names where you live: fewer people can apply',
         starts_right_away: 'Says it starts right away',
         replaces_someone: 'Replaces someone: the seat already exists',
         first_hire: 'You would talk to whoever decides',
         several_openings: 'More than one opening',
         company_opened_jobs: 'They opened {{count}} engineering jobs in two weeks',
         vacancy_exists: 'States that the vacancy exists',
-        straight_to_company: 'Straight to the company',
-        staffing_firm: 'Staffing firm: the client may not be named',
         posted_times: 'Posted {{count}} times',
         posted_again: 'Posted again',
         talent_pool: 'The company says it is a talent pool',
@@ -266,7 +259,7 @@ export default {
         hirer: 'Posted by',
         found: 'Found on',
         posted: 'Posted',
-        timing: 'Timing',
+        timing: 'About the posting',
         unknown: 'Not stated',
         skills: 'Skills it names',
         skillsHint: 'Checked ones are in your profile.',
@@ -275,12 +268,6 @@ export default {
     },
     fit: {
         closed: 'No longer on the company\'s board',
-        heat: {
-            hot: 'Hot: apply today',
-            warm: 'Warm',
-            cold: 'Cold: likely far along',
-            ghost: 'Possible ghost job'
-        },
         howToApply: 'How to apply',
         requires: 'What it requires',
         close: 'close',
@@ -298,7 +285,7 @@ export default {
         favorites: 'Favorites',
         scoreFrom: 'Score {{score}} or more',
         groups: {
-            heat: 'Timing',
+            heat: 'Posted',
             score: 'Score',
             skill: 'Skill',
             area: 'Area',
@@ -371,8 +358,7 @@ export default {
     },
     sort: {
         score: 'Best fit',
-        newest: 'Newest',
-        heat: 'Hottest'
+        newest: 'Newest'
     },
     shortcuts: {
         j: 'next job',
@@ -402,8 +388,7 @@ export default {
         favorites: 'Favorites',
         favorite: 'Favorite',
         sort: 'Sort by',
-        hotOnly: 'Hot only',
-        hotHint: 'Posted in the last days, or hiring soon: the best time to apply',
+        hotHint: 'Most people apply in the first days: start with these',
         fromLastHunt: 'From the last search',
         empty: 'No jobs yet',
         emptyBody: 'Give it your resume and it finds and scores jobs for you. It takes a few minutes.',

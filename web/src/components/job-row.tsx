@@ -1,6 +1,6 @@
-import { Flame, Star } from 'lucide-react';
+import { Clock, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
+import { ago, isDue, payOf, postedOn, useFactsLine } from '@/components/job-facts';
 import { Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { heatText } from '@/lib/facts';
@@ -70,7 +70,9 @@ export function JobRow({ job, others, selected, onSelect }: {
                     >
                         {sent
                             ? t('jobs.sentAgo', { when: ago(t, sent) })
-                            : ago(t, job.posted_on)}
+                            : job.heat === 'undated'
+                                ? t('heats.undated')
+                                : ago(t, postedOn(job))}
                     </span>
                 </span>
                 <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
@@ -78,7 +80,7 @@ export function JobRow({ job, others, selected, onSelect }: {
                     {closed && <Tag>{t('heats.closed')}</Tag>}
                     {!closed && !sent && job.heat === 'hot' && (
                         <Tag tone="action">
-                            <Flame className="h-3 w-3" />
+                            <Clock className="h-3 w-3" />
                             {t('heats.hot')}
                         </Tag>
                     )}

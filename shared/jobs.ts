@@ -42,16 +42,19 @@ export const REMOTE = ['remote', 'hybrid', 'onsite', 'unclear'] as const;
 export type Remote = typeof REMOTE[number];
 
 /**
- * hot: new, or wanted soon: apply today.
- * warm: still fine.
- * cold: old, likely far along or filled.
+ * hot: in its first week.
+ * warm: up to a month.
+ * undated: nobody tells when it was posted.
+ * cold: over a month, likely far along or filled.
  * ghost: signs that nobody is being hired for it, or that it is a scam.
+ *
+ * In the order to read them.
  */
-export const HEATS = ['hot', 'warm', 'cold', 'ghost'] as const;
+export const HEATS = ['hot', 'warm', 'undated', 'cold', 'ghost'] as const;
 
 export type Heat = typeof HEATS[number];
 
-export const SORTS = ['score', 'newest', 'heat'] as const;
+export const SORTS = ['score', 'newest'] as const;
 
 export type Sort = typeof SORTS[number];
 

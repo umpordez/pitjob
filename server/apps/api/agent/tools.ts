@@ -139,7 +139,9 @@ export function makeTools(db: Knex, jobhunter: Jobhunter): Tool[] {
                 remote: z.enum(REMOTE).optional(),
                 eligible: z.enum(ELIGIBLE).optional(),
                 heat: z.enum(HEATS).optional().describe(
-                    'hot: apply today; ghost: likely not a real opening'
+                    'by how long it has been up. hot: first week; warm: up '
+                    + 'to a month; cold: over a month; undated: no date; '
+                    + 'ghost: likely not a real opening, or a scam'
                 ),
                 source: z.string().optional(),
                 favorite: z.boolean().optional(),

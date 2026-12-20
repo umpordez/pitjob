@@ -108,9 +108,6 @@ export function profileRoutes(db: Knex): Router {
         // them did too.
         const jobs = new JobModel(db);
         await jobs.rematch(profile.known);
-        if (changes.location !== undefined) {
-            await jobs.reheat();
-        }
         res.json({ ok: true, profile });
     });
 

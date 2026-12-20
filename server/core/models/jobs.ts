@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import {
+    HEATS,
     APPLIED,
     PILES,
     STATUSES,
@@ -27,7 +28,6 @@ import {
     type Facts,
     type Hirer,
     type Readable,
-    type Region,
     type Seniority
 } from '../../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../../shared/heat.js';
@@ -41,7 +41,6 @@ import {
 import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
 import { chunks } from '../util.js';
-import { ProfileModel } from './profile.js';
 
 // The list leaves the description out: it is most of the weight.
 const LIST_COLUMNS = [
@@ -52,28 +51,26 @@ const LIST_COLUMNS = [
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
     'requirements', 'how_to_apply', 'heat', 'heat_why',
-    'utc_last_seen_on', 'reposts', 'utc_closed_on',
+    'first_posted_on', 'utc_last_seen_on', 'reposts', 'utc_closed_on',
     'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
 
 // A closed job goes under the open ones, whatever its score.
 const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 
+const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
+
 const ORDER = {
     // What nobody has read yet and looks like a ghost goes last.
-    // Scores come in round numbers: among equals, the hot ones first.
+    // Scores come in round numbers: among equals, the newest first.
     score: OPEN_FIRST + 'score DESC NULLS LAST, '
         + "heat IS NOT DISTINCT FROM 'ghost', "
-        + "CASE WHEN score IS NOT NULL THEN "
-        + "array_position('{hot,warm,cold,ghost}', heat) END, "
+        + `CASE WHEN score IS NOT NULL THEN ${HEAT_ORDER} END, `
         + 'match DESC NULLS LAST, '
         + 'utc_created_on DESC, id',
-    newest: OPEN_FIRST + 'coalesce(posted_on, utc_created_on::date) DESC, '
-        + 'utc_created_on DESC, id',
-    // By level and not by points: a hot job that fits goes over a
-    // hotter one that does not.
-    heat: OPEN_FIRST + "array_position('{hot,warm,cold,ghost}', heat), "
-        + 'coalesce(score, match) DESC NULLS LAST, id'
+    newest: OPEN_FIRST
+        + 'coalesce(first_posted_on, posted_on, utc_created_on::date) DESC, '
+        + 'utc_created_on DESC, id'
 };
 
 /** What the AI says about a job. */
@@ -659,10 +656,6 @@ export class JobModel {
      * @param onlyNew - the ones that never had it
      */
     async reheat(onlyNew = false): Promise<void> {
-        const { known } = await new ProfileModel(this.db).get();
-        // Not the ones everyone is in: those do not make a pool smaller.
-        const home = known.regions.filter(one =>
-            one !== 'worldwide' && one !== 'americas');
         const since = new Date(Date.now() - 14 * DAY);
         const boards = await this.db('jobs')
             .select('source').count('* as count')
@@ -680,37 +673,29 @@ export class JobModel {
                 }
             });
         for (let at = 0; at < ids.length; at += HEAT_BATCH) {
-            await this.reheatSome(
-                ids.slice(at, at + HEAT_BATCH), opened, home
-            );
+            await this.reheatSome(ids.slice(at, at + HEAT_BATCH), opened);
         }
     }
 
     private async reheatSome(
-        ids: string[], opened: Map<string, number>, home: Region[]
+        ids: string[], opened: Map<string, number>
     ): Promise<void> {
-        const jobs = await this.db<Job & { heat_points: number | null }>('jobs')
-            .select('id', 'title', 'description', 'source', 'regions',
+        const jobs = await this.db<Job>('jobs')
+            .select('id', 'title', 'description', 'source',
                 'hirer', 'first_posted_on', 'posted_on', 'utc_created_on',
-                'reposts', 'pool', 'heat', 'heat_points', 'heat_why')
+                'reposts', 'pool', 'heat', 'heat_why')
             .whereIn('id', ids);
         const changed = [];
         for (const job of jobs) {
-            const { heat, points, why } = heatOf(
-                job, opened.get(job.source), home
-            );
+            const { heat, why } = heatOf(job, opened.get(job.source));
             if (
-                heat !== job.heat || points !== job.heat_points
+                heat !== job.heat
                 || plainReasons(why) !== plainReasons(job.heat_why)
             ) {
-                changed.push({
-                    id: job.id, heat, heat_points: points, heat_why: why
-                });
+                changed.push({ id: job.id, heat, heat_why: why });
             }
         }
-        await this.updateMany(changed, {
-            heat: 'text', heat_points: 'integer', heat_why: 'jsonb'
-        });
+        await this.updateMany(changed, { heat: 'text', heat_why: 'jsonb' });
     }
 
     /** One UPDATE for many jobs, each with its own values. */
@@ -952,7 +937,7 @@ export class JobModel {
             .whereRaw('coalesce(match, 100) >= ?', [minMatch])
             .orderByRaw("(heat = 'ghost') NULLS FIRST, "
                 + 'match DESC NULLS LAST, '
-                + "array_position('{hot,warm,cold}', heat), id")
+                + `${HEAT_ORDER}, id`)
             .limit(limit);
     }
 

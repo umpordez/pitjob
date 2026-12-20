@@ -5,7 +5,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ago } from '@/components/job-facts';
+import { ago, postedOn } from '@/components/job-facts';
 import { Columns, PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
@@ -407,7 +407,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                                 <span className="text-muted-foreground">{`, ${employerOf(job).name}`}</span>
                             </span>
                             <span className="text-xs tabular-nums text-muted-foreground">
-                                {ago(t, job.posted_on)}
+                                {ago(t, postedOn(job))}
                             </span>
                         </Link>
                     </li>
