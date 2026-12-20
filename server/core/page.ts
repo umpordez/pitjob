@@ -5,6 +5,7 @@ import { toText } from './sources/index.js';
 
 const MAX_CHARS = 30_000;
 const MAX_BYTES = 10_000_000;
+const MAX_HOPS = 5;
 // What one page of a search adds to the conversation with the AI.
 const MAX_READ = 8000;
 const MAX_LINKS = 80;
@@ -24,30 +25,56 @@ interface Fetched {
     body: Buffer;
 }
 
-async function get(url: string, signal?: AbortSignal): Promise<Fetched | null> {
-    const timeout = AbortSignal.timeout(20_000);
-    try {
-        const response = await fetch(url, {
-            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-            headers: { 'User-Agent': 'pitjob' }
-        });
-        if (!response.ok) {
-            if (response.status === 404 || response.status === 410) {
-                throw new HttpError('unreachable', 422, `${url} is gone`);
-            }
+/** null when it is more than a page has any reason to be. */
+async function bodyOf(response: Response): Promise<Buffer | null> {
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    // As it comes, and not all at once: a page can go on forever.
+    for await (const part of response.body ?? []) {
+        size += part.length;
+        if (size > MAX_BYTES) {
             return null;
         }
-        const size = Number(response.headers.get('content-length') ?? 0);
-        const body = size > MAX_BYTES
-            ? null
-            : Buffer.from(await response.arrayBuffer());
-        return body && body.length <= MAX_BYTES
-            ? {
-                url: response.url || url,
+        parts.push(part);
+    }
+    return Buffer.concat(parts);
+}
+
+async function get(
+    url: string, signal?: AbortSignal
+): Promise<Fetched | null> {
+    const timeout = AbortSignal.timeout(20_000);
+    let at = url;
+    try {
+        // Each redirect by hand, to see where it leads: an address on
+        // the web can send to one on this computer or its network.
+        for (let hop = 0; hop <= MAX_HOPS && isPublic(at); hop++) {
+            const response = await fetch(at, {
+                redirect: 'manual',
+                signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+                headers: { 'User-Agent': 'pitjob' }
+            });
+            const next = response.headers.get('location');
+            if (response.status >= 300 && response.status < 400 && next) {
+                await response.body?.cancel();
+                at = new URL(next, at).href;
+                continue;
+            }
+            if (!response.ok) {
+                if (response.status === 404 || response.status === 410) {
+                    throw new HttpError('unreachable', 422, `${url} is gone`);
+                }
+                return null;
+            }
+            const body = await bodyOf(response);
+            return body && {
+                url: at,
                 type: response.headers.get('content-type') ?? '',
                 body
-            }
-            : null;
+            };
+        }
+        console.warn(`[page] ${url} is not read: it leads to ${at}`);
+        return null;
     } catch (err) {
         if (err instanceof HttpError) {
             throw err;
@@ -62,8 +89,10 @@ async function get(url: string, signal?: AbortSignal): Promise<Fetched | null> {
  * The posting in a page, or '' when it has close to none: many career
  * pages only fill in with JavaScript.
  */
-export async function readPage(url: string): Promise<string> {
-    const page = await get(url);
+export async function readPage(
+    url: string, signal?: AbortSignal
+): Promise<string> {
+    const page = await get(url, signal);
     const text = page
         ? postingIn(page.body.toString()).slice(0, MAX_CHARS) : '';
     return text.length > MIN_TEXT ? text : '';
@@ -93,9 +122,11 @@ export function isPublic(url: string): boolean {
         return false;
     }
     const { protocol, hostname } = new URL(url);
+    // "localhost." is localhost too.
+    const host = hostname.replace(/\.$/, '');
     return /^https?:$/.test(protocol)
-        && hostname.includes('.')
-        && !/^[\d.]+$|\.(local|internal|lan|home|localhost)$/i.test(hostname);
+        && host.includes('.')
+        && !/^[\d.]+$|\.(local|internal|lan|home|localhost)$/i.test(host);
 }
 
 interface Link {

@@ -13,6 +13,7 @@ login and no accounts. Don't add them unless asked.
 ## Where things are
 
 ```
+bin/pitjob.cjs                  what npm runs: checks Node, opens cli.ts
 cli.ts                          commands, options, start up
 
 server/apps/api/app.ts          the site: Express app, static files
@@ -20,7 +21,7 @@ server/apps/api/routes/<n>.ts   validates with zod, calls the model
 server/apps/api/agent/          the assistant and its tools
 server/apps/jobhunter/app.ts    the searches, behind a small HTTP API
 server/apps/jobhunter/hunter.ts a search: job sites, web, scoring
-server/apps/console/            questions in the terminal: AI, database
+server/apps/console/            the terminal: wizard, hunt, status, doctor
 server/apps/shared/http.ts      who gets in, errors, where they listen
 server/apps/shared/keeper.ts    `pitjob` keeps a jobhunter up
 
@@ -108,7 +109,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/score` | | `job`, scored again |
 | `POST /api/jobs/:id/tldr` | | `job`, with what the company does and what the work is |
 | `POST /api/jobs/:id/about` | | `about`: the company the work is for, looked up on the web. It also sets `client` and `angles` of the job |
-| `POST /api/jobs/:id/draft` | `kind`, `question` | `text` |
+| `POST /api/jobs/:id/draft` | `kind`, `question` | `text`, the `points` it rests on, what is `missing` in the profile |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
 | `POST /api/profile/from-url` | `url` | `site`: its `text`, or a `pdf` in base64 |
@@ -191,6 +192,8 @@ and its texts under `settings` in i18n.
   network and don't enable CORS.
 - A web search opens only public addresses that a result or an opened
   page showed (`researcher.ts`): the text of a page is not trusted.
+- No page is read from this computer or its network, also when a public
+  address redirects there: every read goes through `get` in `page.ts`.
 - A new environment variable goes in `core/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.

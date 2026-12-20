@@ -1,7 +1,9 @@
 import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fixesFor, isFixable, isRefused, type Found } from '../server/apps/console/database-setup.js';
-import { isPublic, linksIn, readSite } from '../server/core/page.js';
+import {
+    isPublic, linksIn, readHtml, readSite
+} from '../server/core/page.js';
 
 const MAC: Found = {
     platform: 'darwin', user: 'sam', brew: true, formula: '', apt: false,
@@ -58,7 +60,8 @@ test('pages: only the public web', () => {
     assert.ok(isPublic('https://acme.com/jobs'));
     for (const url of [
         'http://localhost:5858', 'http://127.0.0.1', 'http://192.168.0.1',
-        'http://[::1]/', 'http://router.local', 'file:///etc/passwd', 'nope'
+        'http://[::1]/', 'http://router.local', 'file:///etc/passwd', 'nope',
+        'http://localhost./', 'http://router.local.:8080/'
     ]) {
         assert.ok(!isPublic(url), url);
     }
@@ -87,4 +90,41 @@ test('a site as a resume: the home, and the pages about them', async () => {
     assert.match(text, /^Sam/);
     assert.match(text, /Ten years at Acme/);
     assert.deepEqual(asked, ['https://sam.dev/', 'https://sam.dev/about']);
+});
+
+test('pages: a redirect is followed on the web, and never out of it',
+    async () => {
+        const asked: string[] = [];
+        const answers: Record<string, Response> = {
+            'https://acme.com/jobs': new Response(null, {
+                status: 302, headers: { location: '/careers' }
+            }),
+            'https://acme.com/careers': new Response('<p>Hiring</p>'),
+            'https://trap.example/': new Response(null, {
+                status: 302,
+                headers: { location: 'http://127.0.0.1:5858/api/profile' }
+            })
+        };
+        mock.method(globalThis, 'fetch', async (url: string) => {
+            asked.push(url);
+            return answers[url] ?? new Response('the profile');
+        });
+        assert.deepEqual(await readHtml('https://acme.com/jobs'), {
+            url: 'https://acme.com/careers', html: '<p>Hiring</p>'
+        });
+        assert.equal(await readHtml('https://trap.example/'), null);
+        assert.equal(await readHtml('http://localhost:5858/api/profile'), null);
+        assert.deepEqual(asked, [
+            'https://acme.com/jobs', 'https://acme.com/careers',
+            'https://trap.example/'
+        ]);
+    });
+
+test('pages: one that never ends is given up on', async () => {
+    mock.method(globalThis, 'fetch', async () => new Response(
+        new ReadableStream({
+            pull: controller => controller.enqueue(new Uint8Array(1_000_000))
+        })
+    ));
+    assert.equal(await readHtml('https://acme.com/endless'), null);
 });

@@ -34,7 +34,8 @@ export function fail(err: unknown): never {
     if (err instanceof Anthropic.RateLimitError) {
         throw new HttpError('aiFailed', 502, 'Claude rate limit, try later');
     }
-    if (err instanceof Anthropic.APIError) {
+    // The API said no, or there is no key to ask it with.
+    if (err instanceof Anthropic.AnthropicError) {
         throw new HttpError('aiFailed', 502, `Claude: ${err.message}`);
     }
     throw err;

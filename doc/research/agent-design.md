@@ -289,6 +289,25 @@ message: Write a message to the recruiter or hiring manager of this job. About: 
          can be answered in a line.
 ```
 
+#### Later changes, after reading six real letters (December 2026)
+
+What the first version of B4 wrote, every time:
+
+1. **"I'm applying for the X role."** The cover asked for "the role and the strongest reason they fit", so the
+   first line named the role. The form already knows it. Now the letter starts from what the company makes or
+   needs.
+2. **The angles were not used.** A job with three good angles got a letter about another app. The choice of
+   what to write about now starts from `<angles>`.
+3. **The choice was invisible.** "Choose two things" had nowhere to go, so the model chose while writing.
+   `points` comes before `text` in the answer: the choice is made first, and the person sees what the text
+   rests on.
+4. **A tool with no case**, like "I use X every day", closing a paragraph. A skill with no case behind it
+   stays in the resume.
+5. **Nothing to check.** A reader can open one address in ten seconds, so a letter or a message gives one,
+   when the profile has it.
+6. **"Why this company" answered with the stack.** It now has an order (a fact of the company, the case that
+   meets it, what they would work on) and says what to do when the company is not known.
+
 ### B5. Page extraction
 
 New: `is_open: boolean`, used by the verification pass (C) and by feature D2.

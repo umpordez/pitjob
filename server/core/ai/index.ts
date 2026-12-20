@@ -51,7 +51,10 @@ export function aiFor(
         return anthropic(settings.anthropic_key, model);
     }
     // A custom server, like one on this computer, may take no key.
-    if (isKeyed(provider) && (keyOf(settings, provider) || provider === 'custom')) {
+    if (
+        isKeyed(provider)
+        && (keyOf(settings, provider) || provider === 'custom')
+    ) {
         return chat(provider, {
             key: keyOf(settings, provider),
             model,

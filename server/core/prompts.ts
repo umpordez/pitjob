@@ -404,7 +404,9 @@ function companyText(job: Job, found: About | null): string {
 specific to this job and to no other. Never as praise, and never its
 funding, reviews or size back at them.`,
         job.hirer === 'agency' && `An agency posts this job and is who
-reads the text.${job.client?.how === 'found' ? ` It did not say who the
+reads the text: a recruiter matching people to a list. Name the two
+things in the posting's own words, and state the practical side plainly
+(where they are, the hours, the contract, when they can start).${job.client?.how === 'found' ? ` It did not say who the
 client is: do not name it or hint that they know.` : ''}`
     ].filter(Boolean).join('\n\n') + '\n\n';
 }
@@ -668,6 +670,7 @@ numbers and names as they are. Someone will send them to a company.`;
 }
 
 export const draftAnswer = z.object({
+    points: z.array(z.string()),
     text: z.string(),
     missing: z.array(z.string())
 });
@@ -688,19 +691,30 @@ function asked(job: Job): string {
 }
 
 const DRAFTS = {
-    cover: () => `Write the cover letter: 110 to 160 words, three short
-paragraphs. First: the role and the strongest reason they fit, in one
-or two sentences, with no greeting formula before it. Second: the two
-things you chose, with their cases. Third: one line on the practical
-side this posting cares about (time zone overlap, contract, start date)
-when the profile has it, and a plain sign-off with their name.`,
+    cover: () => `Write the cover letter: 120 to 170 words, three short
+paragraphs and a sign-off with their name.
+First, one or two sentences: start from what this company makes or needs
+and say the thing they have done that answers it. The form already says
+which role it is, so the letter does not open by naming the role or by
+saying that they are applying.
+Second: the two cases. For each, what it was for, one detail of how it
+was built, and the number when the profile has one.
+Third: one line on the practical side this posting cares about (time
+zone overlap, contract, start date) when the profile has it.`,
     why: () => `The application form asks why this company and this role.
-Write the answer: 40 to 80 words. One true thing about this company or
-product taken from the posting, tied to something they have done. No
-praise.`,
+Write the answer: 50 to 90 words, in this order. A plain fact of what
+this company makes or is going through, one that is not true of most
+companies. Then the thing they have done that meets it, with one detail.
+Then what they would want to work on there, in the posting's terms.
+The stack, remote work, ownership and impact are what every applicant
+says of every company: none of them is the reason here. When nothing
+particular is known of the company, as with an agency that does not name
+its client, answer for the work and do not pretend to know the company.`,
     about: () => `The application form says "tell us about yourself".
-Write the answer: 50 to 90 words, what they do and have done, angled to
-this job.`,
+Write the answer: 50 to 90 words. Start with what they do today, then
+the one or two things they have done that this job would use, and end
+on the kind of work they want next, in terms of this role. It is not
+the summary of the resume: the years and the list of tools are there.`,
     experience: () => `The application form asks for their relevant
 experience. Write 3 to 5 lines, each one case, starting with a verb:
 what, with what, and what came of it.`,
@@ -716,8 +730,11 @@ unless the question asks for more. A question about pay, notice,
 location or authorization gets the fact in one sentence.`,
     message: (question: string) => `Write a message to the recruiter or
 hiring manager of this job. About: ${question || 'introducing themselves'}
-40 to 75 words. One line on who they are in terms of this role, one
-proof, and one ask that can be answered in a line.`,
+40 to 75 words, no greeting formula. One line on who they are in terms
+of this role, one proof, and one ask that can be answered in a line. A
+follow-up to an application says when they applied if the profile or
+the question has it, adds one thing the application did not say, and
+asks nothing more than whether it is still open.`,
     resume: () => `Rework their resume for this job. It is the same
 resume with the same facts: every date, employer, number and tool
 stays as it is and nothing new comes in. Put first what this posting
@@ -766,9 +783,14 @@ ${companyText(job, about)}${asked(job)}
 ${DRAFTS[kind](question)}
 
 Before writing, choose from the posting the ${kind === 'experience' ? 'three to five' : 'two'} things it most needs
-that this person has done. Write only about those, each with the
-concrete case from their resume: what they built or ran, with what, and
-what came of it. Everything else in the resume stays in the resume.
+that this person has done, and give them in "points", each as "what the
+posting needs: the case of theirs that answers it", in 15 words at most.
+When there are <angles>, start from them: they were found for this
+company. [] for the one-line headline, for the resume and for a
+question that a fact answers. Then write only about those points, each
+with the concrete case from their profile: what they built or ran, with
+what, and what came of it. Everything else in the resume stays in the
+resume.
 
 - Write about what they have. A requirement they lack is simply not a
   subject of this text.
@@ -777,6 +799,8 @@ what came of it. Everything else in the resume stays in the resume.
   of what they ran), write it without and name the fact in "missing":
   3 at most, each a question they can answer in a few words. What the
   posting asks and they lack does not go there.
+- A product with no users or customers yet is never said to have them.
+  That it has none goes in only when the form asks about them.
 - Years of experience are the whole career. They go with a tool only
   when the profile gives the years of that tool.
 - A cover letter or an answer about experience names the job they have
@@ -785,6 +809,12 @@ what came of it. Everything else in the resume stays in the resume.
 - The language of the posting, first person, the plain words of someone
   describing their own work. A sentence that any applicant could sign
   is cut.
+- A tool or a skill with no case behind it is a line of the resume, and
+  stays there.
+- When a case has a public address in the profile or in their answers
+  (the product, the repository), a cover letter or a message gives it
+  once, as it is, next to the case: it is the one thing in the text
+  that a reader can check. One address at most.
 - Ready to paste: plain text, no subject line, no brackets.
 - A reader who suspects a machine wrote it stops reading. So:
 ${AI_WORDING}

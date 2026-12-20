@@ -1,14 +1,16 @@
-import {
-    CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '../../../../shared/facts.js';
-import { ELIGIBLE, HEATS, REMOTE } from '../../../../shared/jobs.js';
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import {
+    CONTRACTS, HIRERS, REGIONS, SENIORITIES
+} from '../../../../shared/facts.js';
+import {
     DRAFTS,
+    ELIGIBLE,
+    HEATS,
     KIT_TEXTS,
     PILES,
+    REMOTE,
     SORTS,
     STATUSES
 } from '../../../../shared/jobs.js';
@@ -73,7 +75,10 @@ const CSV_COLUMNS = [
 
 function csvCell(value: unknown): string {
     const text = Array.isArray(value) ? value.join(', ') : String(value ?? '');
-    return `"${text.replace(/"/g, '""')}"`;
+    // A title is written by strangers, and a spreadsheet runs what
+    // starts like a formula: the quote makes it text.
+    const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
 }
 
 const fromUrl = z.object({ url: z.url({ protocol: /^https?$/ }) });

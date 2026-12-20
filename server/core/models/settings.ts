@@ -28,7 +28,9 @@ export class SettingsModel {
     constructor(private readonly db: Knex) {}
 
     async get(): Promise<StoredSettings> {
-        const row = await this.db<StoredSettings>('settings').first();
+        // The oldest: two first requests at once can each create one.
+        const row = await this.db<StoredSettings>('settings')
+            .orderBy(['utc_created_on', 'id']).first();
         if (row) {
             return row;
         }

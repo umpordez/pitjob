@@ -143,7 +143,9 @@ export async function converse(
             signal
         });
         if (!calls.length || last) {
-            return { text: reply.trim() || 'I could not finish this one.', steps };
+            return {
+                text: reply.trim() || 'I could not finish this one.', steps
+            };
         }
         // One after the other: two changes to the same job would race.
         for (const call of calls) {

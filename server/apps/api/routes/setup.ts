@@ -2,6 +2,8 @@ import { Router } from 'express';
 import type { Knex } from 'knex';
 import type { Setup } from '../../../../shared/setup.js';
 import { hasClaudeCode } from '../../../core/ai/claude-code.js';
+import { HuntModel } from '../../../core/models/hunts.js';
+import { JobModel } from '../../../core/models/jobs.js';
 import { isFilled, ProfileModel } from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 
@@ -10,6 +12,8 @@ export function setupRoutes(db: Knex): Router {
     const router = Router();
     const profiles = new ProfileModel(db);
     const settings = new SettingsModel(db);
+    const jobs = new JobModel(db);
+    const hunts = new HuntModel(db);
 
     router.get('/', async (_req, res) => {
         const { provider } = await settings.get();
@@ -33,8 +37,8 @@ export function setupRoutes(db: Knex): Router {
         const setup: Setup = {
             has_ai: provider !== 'none',
             has_profile: isFilled(await profiles.get()),
-            has_jobs: !!await db('jobs').first('id'),
-            has_hunted: !!await db('hunts').first('id'),
+            has_jobs: await jobs.any(),
+            has_hunted: await hunts.any(),
             found,
             suggested
         };

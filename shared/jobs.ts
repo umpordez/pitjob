@@ -231,6 +231,15 @@ export interface DraftInput {
     question: string;
 }
 
+/** A text the AI wrote for one job. */
+export interface Draft {
+    text: string;
+    /** What the posting needs and the case that answers it. */
+    points: string[];
+    /** Facts the profile does not have and the text would use. */
+    missing: string[];
+}
+
 /** Days until the follow-up, counted from the day of applying. */
 export const FOLLOW_UP_DAYS = 7;
 

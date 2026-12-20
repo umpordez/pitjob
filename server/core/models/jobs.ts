@@ -31,6 +31,7 @@ import {
     type Seniority
 } from '../../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../../shared/heat.js';
+import type { Stats, Week } from '../../../shared/stats.js';
 import { HttpError } from '../errors.js';
 import {
     employerOf,
@@ -39,6 +40,7 @@ import {
 } from '../../../shared/company.js';
 import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
+import { chunks } from '../util.js';
 import { ProfileModel } from './profile.js';
 
 // The list leaves the description out: it is most of the weight.
@@ -112,9 +114,15 @@ const today = () => new Date().toDateString();
 const plainReasons = (why: HeatReason[]) =>
     why.map(({ code, count = '' }) => code + count).join();
 
-/** The same posting shows up on several sites: one way to compare. */
-function sameAs(title: string, company: string): string {
-    return `${company}|${title}`.toLowerCase().replace(/[^a-z0-9|]+/g, '');
+/**
+ * The same posting shows up on several sites: one way to compare. ''
+ * when it cannot tell: with no company, "Backend Developer" is the
+ * title of many jobs, and so is one with no letters or numbers left.
+ */
+export function sameAs(title: string, company: string): string {
+    const [name, role] = [company, title].map(text =>
+        text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''));
+    return name && role ? `${name}|${role}` : '';
 }
 
 /** The facts of a posting, as the columns take them. */
@@ -176,8 +184,14 @@ type Facets = Pick<JobPage, keyof typeof FACETS | keyof typeof LIST_FACETS>;
 
 const MAX_FACETS = 200;
 
+// How far back the page of numbers goes.
+const WEEKS = 8;
+
 // What stops the app from answering while it is worked out: about 50 ms.
 const HEAT_BATCH = 150;
+
+// PostgreSQL takes 65,535 values in one query, and a job is some thirty.
+const INSERT_BATCH = 500;
 
 const emptyCounts = <T extends string>(names: readonly T[]) =>
     Object.fromEntries(names.map(name => [name, 0])) as Record<T, number>;
@@ -345,6 +359,64 @@ export class JobModel {
         return counts;
     }
 
+    /** There is at least one. */
+    async any(): Promise<boolean> {
+        return !!await this.db('jobs').first('id');
+    }
+
+    /** How the search for a job is going, in a few numbers. */
+    async stats(): Promise<Stats> {
+        const groups = await this.db('jobs')
+            .select('status').groupBy('status')
+            // The number next to the inbox is what is worth reading:
+            // what the AI picked, or all of it while it read nothing.
+            .select(this.db.raw(
+                "CASE WHEN status <> 'new' OR count(verdict) = 0"
+                + ' THEN count(*)'
+                + " ELSE count(*) FILTER (WHERE verdict IN ('go', 'maybe'))"
+                + ' END AS count'
+            )) as unknown as { status: Status; count: string }[];
+        const counts = emptyCounts(STATUSES);
+        for (const { status, count } of groups) {
+            counts[status] = Number(count);
+        }
+
+        const [sent] = await this.db('jobs').whereNotNull('applied_on')
+            .count('* as applied')
+            .select(this.db.raw(
+                "count(*) FILTER (WHERE status IN ('interview', 'offer'))"
+                + ' AS answered'
+            )) as unknown as { applied: string; answered: string }[];
+
+        // Every week shows, also the ones with nothing sent.
+        const weeks = await this.db.raw<{ rows: Week[] }>(`
+            SELECT to_char(week, 'YYYY-MM-DD') AS week,
+                count(jobs.id)::int AS applied
+            FROM generate_series(
+                date_trunc('week', now()) - (? - 1) * interval '1 week',
+                date_trunc('week', now()),
+                interval '1 week'
+            ) AS week
+            LEFT JOIN jobs
+                ON date_trunc('week', jobs.applied_on) = week
+            GROUP BY week ORDER BY week
+        `, [WEEKS]);
+
+        const followUps = await this.db('jobs')
+            .select('id', 'title', 'company', 'follow_up_on')
+            .where({ status: 'applied' })
+            .where('follow_up_on', '<=', this.db.fn.now())
+            .orderBy('follow_up_on') as Stats['follow_ups'];
+
+        return {
+            counts,
+            applied: Number(sent.applied),
+            answered: Number(sent.answered),
+            weeks: weeks.rows,
+            follow_ups: followUps
+        };
+    }
+
     async get(id: string): Promise<Job> {
         const job = await this.db<Job>('jobs').where({ id }).first();
         if (!job) {
@@ -355,7 +427,7 @@ export class JobModel {
 
     /** A job someone typed in or pasted the link of. */
     async create(input: Partial<JobInput> & { title: string }): Promise<Job> {
-        const [job] = await this.db('jobs').insert({
+        const row = {
             ...input,
             ...input.tags && { tags: JSON.stringify(input.tags) },
             ...factColumns({
@@ -369,7 +441,14 @@ export class JobModel {
             external_id: input.url || randomUUID(),
             // Someone went after this one: it is past "new".
             status: input.status ?? 'saved'
-        }).onConflict(['source', 'external_id']).merge().returning('*');
+        };
+        // The same link again is the same job, and it stays in the
+        // status it had got to: "applied" does not go back to "saved".
+        const [job] = await this.db('jobs').insert(row)
+            .onConflict(['source', 'external_id'])
+            .merge(Object.keys(row).filter(column =>
+                column !== 'status' || input.status))
+            .returning('*');
         return job;
     }
 
@@ -422,31 +501,32 @@ export class JobModel {
 
         const fresh = found.filter(job => {
             const key = sameAs(job.title, job.company);
-            if (!job.title || urls.has(job.url) || same.has(key)) {
+            if (!job.title || urls.has(job.url) || (key && same.has(key))) {
                 return false;
             }
             urls.add(job.url);
             same.add(key);
             return true;
         });
-        if (!fresh.length) {
-            return 0;
+        let created = 0;
+        for (const some of chunks(fresh, INSERT_BATCH)) {
+            const rows = await this.db('jobs')
+                .insert(some.map(job => ({
+                    ...job,
+                    company_site: job.company_site
+                        || siteIn(job.description, job.company),
+                    ...factColumns(job),
+                    // The next search works out the match.
+                    utc_facts_on: null,
+                    utc_last_seen_on: this.db.fn.now(),
+                    first_posted_on: job.posted_on,
+                    source
+                })))
+                .onConflict(['source', 'external_id']).ignore()
+                .returning('id');
+            created += rows.length;
         }
-        const created = await this.db('jobs')
-            .insert(fresh.map(job => ({
-                ...job,
-                company_site: job.company_site
-                    || siteIn(job.description, job.company),
-                ...factColumns(job),
-                // The next search works out the match.
-                utc_facts_on: null,
-                utc_last_seen_on: this.db.fn.now(),
-                first_posted_on: job.posted_on,
-                source
-            })))
-            .onConflict(['source', 'external_id']).ignore()
-            .returning('id');
-        return created.length;
+        return created;
     }
 
     /**
@@ -467,13 +547,13 @@ export class JobModel {
             .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
                 'reposts', 'utc_closed_on', 'utc_missing_on',
-                'first_posted_on', 'pool', 'board', 'company',
-                'company_site');
+                'first_posted_on', 'pool', 'board', 'company_site');
         const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
         const ids = new Set(saved.map(job => job.external_id));
         const byName = new Map(found.map(job =>
             [sameAs(job.title, job.company), job]));
+        byName.delete('');
 
         for (const job of saved) {
             const same = byId.get(job.external_id);
@@ -483,6 +563,10 @@ export class JobModel {
                 ? named
                 : undefined;
             const now = same ?? again;
+            // Two of the same name gone, one back: it is only one of them.
+            if (again) {
+                ids.add(again.external_id);
+            }
             if (!now) {
                 if (complete && !job.utc_closed_on) {
                     await this.miss(job);
@@ -777,7 +861,9 @@ export class JobModel {
         return sites;
     }
 
-    async saveCompany(id: string, company: string, site: string) {
+    async saveCompany(
+        id: string, company: string, site: string
+    ): Promise<void> {
         await this.db('jobs').where({ id }).update({
             company,
             company_site: this.db.raw(
@@ -785,6 +871,20 @@ export class JobModel {
             ),
             utc_company_on: this.db.fn.now()
         });
+    }
+
+    /** The site of a company turned out to be another one. */
+    async moveSite(company: string, from: string, to: string): Promise<void> {
+        await this.db('jobs').where({ company, company_site: from })
+            .update({ company_site: to });
+    }
+
+    /** The new jobs the AI said to apply to, the best first. */
+    async toApplyTo(): Promise<Job[]> {
+        return this.db<Job>('jobs')
+            .where({ verdict: 'go', status: 'new' })
+            .whereNot({ company: '' }).whereNull('utc_closed_on')
+            .orderBy('score', 'desc');
     }
 
     /** What a search on the web found of who is behind a job. */
@@ -807,8 +907,8 @@ export class JobModel {
         }
         const applied = await this.db<Job>('jobs')
             .whereIn('status', [...APPLIED]).whereNot({ id: job.id })
-            .select('id', 'title', 'company', 'company_site', 'client', 'status',
-                'applied_on')
+            .select('id', 'title', 'company', 'company_site', 'client',
+                'status', 'applied_on')
             .orderBy('applied_on', 'desc');
         return applied
             .filter(other => plainName(employerOf(other).name) === name)

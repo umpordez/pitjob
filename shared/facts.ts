@@ -2,7 +2,9 @@
 // comes in, so every job can be filtered by it. The AI corrects it
 // when it scores the job.
 
-export const SENIORITIES = ['junior', 'mid', 'senior', 'staff', 'lead'] as const;
+export const SENIORITIES = [
+    'junior', 'mid', 'senior', 'staff', 'lead'
+] as const;
 
 export type Seniority = typeof SENIORITIES[number];
 

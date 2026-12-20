@@ -10,6 +10,7 @@ import {
 import type { Job } from '../../shared/jobs.js';
 import { aiFor } from './ai/index.js';
 import { HttpError } from './errors.js';
+import { CompanyModel } from './models/companies.js';
 import { JobModel, type Siteless } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
@@ -37,24 +38,21 @@ function keyOf(job: Named): string {
     return linkTo(site)?.host ?? plainName(name);
 }
 
-/**
- * Who is behind a job: the name, the site, and what the web says. The
- * tables `board_companies` and `companies`.
- */
+/** Who is behind a job: the name, the site, and what the web says. */
 export class Companies {
     private readonly jobs: JobModel;
+    private readonly companies: CompanyModel;
 
     constructor(private readonly db: Knex) {
         this.jobs = new JobModel(db);
+        this.companies = new CompanyModel(db);
     }
 
     /** Who a board is of. Its page is read once. */
     private async of(
         board: string, signal?: AbortSignal
     ): Promise<Company | null> {
-        const known = await this.db<Company & { board: string }>(
-            'board_companies'
-        ).where({ board }).first('name', 'site');
+        const known = await this.companies.ofBoard(board);
         if (known) {
             return known;
         }
@@ -63,8 +61,7 @@ export class Companies {
                 board, signal ?? new AbortController().signal
             );
             if (company) {
-                await this.db('board_companies').insert({ board, ...company })
-                    .onConflict('board').ignore();
+                await this.companies.saveBoard(board, company);
             }
             return company;
         } catch (err) {
@@ -133,20 +130,13 @@ export class Companies {
 
     async about(job: Named): Promise<About | null> {
         const key = keyOf(job);
-        const row = key && await this.db('companies').where({ key })
-            .first('about') as { about: About } | undefined;
-        return row ? row.about : null;
+        return key ? this.companies.about(key) : null;
     }
 
     /** The best new jobs of companies nobody looked up yet. */
     async unknown(limit: number): Promise<Job[]> {
-        const jobs = await this.db<Job>('jobs')
-            .where({ verdict: 'go', status: 'new' })
-            .whereNot({ company: '' }).whereNull('utc_closed_on')
-            .orderBy('score', 'desc');
-        const seen = new Set<string>(
-            await this.db('companies').pluck('key') as string[]
-        );
+        const jobs = await this.jobs.toApplyTo();
+        const seen = new Set(await this.companies.keys());
         return jobs.filter(job => {
             // Each posting of an agency can be for another client.
             if (job.hirer === 'agency') {
@@ -199,12 +189,7 @@ export class Companies {
         const read = { ...job, hirer, client, company_site };
         const key = keyOf(read);
         if (key) {
-            await this.db('companies')
-                .insert({ key, about: JSON.stringify(about) })
-                .onConflict('key').merge({
-                    about: JSON.stringify(about),
-                    utc_updated_on: this.db.fn.now()
-                });
+            await this.companies.saveAbout(key, about);
         }
 
         const { angles } = about.what
@@ -228,16 +213,15 @@ export class Companies {
     private async correct(job: Job, found: string): Promise<string> {
         const { company, company_site } = job;
         const site = found && new URL(found).origin;
-        const isSure = company_site && await this.db('board_companies')
-            .where({ site: company_site }).first();
+        const isSure = company_site
+            && await this.companies.isOfBoard(company_site);
         if (
             !site || isSure
             || linkTo(site)?.host === linkTo(company_site)?.host
         ) {
             return company_site;
         }
-        await this.db('jobs').where({ company, company_site })
-            .update({ company_site: site });
+        await this.jobs.moveSite(company, company_site, site);
         return site;
     }
 }

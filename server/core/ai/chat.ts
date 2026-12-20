@@ -17,7 +17,8 @@ export const CHATS: Record<Chat, {
     name: string; url: string; model: string;
 }> = {
     openai: {
-        name: 'ChatGPT', url: 'https://api.openai.com/v1', model: 'gpt-6.3-astra'
+        name: 'ChatGPT', url: 'https://api.openai.com/v1',
+        model: 'gpt-6.3-astra'
     },
     gemini: {
         name: 'Gemini',
@@ -66,7 +67,9 @@ async function call(
             throw err;
         }
         console.error('[ai]', url, err);
-        throw new HttpError('aiFailed', 502, `${name} did not answer at ${url}`);
+        throw new HttpError(
+            'aiFailed', 502, `${name} did not answer at ${url}`
+        );
     }
     if (!response.ok) {
         const why = `${name}: ${response.status} `
@@ -184,7 +187,9 @@ function engineFor(
     return searchKey ? tavily(searchKey) : undefined;
 }
 
-export function chat(kind: Chat, { key, model: picked, url = '', searchKey = '' }: {
+export function chat(kind: Chat, {
+    key, model: picked, url = '', searchKey = ''
+}: {
     key: string;
     model: string;
     /** For a server of your own. */

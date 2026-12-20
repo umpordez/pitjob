@@ -122,7 +122,11 @@ export const ycombinator: Source = {
         )).filter(job => ROLE.test(job.title));
         // The story is one line and a link: the text is behind it.
         for (const job of jobs) {
-            const page = await getText(job.url, signal).catch(() => '');
+            const page = await getText(job.url, signal).catch(err => {
+                // The line of the story is still a job to read.
+                console.warn(`[ycombinator] ${job.url}`, err);
+                return '';
+            });
             const text = toText(page).slice(0, 12_000);
             if (text.length > job.description.length) {
                 job.description = text;

@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import type { About } from '../../shared/company.js';
-import type { DraftInput, Job } from '../../shared/jobs.js';
+import type { Draft, DraftInput, Job } from '../../shared/jobs.js';
 import { aiFor } from './ai/index.js';
 import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
@@ -41,7 +41,7 @@ export class Work {
     /** The AI reads the posting, so pasting a link is enough. */
     async addFromUrl(url: string, signal?: AbortSignal): Promise<Job> {
         const ai = aiFor(await this.settings.get());
-        const text = await readPage(url);
+        const text = await readPage(url, signal);
         if (!text && !ai.canSearch) {
             throw new HttpError('unreachable', 422, `${url} has no text`);
         }
@@ -103,7 +103,7 @@ export class Work {
      */
     async draft(
         id: string, input: DraftInput, signal?: AbortSignal
-    ): Promise<{ text: string; missing: string[] }> {
+    ): Promise<Draft> {
         const job = await this.jobs.get(id);
         const draft = await aiFor(await this.settings.get()).ask({
             prompt: draftPrompt(

@@ -17,7 +17,10 @@ import {
     searchPrompt
 } from '../../core/prompts.js';
 import { SCORE_BATCH, scoreJobs } from '../../core/scoring.js';
-import { boardSources, fits, ownBoard, SOURCES } from '../../core/sources/index.js';
+import { isPublic } from '../../core/page.js';
+import {
+    boardSources, fits, ownBoard, SOURCES
+} from '../../core/sources/index.js';
 import type { Source } from '../../core/sources/types.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
@@ -197,13 +200,18 @@ export class Hunter {
                     );
                 }
             } else {
-                await say(`${ai.name} has no search key in Settings: web search skipped`, true);
+                await say(
+                    `${ai.name} has no search key in Settings: `
+                    + 'web search skipped', true
+                );
             }
         }
         // What came in is read by its words before the AI sees it.
         await this.jobs.fillFacts(profile.known);
         if (input.score) {
-            await this.score(id, aiFor(settings, 'score'), profile, say, signal);
+            await this.score(
+                id, aiFor(settings, 'score'), profile, say, signal
+            );
         }
         await this.companies.find(signal);
         // Only where the AI was asked to go to the web.
@@ -333,7 +341,8 @@ export class Hunter {
                     signal
                 });
                 const leads = answer.jobs
-                    .filter(job => URL.canParse(job.url))
+                    // The AI copied it from a page: only one on the web.
+                    .filter(job => isPublic(job.url))
                     .map(job => ({
                         ...job,
                         url: cleanUrl(job.url),

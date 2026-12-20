@@ -70,8 +70,9 @@ export function toSalary(
     if (!amounts.length) {
         return '';
     }
-    return [currency, [...new Set(amounts)].join(' - '), period && `/ ${period}`]
-        .filter(Boolean).join(' ');
+    return [
+        currency, [...new Set(amounts)].join(' - '), period && `/ ${period}`
+    ].filter(Boolean).join(' ');
 }
 
 /** The children of an XML element, enough for an RSS <item>. */

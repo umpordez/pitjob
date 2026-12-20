@@ -23,6 +23,11 @@ export class HuntModel {
             .orderBy('utc_created_on', 'desc').limit(limit);
     }
 
+    /** There is at least one. */
+    async any(): Promise<boolean> {
+        return !!await this.db('hunts').first('id');
+    }
+
     async get(id: string): Promise<Hunt> {
         const hunt = await this.db<Hunt>('hunts').where({ id }).first();
         if (!hunt) {
@@ -36,7 +41,9 @@ export class HuntModel {
         return hunt;
     }
 
-    async say(id: string, level: HuntLine['level'], text: string) {
+    async say(
+        id: string, level: HuntLine['level'], text: string
+    ): Promise<void> {
         const line: HuntLine = {
             at: new Date().toISOString(), level, text
         };

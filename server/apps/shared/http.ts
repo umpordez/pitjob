@@ -37,9 +37,9 @@ function toHttpError(err: unknown): HttpError {
     if (err instanceof HttpError) {
         return err;
     }
-    // The second is express.json() on a malformed body.
+    // The others are express.json(), on a malformed body or one too long.
     const invalid = err instanceof ZodError
-        || (err as { status?: number }).status === 400;
+        || [400, 413].includes((err as { status?: number }).status ?? 0);
     return invalid
         ? new HttpError('invalid', 400)
         : new HttpError('internal', 500);

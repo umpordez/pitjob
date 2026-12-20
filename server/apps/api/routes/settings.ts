@@ -16,7 +16,8 @@ const changes = z.object({
     model: z.string().trim().max(100),
     deepseek_scores: z.boolean(),
     sources: z.array(z.string().max(60)).max(100),
-    boards: z.string().max(10_000),
+    // Every search adds the boards it came across: it gets long.
+    boards: z.string().max(100_000),
     auto_hours: z.number().int().min(0).max(168),
     locale: z.enum(LOCALES),
     custom_url: address,

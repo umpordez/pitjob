@@ -55,7 +55,9 @@ export class ProfileModel {
     constructor(private readonly db: Knex) {}
 
     async get(): Promise<Profile> {
-        const row = await this.db<Stored>('profile').first()
+        // The oldest: two first requests at once can each create one.
+        const row = await this.db<Stored>('profile')
+            .orderBy(['utc_created_on', 'id']).first()
             ?? (await this.db<Stored>('profile').insert({}).returning('*'))[0];
         return { ...row, known: knownOf(row) };
     }

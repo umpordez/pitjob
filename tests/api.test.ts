@@ -489,3 +489,85 @@ test('a client counts only when the posting names it', async () => {
     assert.equal(again.client?.name, 'Acme Robots');
     await call('DELETE', `jobs/${data.job.id}`);
 });
+
+test('jobs with no company are not taken for one another', async () => {
+    const jobs = new JobModel(db);
+    const make = (id: string, title: string, company = '') => ({
+        ...FOUND, external_id: id, title, company,
+        url: `https://example.com/nameless/${id}`
+    });
+    // Two companies that did not say their name, with the same title.
+    assert.equal(await jobs.addFound('github-br', [
+        make('a', 'Pessoa Desenvolvedora Backend'),
+        make('b', 'Pessoa Desenvolvedora Backend')
+    ]), 2);
+    // Titles with no letter from A to Z are not all the same either.
+    assert.equal(await jobs.addFound('remoteok', [
+        make('c', 'バックエンドエンジニア', 'Sakura'),
+        make('d', 'フロントエンドエンジニア', 'Sakura')
+    ]), 2);
+    assert.equal(await jobs.addFound('himalayas', [
+        make('e', 'バックエンドエンジニア', 'Sakura')
+    ]), 0);
+});
+
+test('seen: two jobs of one name gone and one back is one repost',
+    async () => {
+        const jobs = new JobModel(db);
+        const board = 'greenhouse:twins';
+        const make = (id: string, title: string) => ({
+            ...FOUND, external_id: id, title, company: 'Twins',
+            url: `https://example.com/twins/${id}`
+        });
+        await jobs.addFound(board, [
+            make('1', 'Engineer'), make('2', 'Engineer II')
+        ]);
+        await db('jobs').where({ source: board })
+            .update({ title: 'Engineer' });
+
+        await jobs.seen(board, [make('3', 'Engineer')], true);
+        // Either of them: the other one waits to be closed.
+        const saved: string[] = await db('jobs').where({ source: board })
+            .pluck('external_id');
+        assert.equal(saved.length, 2);
+        assert.equal(saved.filter(id => id === '3').length, 1);
+    });
+
+test('a link added again keeps the status the job had got to', async () => {
+    const url = 'https://example.com/pasted';
+    const { data: { job } } = await call('POST', 'jobs', {
+        title: 'Pasted', url
+    });
+    await call('PATCH', `jobs/${job.id}`, { status: 'applied' });
+
+    const again = await call('POST', 'jobs', { title: 'Pasted again', url });
+    assert.equal(again.data.job.id, job.id);
+    assert.equal(again.data.job.title, 'Pasted again');
+    assert.equal(again.data.job.status, 'applied');
+    assert.ok(again.data.job.applied_on);
+});
+
+test('the spreadsheet does not run what a title says', async () => {
+    await call('POST', 'jobs', { title: '=HYPERLINK("http://x.example")' });
+    const { port } = server.address() as AddressInfo;
+    const csv = await (
+        await fetch(`http://localhost:${port}/api/jobs/export.csv`)
+    ).text();
+    assert.match(csv, /^"'=HYPERLINK\(""http:\/\/x\.example""\)",/m);
+});
+
+test('the numbers: every status, and eight weeks', async () => {
+    const { data: { stats } } = await call('GET', 'stats');
+    assert.equal(stats.weeks.length, 8);
+    assert.ok(stats.applied >= 1);
+    assert.equal(typeof stats.counts.applied, 'number');
+    assert.ok(Array.isArray(stats.follow_ups));
+});
+
+test('a body too long is refused as invalid', async () => {
+    const { status, data } = await call('POST', 'jobs', {
+        title: 'Long', description: 'x'.repeat(2_100_000)
+    });
+    assert.equal(status, 400);
+    assert.equal(data.code, 'invalid');
+});

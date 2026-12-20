@@ -36,6 +36,9 @@ function run(
         });
         let out = '';
         let err = '';
+        // As text: a letter with an accent can come split in two chunks.
+        child.stdout.setEncoding('utf8');
+        child.stderr.setEncoding('utf8');
         child.stdout.on('data', chunk => {
             out += chunk;
         });
@@ -85,7 +88,14 @@ export function claudeCode(model: string): Ai {
                 throw new HttpError('aiFailed', 502, (err as Error).message);
             }
 
-            const answer = result.safeParse(JSON.parse(out || '{}'));
+            let data: unknown;
+            try {
+                data = JSON.parse(out);
+            } catch (err) {
+                // Cut in the middle, or a warning where the answer goes.
+                console.error('[ai] claude did not answer in JSON', err);
+            }
+            const answer = result.safeParse(data);
             if (!answer.success || answer.data.is_error) {
                 const why = answer.data?.result ?? out.slice(0, 500);
                 console.error('[ai] claude answered with an error', why);

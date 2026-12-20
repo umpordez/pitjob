@@ -42,7 +42,10 @@ export const remotefirstjobs: Source = {
         // It searches the places too.
         const country = profile.location.split(',')[0].trim();
         const jobs: FoundJob[] = [];
-        for (const query of [country, 'latin america', 'worldwide']) {
+        const region = profile.known.regions.includes('latam')
+            ? 'latin america'
+            : '';
+        for (const query of [country, region, 'worldwide']) {
             if (query) {
                 jobs.push(...parse(await getJson(
                     `${API}&query=${encodeURIComponent(query)}&page=0`, signal

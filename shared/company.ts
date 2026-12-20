@@ -25,7 +25,7 @@ export const ABOUT_FACTS = [
 ] as const;
 
 /** "Acme, Inc." and "acme" are one company. */
-export const plainName = (company: string) => company.toLowerCase()
+export const plainName = (company: string): string => company.toLowerCase()
     .replace(/\b(?:inc|llc|ltd|corp|technology|technologies|labs)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
 

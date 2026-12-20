@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import type { z } from 'zod';
 
 // Sites ask API users to say who they are.
@@ -25,15 +26,8 @@ export async function getJson(
 }
 
 /** Between two requests to the same site. */
-export function pause(signal: AbortSignal, ms = 400): Promise<void> {
-    return new Promise((resolve, reject) => {
-        signal.throwIfAborted();
-        const timer = setTimeout(resolve, ms);
-        signal.addEventListener('abort', () => {
-            clearTimeout(timer);
-            reject(signal.reason);
-        }, { once: true });
-    });
+export async function pause(signal: AbortSignal, ms = 400): Promise<void> {
+    await wait(ms, undefined, { signal });
 }
 
 /**

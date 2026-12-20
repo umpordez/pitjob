@@ -89,13 +89,16 @@ export async function verify(
             return;
         }
         try {
-            const text = await readPage(lead.url);
+            const text = await readPage(lead.url, signal);
             // No text is a page that fills in with JavaScript: the
             // few words of the search are what there is.
             jobs.push(text.length > lead.description.length
                 ? { ...lead, description: text.slice(0, 12_000) }
                 : lead);
-        } catch {
+        } catch (err) {
+            signal.throwIfAborted();
+            // Only a page that is gone throws: see readPage.
+            console.warn(`[verify] ${lead.url}: ${errorText(err)}`);
             dropped++;
         }
     });

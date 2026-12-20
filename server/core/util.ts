@@ -4,8 +4,8 @@ export async function inParallel<T>(
 ): Promise<void> {
     const queue = [...items];
     const runners = Array.from({ length: limit }, async () => {
-        for (let item = queue.shift(); item; item = queue.shift()) {
-            await work(item);
+        while (queue.length) {
+            await work(queue.shift() as T);
         }
     });
     await Promise.all(runners);

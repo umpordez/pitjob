@@ -15,7 +15,8 @@ const LINUX = [
 const WINDOWS = ['Google\\Chrome', 'Microsoft\\Edge'].flatMap(name => [
     process.env.ProgramFiles, process.env['ProgramFiles(x86)']
 ].filter(folder => folder !== undefined).map(folder => path.join(
-    folder, name, 'Application', name.endsWith('Edge') ? 'msedge.exe' : 'chrome.exe'
+    folder, name, 'Application',
+    name.endsWith('Edge') ? 'msedge.exe' : 'chrome.exe'
 )));
 
 const PLACES: Partial<Record<NodeJS.Platform, string[]>> = {
