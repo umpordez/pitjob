@@ -2,6 +2,23 @@
     "name": "pitjob",
     "version": "0.4.0",
     "description": "Reads the job sites for you, an AI scores each job against your resume, and you track it all in one place. Runs on your computer.",
+    "keywords": [
+        "job-search",
+        "jobs",
+        "remote-jobs",
+        "resume",
+        "cover-letter",
+        "application-tracker",
+        "ai",
+        "llm",
+        "claude",
+        "self-hosted",
+        "cli"
+    ],
+    "homepage": "https://github.com/umpordez/pitjob#readme",
+    "bugs": {
+        "url": "https://github.com/umpordez/pitjob/issues"
+    },
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -9,9 +26,10 @@
     },
     "type": "module",
     "bin": {
-        "pitjob": "dist/cli.js"
+        "pitjob": "bin/pitjob.cjs"
     },
     "files": [
+        "bin",
         "dist",
         "migrations"
     ],
@@ -23,7 +41,7 @@
         "dev:site": "tsx watch --clear-screen=false cli.ts site --dev --no-open",
         "dev:jobhunter": "tsx watch --clear-screen=false cli.ts jobhunter",
         "build": "rm -rf dist && tsc && vite build web",
-        "start": "node dist/cli.js",
+        "start": "node bin/pitjob.cjs",
         "typecheck": "tsc --noEmit && tsc -p web",
         "lint": "eslint .",
         "test": "node --import tsx --test \"tests/**/*.test.ts\"",

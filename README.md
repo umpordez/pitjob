@@ -53,9 +53,13 @@ Next time, run the same command and it opens where you left off.
 
 | It says | Do this |
 |---|---|
+| Anything you don't understand | `npx pitjob doctor` checks each part and says how to fix it |
 | PostgreSQL is not answering | Run it in a terminal, not from a script, and pick one of the options |
 | Port 5858 is in use | It is probably already open. If not, use `--port 6000` |
 | pitjob does not know you yet | Open it once and give it your resume, then `hunt` works |
+| pitjob has not run with this database yet | Run `npx pitjob` once: it creates the tables |
+| PostgreSQL did not allow it | Your user has to own the database: `createdb pitjob`, or another one with `--db` |
+| The jobhunter is not answering | `npx pitjob doctor` says what is in the way |
 | A job site failed | Nothing to do: the others go on, and it tries again next time |
 
 ## What it does for you
@@ -179,9 +183,16 @@ pitjob                open the app
 pitjob setup          pick the AI and its key
 pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
+pitjob status         the inbox, the applications, who to follow up with
+pitjob doctor         checks all that it needs, and changes nothing
 pitjob --port 6000    use another port
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```
+
+`status` and `doctor` take `--json`, for a script to read.
+
+Once a day it asks npm if there is a newer version, and says so when it
+opens. `PITJOB_NO_UPDATE_CHECK=1` turns that off.
 
 To keep it always on, run its two apps apart. Then you can restart the
 site any time without stopping a search:

@@ -1,9 +1,34 @@
-import { styleText } from 'node:util';
 import type { Knex } from 'knex';
 import type { Provider, SettingsChanges } from '../../../shared/settings.js';
 import { hasClaudeCode } from '../../core/ai/claude-code.js';
-import { SettingsModel } from '../../core/models/settings.js';
-import { ask, choose } from './terminal.js';
+import { modelsFor } from '../../core/ai/index.js';
+import {
+    SettingsModel, type StoredSettings
+} from '../../core/models/settings.js';
+import {
+    ask, askSecret, choose, confirm, dim, mark, spin
+} from './terminal.js';
+
+/**
+ * Asks the provider, which costs nothing, so that a wrong key shows
+ * here and not in the middle of a search.
+ */
+async function works(
+    settings: StoredSettings, provider: Provider
+): Promise<boolean> {
+    const checking = spin('Asking it');
+    try {
+        await modelsFor(settings, provider);
+        checking.stop();
+        console.log(`${mark('ok')} It answers.`);
+        return true;
+    } catch (err) {
+        checking.stop();
+        console.log(`${mark('fail')} It did not answer: `
+            + (err as Error).message);
+        return false;
+    }
+}
 
 /** Asks in the terminal which AI to use, and saves the answer. */
 export async function askForAi(db: Knex): Promise<void> {
@@ -40,12 +65,12 @@ export async function askForAi(db: Knex): Promise<void> {
         changes.model = await ask('Model: ');
     }
     if (provider !== 'none' && provider !== 'claudeCode') {
-        changes[`${provider}_key`] = await ask(
+        changes[`${provider}_key`] = await askSecret(
             'API key (empty uses the one in the environment): '
         );
     }
     if (provider === 'custom') {
-        const key = await ask('Tavily key, to search the web '
+        const key = await askSecret('Tavily key, to search the web '
             + '(optional, free at https://app.tavily.com): ');
         if (key) {
             changes.search_key = key;
@@ -57,7 +82,7 @@ export async function askForAi(db: Knex): Promise<void> {
         );
     }
     if (provider === 'claudeCode' || provider === 'anthropic') {
-        const key = await ask(
+        const key = await askSecret(
             'DeepSeek API key, to score jobs for less (optional): '
         );
         if (key) {
@@ -65,8 +90,14 @@ export async function askForAi(db: Knex): Promise<void> {
             changes.deepseek_scores = true;
         }
     }
+    // A server of your own may list no models and still work.
+    const isKept = provider === 'none' || provider === 'claudeCode'
+        || await works({ ...await settings.get(), ...changes }, provider)
+        || await confirm('Keep it anyway?');
+    if (!isKept) {
+        console.log(dim('Nothing changed. To try again: pitjob setup'));
+        return;
+    }
     await settings.update(changes);
-    console.log(styleText(
-        'dim', 'Saved. Change it any time in Settings, or: pitjob setup'
-    ));
+    console.log(dim('Saved. Change it any time in Settings, or: pitjob setup'));
 }

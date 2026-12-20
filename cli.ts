@@ -1,11 +1,23 @@
 #!/usr/bin/env node
 
-import { setTimeout as wait } from 'node:timers/promises';
-import { parseArgs, styleText } from 'node:util';
-import type { Knex } from 'knex';
+import { parseArgs } from 'node:util';
+import knex, { type Knex } from 'knex';
 import open from 'open';
 import { readConfig } from './server/core/config.js';
-import { isFixable, setUpDatabase } from './server/apps/console/database-setup.js';
+import {
+    aiCheck, checkLines, connectionOf, examine, profileCheck, searchCheck,
+    whereIs
+} from './server/apps/console/checks.js';
+import {
+    isFixable, setUpDatabase
+} from './server/apps/console/database-setup.js';
+import { follow, summaryLines } from './server/apps/console/hunt-view.js';
+import { askForAi } from './server/apps/console/setup.js';
+import { readStatus, statusLines } from './server/apps/console/status.js';
+import {
+    bold, canAsk, closest, dim, mark, paint, spin
+} from './server/apps/console/terminal.js';
+import { updateNotice } from './server/apps/console/update.js';
 import { openDatabase } from './server/core/db.js';
 import { VERSION } from './server/core/root.js';
 import { startApi } from './server/apps/api/app.js';
@@ -14,35 +26,50 @@ import { Keeper } from './server/apps/shared/keeper.js';
 import { env } from './server/core/env.js';
 import { Jobhunter } from './server/core/jobhunter.js';
 import { HuntModel } from './server/core/models/hunts.js';
-import { SettingsModel } from './server/core/models/settings.js';
-import { askForAi } from './server/apps/console/setup.js';
+import { ProfileModel } from './server/core/models/profile.js';
+import {
+    SettingsModel, type StoredSettings
+} from './server/core/models/settings.js';
 
 const DB_ENV = 'PITJOB_DATABASE_URL';
-const COMMANDS = ['site', 'jobhunter', 'setup', 'hunt'];
+const COMMANDS = [
+    'site', 'jobhunter', 'setup', 'hunt', 'status', 'doctor', 'help'
+];
+// What the shell gets back: 0 is fine, 1 is something that failed.
+const BAD_USAGE = 2;
+const INTERRUPTED = 130;
 
-const HELP = `pitjob
+const help = (): string => `${bold(`pitjob ${VERSION}`)}
+Reads the job sites for you, an AI scores each job against your resume.
 
-Usage: pitjob [command] [options]
+${bold('Usage')}
+  pitjob [command] [options]
 
-  pitjob          open the cockpit in the browser
-  pitjob setup    pick the AI (Claude, ChatGPT, Gemini...) and its key
-  pitjob hunt     search for jobs now, without the browser
+${bold('Every day')}
+  pitjob              open the app in the browser
+  pitjob hunt         search for jobs now, in the terminal
+  pitjob hunt --web   the same, and the AI searches the web too
+  pitjob status       where the search stands: inbox, applications
 
-The two apps it is made of, to run each one on its own:
+${bold('Setting up')}
+  pitjob setup        pick the AI (Claude, ChatGPT, Gemini...) and its key
+  pitjob doctor       check all that it needs, and change nothing
 
-  pitjob site        the site and its API, port 5858 or API_HTTP_PORT
-  pitjob jobhunter   the searches, port 5859 or JOBHUNTER_HTTP_PORT
+${bold('Always on')}, the two apps it is made of, each one on its own
+  pitjob site         the site and its API, port 5858 or API_HTTP_PORT
+  pitjob jobhunter    the searches, port 5859 or JOBHUNTER_HTTP_PORT
 
-Options:
-
-  --web           with hunt: also let the AI search the web
+${bold('Options')}
   --port <port>   of the site, default 5858
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}
                   default: "pitjob" on localhost, created if missing.
                   If there is no PostgreSQL, it helps you install one
   --no-open       don't open the browser
-  --version
-  --help
+  --json          with status and doctor: the same, for a program to read
+  -v, --version
+  -h, --help
+
+https://github.com/umpordez/pitjob
 `;
 
 function readFlags() {
@@ -54,6 +81,7 @@ function readFlags() {
             port: { type: 'string', default: env.apiPort },
             db: { type: 'string', default: env.database },
             open: { type: 'boolean', default: true },
+            json: { type: 'boolean', default: false },
             // Serves web/ through Vite, with hot reload.
             dev: { type: 'boolean', default: false },
             // For the jobhunter that the site starts by itself.
@@ -64,7 +92,10 @@ function readFlags() {
     });
 }
 
-/** What to do about the errors someone will run into. */
+/**
+ * What to do about the errors someone will run into. The same ones are
+ * in the README, under "If something breaks".
+ */
 function explain(err: unknown, port?: string): string {
     const { code, message } = err as NodeJS.ErrnoException;
     switch (code) {
@@ -73,6 +104,8 @@ function explain(err: unknown, port?: string): string {
                 + 'Otherwise pick another one: --port for the site, '
                 + 'JOBHUNTER_HTTP_PORT for the jobhunter.';
         case 'ECONNREFUSED':
+        case 'ENOTFOUND':
+        case 'ETIMEDOUT':
             return 'PostgreSQL is not answering. Start it, or point to '
                 + `another one with --db or ${DB_ENV}. Run "pitjob" in a `
                 + 'terminal, without --db, to get help with it.';
@@ -80,6 +113,10 @@ function explain(err: unknown, port?: string): string {
         case '28000':
             return `PostgreSQL refused the login: ${message}\n`
                 + 'Use --db postgres://user:password@localhost/pitjob';
+        case '42501':
+            return `PostgreSQL did not allow it: ${message}\n`
+                + 'Your user has to own the database. Create it with '
+                + '"createdb pitjob", or point to one you own with --db.';
         case 'ERR_INVALID_URL':
             return 'That is not the address of a database. It looks like '
                 + 'postgres://user:password@localhost/pitjob';
@@ -89,9 +126,22 @@ function explain(err: unknown, port?: string): string {
         case 'noProfile':
             return 'pitjob does not know you yet. Run "pitjob" and give it '
                 + 'your resume first.';
+        case 'notSetUp':
+            return 'pitjob has not run with this database yet, or an '
+                + 'update is waiting. Run "pitjob" once.';
+        case 'hunterDown':
+            return `The jobhunter is not answering. ${message}\n`
+                + 'Run "pitjob doctor" to see what is in the way.';
         default:
             return message;
     }
+}
+
+/** Unknown commands and flags: nothing was done. */
+function refuse(message: string): never {
+    console.error(`${paint('red', message, process.stderr)}\n`
+        + 'To see what there is: pitjob --help');
+    process.exit(BAD_USAGE);
 }
 
 /**
@@ -106,7 +156,7 @@ async function connect(
     try {
         return { db: await openDatabase(url), url };
     } catch (err) {
-        if (given || !process.stdin.isTTY || !isFixable(err)) {
+        if (given || !canAsk() || !isFixable(err)) {
             throw err;
         }
         const fixed = await setUpDatabase(err, url);
@@ -114,42 +164,182 @@ async function connect(
     }
 }
 
+/**
+ * For the commands that only look: no database and no table is created
+ * here. A database that is not ready says so, as `notSetUp`.
+ */
+async function peek<T>(
+    given: string | undefined, read: (db: Knex) => Promise<T>
+): Promise<T> {
+    const db = knex({
+        client: 'pg',
+        connection: connectionOf(given || readConfig().db),
+        // It also throws what it would write here.
+        log: { warn() {}, error() {} }
+    });
+    try {
+        return await read(db);
+    } catch (err) {
+        // No such database, table or column.
+        const { code = '' } = err as { code?: string };
+        throw ['3D000', '42P01', '42703'].includes(code)
+            ? Object.assign(new Error(code), { code: 'notSetUp' })
+            : err;
+    } finally {
+        await db.destroy();
+    }
+}
+
+/** `pitjob doctor`: 1 when something has to be fixed before it runs. */
+async function doctor(flags: { db?: string; port: string; json: boolean }) {
+    const checking = spin('Looking');
+    const checks = await examine({
+        given: flags.db,
+        sitePort: Number(flags.port),
+        jobhunterPort: Number(env.jobhunterPort),
+        isOffline: env.noUpdateCheck
+    }).finally(() => checking.stop());
+    const failed = checks.filter(({ state }) => state === 'fail').length;
+    const warned = checks.filter(({ state }) => state === 'warn').length;
+
+    if (flags.json) {
+        console.log(JSON.stringify({
+            ok: !failed, version: VERSION, checks
+        }, null, 4));
+    } else {
+        console.log(['', ...checkLines(checks), ''].join('\n'));
+        console.log(failed
+            ? `  ${bold(`${failed} to fix`)} before pitjob can run.`
+            : warned
+                ? '  It runs. Look at what is marked with "!".'
+                : '  Nothing to fix.');
+        console.log('');
+    }
+    process.exitCode = failed ? 1 : 0;
+}
+
+/** `pitjob status`: the numbers, with nothing started. */
+async function status(flags: { db?: string; json: boolean }) {
+    const now = await peek(flags.db, async db => {
+        const settings = await db<StoredSettings>('settings').first('id');
+        if (!settings) {
+            throw Object.assign(new Error('empty'), { code: 'notSetUp' });
+        }
+        return readStatus(
+            db, new Jobhunter(Number(env.jobhunterPort), settings.id)
+        );
+    });
+    if (flags.json) {
+        console.log(JSON.stringify(now, null, 4));
+        return;
+    }
+    console.log(['', ...statusLines(now), '', dim(now.up
+        ? '  The jobhunter is up. To search now: pitjob hunt'
+        : '  The jobhunter is off: pitjob starts it.'), ''].join('\n'));
+}
+
 /** `pitjob hunt`: the same search as the button, in the terminal. */
 async function hunt(
-    db: Knex, jobhunter: Jobhunter, web: boolean
+    db: Knex, jobhunter: Jobhunter, keeper: Keeper, web: boolean
 ): Promise<void> {
     const { provider } = await new SettingsModel(db).get();
-    const { id } = await jobhunter.start({
-        sources: true, web, score: provider !== 'none'
-    });
-    process.once('SIGINT', () => {
+    const starting = spin('Starting the jobhunter');
+    let id: string;
+    try {
+        await keeper.ensure();
+        ({ id } = await jobhunter.start({
+            sources: true, web, score: provider !== 'none'
+        }));
+    } catch (err) {
+        const [last] = await new HuntModel(db).list(1);
+        if ((err as { code?: string }).code !== 'busy' || !last) {
+            throw err;
+        }
+        // The one that is running is as good as a new one.
+        ({ id } = last);
+        starting.keep(dim('  A search was already running: this is it.'));
+    } finally {
+        starting.stop();
+    }
+
+    console.log('');
+    console.log(`  ${bold(web ? 'Deep search' : 'Quick update')}`
+        + dim(provider === 'none'
+            ? ', with no AI: jobs come in without a score'
+            : '. Ctrl+C stops it'));
+    let isStopping = false;
+    process.on('SIGINT', () => {
+        if (isStopping) {
+            process.exit(INTERRUPTED);
+        }
+        isStopping = true;
+        console.log(dim('\n  Stopping it. What was found is kept. '
+            + 'Ctrl+C again leaves without waiting.'));
         jobhunter.stop(id).catch(err => {
-            console.error(err.message);
+            console.error(paint('red', explain(err), process.stderr));
             process.exit(1);
         });
     });
 
-    const hunts = new HuntModel(db);
-    for (let shown = 0; ;) {
-        const { status, log } = await hunts.get(id);
-        for (const { text } of log.slice(shown)) {
-            console.log(`  ${text}`);
-        }
-        shown = log.length;
-        if (status !== 'running') {
-            return;
-        }
-        if (!await jobhunter.health()) {
-            throw new Error('The jobhunter stopped in the middle.');
-        }
-        await wait(1000);
+    const ended = await follow(db, jobhunter, id);
+    console.log(summaryLines(ended, await readStatus(db, jobhunter))
+        .join('\n'));
+    console.log('');
+    process.exitCode = ended.status === 'done'
+        ? 0
+        : ended.status === 'stopped' ? INTERRUPTED : 1;
+}
+
+/**
+ * The first lines of `pitjob`. Until there is a resume, the steps that
+ * are left; from then on, where the search stands.
+ */
+async function welcome(
+    db: Knex, jobhunter: Jobhunter, address: string, url?: string
+): Promise<string[]> {
+    const profile = await new ProfileModel(db).get();
+    const title = `  ${bold('pitjob')} ${dim(VERSION)}`;
+    const link = paint('cyan', address);
+    const [last] = await new HuntModel(db).list(1);
+
+    if (profileCheck(profile).state === 'ok' && last) {
+        return [
+            '', `${title}  ${link}`, '',
+            ...statusLines(await readStatus(db, jobhunter))
+        ];
     }
+    const steps = [
+        { name: 'Database', state: 'ok' as const, text: whereIs(url) },
+        await aiCheck(await new SettingsModel(db).get()),
+        profileCheck(profile),
+        last
+            ? { ...searchCheck(last), name: 'First search' }
+            : {
+                name: 'First search', state: 'off' as const,
+                text: 'after the resume, about ten minutes'
+            }
+    ].map(({ name, state, text }, at) => ({
+        name: `${at + 1}  ${name}`, state, text
+    }));
+    return [
+        '', title, '  Reads the job sites for you. Runs on this computer.',
+        '', `  ${bold('Getting ready')}`, ...checkLines(steps), '',
+        '  The rest is in the browser:',
+        `  ${link}`
+    ];
 }
 
 async function main(): Promise<void> {
-    const { values: flags, positionals: [command] } = readFlags();
-    if (flags.help) {
-        console.log(HELP);
+    let parsed: ReturnType<typeof readFlags>;
+    try {
+        parsed = readFlags();
+    } catch (err) {
+        // "Unknown option '--x'. To specify a positional argument…"
+        refuse((err as Error).message.split('. ')[0].replace(/\.?$/, '.'));
+    }
+    const { values: flags, positionals: [command] } = parsed;
+    if (flags.help || command === 'help') {
+        console.log(help());
         return;
     }
     if (flags.version) {
@@ -159,10 +349,19 @@ async function main(): Promise<void> {
 
     // Before the database: a typo should not create one.
     if (command && !COMMANDS.includes(command)) {
-        throw new Error(`Unknown command "${command}". Try --help.`);
+        const meant = closest(command, COMMANDS);
+        refuse(`Unknown command "${command}".`
+            + (meant ? ` Did you mean "pitjob ${meant}"?` : ''));
     }
 
     try {
+        if (command === 'doctor') {
+            return await doctor(flags);
+        }
+        if (command === 'status') {
+            return await status(flags);
+        }
+
         const { db, url } = await connect(flags.db);
         const jobhunterPort = Number(env.jobhunterPort);
         if (command === 'jobhunter') {
@@ -178,18 +377,18 @@ async function main(): Promise<void> {
         const keeper = new Keeper(jobhunter, url);
         // The browser asks on its own the first time. A search in the
         // terminal has no browser, so it asks here.
-        const isMissing = command === 'hunt'
-            && provider === 'none'
-            && process.stdin.isTTY;
+        const isMissing = command === 'hunt' && provider === 'none' && canAsk();
         if (command === 'setup' || isMissing) {
             await askForAi(db);
         }
         if (command === 'setup' || command === 'hunt') {
-            if (command === 'hunt') {
-                await keeper.ensure();
-                await hunt(db, jobhunter, flags.web);
+            try {
+                if (command === 'hunt') {
+                    await hunt(db, jobhunter, keeper, flags.web);
+                }
+            } finally {
+                await db.destroy();
             }
-            await db.destroy();
             return;
         }
 
@@ -200,26 +399,25 @@ async function main(): Promise<void> {
             void keeper.watch();
         }
         const address = `http://localhost:${port}`;
+        // First, so that it loads while the terminal says the rest.
+        const opening = flags.open ? open(address) : null;
 
-        console.log('');
-        console.log(`  ${styleText('bold', 'pitjob')}`);
-        console.log(`  ${styleText('cyan', address)}`);
-        console.log(`  ${styleText('dim', 'Ctrl+C to stop')}`);
-        console.log('');
-        if (flags.open) {
-            await open(address);
-        }
+        console.log((await welcome(db, jobhunter, address, url)).join('\n'));
+        const notice = flags.dev ? null : updateNotice();
+        console.log(['', ...notice ? [`  ${mark('warn')} ${notice}`, ''] : [],
+            dim('  Ctrl+C closes the site. A search goes on without it.'),
+            ''].join('\n'));
+        await opening;
     } catch (err) {
         if (env.debug) {
             console.error(err);
         }
-        console.error(styleText('red', explain(err, flags.port)));
+        console.error(paint('red', explain(err, flags.port), process.stderr));
         process.exit(1);
     }
 }
 
 main().catch(err => {
-    // Unknown commands and flags end up here.
-    console.error(styleText('red', err.message));
+    console.error(paint('red', err.message, process.stderr));
     process.exit(1);
 });

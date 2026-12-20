@@ -2,10 +2,11 @@ import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { setTimeout } from 'node:timers/promises';
-import { styleText } from 'node:util';
 import pg from 'pg';
 import { saveConfig } from '../../core/config.js';
-import { ask, choose } from './terminal.js';
+import {
+    ask, bold, choose, confirm, dim, mark, paint, spin
+} from './terminal.js';
 
 // When PostgreSQL does not answer, the first run ends before it starts.
 // This looks at what the computer has, offers the ways to fix it, shows
@@ -241,16 +242,16 @@ export async function setUpDatabase(
     first: unknown, saved?: string
 ): Promise<string | undefined> {
     console.log('');
-    console.log(`${styleText('bold', 'pitjob')} keeps your jobs in PostgreSQL,`
+    console.log(`${bold('pitjob')} keeps your jobs in PostgreSQL,`
         + ' a database on this computer.');
     let err = first;
     let url = saved;
 
     for (;;) {
         const refused = isRefused(err);
-        console.log(styleText('yellow', refused
+        console.log(`${mark('warn')} ${refused
             ? `It is running, but did not let you in: ${(err as Error).message}`
-            : 'It is not answering.'));
+            : 'It is not answering.'}`);
 
         const found = await look();
         const fixes = fixesFor(
@@ -266,7 +267,7 @@ export async function setUpDatabase(
                 starts: true,
                 act: async () => {
                     for (const [at, command] of fix.commands.entries()) {
-                        console.log(styleText('dim', `$ ${command.join(' ')}`));
+                        console.log(dim(`$ ${command.join(' ')}`));
                         try {
                             await run(command, fix.env);
                         } catch (error) {
@@ -294,25 +295,40 @@ export async function setUpDatabase(
             }
         ]);
 
+        // Enter picks the first of the list, and it may install: what
+        // is about to run is said again, and waits for a yes.
+        if (picked.starts) {
+            console.log('');
+            console.log('This runs on your computer:');
+            for (const line of picked.hint.split(' && ')) {
+                console.log(`  ${paint('cyan', `$ ${line}`)}`);
+            }
+            if (!await confirm('Go ahead?')) {
+                continue;
+            }
+        }
+
         try {
             const next = await picked.act();
-            if (picked.starts) {
-                console.log(styleText('dim', 'Waiting for it to answer...'));
-            }
             // An address with a typo will not start to work later.
-            err = await (picked.starts ? waitFor(next) : problem(next));
+            const waiting = spin('Waiting for it to answer');
+            try {
+                err = await (picked.starts ? waitFor(next) : problem(next));
+            } finally {
+                waiting.stop();
+            }
             url = next;
         } catch (error) {
             // The command already said why, right above.
-            console.log(styleText('red', (error as Error).message));
+            console.log(paint('red', (error as Error).message));
             continue;
         }
         if (!err) {
             if (url !== saved) {
                 const file = saveConfig({ db: url });
-                console.log(styleText('dim', `Address saved in ${file}`));
+                console.log(dim(`Address saved in ${file}`));
             }
-            console.log(styleText('green', 'The database is ready.'));
+            console.log(`${mark('ok')} PostgreSQL is answering.`);
             return url;
         }
     }
