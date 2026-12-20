@@ -32,9 +32,9 @@ export const remotive: Source = {
     id: 'remotive',
     label: 'Remotive',
     url: 'https://remotive.com',
-    // The public feed is small and ignores filters, and they ask for
-    // few calls a day: one request for all of it.
-    find: async (_profile, signal) => parse(
-        await getJson('https://remotive.com/api/remote-jobs', signal)
-    )
+    // The public feed is small, and they ask for few calls a day: one
+    // request. Without the category half of it is sales and finance.
+    find: async (_profile, signal) => parse(await getJson(
+        'https://remotive.com/api/remote-jobs?category=software-dev', signal
+    ))
 };

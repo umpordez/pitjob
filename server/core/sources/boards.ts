@@ -357,14 +357,26 @@ export async function findBoards(
     return found.map(({ id, url, jobs }) => ({ id, url, jobs: jobs.length }));
 }
 
-/** A name on every service, in one word and with dashes. */
+/** "Acme Labs" → "AcmeLabs" and "Acme-Labs". */
+const slugsOf = (name: string) => [
+    name.replace(/[^\w.]+/g, '').replace(/_/g, ''),
+    name.replace(/[^a-z0-9.]+/gi, '-').replace(/^-|-$/g, '')
+].filter(Boolean);
+
+/**
+ * A name on every service, in one word and with dashes. Lever tells
+ * "Flex" from "flex" and answers 404 to the wrong one: there it is
+ * also tried as written and with a capital.
+ */
 function namedLike(company: string): string[] {
-    const name = company.trim().toLowerCase();
-    const slugs = [
-        name.replace(/[^a-z0-9.]+/g, ''),
-        name.replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '')
-    ].filter(Boolean);
-    return slugs.flatMap(slug => BOARD_KINDS.map(kind => `${kind}:${slug}`));
+    const name = company.trim();
+    const capital = name.charAt(0).toUpperCase() + name.slice(1);
+    return [...new Set([
+        ...slugsOf(name.toLowerCase()).flatMap(slug =>
+            BOARD_KINDS.map(kind => `${kind}:${slug}`)),
+        ...[...slugsOf(name), ...slugsOf(capital)]
+            .map(slug => `lever:${slug}`)
+    ])];
 }
 
 /** The boards that answer with an open job, the fullest first. */

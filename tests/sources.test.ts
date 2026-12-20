@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { Profile } from '../shared/profile.js';
 import {
     boardSources,
+    findBoards,
     ownBoard,
     parseAshby,
     parseGreenhouse,
@@ -663,4 +664,20 @@ test('ownBoard: by name, only with one of the same jobs', async t => {
     assert.equal(await look('', 'Florist'), null);
     // Said by the site that brought it: no need to compare.
     assert.equal(await look('ashby:acme', 'Florist'), 'ashby:acme');
+});
+
+test('findBoards: Lever by the name with a capital', async t => {
+    // Lever answers "lever:flex" with a 404.
+    t.mock.method(globalThis, 'fetch', async (url: string) =>
+        url.endsWith('/postings/Flex?mode=json')
+            ? Response.json([{
+                id: '1', text: 'Senior Software Engineer, Backend',
+                hostedUrl: 'https://jobs.lever.co/Flex/1'
+            }])
+            : new Response('', { status: 404 }));
+    const { signal } = new AbortController();
+    assert.deepEqual(
+        (await findBoards('flex', signal)).map(({ id }) => id),
+        ['lever:Flex']
+    );
 });
