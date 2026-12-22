@@ -399,6 +399,7 @@ const ptBR: Messages = {
         page: '{{page}} de {{pages}}',
         back: 'Voltar pra lista',
         openOn: 'Abrir em {{host}}',
+        openVia: 'Abrir em {{via}}, por {{host}}',
         linkBoard: 'Este link é a cópia de um site de vagas. Procure nele o link da própria empresa.',
         linkAgency: 'Publicada por uma consultoria. O cliente pode ser outra empresa.',
         markApplied: 'Já me candidatei',

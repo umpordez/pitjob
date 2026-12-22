@@ -156,6 +156,8 @@ export interface Job extends JobInput {
     heat_why: HeatReason[];
     /** The earliest date a site gave; posted_on moves when renewed. */
     first_posted_on: string | null;
+    /** The site the link leads to, when the job site only passes it on. */
+    via: string;
     pool: boolean;
     utc_missing_on: string | null;
     utc_last_seen_on: string | null;

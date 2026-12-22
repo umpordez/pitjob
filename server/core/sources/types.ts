@@ -19,6 +19,8 @@ export interface FoundJob {
     company_site?: string;
     /** The company's own board, "ashby:acme", when the site says it. */
     board?: string;
+    /** Where the link ends up, when the site only passes it on. */
+    via?: string;
 }
 
 /** A job site with a public API or feed: no login, no scraping. */

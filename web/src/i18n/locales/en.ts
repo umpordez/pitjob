@@ -399,6 +399,7 @@ export default {
         page: '{{page}} of {{pages}}',
         back: 'Back to the list',
         openOn: 'Open on {{host}}',
+        openVia: 'Open on {{via}}, through {{host}}',
         linkBoard: 'This link is a job board\'s copy. Look for the company\'s own link there.',
         linkAgency: 'Posted by a staffing firm. The client may be another company.',
         markApplied: 'I applied',

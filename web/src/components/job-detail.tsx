@@ -198,7 +198,9 @@ function Detail({
                                 {...clicked(job.id, 'opened', job.url)}
                             >
                                 <ExternalLink />
-                                {t('jobs.openOn', { host: link.host })}
+                                {t(job.via ? 'jobs.openVia' : 'jobs.openOn', {
+                                    host: link.host, via: job.via
+                                })}
                             </a>
                         </Button>
                     )}

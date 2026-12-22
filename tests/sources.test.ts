@@ -606,6 +606,7 @@ test('freehire: regions in words, closed jobs out', () => {
     ] });
     assert.equal(found.length, 1);
     assert.equal(found[0].location, 'Remote, Peru, Latin America');
+    assert.equal(found[0].via, '');
     const [onlyPeru] = freehire.parse({ data: [{
         ...base, countries: ['pe'], public_slug: 'c',
         apply_url: 'https://freehire.me/c'
@@ -626,6 +627,8 @@ test('freehire: the board of the company comes out of their id', () => {
     });
     assert.equal(onBoard.board, 'ashby:acme');
     assert.equal(other.board, '');
+    // Where their link leads is said on the button.
+    assert.equal(other.via, 'torre');
 });
 
 test('remotejobs: names without entities, and the country code', () => {

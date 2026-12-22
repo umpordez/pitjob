@@ -50,7 +50,7 @@ const LIST_COLUMNS = [
     'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
-    'requirements', 'how_to_apply', 'heat', 'heat_why',
+    'requirements', 'how_to_apply', 'heat', 'heat_why', 'via',
     'first_posted_on', 'utc_last_seen_on', 'reposts', 'utc_closed_on',
     'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
@@ -544,7 +544,7 @@ export class JobModel {
             .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
                 'reposts', 'utc_closed_on', 'utc_missing_on',
-                'first_posted_on', 'pool', 'board', 'company_site');
+                'first_posted_on', 'pool', 'board', 'company_site', 'via');
         const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
         const ids = new Set(saved.map(job => job.external_id));
@@ -582,6 +582,7 @@ export class JobModel {
                 && job.pool === !!now.pool
                 && !unnamed && site === job.company_site
                 && (!now.board || now.board === job.board)
+                && (!now.via || now.via === job.via)
                 && (!now.posted_on || (now.posted_on === job.posted_on
                     && !!job.first_posted_on
                     && job.first_posted_on <= now.posted_on))
@@ -597,6 +598,7 @@ export class JobModel {
                 company_site: site,
                 ...unnamed && { company: now.company },
                 ...now.board && { board: now.board },
+                ...now.via && { via: now.via },
                 ...now.posted_on && {
                     posted_on: now.posted_on,
                     first_posted_on: [job.first_posted_on, now.posted_on]

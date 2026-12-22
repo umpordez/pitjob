@@ -88,7 +88,9 @@ export function parse(data: unknown): FoundJob[] {
                 toText(found.description ?? '')
             ].filter(Boolean).join('\n\n').slice(0, 12_000),
             posted_on: toDate(found.posted_at),
-            board: boardOf(found)
+            board: boardOf(found),
+            // Their link is a redirect to the site they read it on.
+            via: found.source ?? ''
         };
     });
 }

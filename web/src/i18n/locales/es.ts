@@ -399,6 +399,7 @@ const es: Messages = {
         page: '{{page}} de {{pages}}',
         back: 'Volver a la lista',
         openOn: 'Abrir en {{host}}',
+        openVia: 'Abrir en {{via}}, por {{host}}',
         linkBoard: 'Este enlace es la copia de un sitio de empleos. Busca ahí el enlace de la propia empresa.',
         linkAgency: 'Publicado por una consultora. El cliente puede ser otra empresa.',
         markApplied: 'Ya me postulé',
