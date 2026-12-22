@@ -2,6 +2,7 @@ import { renderPage } from './browser.js';
 import { HttpError } from './errors.js';
 import { postingIn } from './posting.js';
 import { toText } from './sources/index.js';
+import { bodyOf, isOutside } from './web.js';
 
 const MAX_CHARS = 30_000;
 const MAX_BYTES = 10_000_000;
@@ -21,19 +22,6 @@ interface Fetched {
     body: Buffer;
 }
 
-async function bodyOf(response: Response): Promise<Buffer | null> {
-    const parts: Uint8Array[] = [];
-    let size = 0;
-    for await (const part of response.body ?? []) {
-        size += part.length;
-        if (size > MAX_BYTES) {
-            return null;
-        }
-        parts.push(part);
-    }
-    return Buffer.concat(parts);
-}
-
 async function get(
     url: string, signal?: AbortSignal
 ): Promise<Fetched | null> {
@@ -41,6 +29,9 @@ async function get(
     let at = url;
     try {
         for (let hop = 0; hop <= MAX_HOPS && isPublic(at); hop++) {
+            if (!await isOutside(new URL(at).hostname)) {
+                break;
+            }
             const response = await fetch(at, {
                 redirect: 'manual',
                 signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -58,7 +49,7 @@ async function get(
                 }
                 return null;
             }
-            const body = await bodyOf(response);
+            const body = await bodyOf(response, MAX_BYTES);
             return body && {
                 url: at,
                 type: response.headers.get('content-type') ?? '',

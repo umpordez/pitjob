@@ -1,5 +1,6 @@
-import { afterEach, mock, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
 import { fixesFor, isFixable, isRefused, type Found } from '../server/apps/console/database-setup.js';
 import {
     isPublic, linksIn, readHtml, readSite
@@ -14,6 +15,19 @@ const LINUX: Found = { ...MAC, platform: 'linux', brew: false, apt: true };
 const commands = (found: Found, refused = false) =>
     fixesFor(found, refused, 'secret').map(fix =>
         fix.commands.map(one => one.join(' ')));
+
+const INSIDE: Record<string, string> = {
+    'rebound.example': '127.0.0.1',
+    'router.example': '192.168.0.1',
+    'six.example': '::1'
+};
+
+beforeEach(() => {
+    mock.method(dns.promises, 'lookup', async (host: string) => [{
+        address: INSIDE[host] ?? '93.184.216.34',
+        family: INSIDE[host]?.includes(':') ? 6 : 4
+    }]);
+});
 
 afterEach(() => mock.restoreAll());
 
@@ -119,6 +133,28 @@ test('pages: a redirect is followed on the web, and never out of it',
         ]);
     });
 
+test('pages: a name that leads to this computer or its network is not read',
+    async () => {
+        const asked: string[] = [];
+        mock.method(globalThis, 'fetch', async (url: string) => {
+            asked.push(url);
+            return url === 'https://acme.com/moved'
+                ? new Response(null, {
+                    status: 302,
+                    headers: { location: 'http://rebound.example:5432/' }
+                })
+                : new Response('the router');
+        });
+        for (const url of [
+            'http://rebound.example:5858/api/profile',
+            'http://router.example/', 'https://six.example/',
+            'https://acme.com/moved'
+        ]) {
+            assert.equal(await readHtml(url), null, url);
+        }
+        assert.deepEqual(asked, ['https://acme.com/moved']);
+    });
+
 test('pages: one that never ends is given up on', async () => {
     mock.method(globalThis, 'fetch', async () => new Response(
         new ReadableStream({
@@ -126,4 +162,33 @@ test('pages: one that never ends is given up on', async () => {
         })
     ));
     assert.equal(await readHtml('https://acme.com/endless'), null);
+});
+
+test('addresses: what is inside, in every way of writing it', async () => {
+    const { isInside } = await import('../server/core/web.js');
+    for (const inside of [
+        '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '0.0.0.0',
+        '169.254.169.254', '100.64.0.1', '::1', '::', 'fd00::1', 'fe80::1',
+        '::ffff:127.0.0.1', '::ffff:7f00:1', 'not an address'
+    ]) {
+        assert.ok(isInside(inside), inside);
+    }
+    for (const outside of [
+        '8.8.8.8', '172.32.0.1', '2606:4700::1111', '::ffff:8.8.8.8'
+    ]) {
+        assert.ok(!isInside(outside), outside);
+    }
+});
+
+test('sources: an answer with no end is given up on', async () => {
+    const { getText } = await import('../server/core/sources/http.js');
+    mock.method(globalThis, 'fetch', async () => new Response(
+        new ReadableStream({
+            pull: controller => controller.enqueue(new Uint8Array(4_000_000))
+        })
+    ));
+    await assert.rejects(
+        getText('https://acme.com/feed', new AbortController().signal),
+        /acme\.com sent too much/
+    );
 });

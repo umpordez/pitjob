@@ -1,8 +1,10 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { z } from 'zod';
+import { bodyOf } from '../web.js';
 
 const HEADERS = { 'User-Agent': 'pitjob/0.1', Accept: '*/*' };
 const TIMEOUT = 20_000;
+const MAX_BYTES = 30_000_000;
 
 export async function getText(
     url: string, signal: AbortSignal
@@ -14,7 +16,11 @@ export async function getText(
     if (!response.ok) {
         throw new Error(`${new URL(url).host} answered ${response.status}`);
     }
-    return response.text();
+    const body = await bodyOf(response, MAX_BYTES);
+    if (!body) {
+        throw new Error(`${new URL(url).host} sent too much`);
+    }
+    return body.toString();
 }
 
 export async function getJson(
