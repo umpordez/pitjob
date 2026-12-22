@@ -597,7 +597,7 @@ const es: Messages = {
     },
     pipeline: {
         title: 'Postulaciones',
-        subtitle: 'Todos los empleos que guardaste o a los que te postulaste. Arrastra una tarjeta cuando algo cambie.',
+        subtitle: 'Todos los empleos que guardaste o a los que te postulaste. Arrastra una tarjeta, o usa su menú, cuando algo cambie. La estrella marca los que más quieres.',
         applied: 'Enviado el {{date}}',
         sent: 'Postulaciones enviadas',
         rate: 'Tasa de respuesta',
@@ -611,6 +611,13 @@ const es: Messages = {
         next: 'Retomar el {{date}}',
         dueNone: 'Nadie a quien escribir hoy',
         since: 'Desde el {{date}}',
+        wanted: 'Solo favoritos',
+        quiet: 'Sin respuesta hace {{when}}',
+        quietHint: 'Después de tres semanas es raro que respondan. Archívalo, o márcalo como rechazado.',
+        moveTo: 'Mover a',
+        actions: 'Acciones',
+        archive: 'Suelta aquí para archivar',
+        savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
         drop: 'Suelta una tarjeta aquí',
         followUpHint: 'Enviado hace una semana o más, sin respuesta. Un mensaje corto vale la pena.'
     },

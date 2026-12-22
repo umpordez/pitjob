@@ -556,6 +556,21 @@ test('the spreadsheet does not run what a title says', async () => {
     assert.match(csv, /^"'=HYPERLINK\(""http:\/\/x\.example""\)",/m);
 });
 
+test('a job knows since when it is in its status', async () => {
+    const { data: { job } } = await call('POST', 'jobs', { title: 'Waiting' });
+    await db('jobs').where({ id: job.id })
+        .update({ utc_status_on: '2020-01-15T12:00:00Z' });
+
+    // A note is not a move.
+    const noted = await call('PATCH', `jobs/${job.id}`, {
+        notes: 'x', status: 'saved'
+    });
+    assert.match(noted.data.job.utc_status_on, /^2020-01-15/);
+
+    const moved = await call('PATCH', `jobs/${job.id}`, { status: 'applied' });
+    assert.ok(new Date(moved.data.job.utc_status_on).getFullYear() > 2020);
+});
+
 test('the numbers: every status, and eight weeks', async () => {
     const { data: { stats } } = await call('GET', 'stats');
     assert.equal(stats.weeks.length, 8);

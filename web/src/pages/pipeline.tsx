@@ -1,23 +1,39 @@
 import { useState } from 'react';
 import {
+    Archive,
     Bookmark,
+    Check,
     CircleX,
+    Ellipsis,
     MessagesSquare,
     Send,
+    Star,
     Trophy,
     type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { isDue } from '@/components/job-facts';
+import { toast } from 'sonner';
+import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useStats } from '@/hooks/use-stats';
-import { cn, formatCalendarDate, formatDay } from '@/lib/utils';
+import {
+    cn, dayIn, daysUntil, formatCalendarDate, formatDate, formatDay
+} from '@/lib/utils';
 import { employerOf } from '@shared/company';
-import type { Job, Status } from '@shared/jobs';
+import { FOLLOW_UP_DAYS, type Job, type Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
 
 interface Stage {
@@ -34,23 +50,60 @@ const STAGES: Stage[] = [
     { status: 'rejected', icon: CircleX, tone: 'blocker' }
 ];
 
+// Sent this long ago with no answer: hardly anyone writes back after.
+const QUIET_DAYS = 21;
+
+type Move = (job: Job, to: Status) => void;
+
 export default function PipelinePage() {
     const { t } = useTranslation();
     const save = useSaveJob();
     const { data: stats } = useStats();
     // The card being dragged; dataTransfer can't be read while over a column.
     const [dragging, setDragging] = useState<Job | null>(null);
+    const [wanted, setWanted] = useState(false);
+
+    function move(job: Job, to: Status) {
+        if (job.status === to) {
+            return;
+        }
+        const { id, status: from, applied_on, follow_up_on } = job;
+        save.mutate({ id, status: to }, {
+            onSuccess: () => toast(
+                t('jobs.moved', { title: job.title, status: t(`status.${to}`) }),
+                {
+                    action: {
+                        label: t('common.undo'),
+                        // The dates too: applying sets them on the server.
+                        onClick: () => save.mutate({
+                            id, status: from, applied_on, follow_up_on
+                        })
+                    }
+                }
+            )
+        });
+    }
 
     function handleDrop(status: Status) {
-        if (dragging && dragging.status !== status) {
-            save.mutate({ id: dragging.id, status });
+        if (dragging) {
+            move(dragging, status);
         }
         setDragging(null);
     }
 
     return (
         <div className="space-y-4">
-            <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')} />
+            <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')}>
+                <Button
+                    size="sm"
+                    variant={wanted ? 'secondary' : 'outline'}
+                    aria-pressed={wanted}
+                    onClick={() => setWanted(!wanted)}
+                >
+                    <Star className={cn(wanted && 'fill-maybe text-maybe')} />
+                    {t('pipeline.wanted')}
+                </Button>
+            </PageHeader>
             {stats ? (
                 <>
                     {stats.follow_ups.length > 0 && <FollowUps jobs={stats.follow_ups} />}
@@ -62,46 +115,87 @@ export default function PipelinePage() {
                     <Column
                         key={stage.status}
                         stage={stage}
+                        wanted={wanted}
                         dragging={dragging}
                         onDrag={setDragging}
+                        onMove={move}
                         onDrop={() => handleDrop(stage.status)}
                     />
                 ))}
             </div>
+            {dragging && <ArchiveDrop onDrop={() => handleDrop('archived')} />}
+        </div>
+    );
+}
+
+/** Where a card can be let go of. `over` is true with one above it. */
+function useDrop(onDrop: () => void) {
+    const [over, setOver] = useState(false);
+    return {
+        over,
+        handlers: {
+            onDragOver: (e: React.DragEvent) => {
+                e.preventDefault();
+                setOver(true);
+            },
+            onDragLeave: () => setOver(false),
+            onDrop: (e: React.DragEvent) => {
+                e.preventDefault();
+                setOver(false);
+                onDrop();
+            }
+        }
+    };
+}
+
+/** Only there while a card is in the air: giving up has no column. */
+function ArchiveDrop({ onDrop }: { onDrop: () => void }) {
+    const { t } = useTranslation();
+    const { over, handlers } = useDrop(onDrop);
+    return (
+        <div
+            {...handlers}
+            className={cn(
+                'fixed inset-x-0 bottom-6 z-20 mx-auto flex w-fit items-center gap-2',
+                'rounded-lg border border-dashed bg-card px-6 py-4 text-sm shadow-lg',
+                over && 'border-solid border-primary text-primary'
+            )}
+        >
+            <Archive className="h-4 w-4" />
+            {t('pipeline.archive')}
         </div>
     );
 }
 
 /** One with no cards is narrow, and leaves its room to the others. */
-function Column({ stage, dragging, onDrag, onDrop }: {
+function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
     stage: Stage;
+    /** Only the favorites. */
+    wanted: boolean;
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
+    onMove: Move;
     onDrop: () => void;
 }) {
     const { status, icon: Icon, tone } = stage;
     const { t } = useTranslation();
-    const [over, setOver] = useState(false);
+    const { over, handlers } = useDrop(onDrop);
     const { data } = useJobs({
-        status, facets: false, sort: 'score', page: 1, limit: 100
+        status, favorite: wanted || undefined,
+        facets: false, sort: 'score', page: 1, limit: 100
     });
     const empty = data?.total === 0;
+    // What they want the most on top, then who is waiting for a message.
+    const rows = [...data?.rows ?? []].sort((a, b) =>
+        Number(b.favorite) - Number(a.favorite)
+        || Number(isDue(b)) - Number(isDue(a)));
 
     return (
         <section
-            onDragOver={e => {
-                e.preventDefault();
-                setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={e => {
-                e.preventDefault();
-                setOver(false);
-                onDrop();
-            }}
+            {...handlers}
             className={cn(
                 'min-w-0 rounded-lg md:min-h-60',
-                empty ? 'md:w-32 md:shrink-0' : 'md:flex-1',
+                empty ? 'md:w-36 md:shrink-0' : 'md:flex-1',
                 over && dragging && dragging.status !== status
                     && 'outline-2 outline-offset-4 outline-primary'
             )}
@@ -123,63 +217,173 @@ function Column({ stage, dragging, onDrag, onDrop }: {
                         'text-muted-foreground md:block'
                     )}
                 >
-                    {t('pipeline.drop')}
+                    {status === 'saved' && !wanted ? (
+                        <Link to="/jobs" className="hover:underline">
+                            {t('pipeline.savedEmpty')}
+                        </Link>
+                    ) : t('pipeline.drop')}
                 </p>
             )}
             {/* As many side by side as the width of the column takes. */}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2">
-                {data?.rows.map(job => (
-                    <Link
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
+                {rows.map(job => (
+                    <Card
                         key={job.id}
-                        to={`/jobs?status=${job.status}&job=${job.id}`}
-                        draggable
-                        onDragStart={e => {
-                            // Firefox only starts a drag that carries data.
-                            e.dataTransfer.setData('text/plain', job.id);
-                            e.dataTransfer.effectAllowed = 'move';
-                            onDrag(job);
-                        }}
-                        onDragEnd={() => onDrag(null)}
-                        className={cn(
-                            'flex items-start gap-3 rounded-lg border bg-card p-3',
-                            'hover:border-primary',
-                            dragging?.id === job.id && 'opacity-50'
-                        )}
-                    >
-                        <ScoreBadge job={job} />
-                        <div className="min-w-0 flex-1">
-                            <p className="line-clamp-3 font-medium leading-tight">{job.title}</p>
-                            <p className="truncate pt-0.5 text-sm">{employerOf(job).name}</p>
-                            {job.applied_on && (
-                                <p className="pt-1.5 text-xs text-muted-foreground">
-                                    {t('pipeline.applied', {
-                                        date: formatCalendarDate(job.applied_on)
-                                    })}
-                                </p>
-                            )}
-                            {isDue(job) && (
-                                <p className="pt-1.5">
-                                    <Tag tone="maybe">{t('pipeline.due')}</Tag>
-                                </p>
-                            )}
-                            {!isDue(job) && job.status === 'applied' && job.follow_up_on && (
-                                <p className="text-xs text-muted-foreground">
-                                    {t('pipeline.next', {
-                                        date: formatDay(job.follow_up_on)
-                                    })}
-                                </p>
-                            )}
-                        </div>
-                    </Link>
+                        job={job}
+                        faded={dragging?.id === job.id}
+                        onDrag={onDrag}
+                        onMove={onMove}
+                    />
                 ))}
             </div>
         </section>
     );
 }
 
+/**
+ * The whole card opens the job: its title is the link, stretched over
+ * it, and the star and the menu sit above.
+ */
+function Card({ job, faded, onDrag, onMove }: {
+    job: Job;
+    faded: boolean;
+    onDrag: (job: Job | null) => void;
+    onMove: Move;
+}) {
+    const { t } = useTranslation();
+    const save = useSaveJob();
+    const facts = useFactsLine()(job);
+    const pay = payOf(job);
+    const due = isDue(job);
+    const sent = job.status === 'applied' ? job.applied_on : null;
+    const quiet = !!sent && daysUntil(sent) <= -QUIET_DAYS;
+    return (
+        <article
+            draggable
+            onDragStart={e => {
+                // Firefox only starts a drag that carries data.
+                e.dataTransfer.setData('text/plain', job.id);
+                e.dataTransfer.effectAllowed = 'move';
+                onDrag(job);
+            }}
+            onDragEnd={() => onDrag(null)}
+            className={cn(
+                'relative flex items-start gap-3 rounded-lg border bg-card p-3',
+                'hover:border-primary',
+                faded && 'opacity-50'
+            )}
+        >
+            <ScoreBadge job={job} />
+            <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-start gap-1">
+                    <Link
+                        to={`/jobs?status=${job.status}&job=${job.id}`}
+                        // The card is what is dragged, not its link.
+                        draggable={false}
+                        className={cn(
+                            'line-clamp-3 min-w-0 flex-1 font-medium leading-tight',
+                            'after:absolute after:inset-0 after:rounded-lg'
+                        )}
+                    >
+                        {job.title}
+                    </Link>
+                    <button
+                        type="button"
+                        title={t('jobs.favorite')}
+                        aria-label={t('jobs.favorite')}
+                        aria-pressed={job.favorite}
+                        onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
+                        className={cn(
+                            'relative z-10 -my-1 rounded-md p-1 hover:bg-accent',
+                            !job.favorite && 'text-muted-foreground'
+                        )}
+                    >
+                        <Star className={cn('h-4 w-4', job.favorite && 'fill-maybe text-maybe')} />
+                    </button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                title={t('pipeline.actions')}
+                                aria-label={t('pipeline.actions')}
+                                className={cn(
+                                    'relative z-10 -my-1 -mr-1 rounded-md p-1',
+                                    'text-muted-foreground hover:bg-accent'
+                                )}
+                            >
+                                <Ellipsis className="h-4 w-4" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {due && (
+                                <>
+                                    <DropdownMenuItem
+                                        onSelect={() => save.mutate({
+                                            id: job.id, follow_up_on: dayIn(FOLLOW_UP_DAYS)
+                                        })}
+                                    >
+                                        <Check />
+                                        {t('follow.done', { count: FOLLOW_UP_DAYS })}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                </>
+                            )}
+                            <DropdownMenuLabel>{t('pipeline.moveTo')}</DropdownMenuLabel>
+                            {STAGES.filter(stage => stage.status !== job.status).map(stage => (
+                                <DropdownMenuItem
+                                    key={stage.status}
+                                    onSelect={() => onMove(job, stage.status)}
+                                >
+                                    <stage.icon />
+                                    {t(`status.${stage.status}`)}
+                                </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuItem onSelect={() => onMove(job, 'archived')}>
+                                <Archive />
+                                {t('status.archived')}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+                <p className="truncate text-sm" title={facts}>
+                    {employerOf(job).name}
+                    {facts && <span className="text-muted-foreground">{` · ${facts}`}</span>}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                    {sent
+                        ? t('pipeline.applied', { date: formatCalendarDate(sent) })
+                        : t('pipeline.since', { date: formatDate(job.utc_status_on) })}
+                    {sent && !due && job.follow_up_on
+                        && ` · ${t('pipeline.next', { date: formatDay(job.follow_up_on) })}`}
+                </p>
+                <p className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
+                    {due && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
+                    {quiet && (
+                        <Tag>
+                            <span title={t('pipeline.quietHint')}>
+                                {t('pipeline.quiet', { when: ago(t, sent) })}
+                            </span>
+                        </Tag>
+                    )}
+                    {job.utc_closed_on && <Tag>{t('heats.closed')}</Tag>}
+                    {pay && (
+                        <Tag tone="go">
+                            <span title={pay} className="max-w-40 truncate">{pay}</span>
+                        </Tag>
+                    )}
+                </p>
+                {job.notes && (
+                    <p className="truncate text-sm text-muted-foreground">{job.notes}</p>
+                )}
+            </div>
+        </article>
+    );
+}
+
 /** Who is waiting for a second message: the one thing to do here. */
 function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     const { t } = useTranslation();
+    const save = useSaveJob();
     return (
         <Section
             title={t('pipeline.followUp')}
@@ -188,13 +392,13 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
         >
             <ul className="-mx-2">
                 {jobs.map(job => (
-                    <li key={job.id}>
+                    <li
+                        key={job.id}
+                        className="flex items-center gap-2 rounded-md px-2 hover:bg-accent"
+                    >
                         <Link
                             to={`/jobs?status=applied&job=${job.id}`}
-                            className={cn(
-                                'flex items-baseline gap-3 rounded-md px-2 py-1.5',
-                                'hover:bg-accent'
-                            )}
+                            className="flex min-w-0 flex-1 items-baseline gap-3 py-1.5"
                         >
                             <span className="min-w-0 flex-1">
                                 <span className="font-medium">{job.title}</span>
@@ -206,6 +410,18 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
                                 })}
                             </span>
                         </Link>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-muted-foreground hover:bg-background"
+                            disabled={save.isPending}
+                            onClick={() => save.mutate({
+                                id: job.id, follow_up_on: dayIn(FOLLOW_UP_DAYS)
+                            })}
+                        >
+                            <Check />
+                            {t('follow.done', { count: FOLLOW_UP_DAYS })}
+                        </Button>
                     </li>
                 ))}
             </ul>

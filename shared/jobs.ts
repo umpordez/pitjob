@@ -164,6 +164,8 @@ export interface Job extends JobInput {
     reposts: number;
     /** No longer on the company's own board. */
     utc_closed_on: string | null;
+    /** When it got to the status it is in. */
+    utc_status_on: string;
     utc_scored_on: string | null;
     utc_created_on: string;
     utc_updated_on: string;

@@ -597,7 +597,7 @@ export default {
     },
     pipeline: {
         title: 'Applications',
-        subtitle: 'Every job you saved or applied to. Drag a card when something changes.',
+        subtitle: 'Every job you saved or applied to. Drag a card, or use its menu, when something changes. The star marks the ones you want the most.',
         applied: 'Applied {{date}}',
         sent: 'Applications sent',
         rate: 'Response rate',
@@ -611,6 +611,13 @@ export default {
         next: 'Follow up on {{date}}',
         dueNone: 'Nobody to write to today',
         since: 'Since {{date}}',
+        wanted: 'Favorites only',
+        quiet: 'No answer in {{when}}',
+        quietHint: 'After three weeks an answer is rare. Archive it, or mark it as rejected.',
+        moveTo: 'Move to',
+        actions: 'Actions',
+        archive: 'Drop here to archive',
+        savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
         drop: 'Drop a card here',
         followUpHint: 'Applied a week ago or more, with no answer. A short message is worth it.'
     },

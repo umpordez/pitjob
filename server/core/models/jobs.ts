@@ -52,7 +52,7 @@ const LIST_COLUMNS = [
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
     'requirements', 'how_to_apply', 'heat', 'heat_why', 'via',
     'first_posted_on', 'utc_last_seen_on', 'reposts', 'utc_closed_on',
-    'utc_scored_on', 'utc_created_on', 'utc_updated_on'
+    'utc_status_on', 'utc_scored_on', 'utc_created_on', 'utc_updated_on'
 ];
 
 // A closed job goes under the open ones, whatever its score.
@@ -462,6 +462,13 @@ export class JobModel {
         const [job] = await this.db('jobs').where({ id }).update({
             ...applied,
             ...changes,
+            // The old status is still in the row while this runs.
+            ...changes.status && {
+                utc_status_on: this.db.raw(
+                    'CASE WHEN status = ? THEN utc_status_on ELSE now() END',
+                    [changes.status]
+                )
+            },
             ...changes.tags && { tags: JSON.stringify(changes.tags) },
             // On top of what is there: two texts can be in the works.
             ...changes.kit && {
@@ -931,7 +938,11 @@ export class JobModel {
     async sweep(maxScore: number): Promise<number> {
         return this.db('jobs')
             .where({ status: 'new' }).where('score', '<', maxScore)
-            .update({ status: 'archived', utc_updated_on: this.db.fn.now() });
+            .update({
+                status: 'archived',
+                utc_status_on: this.db.fn.now(),
+                utc_updated_on: this.db.fn.now()
+            });
     }
 
     /** Everything but the description, for a spreadsheet. */
