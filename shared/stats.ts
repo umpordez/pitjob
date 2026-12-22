@@ -14,11 +14,12 @@ export interface Stats {
     answered: number;
     /** The last 8 weeks, oldest first, weeks with none included. */
     weeks: Week[];
-    /** Applied, and the day they asked to be reminded came. */
+    /** Not over, and the day they asked to be reminded came. */
     follow_ups: {
         id: string;
         title: string;
         company: string;
+        status: Status;
         follow_up_on: string;
     }[];
 }

@@ -122,10 +122,12 @@ export class Work {
         id: string, input: DraftInput, signal?: AbortSignal
     ): Promise<Draft> {
         const job = await this.jobs.get(id);
-        const draft = await aiFor(await this.settings.get()).ask({
+        const settings = await this.settings.get();
+        const draft = await aiFor(settings).ask({
             prompt: draftPrompt(
                 await this.profiles.get(), job, input,
-                await this.answers.list(), await this.companies.about(job)
+                await this.answers.list(), await this.companies.about(job),
+                settings.locale
             ),
             schema: draftAnswer,
             signal

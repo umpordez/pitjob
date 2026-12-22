@@ -4,6 +4,7 @@ import {
     Bookmark,
     Check,
     CircleX,
+    Clock,
     Ellipsis,
     MessagesSquare,
     Send,
@@ -353,11 +354,18 @@ function Card({ job, faded, onDrag, onMove }: {
                     {sent
                         ? t('pipeline.applied', { date: formatCalendarDate(sent) })
                         : t('pipeline.since', { date: formatDate(job.utc_status_on) })}
-                    {sent && !due && job.follow_up_on
+                    {!due && job.follow_up_on
                         && ` · ${t('pipeline.next', { date: formatDay(job.follow_up_on) })}`}
                 </p>
                 <p className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
                     {due && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
+                    {/* Most apply in the first days: this one should not wait. */}
+                    {job.status === 'saved' && job.heat === 'hot' && !job.utc_closed_on && (
+                        <Tag tone="action">
+                            <Clock className="h-3 w-3" />
+                            {t('heats.hot')}
+                        </Tag>
+                    )}
                     {quiet && (
                         <Tag>
                             <span title={t('pipeline.quietHint')}>
@@ -374,6 +382,15 @@ function Card({ job, faded, onDrag, onMove }: {
                 </p>
                 {job.notes && (
                     <p className="truncate text-sm text-muted-foreground">{job.notes}</p>
+                )}
+                {job.status === 'interview' && (
+                    <Link
+                        to={`/jobs?status=interview&job=${job.id}&tab=apply`}
+                        draggable={false}
+                        className="relative z-10 inline-block text-sm text-primary hover:underline"
+                    >
+                        {t('pipeline.prepare')}
+                    </Link>
                 )}
             </div>
         </article>
@@ -397,7 +414,7 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
                         className="flex items-center gap-2 rounded-md px-2 hover:bg-accent"
                     >
                         <Link
-                            to={`/jobs?status=applied&job=${job.id}`}
+                            to={`/jobs?status=${job.status}&job=${job.id}`}
                             className="flex min-w-0 flex-1 items-baseline gap-3 py-1.5"
                         >
                             <span className="min-w-0 flex-1">

@@ -5,6 +5,7 @@ import {
     APPLIED,
     PILES,
     STATUSES,
+    WAITING,
     type Applied,
     type Eligible,
     type Facet,
@@ -399,8 +400,8 @@ export class JobModel {
         `, [WEEKS]);
 
         const followUps = await this.db('jobs')
-            .select('id', 'title', 'company', 'follow_up_on')
-            .where({ status: 'applied' })
+            .select('id', 'title', 'company', 'status', 'follow_up_on')
+            .whereIn('status', WAITING)
             .where('follow_up_on', '<=', this.db.fn.now())
             .orderBy('follow_up_on') as Stats['follow_ups'];
 

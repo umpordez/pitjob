@@ -761,10 +761,69 @@ ${pairs.join('\n\n')}
 `;
 }
 
+/**
+ * Notes for the interview. Nobody else reads them, so unlike the other
+ * texts they are about what the person lacks too, and in their language.
+ */
+function prepPrompt(
+    profile: Profile, job: Job, answers: Answer[], about: About | null,
+    locale: Locale
+): string {
+    const gaps = [
+        ...job.requirements.filter(one => one.has !== 'yes')
+            .map(one => `- ${one.text} (${one.has})`),
+        ...job.blockers.map(one => `- ${one}`)
+    ];
+    return `A person got an interview for this job and has an evening to
+get ready. Write the notes they will read before it. Nobody else reads
+them: be plain about what is weak, and invent nothing about them.
+
+${describe(profile, true)}
+
+${bank(answers)}<posting>
+${posting(job, 10000)}
+</posting>
+
+${about ? `${research(about)}\n\n` : ''}${asked(job)}${gaps.length ? `What the posting asks and they lack, or have in part:
+${gaps.join('\n')}
+
+` : ''}Give the notes in "text", as plain text, in four parts, each under a
+short heading on its own line:
+
+1. What they will ask: the 6 questions this posting makes most likely,
+   the technical ones included, and at least one about something they
+   lack. Under each, the answer in two or three lines: which case of
+   theirs to tell, what they did in it, with what, and what came of it.
+   A case is named as the profile names it.
+2. Where they will press: the one or two gaps above that matter most to
+   this job. For each, the honest answer (what they have not done) and
+   the closest thing they have done, in two lines. Never a way to hide
+   it.
+3. What to ask them: 4 questions about this company and this work that
+   the posting does not answer and that show they read it. None about
+   perks, and none that a search answers.
+4. To have at hand: the facts an interviewer asks at the end and the
+   profile has (when they can start, where they work from, the
+   contract, pay when their answers have it), one line each.
+
+In "points", the three cases to lead with, each as "what the posting
+needs: the case of theirs that answers it", in 15 words at most.
+In "missing", up to 3 facts the profile does not have and an
+interviewer is likely to ask for (a number, a date, the size of what
+they ran), each as a question they can answer in a few words.
+
+Write ${writeIn(locale)}. Plain text, no markdown, no brackets. 350 to
+500 words. Lines they can say out loud: the plain words of someone
+describing their own work.`;
+}
+
 export function draftPrompt(
     profile: Profile, job: Job, { kind, question }: DraftInput,
-    answers: Answer[], about: About | null
+    answers: Answer[], about: About | null, locale: Locale
 ): string {
+    if (kind === 'prep') {
+        return prepPrompt(profile, job, answers, about, locale);
+    }
     return `You write for a person applying to a job. They will paste
 your text as it is. The reader is a recruiter or an engineering manager
 with many applications open and the resume attached to this one: they

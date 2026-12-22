@@ -84,7 +84,9 @@ export default function JobsPage() {
     // Set by the link of a search: only what that one brought.
     const since = params.get('since') ?? undefined;
     const [sort, setSort] = useState<Sort>('score');
-    const [tab, setTab] = useState<Tab>('read');
+    // A link can open a job on one of its tabs.
+    const [tab, setTab] = useState<Tab>(() =>
+        TABS.find(option => option === params.get('tab')) ?? 'read');
     const [adding, setAdding] = useState(false);
     const [helping, setHelping] = useState(false);
     const save = useSaveJob();

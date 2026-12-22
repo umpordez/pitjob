@@ -29,6 +29,9 @@ export type Pile = typeof PILES[number];
 /** The statuses of a job that was applied to and is not over. */
 export const APPLIED = ['applied', 'interview', 'offer'] as const;
 
+/** What is still going on: a reminder set on one of these is kept. */
+export const WAITING = ['saved', ...APPLIED] as const;
+
 /** Another job of the same company, already applied to. */
 export type Applied = Pick<Job, 'id' | 'title' | 'status' | 'applied_on'>;
 
@@ -58,10 +61,13 @@ export const SORTS = ['score', 'newest'] as const;
 
 export type Sort = typeof SORTS[number];
 
-/** What the form or the recruiter may ask, the most asked first. */
+/**
+ * What the form or the recruiter may ask, the most asked first. `prep`
+ * is sent to nobody: their own notes for the interview.
+ */
 export const DRAFTS = [
     'cover', 'why', 'about', 'experience', 'pitch', 'message', 'resume',
-    'answer'
+    'prep', 'answer'
 ] as const;
 
 export type DraftKind = typeof DRAFTS[number];

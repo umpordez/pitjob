@@ -333,7 +333,8 @@ const es: Messages = {
             experience: 'Experiencia relevante',
             pitch: 'Resumen en una línea',
             message: 'Mensaje al reclutador',
-            resume: 'Currículum para este empleo'
+            resume: 'Currículum para este empleo',
+            prep: 'Preparación para la entrevista'
         },
         hints: {
             cover: 'También para "mensaje al equipo" o "algo más".',
@@ -342,7 +343,8 @@ const es: Messages = {
             experience: 'Para "describe tu experiencia relevante".',
             pitch: 'Para un campo de "título" o "resumen".',
             message: 'Uno corto, para LinkedIn o correo.',
-            resume: 'Tu currículum, empezando por lo que pide este empleo.'
+            resume: 'Tu currículum, empezando por lo que pide este empleo.',
+            prep: 'Solo para ti: qué te van a preguntar, qué responder con lo que ya hiciste, y qué preguntarles.'
         }
     },
     verdict: {
@@ -616,6 +618,7 @@ const es: Messages = {
         actions: 'Acciones',
         archive: 'Suelta aquí para archivar',
         savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
+        prepare: 'Preparar la entrevista',
         drop: 'Suelta una tarjeta aquí',
         followUpHint: 'Fechas que marcaste en un empleo, en sus notas.'
     },

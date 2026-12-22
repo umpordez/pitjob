@@ -333,7 +333,8 @@ export default {
             experience: 'Relevant experience',
             pitch: 'One-line summary',
             message: 'Message to recruiter',
-            resume: 'Resume for this job'
+            resume: 'Resume for this job',
+            prep: 'Interview prep'
         },
         hints: {
             cover: 'Also for "message to the hiring team" or "anything else".',
@@ -342,7 +343,8 @@ export default {
             experience: 'For "describe your relevant experience".',
             pitch: 'For a "headline" or "summary" field.',
             message: 'A short one, for LinkedIn or email.',
-            resume: 'Your resume, with what this job asks first.'
+            resume: 'Your resume, with what this job asks first.',
+            prep: 'Only for you: what they will likely ask, what to answer from what you have done, and what to ask them.'
         }
     },
     verdict: {
@@ -616,6 +618,7 @@ export default {
         actions: 'Actions',
         archive: 'Drop here to archive',
         savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
+        prepare: 'Prepare for the interview',
         drop: 'Drop a card here',
         followUpHint: 'Dates you set on a job, in its notes.'
     },

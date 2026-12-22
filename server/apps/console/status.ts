@@ -47,7 +47,8 @@ export async function readStatus(
                     AS interview,
                 (count(*) FILTER (WHERE status = 'offer'))::int AS offer,
                 (count(*) FILTER (
-                    WHERE status = 'applied' AND follow_up_on <= now()
+                    WHERE follow_up_on <= now() AND status
+                        IN ('saved', 'applied', 'interview', 'offer')
                 ))::int AS follow_ups
             FROM jobs
         `),

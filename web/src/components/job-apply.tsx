@@ -25,6 +25,9 @@ export const MESSAGE_ID = 'kit-message';
 // A list this long is faster to search than to scroll.
 const FILTER_FROM = 7;
 
+// The interview notes are not for a form: they have their own place.
+const FORM_TEXTS = KIT_TEXTS.filter(kind => kind !== 'prep');
+
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 /**
@@ -39,9 +42,17 @@ export function ApplyTab({ job, onApplied }: {
     const { data: settings } = useSettings();
     const { data: answers } = useAnswers();
     const hasAi = settings?.provider !== 'none';
+    // Once they are talking, it is what this tab is for.
+    const talking = job.status === 'interview' || job.status === 'offer';
+    const prep = (
+        <div className="rounded-lg border bg-card px-5 py-2">
+            <TextBlock job={job} kind="prep" hasAi={hasAi} main={talking} />
+        </div>
+    );
 
     return (
         <div className="max-w-4xl space-y-4">
+            {talking && prep}
             <HowToApply job={job} />
             {settings && !hasAi && (
                 <p className="rounded-lg border bg-card p-4 text-sm">
@@ -55,7 +66,7 @@ export function ApplyTab({ job, onApplied }: {
 
             <Section title={t('kit.title')} subtitle={t('kit.hint')}>
                 <div className="-mb-3 divide-y">
-                    {KIT_TEXTS.map(kind => (
+                    {FORM_TEXTS.map(kind => (
                         <TextBlock key={kind} job={job} kind={kind} hasAi={hasAi} />
                     ))}
                 </div>
@@ -66,6 +77,7 @@ export function ApplyTab({ job, onApplied }: {
             </Section>
 
             {!!answers?.length && <SavedAnswers answers={answers} />}
+            {!talking && prep}
 
             {['new', 'saved', 'archived'].includes(job.status) && (
                 <div className="flex flex-wrap items-center gap-3 rounded-lg bg-primary/10 p-4">
@@ -126,13 +138,17 @@ const followUpOf = (sent: string | null) =>
     `a follow-up on their application, sent on ${sent} with no reply yet. `
     + 'Short: asks if there is any news and says they are still interested.';
 
-const ROWS: Partial<Record<KitText, number>> = { cover: 12, pitch: 2, resume: 18 };
+const ROWS: Partial<Record<KitText, number>> = {
+    cover: 12, pitch: 2, resume: 18, prep: 24
+};
 
 /** One text of the application: written when asked, kept with the job. */
-function TextBlock({ job, kind, hasAi }: {
+function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
     job: Job;
     kind: KitText;
     hasAi: boolean;
+    /** The one to write first: the letter is what most forms ask for. */
+    main?: boolean;
 }) {
     const { t } = useTranslation();
     const draft = useDraft();
@@ -171,8 +187,7 @@ function TextBlock({ job, kind, hasAi }: {
                 <WriteButton
                     label={t(text ? 'kit.again' : 'kit.write')}
                     about={title}
-                    // The one most forms ask for.
-                    main={kind === 'cover' && !text}
+                    main={main && !text}
                     writing={draft.isPending && !draft.variables.question}
                     disabled={!hasAi || draft.isPending}
                     onClick={() => draft.mutate({ id: job.id, kind, question: '' })}
@@ -195,7 +210,8 @@ function TextBlock({ job, kind, hasAi }: {
                         }}
                     />
                     <Size text={text} />
-                    <TellSummary text={text} />
+                    {/* Nobody else reads the notes: how they sound is theirs. */}
+                    {kind !== 'prep' && <TellSummary text={text} />}
                 </>
             )}
             <Points points={draft.data?.points} />

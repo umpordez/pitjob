@@ -571,6 +571,26 @@ test('a job knows since when it is in its status', async () => {
     assert.ok(new Date(moved.data.job.utc_status_on).getFullYear() > 2020);
 });
 
+test('a reminder is due in any stage that is not over', async () => {
+    const { data: { job } } = await call('POST', 'jobs', {
+        title: 'Talk on Monday', status: 'interview',
+        follow_up_on: '2020-01-15'
+    });
+    const due = async () => (await call('GET', 'stats')).data.stats
+        .follow_ups.some((one: { id: string }) => one.id === job.id);
+    assert.ok(await due());
+
+    await call('PATCH', `jobs/${job.id}`, { status: 'rejected' });
+    assert.ok(!await due());
+});
+
+test('applying sets the day, and no reminder', async () => {
+    const { data: { job } } = await call('POST', 'jobs', { title: 'Sent' });
+    const sent = await call('PATCH', `jobs/${job.id}`, { status: 'applied' });
+    assert.ok(sent.data.job.applied_on);
+    assert.equal(sent.data.job.follow_up_on, null);
+});
+
 test('the numbers: every status, and eight weeks', async () => {
     const { data: { stats } } = await call('GET', 'stats');
     assert.equal(stats.weeks.length, 8);

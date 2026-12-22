@@ -333,7 +333,8 @@ const ptBR: Messages = {
             experience: 'Experiência relevante',
             pitch: 'Resumo em uma linha',
             message: 'Mensagem pro recrutador',
-            resume: 'Currículo pra essa vaga'
+            resume: 'Currículo pra essa vaga',
+            prep: 'Preparo pra entrevista'
         },
         hints: {
             cover: 'Serve também pra "mensagem pro time" ou "algo mais".',
@@ -342,7 +343,8 @@ const ptBR: Messages = {
             experience: 'Pra "descreva sua experiência relevante".',
             pitch: 'Pra um campo de "título" ou "resumo".',
             message: 'Curta, pra LinkedIn ou email.',
-            resume: 'Seu currículo, começando pelo que essa vaga pede.'
+            resume: 'Seu currículo, começando pelo que essa vaga pede.',
+            prep: 'Só pra você: o que devem perguntar, o que responder com o que você já fez, e o que perguntar a eles.'
         }
     },
     verdict: {
@@ -616,6 +618,7 @@ const ptBR: Messages = {
         actions: 'Ações',
         archive: 'Solte aqui pra arquivar',
         savedEmpty: 'O que você quer e ainda não enviou. Salve na Entrada com a tecla S.',
+        prepare: 'Preparar a entrevista',
         drop: 'Solte um cartão aqui',
         followUpHint: 'Datas que você marcou numa vaga, nas notas dela.'
     },

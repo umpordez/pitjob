@@ -21,6 +21,7 @@ import { employerOf, type About } from '@shared/company';
 import { linkTo } from '@shared/facts';
 import type { HistoryEntry } from '@shared/history';
 import {
+    APPLIED,
     STATUSES,
     type Applied,
     type Job,
@@ -352,8 +353,9 @@ const keyed = (label: string, key: string) => `${label} (${key})`;
 function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
     const { t } = useTranslation();
     const save = useSaveJob();
-    const { applied_on: sent, follow_up_on: next } = job;
-    if (!sent || !['applied', 'interview', 'offer'].includes(job.status)) {
+    const { applied_on, follow_up_on: next } = job;
+    const sent = APPLIED.some(status => status === job.status) && applied_on;
+    if (!sent && !next) {
         return null;
     }
     const due = isDue(job);
@@ -365,21 +367,21 @@ function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
             )}
         >
             <p className="min-w-48 flex-1">
-                {t('follow.sent', {
+                {sent && `${t('follow.sent', {
                     date: formatCalendarDate(sent), when: formatRelativeDay(sent)
-                })}
-                {due && (
-                    <span className="font-semibold text-maybe">{` ${t('follow.due')}`}</span>
-                )}
-                {!due && next && job.status === 'applied' && ` ${t('follow.next', {
+                })} `}
+                {due && <span className="font-semibold text-maybe">{t('follow.due')}</span>}
+                {!due && next && t('follow.next', {
                     date: formatCalendarDate(next), when: formatRelativeDay(next)
-                })}`}
+                })}
             </p>
             {due && (
                 <>
-                    <Button size="sm" variant="outline" className="h-8" onClick={onWrite}>
-                        {t('follow.write')}
-                    </Button>
+                    {job.status === 'applied' && (
+                        <Button size="sm" variant="outline" className="h-8" onClick={onWrite}>
+                            {t('follow.write')}
+                        </Button>
+                    )}
                     <Button
                         size="sm"
                         variant="outline"
