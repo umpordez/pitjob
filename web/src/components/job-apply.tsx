@@ -178,7 +178,9 @@ function TextBlock({ job, kind, hasAi }: {
                     onClick={() => draft.mutate({ id: job.id, kind, question: '' })}
                 />
             </div>
-            {text && (
+            {/* Emptied to write it again, the box stays: gone, the next
+                keys would be shortcuts of the list. */}
+            {(text || saved) && (
                 <>
                     <Textarea
                         rows={ROWS[kind] ?? 6}
@@ -260,7 +262,7 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
                     </Button>
                 )}
             </div>
-            {text && (
+            {draft.data && (
                 <>
                     <Textarea
                         rows={8}

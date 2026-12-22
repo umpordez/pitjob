@@ -332,6 +332,15 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
     const { run, draft, setDraft, leaveOut, send, stop } = useAssistant();
     const working = run?.state === 'working';
     const text = draft.trim();
+    const box = useRef<HTMLTextAreaElement>(null);
+
+    // A suggestion that was clicked is gone with the focus: without
+    // this, what is typed next would be shortcuts of the page behind.
+    useEffect(() => {
+        if (working) {
+            box.current?.focus();
+        }
+    }, [working]);
 
     function submit(e?: FormEvent) {
         e?.preventDefault();
@@ -370,6 +379,7 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
                 )}
                 <div className="flex items-end gap-2">
                     <textarea
+                        ref={box}
                         autoFocus
                         rows={1}
                         value={draft}
