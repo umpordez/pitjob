@@ -106,7 +106,8 @@ test('mcp: every tool of the app is listed, with what it takes', async () => {
         'read_profile', 'change_profile', 'read_answers', 'start_hunt']) {
         assert.ok(result.tools.some(one => one.name === tool), tool);
     }
-    const did = resources.en.translation.chat.did as Record<string, string>;
+    const { chat: { did }, mcp: { tools: can } } = resources.en.translation as
+        unknown as Record<string, Record<string, Record<string, string>>>;
     for (const tool of result.tools) {
         assert.equal(tool.inputSchema.type, 'object', tool.name);
         assert.ok(tool.inputSchema.properties, tool.name);
@@ -114,6 +115,8 @@ test('mcp: every tool of the app is listed, with what it takes', async () => {
         assert.ok(tool.description.length > 40, tool.name);
         // What the assistant of the app did is told with this.
         assert.ok(did[tool.name], `chat.did.${tool.name}`);
+        // And what an AI app can do, in Settings, with this.
+        assert.ok(can[tool.name], `mcp.tools.${tool.name}`);
     }
     const hint = (name: string) => result.tools
         .find(tool => tool.name === name)?.annotations.readOnlyHint;

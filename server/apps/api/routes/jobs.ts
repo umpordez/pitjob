@@ -193,7 +193,13 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/practice', async (req, res) => {
         const { id } = params.parse(req.params);
         const { refresh } = practiceInput.parse(req.body ?? {});
-        res.json({ ok: true, practice: await work.practice(id, refresh) });
+        const had = !!(await jobs.get(id)).practice;
+        const practice = await work.practice(id, refresh);
+        // One that was kept is only shown again.
+        if (refresh || !had) {
+            await history.add(id, 'practice');
+        }
+        res.json({ ok: true, practice });
     });
 
     // The pack as the file SayK opens on the phone.
@@ -212,7 +218,9 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/practice/report', async (req, res) => {
         const { id } = params.parse(req.params);
         const { export: exported } = reportInput.parse(req.body);
-        res.json({ ok: true, practice: await work.practiced(id, exported) });
+        const practice = await work.practiced(id, exported);
+        await history.add(id, 'practiced');
+        res.json({ ok: true, practice });
     });
 
     return router;

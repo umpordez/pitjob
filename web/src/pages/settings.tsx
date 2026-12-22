@@ -4,11 +4,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { AiSettings } from '@/components/ai-settings';
 import { BoardSettings } from '@/components/board-settings';
 import { Choices } from '@/components/choices';
+import { McpSettings } from '@/components/mcp-settings';
 import { Columns, PageHeader, Section } from '@/components/page';
 import { byResults, SourceTable } from '@/components/source-table';
 import { useTheme } from '@/components/theme-provider';
 import { ThemeSettings } from '@/components/theme-settings';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMcp } from '@/hooks/use-mcp';
 import { useChangeSettings, useSettings, useSourceStats } from '@/hooks/use-settings';
 import { getCurrentLocale, LANGUAGES, LOCALES, setLocale } from '@/i18n';
 import { PALETTES } from '@/lib/themes';
@@ -82,6 +84,11 @@ export default function SettingsPage() {
                             </Section>
                         </Part>
                         <Part id="auto"><AutoSettings settings={settings} /></Part>
+                        <Part id="mcp">
+                            <Section title={t('mcp.title')} subtitle={t('mcp.hint')}>
+                                <McpSettings />
+                            </Section>
+                        </Part>
                     </Columns>
                 </>
             ) : <Skeleton className="h-96" />}
@@ -98,6 +105,7 @@ function Part({ id, children }: { id: string; children: ReactNode }) {
 function Contents({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const { palette } = useTheme();
+    const { data: mcp } = useMcp();
     const { all_sources: sites, auto_hours: hours, sources } = settings;
     const parts = [
         ['appearance', palette === 'contrast' ? t('settings.contrast') : PALETTES[palette]],
@@ -107,7 +115,8 @@ function Contents({ settings }: { settings: Settings }) {
         ['sources', t('settings.sourcesOn', {
             on: sources.length || sites.length, all: sites.length
         })],
-        ['boards', t('settings.boardsFollowing', { count: readBoards(settings.boards).length })]
+        ['boards', t('settings.boardsFollowing', { count: readBoards(settings.boards).length })],
+        ['mcp', mcp?.up ? t('mcp.up') : t('mcp.count', { count: mcp?.tools.length ?? 0 })]
     ] as const;
     return (
         <nav
@@ -121,7 +130,9 @@ function Contents({ settings }: { settings: Settings }) {
                             to={`#${id}`}
                             className="block rounded-md px-3 py-1.5 hover:bg-accent"
                         >
-                            <span className="block text-sm font-medium">{t(`settings.${id}`)}</span>
+                            <span className="block text-sm font-medium">
+                                {id === 'mcp' ? t('mcp.title') : t(`settings.${id}`)}
+                            </span>
                             <span className="block truncate text-xs text-muted-foreground" title={value}>
                                 {value}
                             </span>

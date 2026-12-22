@@ -2,7 +2,10 @@ import type { KitText, Status } from './jobs.js';
 
 /** What is kept of what the person does with a job. */
 export const HISTORY_KINDS = [
-    'opened', 'site', 'status', 'favorite', 'wrote', 'researched', 'added'
+    'opened', 'site', 'status', 'favorite', 'wrote', 'researched', 'added',
+    // The interview to practice in SayK was made; what was practiced
+    // there was loaded.
+    'practice', 'practiced'
 ] as const;
 
 export type HistoryKind = typeof HISTORY_KINDS[number];
@@ -14,7 +17,7 @@ export const CLICKS = ['opened', 'site'] as const;
 export const HISTORY_GROUPS = {
     clicks: CLICKS,
     moves: ['status', 'favorite', 'added'],
-    work: ['wrote', 'researched']
+    work: ['wrote', 'researched', 'practice', 'practiced']
 } as const satisfies Record<string, readonly HistoryKind[]>;
 
 export type HistoryGroup = keyof typeof HISTORY_GROUPS;
@@ -40,7 +43,10 @@ type What =
     | { kind: 'status'; detail: { from: Status; to: Status } }
     | { kind: 'favorite'; detail: { on: boolean } }
     | { kind: 'wrote'; detail: { text: KitText } }
-    | { kind: 'researched' | 'added'; detail: Record<string, never> };
+    | {
+        kind: 'researched' | 'added' | 'practice' | 'practiced';
+        detail: Record<string, never>;
+    };
 
 export type HistoryEntry = What & {
     id: string;

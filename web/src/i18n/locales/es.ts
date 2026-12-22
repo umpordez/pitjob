@@ -378,6 +378,44 @@ const es: Messages = {
         best: 'Mejor',
         last: 'Último'
     },
+    mcp: {
+        title: 'Tu app de IA',
+        hint: 'La app de IA que ya usas (Claude, ChatGPT, Cursor, Gemini y otras) puede trabajar en tu pitjob por MCP: lee tus empleos, tu perfil y tus textos, y escribe de vuelta. No borra nada, no envía nada a ninguna empresa y nunca ve tus claves.',
+        count: '{{count}} herramientas',
+        command: 'Una app que ejecuta un comando',
+        commandHint: 'La mayoría. Pega esto en la configuración de MCP de la app:',
+        commandOnly: 'O, donde pide solo el comando:',
+        address: 'Una app que se conecta a una dirección',
+        up: 'Encendido',
+        down: 'Apagado',
+        upHint: 'Está corriendo. Dale esta dirección a la app:',
+        downHint: 'Deja esto corriendo en una terminal, y la dirección aparece aquí:',
+        onlyHere: 'Solo esta computadora llega ahí. Una app de IA que corre en los servidores de otra empresa necesita un túnel tuyo.',
+        can: 'Lo que puede hacer: {{count}} herramientas',
+        canHint: 'Las mismas que tiene el asistente de Preguntar.',
+        reads: 'Lee',
+        changes: 'Cambia',
+        tools: {
+            find_jobs: 'Buscar en tus empleos, con cualquier filtro',
+            read_jobs: 'Leer un anuncio y todo lo guardado con él',
+            change_jobs: 'Mover un empleo, marcarlo, anotar o poner un recordatorio',
+            archive_low: 'Archivar los empleos nuevos con puntaje bajo',
+            score_jobs: 'Mandar puntuar empleos contra tu perfil',
+            write_draft: 'Mandar escribir un texto de la postulación',
+            save_draft: 'Guardar en un empleo un texto que escribió ella misma',
+            practice_pack: 'Armar la práctica de una entrevista para SayK',
+            practice_report: 'Leer cómo fue tu práctica en SayK',
+            add_job: 'Guardar un empleo desde el enlace del anuncio',
+            research: 'Buscar algo en la web, sin tu nombre',
+            start_hunt: 'Empezar una búsqueda de empleos nuevos',
+            last_hunts: 'Ver cómo fueron las últimas búsquedas',
+            read_answers: 'Leer tus respuestas guardadas',
+            save_answer: 'Guardar una respuesta para los próximos formularios',
+            read_profile: 'Leer tu perfil y tu currículum',
+            change_profile: 'Cambiar tu perfil o tu currículum',
+            add_case: 'Agregar al perfil algo que hiciste'
+        }
+    },
     verdict: {
         go: 'Postularse',
         maybe: 'Mirar mejor',
@@ -625,6 +663,8 @@ const es: Messages = {
             unfavorite: 'Quitaste de favoritos',
             wrote: 'Mandaste escribir: {{text}}',
             researched: 'Investigaste la empresa',
+            practice: 'Mandaste armar la práctica para SayK',
+            practiced: 'Cargaste lo que practicaste en SayK',
             added: 'Agregaste a mano'
         }
     },

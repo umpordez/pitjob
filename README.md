@@ -177,6 +177,9 @@ pitjob mcp --http
 Only your computer gets there. An AI app that runs on someone else's
 servers cannot reach `127.0.0.1` without a tunnel of your own.
 
+Settings, under "Your AI app", has the same to copy, says if the
+address is on, and lists what the AI app can do.
+
 Run `pitjob` once before: `pitjob mcp` creates nothing. What your AI
 app reads of your jobs and profile goes to whoever makes that app.
 

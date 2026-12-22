@@ -148,6 +148,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
 | `GET /api/hunts/:id` | | `hunt`, with its log |
 | `POST /api/hunts/:id/stop` | | `hunt` |
+| `GET /api/mcp` | | `mcp`: the `tools` an AI app gets over MCP, the `port` of `pitjob mcp --http` and whether it is `up`. Not MCP itself |
 | `GET /api/setup` | | `setup`: what the first run still needs |
 | `GET /api/stats` | | `stats`: counts, weeks, who to follow up |
 | `GET /api/history` | `group`, `limit` | `rows`, the newest first, each with the title of its job, and `total` |
@@ -179,8 +180,9 @@ the same schema goes to three different AIs.
 
 ### Add a tool for the AIs
 
-One entry in `makeTools` (`server/core/tools.ts`) and its label under
-`chat.did`, in every language. The assistant and MCP both get it. Its
+One entry in `makeTools` (`server/core/tools.ts`) and its texts under
+`chat.did` (what the assistant did) and `mcp.tools` (what an AI app
+can do, in Settings), in every language. The assistant and MCP both get it. Its
 `about` is all an AI knows of it: what it does, when, what comes back
 and what comes next. None that deletes, reads the settings or sends
 anything to a company.

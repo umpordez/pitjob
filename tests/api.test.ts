@@ -941,6 +941,18 @@ test('practice: the file for the phone, and what comes back from it',
         assert.equal(never.length, pack.questions.length - 2);
         assert.equal((await jobs.get(job.id)).practice?.report?.never.length,
             never.length);
+        const { data: one } = await call('GET', `jobs/${job.id}`);
+        assert.deepEqual(
+            one.history.map((entry: { kind: string }) => entry.kind),
+            ['practiced', 'added']
+        );
+
+        // Settings shows what an AI app gets, and that none listens.
+        const { data: { mcp: shown } } = await call('GET', 'mcp');
+        assert.equal(shown.up, false);
+        assert.ok(shown.tools.some((tool: { name: string }) =>
+            tool.name === 'practice_pack'));
+        assert.deepEqual(Object.keys(shown.tools[0]), ['name', 'changes']);
 
         for (const bad of ['not json', '{"tries":[]}']) {
             const refused = await call('POST', `${path}/report`, {

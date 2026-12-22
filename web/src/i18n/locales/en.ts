@@ -378,6 +378,44 @@ export default {
         best: 'Best',
         last: 'Last'
     },
+    mcp: {
+        title: 'Your AI app',
+        hint: 'The AI app you already use (Claude, ChatGPT, Cursor, Gemini and others) can work on your pitjob over MCP: it reads your jobs, your profile and your texts, and writes back. It deletes nothing, sends nothing to a company and never sees your keys.',
+        count: '{{count}} tools',
+        command: 'An app that runs a command',
+        commandHint: 'Most of them. Paste this in the MCP settings of the app:',
+        commandOnly: 'Or, where it asks only for the command:',
+        address: 'An app that connects to an address',
+        up: 'On',
+        down: 'Off',
+        upHint: 'It is running. Give this address to the app:',
+        downHint: 'Leave this running in a terminal, and the address shows here:',
+        onlyHere: 'Only this computer gets there. An AI app that runs on someone else\'s servers needs a tunnel of your own.',
+        can: 'What it can do: {{count}} tools',
+        canHint: 'The same ones the assistant in Ask has.',
+        reads: 'Reads',
+        changes: 'Changes',
+        tools: {
+            find_jobs: 'Look in your jobs, with any filter',
+            read_jobs: 'Read a posting and all that is kept with it',
+            change_jobs: 'Move a job, star it, add a note or a reminder',
+            archive_low: 'Archive the new jobs with a low score',
+            score_jobs: 'Have jobs scored against your profile',
+            write_draft: 'Have a text of the application written',
+            save_draft: 'Keep in a job a text it wrote itself',
+            practice_pack: 'Make the practice of an interview for SayK',
+            practice_report: 'Read how your practice in SayK went',
+            add_job: 'Save a job from the link of its posting',
+            research: 'Look something up on the web, without your name',
+            start_hunt: 'Start a search for new jobs',
+            last_hunts: 'See how the last searches went',
+            read_answers: 'Read your saved answers',
+            save_answer: 'Save an answer for the next forms',
+            read_profile: 'Read your profile and your resume',
+            change_profile: 'Change your profile or your resume',
+            add_case: 'Add to your profile something you have done'
+        }
+    },
     verdict: {
         go: 'Apply',
         maybe: 'Look closer',
@@ -625,6 +663,8 @@ export default {
             unfavorite: 'No longer a favorite',
             wrote: 'Had it written: {{text}}',
             researched: 'Looked the company up',
+            practice: 'Had the practice for SayK made',
+            practiced: 'Loaded what was practiced in SayK',
             added: 'Added by hand'
         }
     },

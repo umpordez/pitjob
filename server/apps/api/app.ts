@@ -10,6 +10,7 @@ import { chatRoutes } from './routes/chats.js';
 import { historyRoutes } from './routes/history.js';
 import { huntRoutes } from './routes/hunts.js';
 import { jobRoutes } from './routes/jobs.js';
+import { mcpRoutes } from './routes/mcp.js';
 import { profileRoutes } from './routes/profile.js';
 import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
@@ -28,6 +29,7 @@ export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
     app.use('/api/stats', statsRoutes(db));
     app.use('/api/history', historyRoutes(db));
     app.use('/api/chats', chatRoutes(db, jobhunter));
+    app.use('/api/mcp', mcpRoutes(db, jobhunter));
 
     app.use('/api', notFound);
     app.use('/api', handleError('api'));

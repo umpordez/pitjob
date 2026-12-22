@@ -378,6 +378,44 @@ const ptBR: Messages = {
         best: 'Melhor',
         last: 'Última'
     },
+    mcp: {
+        title: 'Seu app de IA',
+        hint: 'O app de IA que você já usa (Claude, ChatGPT, Cursor, Gemini e outros) pode trabalhar no seu pitjob por MCP: lê suas vagas, seu perfil e seus textos, e escreve de volta. Não apaga nada, não envia nada a empresa nenhuma e nunca vê suas chaves.',
+        count: '{{count}} ferramentas',
+        command: 'Um app que roda um comando',
+        commandHint: 'A maioria. Cole isto nas configurações de MCP do app:',
+        commandOnly: 'Ou, onde ele pede só o comando:',
+        address: 'Um app que conecta a um endereço',
+        up: 'Ligado',
+        down: 'Desligado',
+        upHint: 'Está rodando. Dê este endereço ao app:',
+        downHint: 'Deixe isto rodando em um terminal, e o endereço aparece aqui:',
+        onlyHere: 'Só este computador chega lá. Um app de IA que roda nos servidores de outra empresa precisa de um túnel seu.',
+        can: 'O que ele pode fazer: {{count}} ferramentas',
+        canHint: 'As mesmas que o assistente do Perguntar tem.',
+        reads: 'Lê',
+        changes: 'Muda',
+        tools: {
+            find_jobs: 'Procurar nas suas vagas, com qualquer filtro',
+            read_jobs: 'Ler um anúncio e tudo que está guardado com ele',
+            change_jobs: 'Mover uma vaga, favoritar, anotar ou pôr um lembrete',
+            archive_low: 'Arquivar as vagas novas com nota baixa',
+            score_jobs: 'Mandar avaliar vagas contra o seu perfil',
+            write_draft: 'Mandar escrever um texto da candidatura',
+            save_draft: 'Guardar em uma vaga um texto que ele mesmo escreveu',
+            practice_pack: 'Montar o treino de uma entrevista para o SayK',
+            practice_report: 'Ler como foi o seu treino no SayK',
+            add_job: 'Salvar uma vaga pelo link do anúncio',
+            research: 'Pesquisar algo na web, sem o seu nome',
+            start_hunt: 'Começar uma busca de vagas novas',
+            last_hunts: 'Ver como foram as últimas buscas',
+            read_answers: 'Ler suas respostas salvas',
+            save_answer: 'Salvar uma resposta para os próximos formulários',
+            read_profile: 'Ler seu perfil e seu currículo',
+            change_profile: 'Mudar seu perfil ou seu currículo',
+            add_case: 'Adicionar ao perfil algo que você já fez'
+        }
+    },
     verdict: {
         go: 'Candidatar',
         maybe: 'Olhar melhor',
@@ -625,6 +663,8 @@ const ptBR: Messages = {
             unfavorite: 'Tirou das favoritas',
             wrote: 'Mandou escrever: {{text}}',
             researched: 'Pesquisou a empresa',
+            practice: 'Mandou montar o treino para o SayK',
+            practiced: 'Carregou o que treinou no SayK',
             added: 'Adicionou à mão'
         }
     },

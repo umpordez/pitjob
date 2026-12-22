@@ -3,6 +3,8 @@ import {
     ArrowRight,
     ExternalLink,
     Globe,
+    ListChecks,
+    Mic,
     Plus,
     Search,
     Sparkles,
@@ -20,7 +22,9 @@ const ICONS: Record<HistoryKind, LucideIcon> = {
     favorite: Star,
     wrote: Sparkles,
     researched: Search,
-    added: Plus
+    added: Plus,
+    practice: Mic,
+    practiced: ListChecks
 };
 
 /** What was done, in one line. */
