@@ -6,16 +6,46 @@ import express, {
 import { prettifyError, ZodError } from 'zod';
 import { HttpError } from '../../core/errors.js';
 
-const onlyHere: RequestHandler = (req, _res, next) => {
-    if (!['localhost', '127.0.0.1'].includes(req.hostname)) {
-        throw new HttpError('forbidden', 403);
-    }
-    next();
-};
+const HERE = ['localhost', '127.0.0.1'];
+const READS = ['GET', 'HEAD', 'OPTIONS'];
 
-export function makeApp(limit = '2mb'): Express {
+function onlyHere(anyLocalPage: boolean): RequestHandler {
+    return (req, res, next) => {
+        res.set({
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Referrer-Policy': 'no-referrer',
+            'Cross-Origin-Resource-Policy': 'same-origin'
+        });
+        if (!HERE.includes(req.hostname)) {
+            throw new HttpError('forbidden', 403);
+        }
+        const origin = req.get('Origin');
+        const page = origin === undefined ? undefined : URL.parse(origin);
+        const isOurs = anyLocalPage
+            ? HERE.includes(page?.hostname ?? '')
+            : page?.host === req.get('Host');
+        if (origin !== undefined && !isOurs) {
+            throw new HttpError('forbidden', 403, 'Another site asked');
+        }
+        const hasBody = req.get('Transfer-Encoding') !== undefined
+            || Number(req.get('Content-Length') ?? 0) > 0;
+        if (!READS.includes(req.method) && hasBody && !req.is('json')) {
+            throw new HttpError('invalid', 415, 'The body must be JSON');
+        }
+        next();
+    };
+}
+
+export function makeApp(
+    { limit = '2mb', anyLocalPage = false }: {
+        limit?: string;
+        anyLocalPage?: boolean;
+    } = {}
+): Express {
     const app = express();
-    app.use(onlyHere);
+    app.disable('x-powered-by');
+    app.use(onlyHere(anyLocalPage));
     app.use(express.json({ limit }));
     return app;
 }

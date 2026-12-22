@@ -1,24 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { Express, RequestHandler } from 'express';
+import type { Express } from 'express';
 import { HttpError } from '../../core/errors.js';
 import { handleError, makeApp, notFound } from '../shared/http.js';
 import { VERSIONS, type Mcp } from './server.js';
 
-const HERE = ['localhost', '127.0.0.1'];
-
-const fromHere: RequestHandler = (req, _res, next) => {
-    const origin = req.get('Origin');
-    if (origin && !HERE.includes(URL.parse(origin)?.hostname ?? '')) {
-        throw new HttpError('forbidden', 403);
-    }
-    next();
-};
-
 export function makeMcpHttp(
     mcp: Mcp, health: () => Promise<object>
 ): Express {
-    const app = makeApp('16mb');
-    app.use(fromHere);
+    const app = makeApp({ limit: '16mb', anyLocalPage: true });
 
     app.get('/health', async (_req, res) => {
         res.json({ ok: true, ...await health() });

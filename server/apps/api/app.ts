@@ -35,6 +35,30 @@ export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
     return app;
 }
 
+const PAGE_POLICY = [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+].join('; ');
+
+export function servePages(app: Express, root: string): void {
+    app.use((_req, res, next) => {
+        res.set('Content-Security-Policy', PAGE_POLICY);
+        next();
+    });
+    app.use(express.static(root));
+    app.get('/{*path}', (_req, res) => {
+        res.sendFile('index.html', { root });
+    });
+}
+
 export async function startApi({ db, port, jobhunter, dev = false }: {
     db: Knex;
     port: number;
@@ -52,11 +76,7 @@ export async function startApi({ db, port, jobhunter, dev = false }: {
         });
         app.use(vite.middlewares);
     } else {
-        const root = path.join(ROOT, 'dist/web');
-        app.use(express.static(root));
-        app.get('/{*path}', (_req, res) => {
-            res.sendFile('index.html', { root });
-        });
+        servePages(app, path.join(ROOT, 'dist/web'));
     }
     return { port: await listen(server, port) };
 }
