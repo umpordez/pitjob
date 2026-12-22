@@ -18,6 +18,7 @@ import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
 import { practiceAnswer, practicePrompt } from './prompts.js';
+import { first } from './util.js';
 
 const PHRASE_WORDS = 3;
 const SENTENCE_WORDS = 12;
@@ -103,7 +104,7 @@ export function toPack(
             .slice(0, 20)
     });
     if (!pack.success) {
-        const [{ path, message }] = pack.error.issues;
+        const { path, message } = first(pack.error.issues, 'issue');
         console.error('[practice] unusable pack', z.prettifyError(pack.error));
         throw new HttpError('aiFailed', 502, 'The AI made a practice that '
             + `cannot be used (${path.join('.') || 'pack'}: ${message})`);

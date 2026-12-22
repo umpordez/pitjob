@@ -105,7 +105,7 @@ export class Companies {
             .find(one => !!one) ?? boardOfLink(job.url);
         const board = linked && await this.of(linked.id, signal);
         const name = board?.name
-            && (!job.company || job.company === linked!.slug)
+            && (!job.company || job.company === linked?.slug)
             ? board.name
             : job.company;
         const known = board?.site || siteIn(job.description, name)

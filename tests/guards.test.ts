@@ -253,3 +253,9 @@ test('versions: one job posted per country is one line', async () => {
     assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
     assert.match(groups[0][0].title, /Brazil/);
 });
+
+test('first: the one row a query must give, or an error', async () => {
+    const { first } = await import('../server/core/util.js');
+    assert.equal(first([3, 4]), 3);
+    assert.throws(() => first([], 'job'), /There is no job/);
+});

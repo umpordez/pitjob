@@ -41,7 +41,7 @@ const NAMES = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 export function countryCode(location: string): string {
-    const name = location.split(',')[0].trim().toLowerCase();
+    const name = (location.split(',')[0] ?? '').trim().toLowerCase();
     return LETTERS.flatMap(a => LETTERS.map(b => a + b)).find(code =>
         NAMES.of(code)?.toLowerCase() === name) ?? '';
 }

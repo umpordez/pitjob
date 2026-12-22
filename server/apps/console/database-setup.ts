@@ -154,7 +154,7 @@ function byHand({ platform, docker }: Found): string {
 }
 
 function run(
-    [command, ...args]: string[], env?: Record<string, string>
+    [command = '', ...args]: string[], env?: Record<string, string>
 ): Promise<void> {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {

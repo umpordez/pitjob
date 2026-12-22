@@ -37,7 +37,7 @@ export const remotefirstjobs: Source = {
     label: 'Remote First Jobs',
     url: 'https://remotefirstjobs.com',
     async find(profile, signal) {
-        const country = profile.location.split(',')[0].trim();
+        const country = (profile.location.split(',')[0] ?? '').trim();
         const jobs: FoundJob[] = [];
         const region = profile.known.regions.includes('latam')
             ? 'latin america'

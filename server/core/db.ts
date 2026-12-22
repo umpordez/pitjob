@@ -3,6 +3,7 @@ import path from 'node:path';
 import knex, { type Knex } from 'knex';
 import pg from 'pg';
 import { ROOT } from './root.js';
+import { first } from './util.js';
 
 const MIGRATIONS = path.join(ROOT, 'migrations');
 const MIGRATING = 5858;
@@ -45,11 +46,15 @@ async function createIfMissing(url?: string): Promise<void> {
         if ((err as { code?: string }).code !== '3D000') {
             throw err;
         }
+        const name = client.database;
+        if (!name) {
+            throw err;
+        }
         const admin = new pg.Client(connectionTo(url, 'postgres'));
         await admin.connect();
         try {
             await admin.query(
-                `CREATE DATABASE ${pg.escapeIdentifier(client.database!)}`
+                `CREATE DATABASE ${pg.escapeIdentifier(name)}`
             );
         } catch (err) {
             if (!['42P04', '23505'].includes(
@@ -72,9 +77,10 @@ export async function takePlace(
     const client = new pg.Client(connectionTo(url));
     client.on('error', onLost);
     await client.connect();
-    const { rows: [{ isMine }] } = await client.query<{ isMine: boolean }>(
+    const { rows } = await client.query<{ isMine: boolean }>(
         'SELECT pg_try_advisory_lock($1) AS "isMine"', [HUNTING]
     );
+    const { isMine } = first(rows);
     if (!isMine) {
         await client.end();
         return null;

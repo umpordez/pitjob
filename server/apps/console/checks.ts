@@ -14,6 +14,7 @@ import type { StoredSettings } from '../../core/models/settings.js';
 import { ROOT, VERSION } from '../../core/root.js';
 import type { Profile } from '../../../shared/profile.js';
 import { isRefused } from './database-setup.js';
+import { first } from '../../core/util.js';
 import { ago, mark, dim, type State } from './terminal.js';
 import { isNewer, latestVersion } from './update.js';
 
@@ -24,7 +25,7 @@ export interface Check {
     fix?: string;
 }
 
-export const NODE = [22, 12];
+export const NODE = [22, 12] as const;
 
 const AI_NAMES = {
     none: 'none', claudeCode: 'Claude Code', anthropic: 'Claude',
@@ -36,7 +37,7 @@ const isKeyed = (provider: string): provider is Keyed =>
     (KEYED as readonly string[]).includes(provider);
 
 export function nodeCheck(version = process.versions.node): Check {
-    const [major, minor] = version.split('.').map(Number);
+    const [major = 0, minor = 0] = version.split('.').map(Number);
     const isEnough = major > NODE[0] || (major === NODE[0] && minor >= NODE[1]);
     return {
         name: 'Node.js',
@@ -261,9 +262,10 @@ export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
     });
     try {
         await client.connect();
-        const { rows: [{ version }] } = await client.query<{
+        const { rows } = await client.query<{
             version: string;
         }>("SELECT current_setting('server_version') AS version");
+        const { version } = first(rows);
         checks.push({
             name, state: 'ok', text: `answers, version ${version.split(' ')[0]}`
         });

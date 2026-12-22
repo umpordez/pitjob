@@ -18,12 +18,13 @@ interface Sent {
 function fakeWeb(reply: (sent: Sent, at: number) => object | string): Sent[] {
     const sent: Sent[] = [];
     mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
-        sent.push({
+        const one: Sent = {
             url: String(url),
             headers: init?.headers as Record<string, string>,
             body: init?.body ? JSON.parse(String(init.body)) : {}
-        });
-        const data = reply(sent.at(-1)!, sent.length - 1);
+        };
+        sent.push(one);
+        const data = reply(one, sent.length - 1);
         return typeof data === 'string'
             ? new Response(data, { headers: { 'content-type': 'text/html' } })
             : Response.json(data);

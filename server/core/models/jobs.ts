@@ -43,7 +43,7 @@ import {
 } from '../../../shared/company.js';
 import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
-import { chunks } from '../util.js';
+import { chunks, first } from '../util.js';
 
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
@@ -193,11 +193,13 @@ export class JobModel {
         return this.db<Job>('jobs').where(query => {
             if (search) {
                 const text = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
-                query.where(any => any
-                    .whereILike('title', text)
-                    .orWhereILike('company', text)
-                    .orWhereILike('notes', text)
-                    .orWhereILike('description', text));
+                query.where(any => {
+                    void any
+                        .whereILike('title', text)
+                        .orWhereILike('company', text)
+                        .orWhereILike('notes', text)
+                        .orWhereILike('description', text);
+                });
             }
             if (tag) {
                 query.whereRaw('tags @> ?::jsonb', [JSON.stringify([tag])]);
@@ -230,8 +232,10 @@ export class JobModel {
                 query.where({ favorite: true });
             }
             if (hideNo) {
-                query.where(keep => keep
-                    .whereNull('verdict').orWhereNot({ verdict: 'no' }));
+                query.where(keep => {
+                    void keep
+                        .whereNull('verdict').orWhereNot({ verdict: 'no' });
+                });
             }
             if (pile) {
                 query.where({ verdict: pile === 'unread' ? null : pile });
@@ -350,12 +354,12 @@ export class JobModel {
             counts[status] = Number(count);
         }
 
-        const [sent] = await this.db('jobs').whereNotNull('applied_on')
+        const sent = first(await this.db('jobs').whereNotNull('applied_on')
             .count('* as applied')
             .select(this.db.raw(
                 "count(*) FILTER (WHERE status IN ('interview', 'offer'))"
                 + ' AS answered'
-            )) as unknown as { applied: string; answered: string }[];
+            )) as unknown as { applied: string; answered: string }[]);
 
         const weeks = await this.db.raw<{ rows: Week[] }>(`
             SELECT to_char(week, 'YYYY-MM-DD') AS week,
@@ -812,8 +816,10 @@ export class JobModel {
     async toCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
         return this.db<Job>('jobs').select('id', 'url')
             .whereNull('utc_closed_on').whereNot({ url: '' })
-            .where(worth => worth.where({ status: 'saved' })
-                .orWhere({ status: 'new', verdict: 'go' }))
+            .where(worth => {
+                void worth.where({ status: 'saved' })
+                    .orWhere({ status: 'new', verdict: 'go' });
+            })
             .whereRaw(`coalesce(
                 greatest(utc_last_seen_on, utc_link_checked_on), '-infinity'
             ) < now() - interval '1 day'`)

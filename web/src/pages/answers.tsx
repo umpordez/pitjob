@@ -131,7 +131,7 @@ function AnswerRow({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
                     variant="ghost"
                     className="h-9 w-9 text-muted-foreground hover:text-destructive"
                     title={t('common.delete')}
-                    onClick={handleDelete}
+                    onClick={() => void handleDelete()}
                 >
                     <Trash2 />
                 </Button>

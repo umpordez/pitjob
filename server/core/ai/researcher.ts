@@ -123,8 +123,10 @@ ${history(turn) || '(nothing yet: start with your first searches)'}`
         }
         searches += queries.length;
         pages += urls.length;
-        if (!found.length && queries.length) {
-            await search(queries.shift()!, turn);
+        const [first] = queries;
+        if (!found.length && first !== undefined) {
+            queries.shift();
+            await search(first, turn);
         }
         await Promise.all([
             ...queries.map(query => search(query, turn)),

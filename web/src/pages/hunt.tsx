@@ -88,7 +88,7 @@ export default function HuntPage() {
                                         <li key={title}>
                                             <a
                                                 href={linkedInSearch(
-                                                    title, profile.location.split(',')[0]
+                                                    title, profile.location.split(',')[0] ?? ''
                                                 )}
                                                 target="_blank"
                                                 rel="noreferrer"

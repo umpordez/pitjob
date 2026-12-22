@@ -142,8 +142,9 @@ export interface Board {
 }
 
 export function readBoard(line: string): Board | null {
-    const [, name, slug] = /^\s*(\w+)\s*:\s*([\w.-]+)\s*$/.exec(line) ?? [];
-    const kind = name?.toLowerCase() as BoardKind;
+    const [, name = '', slug = ''] =
+        /^\s*(\w+)\s*:\s*([\w.-]+)\s*$/.exec(line) ?? [];
+    const kind = name.toLowerCase() as BoardKind;
     return BOARD_KINDS.includes(kind)
         ? { id: `${kind}:${slug}`, kind, slug, url: BOARD_PAGES[kind](slug) }
         : null;

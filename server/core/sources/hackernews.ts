@@ -34,14 +34,15 @@ export function parse(data: unknown): FoundJob[] {
         .filter(hit => hit.parent_id === hit.story_id)
         .map(hit => {
             const description = toText(hit.comment_text);
-            const parts = description.split('\n')[0].split('|')
+            const [line = ''] = description.split('\n');
+            const parts = line.split('|')
                 .map(part => part.trim()).filter(Boolean);
             const role = parts.slice(1).find(part => ROLE.test(part));
             return {
                 external_id: hit.objectID,
                 url: `https://news.ycombinator.com/item?id=${hit.objectID}`,
                 title: (role ?? parts[1] ?? parts[0] ?? '').slice(0, 200),
-                company: parts.length > 1 ? parts[0].slice(0, 100) : '',
+                company: parts.length > 1 ? (parts[0] ?? '').slice(0, 100) : '',
                 location: parts.slice(1).find(part =>
                     /remote|onsite|on-site|hybrid/i.test(part)) ?? '',
                 salary: parts.slice(1).find(part =>

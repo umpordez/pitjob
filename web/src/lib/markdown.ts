@@ -54,29 +54,31 @@ export function parseBlocks(text: string): Block[] {
         const item = ITEM.exec(line);
         if (item) {
             endParagraph();
-            const indent = item[1].length;
-            const ordered = item[2] !== undefined;
-            while (open.length && open[open.length - 1].indent > indent) {
+            const [, spaces = '', number, said = ''] = item;
+            const indent = spaces.length;
+            const ordered = number !== undefined;
+            while ((open.at(-1)?.indent ?? -1) > indent) {
                 open.pop();
             }
-            let current = open[open.length - 1];
+            let current = open.at(-1);
             if (current?.indent === indent && current.list.ordered !== ordered) {
                 open.pop();
-                current = open[open.length - 1];
+                current = open.at(-1);
             }
             if (!current || current.indent < indent) {
                 const list: List = {
-                    type: 'list', ordered, start: Number(item[2] ?? 1), items: []
+                    type: 'list', ordered, start: Number(number ?? 1), items: []
                 };
-                if (current) {
-                    current.list.items[current.list.items.length - 1].lists.push(list);
+                const above = current?.list.items.at(-1);
+                if (above) {
+                    above.lists.push(list);
                 } else {
                     blocks.push(list);
                 }
                 current = { indent, list };
                 open.push(current);
             }
-            current.list.items.push({ text: item[3], lists: [] });
+            current.list.items.push({ text: said, lists: [] });
             continue;
         }
 
@@ -84,16 +86,16 @@ export function parseBlocks(text: string): Block[] {
             endParagraph();
             continue;
         }
-        const current = open[open.length - 1];
-        if (current && /^\s/.test(line)) {
-            current.list.items[current.list.items.length - 1].text += `\n${line.trim()}`;
+        const last = open.at(-1)?.list.items.at(-1);
+        if (last && /^\s/.test(line)) {
+            last.text += `\n${line.trim()}`;
             continue;
         }
         open = [];
         const heading = HEADING.exec(line);
         if (heading) {
             endParagraph();
-            blocks.push({ type: 'heading', text: heading[1] });
+            blocks.push({ type: 'heading', text: heading[1] ?? '' });
         } else {
             paragraph.push(line.trim());
         }
@@ -116,7 +118,7 @@ export function parseInline(text: string): Inline[] {
     const parts: Inline[] = [];
     let at = 0;
     for (const match of text.matchAll(INLINE)) {
-        const [all, code, bold, label, href, address] = match;
+        const [all, code, bold, label, href = '', address = ''] = match;
         if (match.index > at) {
             parts.push({ type: 'text', text: text.slice(at, match.index) });
         }

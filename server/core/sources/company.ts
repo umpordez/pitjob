@@ -74,11 +74,11 @@ export function parseCompany(kind: BoardKind, page: string): Company {
 export async function readCompany(
     board: string, signal: AbortSignal
 ): Promise<Company | null> {
-    const { kind, slug } = readBoard(board) ?? {};
-    const page = kind && PAGES[kind];
+    const found = readBoard(board);
+    const page = found && PAGES[found.kind];
     return page
-        ? parseCompany(kind, await getText(
-            page.url(encodeURIComponent(slug!)), signal
+        ? parseCompany(found.kind, await getText(
+            page.url(encodeURIComponent(found.slug)), signal
         ))
         : null;
 }
@@ -93,7 +93,7 @@ export function siteIn(text: string, company: string): string {
     const names = [
         plainName(company), company.toLowerCase().replace(/[^a-z0-9]+/g, '')
     ].filter(name => name.length > 2);
-    for (const [, name, ending] of text.matchAll(DOMAIN)) {
+    for (const [, name = '', ending = ''] of text.matchAll(DOMAIN)) {
         if (names.includes(name.toLowerCase().replace(/-/g, ''))) {
             return siteOf(`https://${name}.${ending}`.toLowerCase());
         }

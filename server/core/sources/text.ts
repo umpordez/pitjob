@@ -11,7 +11,7 @@ export function decodeEntities(text: string): string {
         if (name[0] !== '#') {
             return ENTITIES[name.toLowerCase()] ?? match;
         }
-        const code = name[1].toLowerCase() === 'x'
+        const code = name[1]?.toLowerCase() === 'x'
             ? parseInt(name.slice(2), 16)
             : parseInt(name.slice(1), 10);
         return code > 0 && code <= 0x10ffff
@@ -69,14 +69,13 @@ export function toSalary(
 }
 
 export function xmlItems(xml: string): Record<string, string>[] {
-    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => {
+    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item = '']) => {
         const fields: Record<string, string> = {};
         const tags = item.matchAll(/<([\w:]+)[^>]*>([\s\S]*?)<\/\1>/g);
-        for (const [, name, value] of tags) {
+        for (const [, name = '', value = ''] of tags) {
             const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(value);
-            fields[name] = cdata
-                ? cdata[1].trim()
-                : decodeEntities(value.trim());
+            fields[name] = cdata?.[1]?.trim()
+                ?? decodeEntities(value.trim());
         }
         return fields;
     });

@@ -20,7 +20,7 @@ for (const locale of LOCALES) {
         assert.equal(texts.length, english.size);
         for (const [path, text] of texts) {
             assert.ok(text.trim(), path);
-            assert.deepEqual(names(text), names(english.get(path)!), path);
+            assert.deepEqual(names(text), names(english.get(path) ?? ''), path);
         }
     });
 }

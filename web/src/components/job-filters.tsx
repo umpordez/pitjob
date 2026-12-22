@@ -21,8 +21,14 @@ export type Picked = Pick<JobFilters,
 
 type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
 
-const GROUPS: { key: Group; facets: keyof JobPage }[] = [
-    { key: 'heat', facets: 'heats' },
+interface FacetList {
+    key: Group;
+    facets: keyof JobPage;
+}
+
+const FIRST_GROUP: FacetList = { key: 'heat', facets: 'heats' };
+
+const GROUPS: FacetList[] = [
     { key: 'skill', facets: 'skills' },
     { key: 'area', facets: 'areas' },
     { key: 'region', facets: 'regions' },
@@ -103,7 +109,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
     const toggle = (key: keyof Picked, value: string | number | boolean) =>
         onChange({ ...picked, [key]: picked[key] === value ? undefined : value });
 
-    const renderGroup = ({ key, facets }: typeof GROUPS[number]) => {
+    const renderGroup = ({ key, facets }: FacetList) => {
         const found = (page?.[facets] ?? []) as Facet[];
         const has = ({ value }: Facet) => Number(key === 'skill'
             ? mine.has(value.toLowerCase())
@@ -151,7 +157,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                     )}
                 >
                     <div className="gap-x-8 sm:columns-2">
-                        {renderGroup(GROUPS[0])}
+                        {renderGroup(FIRST_GROUP)}
                         <FacetGroup title={t('filters.groups.score')}>
                             {MIN_SCORES.map(score => (
                                 <Toggle
@@ -169,7 +175,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                                 {t('filters.favorites')}
                             </Toggle>
                         </FacetGroup>
-                        {GROUPS.slice(1).map(renderGroup)}
+                        {GROUPS.map(renderGroup)}
                     </div>
                 </div>
             )}

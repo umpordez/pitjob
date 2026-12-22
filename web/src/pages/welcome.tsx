@@ -55,7 +55,7 @@ export default function WelcomePage() {
                     className="-ml-3 text-muted-foreground"
                     onClick={() => {
                         localStorage.setItem(SKIP_KEY, '1');
-                        navigate('/jobs');
+                        void navigate('/jobs');
                     }}
                 >
                     {t('welcome.skip')}
@@ -123,17 +123,22 @@ function Wizard({ setup, profile, settings }: {
 
     function handleSave() {
         const cases = values.cases.filter(one => one.title.trim());
-        save.mutate({ ...values, cases }, {
-            onSuccess: async () => {
-                for (const answer of answers) {
-                    const has = saved?.some(one => one.question === answer.question);
-                    if (!has && answer.question.trim() && answer.answer.trim()) {
-                        await saveAnswer.mutateAsync(answer);
-                    }
+        const keepAnswers = async () => {
+            for (const answer of answers) {
+                const has = saved?.some(one => one.question === answer.question);
+                if (!has && answer.question.trim() && answer.answer.trim()) {
+                    await saveAnswer.mutateAsync(answer);
                 }
-                localStorage.setItem(SKIP_KEY, '1');
-                invalidate(SETUP_KEY);
-                setStep('hunt');
+            }
+            localStorage.setItem(SKIP_KEY, '1');
+            invalidate(SETUP_KEY);
+            setStep('hunt');
+        };
+        save.mutate({ ...values, cases }, {
+            onSuccess: () => {
+                keepAnswers().catch(err => {
+                    console.error('[welcome] answers not saved', err);
+                });
             }
         });
     }

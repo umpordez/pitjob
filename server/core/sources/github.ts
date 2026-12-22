@@ -22,8 +22,9 @@ export function parse(data: unknown): FoundJob[] {
         .map(found => {
             const { place, rest } = TITLE.exec(found.title.trim())?.groups
                 ?? {};
-            const [title, company] = (rest ?? found.title)
-                .split('|')[0].split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
+            const [head = ''] = (rest ?? found.title).split('|');
+            const [title, company] = head
+                .split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
             const labels = found.labels.map(label => label.name).join(', ');
             return {
                 external_id: found.html_url,

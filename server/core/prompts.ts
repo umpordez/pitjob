@@ -441,7 +441,8 @@ person's name, email, phone or employers.`;
 
 export function fixedAngles(profile: Profile): string[] {
     const titles = profile.titles.slice(0, 3).map(title => `"${title}"`);
-    const place = profile.location.split(',')[0].trim() || 'remote';
+    const [city = ''] = profile.location.split(',');
+    const place = city.trim() || 'remote';
     const sites = [
         ['Greenhouse', 'site:boards.greenhouse.io OR '
             + 'site:job-boards.greenhouse.io'],

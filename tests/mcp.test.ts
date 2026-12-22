@@ -210,7 +210,7 @@ test('mcp over stdio: one answer per line, and nothing else', async () => {
     );
     assert.equal(replies.find(reply => reply.id === null)?.error?.code,
         -32700);
-    assert.equal(told(replies.find(reply => reply.id === 2)!).text, '8');
+    assert.equal(told(replies.find(reply => reply.id === 2) ?? null).text, '8');
 });
 
 test('mcp over http: a POST per message, from this computer only',
@@ -281,7 +281,7 @@ test('pitjob mcp: starts with no database, and prints only the protocol',
             .map(line => JSON.parse(line) as Reply);
         assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3]);
         assert.ok(replies.every(reply => reply.jsonrpc === '2.0'));
-        const failed = told(replies.find(reply => reply.id === 3)!);
+        const failed = told(replies.find(reply => reply.id === 3) ?? null);
         assert.ok(failed.isError);
         assert.match(failed.text, /PostgreSQL is not answering/);
     });

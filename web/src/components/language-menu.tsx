@@ -34,7 +34,7 @@ export function LanguageMenu() {
                     <DropdownMenuItem
                         key={locale}
                         lang={locale}
-                        onClick={() => setLocale(locale)}
+                        onClick={() => void setLocale(locale)}
                         className={matchLocale(i18n.language) === locale
                             ? 'font-semibold' : undefined}
                     >

@@ -2,7 +2,7 @@ import http from 'node:http';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import type { Knex } from 'knex';
-import { Jobhunter } from '../../core/jobhunter.js';
+import { type Jobhunter } from '../../core/jobhunter.js';
 import { ROOT } from '../../core/root.js';
 import { handleError, listen, makeApp, notFound } from '../shared/http.js';
 import { answerRoutes } from './routes/answers.js';

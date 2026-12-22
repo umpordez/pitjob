@@ -17,7 +17,7 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
     const scripts = html.matchAll(
         /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
     );
-    for (const [, json] of scripts) {
+    for (const [, json = ''] of scripts) {
         let data: unknown;
         try {
             data = JSON.parse(json);

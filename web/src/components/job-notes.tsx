@@ -119,7 +119,7 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
                 </Section>
             )}
 
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}>
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void handleDelete()}>
                 <Trash2 />
                 {t('jobs.deleteTitle')}
             </Button>

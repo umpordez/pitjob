@@ -145,7 +145,7 @@ interface Link {
 
 export function linksIn(html: string, base: string): Link[] {
     const links = new Map<string, Link>();
-    for (const [, href, inside] of html.matchAll(
+    for (const [, href = '', inside = ''] of html.matchAll(
         /<a\b[^>]*?\bhref=["']([^"'#]+)[^>]*>([\s\S]*?)<\/a>/gi
     )) {
         const address = toText(href);

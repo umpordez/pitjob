@@ -1,6 +1,7 @@
 import readline from 'node:readline';
 import { Writable } from 'node:stream';
 import { styleText } from 'node:util';
+import { first } from '../../core/util.js';
 
 type Format = Parameters<typeof styleText>[0];
 
@@ -91,13 +92,13 @@ export function closest(typed: string, known: string[]): string | undefined {
             const next = [i];
             for (let j = 1; j <= b.length; j++) {
                 next[j] = Math.min(
-                    row[j] + 1, next[j - 1] + 1,
-                    row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+                    (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1,
+                    (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1)
                 );
             }
             row = next;
         }
-        return row[b.length];
+        return row[b.length] ?? 0;
     };
     const [best] = known
         .map(name => ({ name, far: distance(typed.toLowerCase(), name) }))
@@ -238,8 +239,9 @@ export async function choose<T extends Option>(
     }
     readline.moveCursor(stdout, 0, -lines().length);
     readline.clearScreenDown(stdout);
-    console.log(`  ${mark('ok')} ${options[at].label}`);
-    return options[at];
+    const picked = first(options.slice(at), 'option');
+    console.log(`  ${mark('ok')} ${picked.label}`);
+    return picked;
 }
 
 export interface Spinner {
@@ -259,7 +261,7 @@ export function spin(text = ''): Spinner {
         frame = (frame + 1) % FRAMES.length;
         clear();
         process.stdout.write(
-            `  ${paint('cyan', FRAMES[frame])} ${fit(now, 4)}`
+            `  ${paint('cyan', FRAMES[frame] ?? '')} ${fit(now, 4)}`
         );
     };
     const timer = setInterval(draw, 80);

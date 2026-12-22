@@ -69,7 +69,7 @@ export function Posting({ text }: { text: string }) {
                 flush();
             }
         } else if (MARKED_TITLE.test(line)) {
-            const [, hash, bold] = MARKED_TITLE.exec(line) ?? [];
+            const [, hash, bold = ''] = MARKED_TITLE.exec(line) ?? [];
             flush();
             blocks.push(<h4 key={blocks.length}>{unmark(hash ?? bold).replace(/:$/, '')}</h4>);
         } else if (BULLET.test(line)) {

@@ -34,9 +34,8 @@ export function askForJson(prompt: string, schema: z.ZodType): string {
 
 export function readJson<T>(text: string, schema: z.ZodType<T>): T {
     const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].pop();
-    const raw = fenced
-        ? fenced[1]
-        : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+    const raw = fenced?.[1]
+        ?? text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
     try {
         return schema.parse(JSON.parse(raw));
     } catch (err) {

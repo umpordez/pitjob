@@ -30,6 +30,10 @@ code it started with; the next one uses the new code.
 - Strict TypeScript, no `any`: `unknown`, then narrow. `interface` for
   objects, explicit return types on exported functions. Import with
   the alias, never `../../`. Data from outside goes through zod.
+- No `!`: narrow the value, give it a default, or take the one row a
+  query must return with `first()` (`core/util.ts`), which throws. An
+  item read by index may be missing, and `tsc` says so. A promise is
+  awaited, caught or marked `void`; lint refuses the rest.
 - Never ignore an error: log it with
   `console.error('[area] what failed', err)`, or don't catch it.
 - Files in kebab-case, database columns in snake_case, variables and

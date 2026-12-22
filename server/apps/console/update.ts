@@ -11,7 +11,7 @@ const cache = z.object({ latest: z.string(), checked: z.number() });
 const answer = z.object({ version: z.string() });
 
 export function isNewer(one: string, than: string): boolean {
-    const [a, b] = [one, than].map(version => version.split('.').map(Number));
+    const [a = [], b = []] = [one, than].map(version => version.split('.').map(Number));
     if ([...a, ...b].some(Number.isNaN)) {
         return false;
     }

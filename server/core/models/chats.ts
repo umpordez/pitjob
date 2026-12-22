@@ -3,6 +3,7 @@ import type {
     Chat as ShownChat, ChatMessage, ChatStep
 } from '../../../shared/chat.js';
 import { HttpError } from '../errors.js';
+import { first } from '../util.js';
 
 type Chat = Omit<ShownChat, 'working'>;
 
@@ -15,8 +16,9 @@ export class ChatModel {
     }
 
     async create(): Promise<Chat> {
-        const [chat] = await this.db<Chat>('chats').insert({}).returning('*');
-        return chat;
+        return first(
+            await this.db<Chat>('chats').insert({}).returning('*')
+        );
     }
 
     async get(id: string): Promise<Chat> {

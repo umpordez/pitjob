@@ -2,9 +2,10 @@ import type { Knex } from 'knex';
 import { type Hunt, lastUpdate } from '../../../shared/hunts.js';
 import type { Jobhunter } from '../../core/jobhunter.js';
 import { HuntModel } from '../../core/models/hunts.js';
+import { first } from '../../core/util.js';
 import { ago, bold, count, dim, paint } from './terminal.js';
 
-export interface Status {
+interface Counts {
     good: number;
     maybe: number;
     unscored: number;
@@ -13,6 +14,9 @@ export interface Status {
     interview: number;
     offer: number;
     follow_ups: number;
+}
+
+export interface Status extends Counts {
     last: Pick<Hunt, 'created' | 'utc_finished_on'> | null;
     searching: boolean;
     up: boolean;
@@ -22,8 +26,8 @@ export async function readStatus(
     db: Knex, jobhunter: Jobhunter
 ): Promise<Status> {
     const isNew = "status = 'new' AND";
-    const [{ rows: [jobs] }, hunts, health] = await Promise.all([
-        db.raw<{ rows: Record<string, number>[] }>(`
+    const [{ rows }, hunts, health] = await Promise.all([
+        db.raw<{ rows: Counts[] }>(`
             SELECT
                 (count(*) FILTER (WHERE ${isNew} verdict = 'go'))::int AS good,
                 (count(*) FILTER (WHERE ${isNew} verdict = 'maybe'))::int
@@ -46,14 +50,7 @@ export async function readStatus(
     ]);
     const last = lastUpdate(hunts);
     return {
-        good: jobs.good,
-        maybe: jobs.maybe,
-        unscored: jobs.unscored,
-        saved: jobs.saved,
-        applied: jobs.applied,
-        interview: jobs.interview,
-        offer: jobs.offer,
-        follow_ups: jobs.follow_ups,
+        ...first(rows),
         last: last
             ? { created: last.created, utc_finished_on: last.utc_finished_on }
             : null,

@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 import type { Answer, AnswerInput } from '../../../shared/answers.js';
 import { HttpError } from '../errors.js';
+import { first } from '../util.js';
 
 export class AnswerModel {
     constructor(private readonly db: Knex) {}
@@ -10,9 +11,8 @@ export class AnswerModel {
     }
 
     async create(input: AnswerInput): Promise<Answer> {
-        const [answer] = await this.db<Answer>('answers')
-            .insert(input).returning('*');
-        return answer;
+        return first(await this.db<Answer>('answers')
+            .insert(input).returning('*'));
     }
 
     async update(id: string, changes: Partial<AnswerInput>): Promise<Answer> {

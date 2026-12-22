@@ -101,7 +101,7 @@ function Detail({
         if (!step) {
             return;
         }
-        const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
+        const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? tab;
         onTab(next);
         document.getElementById(`tab-${next}`)?.focus();
     }

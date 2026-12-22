@@ -91,8 +91,8 @@ export async function startJobhunter({ db, url, port, attached }: {
         await hunter.close();
         process.exit(0);
     };
-    process.on('SIGINT', leave);
-    process.on('SIGTERM', leave);
+    process.on('SIGINT', () => void leave());
+    process.on('SIGTERM', () => void leave());
 
     const app = makeJobhunter(db, {
         hunter, quit: attached ? () => void leave() : undefined

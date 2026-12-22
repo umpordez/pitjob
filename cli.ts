@@ -374,7 +374,8 @@ async function main(): Promise<void> {
     try {
         parsed = readFlags();
     } catch (err) {
-        refuse((err as Error).message.split('. ')[0].replace(/\.?$/, '.'));
+        const [reason = ''] = (err as Error).message.split('. ');
+        refuse(reason.replace(/\.?$/, '.'));
     }
     const { values: flags, positionals: [command] } = parsed;
     if (flags.help || command === 'help') {

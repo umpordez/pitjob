@@ -55,9 +55,31 @@ export default [
                 argsIgnorePattern: '^_',
                 varsIgnorePattern: '^_'
             }],
-            curly: ['error', 'all']
+            curly: ['error', 'all'],
+            eqeqeq: ['error', 'always'],
+            'no-empty': 'error',
+            '@typescript-eslint/no-non-null-assertion': 'error',
+            '@typescript-eslint/consistent-type-imports': ['error', {
+                fixStyle: 'inline-type-imports'
+            }]
         }
     },
+    ...[
+        [['cli.ts', 'server/**/*.ts', 'shared/**/*.ts'], './tsconfig.json'],
+        [['web/src/**/*.{ts,tsx}'], './web/tsconfig.json']
+    ].map(([files, project]) => ({
+        files,
+        languageOptions: {
+            parserOptions: { project, tsconfigRootDir: import.meta.dirname }
+        },
+        rules: {
+            '@typescript-eslint/no-floating-promises': 'error',
+            '@typescript-eslint/no-misused-promises': 'error',
+            '@typescript-eslint/switch-exhaustiveness-check': ['error', {
+                considerDefaultExhaustiveForUnions: true
+            }]
+        }
+    })),
     {
         files: ['web/**/*.{ts,tsx}'],
         rules: {

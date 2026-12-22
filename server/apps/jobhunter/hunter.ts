@@ -145,7 +145,7 @@ export class Hunter {
         const run = () => check().catch(err => {
             console.error('[hunt] automatic search failed', err);
         });
-        this.timer = setInterval(run, CHECK_EVERY);
+        this.timer = setInterval(() => void run(), CHECK_EVERY);
         void run();
     }
 
@@ -321,7 +321,8 @@ export class Hunter {
 
         await inParallel(angles, AI_AT_ONCE, async angle => {
             signal.throwIfAborted();
-            const goal = angle.split('\n')[0].replace(/^Goal:\s*/i, '');
+            const [line = ''] = angle.split('\n');
+            const goal = line.replace(/^Goal:\s*/i, '');
             await say(`Searching: ${goal}`);
             try {
                 const answer = await ai.ask({

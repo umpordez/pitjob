@@ -136,12 +136,12 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                                 type="file"
                                 accept=".json,.txt,application/json,text/plain"
                                 className="hidden"
-                                onChange={async e => {
+                                onChange={e => {
                                     const [file] = e.target.files ?? [];
                                     e.target.value = '';
-                                    if (file) {
-                                        handleRead(await file.text());
-                                    }
+                                    file?.text().then(handleRead).catch(err => {
+                                        console.error('[practice] file not read', err);
+                                    });
                                 }}
                             />
                             <Button

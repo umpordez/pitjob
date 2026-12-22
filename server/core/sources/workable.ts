@@ -48,7 +48,8 @@ export function parse(data: unknown): FoundJob[] {
     }));
 }
 
-const country = (profile: Profile) => profile.location.split(',')[0].trim();
+const country = (profile: Profile) =>
+    (profile.location.split(',')[0] ?? '').trim();
 
 export const workable: Source = {
     id: 'workable',

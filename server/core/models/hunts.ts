@@ -6,6 +6,7 @@ import type {
     HuntStatus
 } from '../../../shared/hunts.js';
 import { HttpError } from '../errors.js';
+import { first } from '../util.js';
 
 export class HuntModel {
     constructor(private readonly db: Knex) {}
@@ -34,8 +35,9 @@ export class HuntModel {
     }
 
     async create(): Promise<Hunt> {
-        const [hunt] = await this.db<Hunt>('hunts').insert({}).returning('*');
-        return hunt;
+        return first(
+            await this.db<Hunt>('hunts').insert({}).returning('*')
+        );
     }
 
     async say(

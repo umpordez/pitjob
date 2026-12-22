@@ -7,6 +7,7 @@ import {
     type Region
 } from '../../../shared/facts.js';
 import type { Profile, ProfileInput } from '../../../shared/profile.js';
+import { first } from '../util.js';
 
 const LISTS = ['titles', 'skills', 'terms', 'cases'] as const;
 
@@ -73,7 +74,9 @@ export class ProfileModel {
     async get(): Promise<Profile> {
         const row = await this.db<Stored>('profile')
             .orderBy(['utc_created_on', 'id']).first()
-            ?? (await this.db<Stored>('profile').insert({}).returning('*'))[0];
+            ?? first(
+                await this.db<Stored>('profile').insert({}).returning('*')
+            );
         return { ...row, known: knownOf(row) };
     }
 

@@ -18,7 +18,7 @@ function roleOf(title: string): string {
 }
 
 function sameCompany(a: string, b: string): boolean {
-    const [short, long] = [plain(a).trim(), plain(b).trim()]
+    const [short = '', long = ''] = [plain(a).trim(), plain(b).trim()]
         .sort((x, y) => x.length - y.length);
     return !!short && (long === short || long.startsWith(`${short} `));
 }
@@ -34,7 +34,7 @@ export function groupVersions<T extends Job>(jobs: T[]): T[][] {
     for (const job of jobs) {
         const role = roleOf(job.title);
         const group = role && groups.find(other => other.role === role
-            && sameCompany(other.jobs[0].company, job.company));
+            && sameCompany(other.jobs[0]?.company ?? '', job.company));
         if (group) {
             group.jobs.push(job);
         } else {

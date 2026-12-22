@@ -36,7 +36,7 @@ export function monthlyPay(salary: string): MonthlyPay | null {
     if (!currency || !found || /month|\bmo\b|m[eê]s|mensal/i.test(salary)) {
         return null;
     }
-    const [, low, lowK, high, highK] = found;
+    const [, low = '', lowK, high, highK] = found;
     const min = toNumber(low, !!(lowK || highK));
     const max = high ? toNumber(high, !!(highK || lowK)) : min;
     const byHour = /hour|\bhr\b|\/\s*h\b/i.test(salary) && max < 1000;

@@ -61,17 +61,20 @@ export function Cases({ value, onChange }: {
                         <h3 className="pb-1 text-sm text-primary">
                             {area ? areaName(t, area) : t('profile.caseNoArea')}
                         </h3>
-                        {rows.map(at => (
-                            <CaseRow
-                                key={`${at}:${value.length}`}
-                                value={value[at]}
-                                open={open === at}
-                                listId={listId}
-                                onToggle={() => setOpen(open === at ? null : at)}
-                                onChange={changes => edit(at, changes)}
-                                onRemove={() => handleRemove(at)}
-                            />
-                        ))}
+                        {rows.map(at => {
+                            const one = value[at];
+                            return one && (
+                                <CaseRow
+                                    key={`${at}:${value.length}`}
+                                    value={one}
+                                    open={open === at}
+                                    listId={listId}
+                                    onToggle={() => setOpen(open === at ? null : at)}
+                                    onChange={changes => edit(at, changes)}
+                                    onRemove={() => handleRemove(at)}
+                                />
+                            );
+                        })}
                     </div>
                 ))}
             </div>

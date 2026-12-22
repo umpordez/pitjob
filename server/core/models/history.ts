@@ -8,6 +8,7 @@ import {
     type HistoryPage
 } from '../../../shared/history.js';
 import type { Job } from '../../../shared/jobs.js';
+import { first } from '../util.js';
 
 const SAME_VISIT = 5 * 60 * 1000;
 const OF_A_JOB = 50;
@@ -54,7 +55,7 @@ export class HistoryModel {
         if (group) {
             query.whereIn('history.kind', HISTORY_GROUPS[group]);
         }
-        const [{ count }] = await query.clone().count();
+        const { count } = first(await query.clone().count());
         const rows = await query
             .select('history.*', 'jobs.title', 'jobs.company', 'jobs.status')
             .orderBy('history.utc_created_on', 'desc')

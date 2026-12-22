@@ -47,12 +47,13 @@ export async function verify(
 
     await inParallel([...byBoard], PAGES_AT_ONCE, async ([board, group]) => {
         signal.throwIfAborted();
-        if (!board) {
+        const [source] = board ? boardSources(board) : [];
+        if (!source) {
             return;
         }
         let open: FoundJob[];
         try {
-            open = await boardSources(board)[0].find(profile, signal);
+            open = await source.find(profile, signal);
         } catch (err) {
             console.warn(`[verify] ${board}: ${errorText(err)}`);
             jobs.push(...group);

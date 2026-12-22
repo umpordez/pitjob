@@ -11,6 +11,7 @@ import { STARTER_BOARDS } from '../../../shared/boards.js';
 import { hasClaudeCode } from '../ai/claude-code.js';
 import { canSearch, keyOf, searchKeyOf } from '../ai/index.js';
 import { SOURCES } from '../sources/index.js';
+import { first } from '../util.js';
 
 export interface StoredSettings extends SettingsInput {
     id: string;
@@ -31,9 +32,8 @@ export class SettingsModel {
         if (row) {
             return row;
         }
-        const [created] = await this.db<StoredSettings>('settings')
-            .insert({ boards: STARTER_BOARDS }).returning('*');
-        return created;
+        return first(await this.db<StoredSettings>('settings')
+            .insert({ boards: STARTER_BOARDS }).returning('*'));
     }
 
     async update(changes: SettingsChanges): Promise<StoredSettings> {

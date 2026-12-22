@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import type { Keyed } from '../../../shared/settings.js';
 import { HttpError } from '../errors.js';
-import { withoutKey } from '../util.js';
+import { first, withoutKey } from '../util.js';
 import { deepseekSearch, tavily, type Engine } from './engines.js';
 import { research } from './researcher.js';
 import { askForJson, readJson, type Ai, type Question } from './types.js';
@@ -221,7 +221,9 @@ export function chat(kind: Chat, {
                 }
             );
             const { choices } = reply.parse(data);
-            return readJson(choices[0].message.content, schema);
+            return readJson(
+                first(choices, 'choice').message.content, schema
+            );
         }
     };
 }

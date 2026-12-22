@@ -607,7 +607,7 @@ function More({ job }: { job: Job }) {
                 {t('read.more')}
             </summary>
             <dl className="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-2 pt-3 text-sm">
-                {facts.filter(([, value]) => value).map(([name, value]) => (
+                {facts.filter(([, value]) => Boolean(value)).map(([name, value]) => (
                     <div key={name} className="contents">
                         <dt className="text-muted-foreground">{name}</dt>
                         <dd>{value}</dd>

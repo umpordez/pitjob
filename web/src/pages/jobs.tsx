@@ -90,8 +90,14 @@ export default function JobsPage() {
 
     const selectedId = params.get('job');
     const groups = groupVersions(data?.rows ?? []);
-    const rows = groups.map(group =>
-        group.find(job => job.id === selectedId) ?? group[0]);
+    const shown = groups.flatMap(group => {
+        const [head] = group;
+        const job = group.find(one => one.id === selectedId) ?? head;
+        return job && head
+            ? [{ job, key: head.id, others: group.length - 1 }]
+            : [];
+    });
+    const rows = shown.map(({ job }) => job);
     const selected = rows.find(job => job.id === selectedId);
     const versions = groups.find(jobs =>
         jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
@@ -219,14 +225,18 @@ export default function JobsPage() {
             const job = rows[index];
             if (e.key === 'j' || e.key === 'k') {
                 const next = index + (e.key === 'j' ? 1 : -1);
-                select(rows[Math.max(0, Math.min(rows.length - 1, next))].id);
+                const to = rows[Math.max(0, Math.min(rows.length - 1, next))];
+                if (to) {
+                    select(to.id);
+                }
                 return;
             }
             if (!job) {
                 return;
             }
-            if (MOVES[e.key]) {
-                move(job, MOVES[e.key]);
+            const status = MOVES[e.key];
+            if (status) {
+                move(job, status);
             } else if (e.key === 'f') {
                 save.mutate({ id: job.id, favorite: !job.favorite });
             } else if (e.key === 'o' && job.url) {
@@ -424,11 +434,11 @@ export default function JobsPage() {
                         />
                     )}
                     <div className="space-y-1 p-2">
-                        {rows.map((job, at) => (
+                        {shown.map(({ job, key, others }) => (
                             <JobRow
-                                key={groups[at][0].id}
+                                key={key}
                                 job={job}
-                                others={groups[at].length - 1}
+                                others={others}
                                 selected={job.id === selectedId}
                                 onSelect={() => select(job.id)}
                             />

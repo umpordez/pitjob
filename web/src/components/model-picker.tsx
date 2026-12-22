@@ -88,7 +88,7 @@ export function ModelPicker({ provider, value, onChange }: {
                     onKeyDown={e => {
                         if (e.key === 'Enter' && typed) {
                             e.preventDefault();
-                            pick(shown.length === 1 ? shown[0] : typed);
+                            pick(shown.length === 1 ? shown[0] ?? typed : typed);
                         } else if (e.key === 'Escape') {
                             setText('');
                             setChanging(false);

@@ -10,6 +10,14 @@ export async function inParallel<T>(
     await Promise.all(runners);
 }
 
+export function first<T>(items: readonly T[], what = 'row'): T {
+    const [item] = items;
+    if (item === undefined) {
+        throw new Error(`There is no ${what}`);
+    }
+    return item;
+}
+
 export function chunks<T>(items: T[], size: number): T[][] {
     const groups: T[][] = [];
     for (let at = 0; at < items.length; at += size) {
