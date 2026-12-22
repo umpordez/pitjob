@@ -100,7 +100,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | Endpoint | Send | Get |
 |---|---|---|
 | `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite`, `pile`, `since`, `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
-| `GET /api/jobs/:id` | | `job` |
+| `GET /api/jobs/:id` | | `job`, and its `history` |
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
 | `PATCH /api/jobs/:id` | any field of `JobInput` | `job` |
@@ -129,6 +129,8 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/hunts/:id/stop` | | `hunt` |
 | `GET /api/setup` | | `setup`: what the first run still needs |
 | `GET /api/stats` | | `stats`: counts, weeks, who to follow up |
+| `GET /api/history` | `group`, `limit` | `rows`, the newest first, each with the title of its job, and `total` |
+| `POST /api/history` | `job_id`, `kind`, `url` | keeps a click that led out of the app; an opened posting is checked for being gone |
 | `GET`, `POST /api/answers`, `PATCH`, `DELETE /api/answers/:id` | `question`, `answer` | the saved answers |
 | `GET`, `POST /api/chats`, `GET`, `DELETE /api/chats/:id` | | the conversations with the assistant |
 | `POST /api/chats/:id/messages` | `text`, `job_id` | one JSON per line, as it works. It goes on if the page closes |

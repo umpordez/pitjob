@@ -116,6 +116,50 @@ export async function readHtml(
 export const isLinkedIn = (url: string): boolean =>
     /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
 
+// Programs are not welcome there: their links are never opened.
+const NO_PROGRAMS = /(^|\.)(?:linkedin\.com|freehire\.me)$/i;
+
+const parts = (path: string): string[] => path.split('/').filter(Boolean);
+const siteOf = (url: URL): string => url.hostname.replace(/^www\./, '');
+
+/**
+ * An address that sent back to the list it was on, as the applicant
+ * systems do with a job that closed: "/acme/jobs/123" to "/acme".
+ */
+export function ledBack(from: string, to: string): boolean {
+    const [asked, got] = [new URL(from), new URL(to)];
+    if (/[?&](?:error|not_found|invalid)=(?:true|1)\b/.test(got.search)) {
+        return true;
+    }
+    const isSameSite = siteOf(asked) === siteOf(got)
+        || siteOf(asked).endsWith(`.${siteOf(got)}`);
+    const [before, after] = [parts(asked.pathname), parts(got.pathname)];
+    return isSameSite && after.length < before.length
+        && after.every((part, at) => part === before[at]);
+}
+
+/**
+ * A posting that is no longer where its link leads. A page that does
+ * not answer, or that refuses programs, proves nothing.
+ */
+export async function isGone(
+    url: string, signal?: AbortSignal
+): Promise<boolean> {
+    if (!isPublic(url) || NO_PROGRAMS.test(new URL(url).hostname)) {
+        return false;
+    }
+    try {
+        const page = await get(url, signal);
+        return !!page && ledBack(url, page.url);
+    } catch (err) {
+        // Only a page that is gone throws this: see `get`.
+        if (err instanceof HttpError) {
+            return true;
+        }
+        throw err;
+    }
+}
+
 /** On the web, and not on this computer or its network. */
 export function isPublic(url: string): boolean {
     if (!URL.canParse(url)) {

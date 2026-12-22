@@ -4,6 +4,7 @@ import { findTells, tellLevel } from '../shared/tells.js';
 import { addedFacts, locate } from '../server/core/guard.js';
 import { grade } from '../server/core/scoring.js';
 import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
+import { ledBack } from '../server/core/page.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
@@ -103,6 +104,37 @@ test('verify: boards and links', () => {
         cleanUrl('https://acme.com/jobs?gh_jid=12&utm_source=x#apply'),
         'https://acme.com/jobs?gh_jid=12'
     );
+});
+
+test('links: a closed posting sends back to the list it was on', () => {
+    const closed = [
+        ['https://job-boards.greenhouse.io/acme/jobs/123',
+            'https://job-boards.greenhouse.io/acme?error=true'],
+        ['https://apply.workable.com/acme/j/E8DAA521A3',
+            'https://apply.workable.com/acme/?not_found=true'],
+        ['https://acme.applytojob.com/apply/jobs/details/a6z4',
+            'https://acme.applytojob.com/apply/jobs'],
+        ['https://acme.recruitee.com/o/senior-engineer',
+            'https://recruitee.com/'],
+        ['https://jobs.jobvite.com/acme/job/omR6',
+            'https://www.jobvite.com/support/job-seeker-support?invalid=1']
+    ];
+    for (const [from, to] of closed) {
+        assert.ok(ledBack(from, to), from);
+    }
+    const open = [
+        ['https://acme.com/jobs/123', 'https://acme.com/jobs/123'],
+        ['https://acme.com/jobs/123', 'https://www.acme.com/jobs/123/'],
+        ['https://apply.workable.com/j/C40E', 'https://apply.workable.com/acme/j/C40E'],
+        ['https://careers.kula.ai/acme/69294',
+            'https://careers.kula.ai/acme/69294-senior-engineer'],
+        ['https://acme.dev/careers-engineer.html', 'https://acme.dev/careers-engineer'],
+        // A short link to another site says nothing about the posting.
+        ['https://go.example/x/123', 'https://acme.com/']
+    ];
+    for (const [from, to] of open) {
+        assert.ok(!ledBack(from, to), from);
+    }
 });
 
 test('facts: what a posting says, read by words', async () => {

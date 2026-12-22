@@ -26,6 +26,7 @@ export default {
         followUps: '{{count}} to follow up',
         jobs: 'Jobs',
         pipeline: 'Applications',
+        history: 'History',
         hunt: 'Find jobs',
         profile: 'Profile',
         resume: 'Resume',
@@ -566,6 +567,31 @@ export default {
             notice: 'When can you start?',
             location: 'Where are you located?',
             why: 'Why are you looking for a new role?'
+        }
+    },
+    history: {
+        title: 'History',
+        subtitle: 'What you opened, moved and had written, the newest first.',
+        empty: 'Nothing here yet',
+        emptyBody: 'Open a posting, save a job or have a letter written, and it shows here.',
+        more: 'Show more',
+        shown: '{{shown}} of {{total}}',
+        openedAgo: 'Opened {{when}}',
+        groups: {
+            all: 'Everything',
+            clicks: 'Opened',
+            moves: 'Moved',
+            work: 'Written and looked up'
+        },
+        kinds: {
+            opened: 'Opened the posting on {{host}}',
+            site: 'Opened the site {{host}}',
+            status: 'Moved from {{from}} to {{to}}',
+            favorite: 'Made a favorite',
+            unfavorite: 'No longer a favorite',
+            wrote: 'Had it written: {{text}}',
+            researched: 'Looked the company up',
+            added: 'Added by hand'
         }
     },
     pipeline: {

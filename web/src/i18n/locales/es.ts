@@ -28,6 +28,7 @@ const es: Messages = {
         followUps: '{{count}} por retomar',
         jobs: 'Empleos',
         pipeline: 'Postulaciones',
+        history: 'Historial',
         hunt: 'Buscar empleos',
         profile: 'Perfil',
         resume: 'Currículum',
@@ -566,6 +567,31 @@ const es: Messages = {
             notice: 'When can you start?',
             location: 'Where are you located?',
             why: 'Why are you looking for a new role?'
+        }
+    },
+    history: {
+        title: 'Historial',
+        subtitle: 'Lo que abriste, moviste y mandaste escribir, de lo más nuevo a lo más viejo.',
+        empty: 'Nada por aquí todavía',
+        emptyBody: 'Abre un empleo, guarda uno o pide una carta, y aparece aquí.',
+        more: 'Mostrar más',
+        shown: '{{shown}} de {{total}}',
+        openedAgo: 'Abierto {{when}}',
+        groups: {
+            all: 'Todo',
+            clicks: 'Abiertos',
+            moves: 'Movidos',
+            work: 'Escritos e investigados'
+        },
+        kinds: {
+            opened: 'Abriste el empleo en {{host}}',
+            site: 'Abriste el sitio {{host}}',
+            status: 'Moviste de {{from}} a {{to}}',
+            favorite: 'Marcaste como favorito',
+            unfavorite: 'Quitaste de favoritos',
+            wrote: 'Mandaste escribir: {{text}}',
+            researched: 'Investigaste la empresa',
+            added: 'Agregaste a mano'
         }
     },
     pipeline: {

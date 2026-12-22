@@ -8,7 +8,7 @@ import { AnswerModel } from './models/answers.js';
 import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
-import { readPage } from './page.js';
+import { isGone, readPage } from './page.js';
 import {
     draftAnswer,
     draftPrompt,
@@ -18,6 +18,9 @@ import {
     tldrPrompt
 } from './prompts.js';
 import { scoreJobs } from './scoring.js';
+import { inParallel } from './util.js';
+
+const LINKS_AT_ONCE = 4;
 
 /**
  * What the AI does for one job. The buttons of the app and the
@@ -76,6 +79,20 @@ export class Work {
             throw new HttpError('aiFailed', 502, 'The AI skipped the job');
         }
         return scored;
+    }
+
+    /** Opens each posting, closes the ones that are gone, counts them. */
+    async checkLinks(
+        jobs: Pick<Job, 'id' | 'url'>[], signal?: AbortSignal
+    ): Promise<number> {
+        let gone = 0;
+        await inParallel(jobs, LINKS_AT_ONCE, async job => {
+            signal?.throwIfAborted();
+            const isClosed = await isGone(job.url, signal);
+            await this.jobs.linkChecked(job.id, isClosed);
+            gone += Number(isClosed);
+        });
+        return gone;
     }
 
     /** What the company does and what the work is, without a score. */

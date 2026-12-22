@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/hooks/use-confirm';
+import { recordClick } from '@/hooks/use-history';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { usePagedSearch } from '@/hooks/use-paged-search';
@@ -253,6 +254,7 @@ export default function JobsPage() {
                 save.mutate({ id: job.id, favorite: !job.favorite });
             } else if (e.key === 'o' && job.url) {
                 window.open(job.url, '_blank', 'noreferrer');
+                recordClick(job.id, 'opened', job.url);
             }
         }
         window.addEventListener('keydown', handleKey);

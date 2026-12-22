@@ -571,3 +571,70 @@ test('a body too long is refused as invalid', async () => {
     assert.equal(status, 400);
     assert.equal(data.code, 'invalid');
 });
+
+test('history: what was opened, moved and written about, newest first',
+    async () => {
+        // No link of its own, so nothing here goes to the web.
+        const { data: { job } } = await call('POST', 'jobs', {
+            title: 'Platform Engineer', company: 'Gamma'
+        });
+        const click = {
+            job_id: job.id, kind: 'site', url: 'https://gamma.example'
+        };
+        assert.equal((await call('POST', 'history', click)).status, 201);
+        // A double click is one visit.
+        assert.equal((await call('POST', 'history', click)).status, 201);
+        await call('PATCH', `jobs/${job.id}`, {
+            status: 'applied', favorite: true, notes: 'Sent'
+        });
+        // Notes alone are not history.
+        await call('PATCH', `jobs/${job.id}`, { notes: 'Sent today' });
+
+        const { data: one } = await call('GET', `jobs/${job.id}`);
+        assert.deepEqual(
+            one.history.map((entry: { kind: string }) => entry.kind).sort(),
+            ['added', 'favorite', 'site', 'status']
+        );
+        const { data: moves } = await call('GET', 'history?group=moves');
+        const mine = moves.rows.filter((row: { job_id: string }) =>
+            row.job_id === job.id);
+        assert.equal(mine.length, 3);
+        assert.equal(mine[0].title, 'Platform Engineer');
+        assert.deepEqual(
+            mine.find((row: { kind: string }) => row.kind === 'status').detail,
+            { from: 'saved', to: 'applied' }
+        );
+        const { data: clicks } = await call('GET', 'history?group=clicks');
+        assert.equal(clicks.total, 1);
+        assert.deepEqual(clicks.rows[0].detail, { url: click.url });
+
+        for (const bad of [
+            { ...click, url: 'javascript:alert(1)' },
+            { ...click, kind: 'status' }
+        ]) {
+            assert.equal((await call('POST', 'history', bad)).status, 400);
+        }
+        const gone = { ...click, job_id: crypto.randomUUID() };
+        assert.equal((await call('POST', 'history', gone)).status, 404);
+    });
+
+test('links: a job worth a click is checked a day after it was seen',
+    async () => {
+        const jobs = new JobModel(db);
+        const { data: { job } } = await call('POST', 'jobs', {
+            title: 'Staff Engineer', company: 'Delta',
+            url: 'https://delta.example/jobs/7'
+        });
+        const waiting = async () => (await jobs.toCheck(500))
+            .some(({ id }) => id === job.id);
+        assert.ok(await waiting());
+        await jobs.linkChecked(job.id, false);
+        assert.ok(!await waiting());
+        await db('jobs').where({ id: job.id }).update({
+            utc_link_checked_on: db.raw("now() - interval '2 days'")
+        });
+        assert.ok(await waiting());
+        await jobs.linkChecked(job.id, true);
+        assert.ok((await jobs.get(job.id)).utc_closed_on);
+        assert.ok(!await waiting());
+    });

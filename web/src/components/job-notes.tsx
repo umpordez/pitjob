@@ -3,20 +3,23 @@ import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
+import { Entry } from '@/components/history-entry';
 import { Section } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useDeleteJob, useSaveJob } from '@/hooks/use-jobs';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
+import type { HistoryEntry } from '@shared/history';
 import { STATUSES, type Job, type Status } from '@shared/jobs';
 
 const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
 /** What the person keeps about this job: notes, tags, dates. */
-export function NotesTab({ job, tagSuggestions, onClose }: {
+export function NotesTab({ job, history, tagSuggestions, onClose }: {
     job: Job;
+    history: HistoryEntry[];
     tagSuggestions: string[];
     onClose: () => void;
 }) {
@@ -101,6 +104,21 @@ export function NotesTab({ job, tagSuggestions, onClose }: {
                     ))}
                 </div>
             </Section>
+
+            {history.length > 0 && (
+                <Section title={t('history.title')}>
+                    <ul className="-my-2 divide-y">
+                        {history.map(entry => (
+                            <li key={entry.id} className="flex flex-wrap gap-x-4 py-2">
+                                <span className="w-36 shrink-0 text-sm tabular-nums text-muted-foreground">
+                                    {formatDateTime(entry.utc_created_on)}
+                                </span>
+                                <Entry entry={entry} />
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            )}
 
             <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}>
                 <Trash2 />

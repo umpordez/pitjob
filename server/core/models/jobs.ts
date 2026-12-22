@@ -872,6 +872,29 @@ export class JobModel {
             .orderBy('score', 'desc');
     }
 
+    /**
+     * The jobs worth a click that no site vouched for since yesterday:
+     * the ones found on the web, or on a site that lists only some.
+     */
+    async toCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
+        return this.db<Job>('jobs').select('id', 'url')
+            .whereNull('utc_closed_on').whereNot({ url: '' })
+            .where(worth => worth.where({ status: 'saved' })
+                .orWhere({ status: 'new', verdict: 'go' }))
+            .whereRaw(`coalesce(
+                greatest(utc_last_seen_on, utc_link_checked_on), '-infinity'
+            ) < now() - interval '1 day'`)
+            .orderByRaw('score DESC NULLS LAST')
+            .limit(limit);
+    }
+
+    async linkChecked(id: string, isGone: boolean): Promise<void> {
+        await this.db('jobs').where({ id }).update({
+            utc_link_checked_on: this.db.fn.now(),
+            ...isGone && { utc_closed_on: this.db.fn.now() }
+        });
+    }
+
     /** What a search on the web found of who is behind a job. */
     async saveResearch(id: string, { hirer, client, angles }: {
         hirer: Hirer; client: Client | null; angles: string[];

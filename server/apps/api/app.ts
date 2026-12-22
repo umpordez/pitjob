@@ -7,6 +7,7 @@ import { ROOT } from '../../core/root.js';
 import { handleError, listen, makeApp, notFound } from '../shared/http.js';
 import { answerRoutes } from './routes/answers.js';
 import { chatRoutes } from './routes/chats.js';
+import { historyRoutes } from './routes/history.js';
 import { huntRoutes } from './routes/hunts.js';
 import { jobRoutes } from './routes/jobs.js';
 import { profileRoutes } from './routes/profile.js';
@@ -25,6 +26,7 @@ export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
     app.use('/api/setup', setupRoutes(db));
     app.use('/api/answers', answerRoutes(db));
     app.use('/api/stats', statsRoutes(db));
+    app.use('/api/history', historyRoutes(db));
     app.use('/api/chats', chatRoutes(db, jobhunter));
 
     app.use('/api', notFound);

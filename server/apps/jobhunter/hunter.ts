@@ -22,6 +22,7 @@ import {
     boardSources, fits, ownBoard, SOURCES
 } from '../../core/sources/index.js';
 import type { Source } from '../../core/sources/types.js';
+import { Work } from '../../core/work.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
@@ -48,6 +49,8 @@ const LOOKUPS_AT_ONCE = 2;
 const KNOWN_LIMIT = 300;
 // Companies the AI reads about after a deep search: a minute each.
 const RESEARCHES = 12;
+// Postings opened again on each search, to see if they are still up.
+const LINK_CHECKS = 150;
 const CHECK_EVERY = 10 * 60 * 1000;
 
 /** Runs the searches, one at a time. */
@@ -57,6 +60,7 @@ export class Hunter {
     private readonly profiles: ProfileModel;
     private readonly settings: SettingsModel;
     private readonly companies: Companies;
+    private readonly work: Work;
     private current: {
         id: string; abort: AbortController; done: Promise<void>;
     } | null = null;
@@ -68,6 +72,7 @@ export class Hunter {
         this.profiles = new ProfileModel(db);
         this.settings = new SettingsModel(db);
         this.companies = new Companies(db);
+        this.work = new Work(db);
     }
 
     get running(): boolean {
@@ -214,10 +219,28 @@ export class Hunter {
             );
         }
         await this.companies.find(signal);
+        await this.checkLinks(say, signal);
         // Only where the AI was asked to go to the web.
         if (input.web && aiFor(settings).canSearch) {
             await this.lookUp(say, signal);
         }
+    }
+
+    /**
+     * A job that came from the web has no site to say it closed: its
+     * link is opened again, so a click does not land on a list of jobs.
+     */
+    private async checkLinks(
+        say: (text: string, isError?: boolean) => Promise<void>,
+        signal: AbortSignal
+    ): Promise<void> {
+        const jobs = await this.jobs.toCheck(LINK_CHECKS);
+        if (!jobs.length) {
+            return;
+        }
+        await say(`Checking the links of ${jobs.length} jobs worth a look`);
+        const gone = await this.work.checkLinks(jobs, signal);
+        await say(`${gone} of them closed`);
     }
 
     /** Who is behind the best of the new jobs. */

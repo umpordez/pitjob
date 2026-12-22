@@ -17,6 +17,7 @@ import { Section, Tag } from '@/components/page';
 import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { clicked } from '@/hooks/use-history';
 import { useAbout, useScoreJob, useTldr } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
@@ -216,7 +217,7 @@ function Company({ job }: { job: Job }) {
     const { client } = job;
     return (
         <>
-            <Named name={name} site={site} />
+            <Named jobId={job.id} name={name} site={site} />
             {job.hirer === 'agency' && (
                 <span className="block text-sm text-muted-foreground">
                     {client
@@ -224,7 +225,12 @@ function Company({ job }: { job: Job }) {
                             <>
                                 {t('client.postedBy')}
                                 {' '}
-                                <Named name={job.company} site={job.company_site} quiet />
+                                <Named
+                                    jobId={job.id}
+                                    name={job.company}
+                                    site={job.company_site}
+                                    quiet
+                                />
                             </>
                         )
                         : t('client.unknown')}
@@ -246,7 +252,8 @@ function Company({ job }: { job: Job }) {
 }
 
 /** A company and its site, or a search for it. */
-function Named({ name, site, quiet = false }: {
+function Named({ jobId, name, site, quiet = false }: {
+    jobId: string;
     name: string;
     site: string;
     quiet?: boolean;
@@ -262,6 +269,7 @@ function Named({ name, site, quiet = false }: {
                     target="_blank"
                     rel="noreferrer"
                     className="ml-2 inline-flex items-center gap-1 text-primary hover:underline"
+                    {...clicked(jobId, 'site', site)}
                 >
                     {link.host}
                     <ExternalLink className="h-3 w-3" />

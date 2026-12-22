@@ -8,15 +8,19 @@ import { ReadTab, type VersionProps } from '@/components/job-read';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant } from '@/hooks/use-assistant';
+import { clicked } from '@/hooks/use-history';
 import { useJob, useSaveJob } from '@/hooks/use-jobs';
+import { useNow } from '@/hooks/use-now';
 import {
     cn,
     dayIn,
+    formatAgo,
     formatCalendarDate,
     formatRelativeDay
 } from '@/lib/utils';
 import { employerOf, type About } from '@shared/company';
 import { linkTo } from '@shared/facts';
+import type { HistoryEntry } from '@shared/history';
 import {
     FOLLOW_UP_DAYS,
     STATUSES,
@@ -78,14 +82,15 @@ export function JobDetail({ id, row, ...rest }: {
             description={full?.description}
             applied={data?.applied ?? []}
             about={data?.about}
+            history={data?.history ?? []}
             {...rest}
         />
     );
 }
 
 function Detail({
-    job, description, applied, about, versions, onVersion, onDropVersions, mine, tab, onTab,
-    tagSuggestions, onMove, onClose
+    job, description, applied, about, history, versions, onVersion, onDropVersions, mine, tab,
+    onTab, tagSuggestions, onMove, onClose
 }: {
     job: Job;
     /** undefined while it loads. */
@@ -94,8 +99,12 @@ function Detail({
     applied: Applied[];
     /** null when nobody looked the company up. */
     about: About | null | undefined;
+    /** What was done with it, the newest first. */
+    history: HistoryEntry[];
 } & Shared) {
     const { t } = useTranslation();
+    const now = useNow();
+    const opened = history.find(({ kind }) => kind === 'opened');
     const save = useSaveJob();
     const { setOpen, leaveOut } = useAssistant();
     const link = linkTo(job.url);
@@ -186,11 +195,19 @@ function Detail({
                                 target="_blank"
                                 rel="noreferrer"
                                 title={keyed(t('shortcuts.o'), 'o')}
+                                {...clicked(job.id, 'opened', job.url)}
                             >
                                 <ExternalLink />
                                 {t('jobs.openOn', { host: link.host })}
                             </a>
                         </Button>
+                    )}
+                    {link && opened && (
+                        <span className="text-sm text-muted-foreground">
+                            {t('history.openedAgo', {
+                                when: formatAgo(opened.utc_created_on, now)
+                            })}
+                        </span>
                     )}
                     {job.status === 'new' ? (
                         <>
@@ -312,7 +329,12 @@ function Detail({
                         <ApplyTab job={job} onApplied={() => onMove(job, 'applied')} />
                     )}
                     {option === 'notes' && (
-                        <NotesTab job={job} tagSuggestions={tagSuggestions} onClose={onClose} />
+                        <NotesTab
+                            job={job}
+                            history={history}
+                            tagSuggestions={tagSuggestions}
+                            onClose={onClose}
+                        />
                     )}
                 </div>
             ))}

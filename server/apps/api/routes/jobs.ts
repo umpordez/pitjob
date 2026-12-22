@@ -15,6 +15,7 @@ import {
     STATUSES
 } from '../../../../shared/jobs.js';
 import { Companies } from '../../../core/companies.js';
+import { HistoryModel } from '../../../core/models/history.js';
 import { JobModel } from '../../../core/models/jobs.js';
 import { Work } from '../../../core/work.js';
 
@@ -94,6 +95,7 @@ export function jobRoutes(db: Knex): Router {
     const jobs = new JobModel(db);
     const work = new Work(db);
     const companies = new Companies(db);
+    const history = new HistoryModel(db);
 
     router.get('/', async (req, res) => {
         const page = await jobs.list(filters.parse(req.query));
@@ -103,7 +105,9 @@ export function jobRoutes(db: Knex): Router {
     router.post('/', async (req, res) => {
         const input = jobInput.partial().required({ title: true })
             .parse(req.body);
-        res.status(201).json({ ok: true, job: await jobs.create(input) });
+        const job = await jobs.create(input);
+        await history.add(job.id, 'added');
+        res.status(201).json({ ok: true, job });
     });
 
     router.get('/export.csv', async (_req, res) => {
@@ -120,7 +124,9 @@ export function jobRoutes(db: Knex): Router {
 
     router.post('/from-url', async (req, res) => {
         const { url } = fromUrl.parse(req.body);
-        res.status(201).json({ ok: true, job: await work.addFromUrl(url) });
+        const job = await work.addFromUrl(url);
+        await history.add(job.id, 'added');
+        res.status(201).json({ ok: true, job });
     });
 
     router.get('/:id', async (req, res) => {
@@ -129,14 +135,18 @@ export function jobRoutes(db: Knex): Router {
         res.json({
             ok: true, job,
             applied: await jobs.appliedAt(job),
-            about: await companies.about(job)
+            about: await companies.about(job),
+            history: await history.ofJob(id)
         });
     });
 
     router.patch('/:id', async (req, res) => {
         const { id } = params.parse(req.params);
         const changes = jobInput.partial().parse(req.body);
-        res.json({ ok: true, job: await jobs.update(id, changes) });
+        const before = await jobs.get(id);
+        const job = await jobs.update(id, changes);
+        await history.changed(before, job);
+        res.json({ ok: true, job });
     });
 
     router.delete('/:id', async (req, res) => {
@@ -155,13 +165,20 @@ export function jobRoutes(db: Knex): Router {
     });
 
     router.post('/:id/about', async (req, res) => {
-        const about = await work.about(params.parse(req.params).id);
+        const { id } = params.parse(req.params);
+        const about = await work.about(id);
+        await history.add(id, 'researched');
         res.json({ ok: true, about });
     });
 
     router.post('/:id/draft', async (req, res) => {
         const { id } = params.parse(req.params);
-        const draft = await work.draft(id, draftInput.parse(req.body));
+        const input = draftInput.parse(req.body);
+        const draft = await work.draft(id, input);
+        // An answer is to a form, and is kept in Answers or nowhere.
+        if (input.kind !== 'answer') {
+            await history.add(id, 'wrote', { text: input.kind });
+        }
         res.json({ ok: true, ...draft });
     });
 

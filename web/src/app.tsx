@@ -3,6 +3,7 @@ import {
     Bookmark,
     Columns3,
     FileText,
+    Footprints,
     History,
     Inbox,
     MessageSquareText,
@@ -39,6 +40,7 @@ import { useStats } from '@/hooks/use-stats';
 import { cn, formatAge, formatAgo } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
 import ChatPage from '@/pages/chat';
+import HistoryPage from '@/pages/history';
 import HuntPage from '@/pages/hunt';
 import JobsPage from '@/pages/jobs';
 import PipelinePage from '@/pages/pipeline';
@@ -53,6 +55,7 @@ import { APPLIED, type Status } from '@shared/jobs';
 const PAGES = [
     { path: '/pipeline', Page: PipelinePage },
     { path: '/hunt', Page: HuntPage },
+    { path: '/history', Page: HistoryPage },
     { path: '/profile', Page: ProfilePage },
     { path: '/resume', Page: ResumePage },
     { path: '/answers', Page: AnswersPage },
@@ -224,6 +227,7 @@ function Sidebar() {
                 current={onJobs && folder === 'archived'}
                 count={undefined}
             />
+            <Item to="/history" icon={Footprints} label={t('nav.history')} />
 
             <Rule />
             <Item to="/profile" icon={User} label={t('nav.profile')} />

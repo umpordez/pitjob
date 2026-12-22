@@ -28,6 +28,7 @@ const ptBR: Messages = {
         followUps: '{{count}} pra cobrar resposta',
         jobs: 'Vagas',
         pipeline: 'Candidaturas',
+        history: 'Histórico',
         hunt: 'Buscar vagas',
         profile: 'Perfil',
         resume: 'Currículo',
@@ -566,6 +567,31 @@ const ptBR: Messages = {
             notice: 'When can you start?',
             location: 'Where are you located?',
             why: 'Why are you looking for a new role?'
+        }
+    },
+    history: {
+        title: 'Histórico',
+        subtitle: 'O que você abriu, moveu e mandou escrever, do mais novo pro mais antigo.',
+        empty: 'Nada por aqui ainda',
+        emptyBody: 'Abra uma vaga, salve uma ou peça uma carta, e aparece aqui.',
+        more: 'Mostrar mais',
+        shown: '{{shown}} de {{total}}',
+        openedAgo: 'Aberta {{when}}',
+        groups: {
+            all: 'Tudo',
+            clicks: 'Abertas',
+            moves: 'Movidas',
+            work: 'Escritas e pesquisadas'
+        },
+        kinds: {
+            opened: 'Abriu a vaga em {{host}}',
+            site: 'Abriu o site {{host}}',
+            status: 'Moveu de {{from}} pra {{to}}',
+            favorite: 'Marcou como favorita',
+            unfavorite: 'Tirou das favoritas',
+            wrote: 'Mandou escrever: {{text}}',
+            researched: 'Pesquisou a empresa',
+            added: 'Adicionou à mão'
         }
     },
     pipeline: {

@@ -12,6 +12,7 @@ import { HttpError } from '../../../core/errors.js';
 import type { Jobhunter } from '../../../core/jobhunter.js';
 import { AnswerModel } from '../../../core/models/answers.js';
 import { HuntModel } from '../../../core/models/hunts.js';
+import { HistoryModel } from '../../../core/models/history.js';
 import { JobModel } from '../../../core/models/jobs.js';
 import { ProfileModel } from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
@@ -111,6 +112,7 @@ export function isPrivate(text: string, profile: Profile): boolean {
 
 export function makeTools(db: Knex, jobhunter: Jobhunter): Tool[] {
     const jobs = new JobModel(db);
+    const history = new HistoryModel(db);
     const profiles = new ProfileModel(db);
     const answers = new AnswerModel(db);
     const hunts = new HuntModel(db);
@@ -210,6 +212,7 @@ export function makeTools(db: Knex, jobhunter: Jobhunter): Tool[] {
                                 .filter(Boolean).join('\n')
                         }
                     });
+                    await history.changed(before, after);
                     changed.push({
                         id: one, title: after.title, was: before.status,
                         status: after.status
