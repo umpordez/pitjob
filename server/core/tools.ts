@@ -14,7 +14,6 @@ import { HttpError } from './errors.js';
 import type { Jobhunter } from './jobhunter.js';
 import { AnswerModel } from './models/answers.js';
 import { HuntModel } from './models/hunts.js';
-import { HistoryModel } from './models/history.js';
 import { JobModel } from './models/jobs.js';
 import { profileInput, ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
@@ -189,7 +188,6 @@ export function makeTools(
     db: Knex, hunter: Pick<Jobhunter, 'start'>
 ): Tool[] {
     const jobs = new JobModel(db);
-    const history = new HistoryModel(db);
     const profiles = new ProfileModel(db);
     const answers = new AnswerModel(db);
     const hunts = new HuntModel(db);
@@ -301,15 +299,14 @@ export function makeTools(
             async run({ ids: which, add_note, ...changes }) {
                 const changed = [];
                 for (const one of which) {
-                    const before = await jobs.get(one);
-                    const after = await jobs.update(one, {
+                    const { notes } = await jobs.get(one);
+                    const { before, after } = await work.change(one, {
                         ...changes,
                         ...add_note && {
-                            notes: [before.notes, add_note]
+                            notes: [notes, add_note]
                                 .filter(Boolean).join('\n')
                         }
                     });
-                    await history.changed(before, after);
                     changed.push({
                         id: one, title: after.title, was: before.status,
                         status: after.status
@@ -387,7 +384,7 @@ export function makeTools(
             }),
             detail: input => input.kind,
             async run({ id: one, kind, text }) {
-                await jobs.update(one, { kit: { [kind]: text } });
+                await work.keepDraft(one, kind, text);
                 return { id: one, kind, kept: true };
             }
         }),
@@ -586,10 +583,7 @@ ${question}`,
                         'Name at least one field to change');
                 }
                 const before = await profiles.get();
-                const after = await profiles.update(changes);
-                // What they know changed, so how much each job looks
-                // like them did too.
-                await jobs.rematch(after.known);
+                const after = await work.changeProfile(changes);
                 return {
                     changed: fields.filter(field => JSON.stringify(
                         before[field]
@@ -613,10 +607,9 @@ ${question}`,
             detail: input => input.title,
             async run(input) {
                 const { cases } = await profiles.get();
-                const profile = await profiles.update({
+                const profile = await work.changeProfile({
                     cases: [...cases, input]
                 });
-                await jobs.rematch(profile.known);
                 return { cases: profile.cases.length };
             }
         })

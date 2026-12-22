@@ -12,7 +12,7 @@ import { findTells } from '../../../../shared/tells.js';
 import { aiFor, canSearch, type Ai } from '../../../core/ai/index.js';
 import { HttpError } from '../../../core/errors.js';
 import { addedFacts, locate } from '../../../core/guard.js';
-import { JobModel } from '../../../core/models/jobs.js';
+import { Work } from '../../../core/work.js';
 import {
     profileInput, ProfileModel
 } from '../../../core/models/profile.js';
@@ -84,11 +84,7 @@ export function profileRoutes(db: Knex): Router {
 
     router.patch('/', async (req, res) => {
         const changes = profileInput.partial().parse(req.body);
-        const profile = await profiles.update(changes);
-        // What they know changed, so how much each job looks like
-        // them did too.
-        const jobs = new JobModel(db);
-        await jobs.rematch(profile.known);
+        const profile = await new Work(db).changeProfile(changes);
         res.json({ ok: true, profile });
     });
 

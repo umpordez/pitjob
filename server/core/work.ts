@@ -1,11 +1,19 @@
 import type { Knex } from 'knex';
 import type { About } from '../../shared/company.js';
-import type { Draft, DraftInput, Job } from '../../shared/jobs.js';
+import type {
+    Draft,
+    DraftInput,
+    Job,
+    JobInput,
+    KitText
+} from '../../shared/jobs.js';
 import type { Practice } from '../../shared/practice.js';
+import type { Profile, ProfileInput } from '../../shared/profile.js';
 import { aiFor } from './ai/index.js';
 import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
 import { AnswerModel } from './models/answers.js';
+import { HistoryModel } from './models/history.js';
 import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
@@ -25,8 +33,10 @@ import { inParallel } from './util.js';
 const LINKS_AT_ONCE = 4;
 
 /**
- * What the AI does for one job. The buttons of the app and the
- * assistant of the chat both come here.
+ * What is done to a job or to the profile, with everything that goes
+ * with it: the line in the job's history, the jobs matched again.
+ * The buttons of the app, the assistant of the chat and the MCP all
+ * come here, so one of them cannot forget a part.
  */
 export class Work {
     private readonly jobs: JobModel;
@@ -34,6 +44,7 @@ export class Work {
     private readonly settings: SettingsModel;
     private readonly answers: AnswerModel;
     private readonly companies: Companies;
+    private readonly history: HistoryModel;
 
     constructor(db: Knex) {
         this.jobs = new JobModel(db);
@@ -41,6 +52,7 @@ export class Work {
         this.settings = new SettingsModel(db);
         this.answers = new AnswerModel(db);
         this.companies = new Companies(db);
+        this.history = new HistoryModel(db);
     }
 
     /** The AI reads the posting, so pasting a link is enough. */
@@ -66,7 +78,28 @@ export class Work {
             description: page.description
         });
         await this.companies.find(signal, job.id);
+        await this.history.add(job.id, 'added');
         return this.jobs.get(job.id);
+    }
+
+    /** Changes a job, and its history says what moved. */
+    async change(
+        id: string, changes: Partial<JobInput>
+    ): Promise<{ before: Job; after: Job }> {
+        const before = await this.jobs.get(id);
+        const after = await this.jobs.update(id, changes);
+        await this.history.changed(before, after);
+        return { before, after };
+    }
+
+    /**
+     * Changes the profile. What they know changed, so how much each
+     * job looks like them did too.
+     */
+    async changeProfile(changes: Partial<ProfileInput>): Promise<Profile> {
+        const profile = await this.profiles.update(changes);
+        await this.jobs.rematch(profile.known);
+        return profile;
     }
 
     async score(ids: string[], signal?: AbortSignal): Promise<Job[]> {
@@ -113,7 +146,11 @@ export class Work {
 
     /** Looks the company up on the web, for this job and its others. */
     async about(id: string, signal?: AbortSignal): Promise<About> {
-        return this.companies.research(await this.jobs.get(id), signal);
+        const about = await this.companies.research(
+            await this.jobs.get(id), signal
+        );
+        await this.history.add(id, 'researched');
+        return about;
     }
 
     /**
@@ -136,8 +173,18 @@ export class Work {
         });
         if (input.kind !== 'answer') {
             await this.jobs.update(id, { kit: { [input.kind]: draft.text } });
+            // An answer is to a form, and is kept in Answers or nowhere.
+            await this.history.add(id, 'wrote', { text: input.kind });
         }
         return draft;
+    }
+
+    /** Keeps a text someone else wrote, where draft() keeps its own. */
+    async keepDraft(
+        id: string, kind: KitText, text: string
+    ): Promise<void> {
+        await this.jobs.update(id, { kit: { [kind]: text } });
+        await this.history.add(id, 'wrote', { text: kind });
     }
 
     /**
@@ -159,7 +206,10 @@ export class Work {
             about: await this.companies.about(job),
             locale: settings.locale
         }, signal);
-        return (await this.jobs.savePack(id, pack)).practice as Practice;
+        const saved = await this.jobs.savePack(id, pack);
+        // One that was kept is only shown again, with no line.
+        await this.history.add(id, 'practice');
+        return saved.practice as Practice;
     }
 
     /** Reads what SayK exported, and keeps how the practice went. */
@@ -171,6 +221,8 @@ export class Work {
             );
         }
         const report = reportOf(practice.pack, exported);
-        return (await this.jobs.saveReport(id, report)).practice as Practice;
+        const saved = await this.jobs.saveReport(id, report);
+        await this.history.add(id, 'practiced');
+        return saved.practice as Practice;
     }
 }

@@ -731,6 +731,10 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
             { cover: 'Hello, Omega.', pitch: 'Elixir, 8 years' });
         assert.ok(one.history.some((entry: { kind: string }) =>
             entry.kind === 'status'));
+        // A text kept by an AI app is in the history as one written
+        // with the button is.
+        assert.equal(one.history.filter((entry: { kind: string }) =>
+            entry.kind === 'wrote').length, 2);
 
         const before = (await use('read_profile')).data;
         assert.deepEqual(Object.keys(before), [

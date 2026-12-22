@@ -132,7 +132,6 @@ export function jobRoutes(db: Knex): Router {
     router.post('/from-url', async (req, res) => {
         const { url } = fromUrl.parse(req.body);
         const job = await work.addFromUrl(url);
-        await history.add(job.id, 'added');
         res.status(201).json({ ok: true, job });
     });
 
@@ -150,9 +149,7 @@ export function jobRoutes(db: Knex): Router {
     router.patch('/:id', async (req, res) => {
         const { id } = params.parse(req.params);
         const changes = jobInput.partial().parse(req.body);
-        const before = await jobs.get(id);
-        const job = await jobs.update(id, changes);
-        await history.changed(before, job);
+        const { after: job } = await work.change(id, changes);
         res.json({ ok: true, job });
     });
 
@@ -174,7 +171,6 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/about', async (req, res) => {
         const { id } = params.parse(req.params);
         const about = await work.about(id);
-        await history.add(id, 'researched');
         res.json({ ok: true, about });
     });
 
@@ -182,10 +178,6 @@ export function jobRoutes(db: Knex): Router {
         const { id } = params.parse(req.params);
         const input = draftInput.parse(req.body);
         const draft = await work.draft(id, input);
-        // An answer is to a form, and is kept in Answers or nowhere.
-        if (input.kind !== 'answer') {
-            await history.add(id, 'wrote', { text: input.kind });
-        }
         res.json({ ok: true, ...draft });
     });
 
@@ -193,12 +185,7 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/practice', async (req, res) => {
         const { id } = params.parse(req.params);
         const { refresh } = practiceInput.parse(req.body ?? {});
-        const had = !!(await jobs.get(id)).practice;
         const practice = await work.practice(id, refresh);
-        // One that was kept is only shown again.
-        if (refresh || !had) {
-            await history.add(id, 'practice');
-        }
         res.json({ ok: true, practice });
     });
 
@@ -219,7 +206,6 @@ export function jobRoutes(db: Knex): Router {
         const { id } = params.parse(req.params);
         const { export: exported } = reportInput.parse(req.body);
         const practice = await work.practiced(id, exported);
-        await history.add(id, 'practiced');
         res.json({ ok: true, practice });
     });
 
