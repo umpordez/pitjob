@@ -1,5 +1,6 @@
-import { afterEach, mock, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
 import { z } from 'zod';
 import { chat } from '../server/core/ai/chat.js';
 import type { Engine } from '../server/core/ai/engines.js';
@@ -29,6 +30,12 @@ function fakeWeb(reply: (sent: Sent, at: number) => object | string): Sent[] {
     });
     return sent;
 }
+
+beforeEach(() => {
+    mock.method(dns.promises, 'lookup', async () => [
+        { address: '93.184.216.34', family: 4 }
+    ]);
+});
 
 afterEach(() => mock.restoreAll());
 
@@ -153,4 +160,25 @@ test('any other AI searches with a search key, and not without', async () => {
     assert.deepEqual(await ai.ask(asked), { jobs: ['a'] });
     assert.equal(sent[1].url, 'https://api.tavily.com/search');
     assert.equal(sent[1].headers.Authorization, 'Bearer s');
+});
+
+test('a key an AI repeats in its error never reaches the person', async () => {
+    const { tavily } = await import('../server/core/ai/engines.js');
+    mock.method(globalThis, 'fetch', async () => new Response(
+        'Incorrect API key provided: sk-secret-123', { status: 401 }
+    ));
+    const quiet = mock.method(console, 'error', () => {});
+    const told = (work: Promise<unknown>) => work.then(
+        () => '', (err: Error) => err.message
+    );
+    const fromChat = await told(chat('custom', {
+        key: 'sk-secret-123', model: 'm', url: 'https://ai.example/v1'
+    }).ask({ prompt: 'hi', schema }));
+    const fromSearch = await told(tavily('sk-secret-123')('node'));
+    const logged = JSON.stringify(quiet.mock.calls.map(one => one.arguments));
+    for (const text of [fromChat, fromSearch, logged]) {
+        assert.doesNotMatch(text, /sk-secret/);
+    }
+    assert.match(fromChat, /401 Incorrect API key provided: \[key\]/);
+    assert.match(fromSearch, /\[key\]/);
 });

@@ -28,3 +28,7 @@ export function toDay(text: string | null | undefined): string | null {
 export function errorText(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }
+
+export function withoutKey(text: string, key: string): string {
+    return key ? text.replaceAll(key, '[key]') : text;
+}

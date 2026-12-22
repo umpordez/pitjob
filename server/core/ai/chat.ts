@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import type { Keyed } from '../../../shared/settings.js';
 import { HttpError } from '../errors.js';
+import { withoutKey } from '../util.js';
 import { deepseekSearch, tavily, type Engine } from './engines.js';
 import { research } from './researcher.js';
 import { askForJson, readJson, type Ai, type Question } from './types.js';
@@ -64,8 +65,9 @@ async function call(
         );
     }
     if (!response.ok) {
+        const secret = key || headers['x-goog-api-key'] || '';
         const why = `${name}: ${response.status} `
-            + (await response.text()).slice(0, 300);
+            + withoutKey(await response.text(), secret).slice(0, 300);
         console.error('[ai]', why);
         throw new HttpError('aiFailed', 502, why);
     }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
+import { withoutKey } from '../util.js';
 
 export interface Hit {
     title: string;
@@ -27,7 +28,7 @@ async function post(
     });
     if (!response.ok) {
         throw new HttpError('aiFailed', 502, `${name}: ${response.status} `
-            + (await response.text()).slice(0, 200));
+            + withoutKey(await response.text(), key).slice(0, 200));
     }
     return response.json();
 }
