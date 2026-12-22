@@ -3,6 +3,7 @@ import type { ChatMessage, ChatStep } from '../../../../shared/chat.js';
 import type { Job } from '../../../../shared/jobs.js';
 import type { Profile } from '../../../../shared/profile.js';
 import type { Ai } from '../../../core/ai/index.js';
+import { sealed } from '../../../core/prompts.js';
 import {
     failure, takes, whole, type Tool
 } from '../../../core/tools.js';
@@ -38,10 +39,10 @@ function prompt(
     tools: Tool[], done: Done[], last: boolean
 ): string {
     const said = history.slice(-MAX_HISTORY).map(message =>
-        `<${message.role}>\n${message.text}\n</${message.role}>`);
+        `<${message.role}>\n${sealed(message.text)}\n</${message.role}>`);
     const results = done.map(one =>
-        `<call tool="${one.tool}">\n${one.input}\n</call>\n`
-        + `<result>\n${one.result}\n</result>`);
+        `<call tool="${sealed(one.tool)}">\n${sealed(one.input)}\n</call>\n`
+        + `<result>\n${sealed(one.result)}\n</result>`);
     return `You are the assistant inside pitjob, an app that runs on this
 person's computer and helps them find a job. You know the jobs saved in
 it through your tools, and you can have its agents score, write and
@@ -63,7 +64,7 @@ Saved jobs per status: ${JSON.stringify(counts)}
 ${job
     ? `On their screen now: "${job.title}" at ${job.company}, id ${job.id}.`
             + ' "This job" is that one. All about it, no need to read it'
-            + ` again:\n<job>\n${JSON.stringify(whole(job))}\n</job>`
+            + ` again:\n<job>\n${sealed(JSON.stringify(whole(job)))}\n</job>`
     : ''}
 
 <tools>
@@ -101,7 +102,7 @@ How to reply:
 <conversation>
 ${said.join('\n')}
 <user>
-${text}
+${sealed(text)}
 </user>
 </conversation>
 

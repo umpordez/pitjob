@@ -252,7 +252,7 @@ const BOARD_HOSTS = hosts([
 ]);
 
 export function linkTo(url: string): { host: string; kind: LinkKind } | null {
-    if (!URL.canParse(url)) {
+    if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) {
         return null;
     }
     const host = new URL(url).hostname.replace(/^www\./, '');

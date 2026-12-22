@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
 import { isPublic, readLinks } from '../page.js';
+import { sealed } from '../prompts.js';
 import { errorText } from '../util.js';
 import type { Engine, Hit } from './engines.js';
 import type { Question } from './types.js';
@@ -22,8 +23,8 @@ interface Found {
 function showHits(query: string, hits: Hit[]): string {
     const lines = hits.map(({ title, url, text, date }) =>
         `- ${title}${date && ` (${date})`}\n  ${url}\n  ${text}`);
-    return `<search query="${query}">\n`
-        + `${lines.join('\n') || 'Nothing found.'}\n</search>`;
+    return `<search query="${sealed(query)}">\n`
+        + `${sealed(lines.join('\n')) || 'Nothing found.'}\n</search>`;
 }
 
 function addressesIn(text: string): string[] {
@@ -62,7 +63,8 @@ export async function research<T>(
             }
             console.warn(`[research] "${query}": ${errorText(err)}`);
             found.push({
-                turn, text: `<search query="${query}">\nFailed.\n</search>`
+                turn,
+                text: `<search query="${sealed(query)}">\nFailed.\n</search>`
             });
         }
     }
@@ -75,8 +77,8 @@ export async function research<T>(
         const links = page?.links.map(link => `- ${link.text}: ${link.url}`);
         found.push({
             turn,
-            text: `<page url="${url}">\n${page
-                ? `${page.text}\n\nLinks on it:\n${links!.join('\n')}`
+            text: `<page url="${sealed(url)}">\n${page && links
+                ? sealed(`${page.text}\n\nLinks on it:\n${links.join('\n')}`)
                 : 'Could not be read.'}\n</page>`
         });
     }

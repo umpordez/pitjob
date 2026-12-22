@@ -21,6 +21,10 @@ import type { Tell } from '../../shared/tells.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+export function sealed(text: string): string {
+    return text.replace(/<(?=\/?[a-z_]+[\s>])/gi, '‹');
+}
+
 function describe(profile: Profile, forDraft = false): string {
     const lines = [
         ['Name', profile.name],
@@ -47,7 +51,7 @@ function describe(profile: Profile, forDraft = false): string {
 }
 
 function posting(job: Job, maxChars: number): string {
-    return [
+    return sealed([
         `Title: ${job.title}`,
         `Posted by: ${job.company || 'not stated'}`,
         ...job.client ? [`The work is for: ${job.client.name}`] : [],
@@ -57,7 +61,7 @@ function posting(job: Job, maxChars: number): string {
         `Link: ${job.url}`,
         '',
         job.description.slice(0, maxChars)
-    ].join('\n');
+    ].join('\n'));
 }
 
 const tldr = z.object({ company: z.string(), work: z.string() });
@@ -552,7 +556,7 @@ export const pageAnswer = z.object({
 
 export function pagePrompt(url: string, text: string): string {
     const source = text
-        ? `This is the text of ${url}:\n\n<page>\n${text}\n</page>`
+        ? `This is the text of ${url}:\n\n<page>\n${sealed(text)}\n</page>`
         : `Open ${url} and read it.`;
     return `${source}
 

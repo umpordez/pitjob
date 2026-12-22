@@ -169,6 +169,11 @@ test('facts: what a posting says, read by words', async () => {
         { host: 'jobs.lever.co', kind: 'apply' });
     assert.equal(linkTo('https://remoteok.com/jobs/1')?.kind, 'board');
     assert.equal(linkTo('https://www.acme.com/careers')?.kind, 'site');
+    for (const notWeb of [
+        'javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', ''
+    ]) {
+        assert.equal(linkTo(notWeb), null, notWeb);
+    }
 });
 
 test('match: how much a posting looks like the profile', async () => {
