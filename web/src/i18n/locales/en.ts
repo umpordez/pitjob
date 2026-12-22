@@ -23,7 +23,7 @@ export default {
         label: 'Main',
         ask: 'Ask',
         chats: 'Chats',
-        followUps: '{{count}} to follow up',
+        followUps: '{{count}} reminders due',
         jobs: 'Jobs',
         pipeline: 'Applications',
         history: 'History',
@@ -315,7 +315,7 @@ export default {
         points: 'What the text rests on:',
         missingFix: 'Add it to your profile',
         sent: 'Sent it?',
-        sentHint: 'Mark it and pitjob reminds you to follow up in {{count}} days.',
+        sentHint: 'Mark it and it moves to Applications.',
         title: 'Texts for the form',
         hint: 'Forms ask for different things. Write only what this one asks, then copy it.',
         write: 'Write',
@@ -352,10 +352,10 @@ export default {
     },
     follow: {
         sent: 'Applied {{date}} ({{when}}).',
-        due: 'Time to follow up.',
-        next: 'Follow up on {{date}} ({{when}}).',
-        write: 'Write the follow-up',
-        done: 'Done, remind me in {{count}} days'
+        due: 'Your reminder is due.',
+        next: 'Reminder on {{date}} ({{when}}).',
+        write: 'Write a follow-up',
+        done: 'Done'
     },
     sort: {
         score: 'Best fit',
@@ -430,7 +430,7 @@ export default {
         save: 'Save',
         dismiss: 'Dismiss',
         applied_on: 'Applied on',
-        follow_up_on: 'Follow up on',
+        follow_up_on: 'Remind me on',
         pick: 'Pick a job to read it here.',
         count: '{{count}} jobs',
         count_one: '{{count}} job',
@@ -604,12 +604,10 @@ export default {
         answered: '{{count}} got to an interview',
         weeks: 'Sent per week, last 8',
         week: 'Week of {{date}}: {{count}}',
-        followUp: 'Follow up today',
-        due: 'Follow up',
-        dueCount: '{{count}} to write to',
-        dueToday: 'Follow-ups due',
-        next: 'Follow up on {{date}}',
-        dueNone: 'Nobody to write to today',
+        followUp: 'Reminders due',
+        due: 'Reminder',
+        dueCount: '{{count}} due',
+        next: 'Reminder on {{date}}',
         since: 'Since {{date}}',
         wanted: 'Favorites only',
         quiet: 'No answer in {{when}}',
@@ -619,7 +617,7 @@ export default {
         archive: 'Drop here to archive',
         savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
         drop: 'Drop a card here',
-        followUpHint: 'Applied a week ago or more, with no answer. A short message is worth it.'
+        followUpHint: 'Dates you set on a job, in its notes.'
     },
     hunt: {
         off: 'The jobhunter, the app that searches, is not answering. It starts along with pitjob in a few seconds; on its own, with "pitjob jobhunter".',

@@ -104,7 +104,7 @@ export interface JobInput {
     notes: string;
     /** "2026-12-31" */
     applied_on: string | null;
-    /** When to write to the company again. */
+    /** A day the person asked to be reminded of it. */
     follow_up_on: string | null;
     /** null until one is written. A change names only its own texts. */
     kit: Kit | null;
@@ -246,9 +246,6 @@ export interface Draft {
     /** Facts the profile does not have and the text would use. */
     missing: string[];
 }
-
-/** Days until the follow-up, counted from the day of applying. */
-export const FOLLOW_UP_DAYS = 7;
 
 /** Archives in one go what is new and scored below `maxScore`. */
 export interface SweepInput {

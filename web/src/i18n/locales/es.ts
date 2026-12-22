@@ -25,7 +25,7 @@ const es: Messages = {
         label: 'Principal',
         ask: 'Preguntar',
         chats: 'Conversaciones',
-        followUps: '{{count}} por retomar',
+        followUps: '{{count}} recordatorios para hoy',
         jobs: 'Empleos',
         pipeline: 'Postulaciones',
         history: 'Historial',
@@ -315,7 +315,7 @@ const es: Messages = {
         points: 'En qué se apoya el texto:',
         missingFix: 'Añadirlo al perfil',
         sent: '¿Lo enviaste?',
-        sentHint: 'Márcalo y pitjob te recuerda retomar en {{count}} días.',
+        sentHint: 'Márcalo y pasa a Postulaciones.',
         title: 'Textos para el formulario',
         hint: 'Cada formulario pide algo distinto. Escribe solo lo que pide este y cópialo.',
         write: 'Escribir',
@@ -352,10 +352,10 @@ const es: Messages = {
     },
     follow: {
         sent: 'Enviado el {{date}} ({{when}}).',
-        due: 'Toca retomar.',
-        next: 'Retomar el {{date}} ({{when}}).',
-        write: 'Escribir el seguimiento',
-        done: 'Ya escribí, recordar en {{count}} días'
+        due: 'Tu recordatorio es para hoy.',
+        next: 'Recordatorio el {{date}} ({{when}}).',
+        write: 'Escribir un mensaje',
+        done: 'Hecho'
     },
     sort: {
         score: 'Mejor encaje',
@@ -430,7 +430,7 @@ const es: Messages = {
         save: 'Guardar',
         dismiss: 'Descartar',
         applied_on: 'Enviado el',
-        follow_up_on: 'Retomar el',
+        follow_up_on: 'Recordar el',
         pick: 'Elige un empleo para leerlo aquí.',
         count: '{{count}} empleos',
         count_one: '{{count}} empleo',
@@ -604,12 +604,10 @@ const es: Messages = {
         answered: '{{count}} llegaron a entrevista',
         weeks: 'Enviadas por semana, últimas 8',
         week: 'Semana del {{date}}: {{count}}',
-        followUp: 'Retomar hoy',
-        due: 'Retomar',
-        dueCount: '{{count}} por escribir',
-        dueToday: 'Por retomar',
-        next: 'Retomar el {{date}}',
-        dueNone: 'Nadie a quien escribir hoy',
+        followUp: 'Recordatorios de hoy',
+        due: 'Recordatorio',
+        dueCount: '{{count}} para hoy',
+        next: 'Recordatorio el {{date}}',
         since: 'Desde el {{date}}',
         wanted: 'Solo favoritos',
         quiet: 'Sin respuesta hace {{when}}',
@@ -619,7 +617,7 @@ const es: Messages = {
         archive: 'Suelta aquí para archivar',
         savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
         drop: 'Suelta una tarjeta aquí',
-        followUpHint: 'Enviado hace una semana o más, sin respuesta. Un mensaje corto vale la pena.'
+        followUpHint: 'Fechas que marcaste en un empleo, en sus notas.'
     },
     hunt: {
         off: 'El jobhunter, la app que busca, no responde. Arranca junto con pitjob en unos segundos; por su cuenta, con "pitjob jobhunter".',

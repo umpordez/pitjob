@@ -25,7 +25,7 @@ const ptBR: Messages = {
         label: 'Principal',
         ask: 'Perguntar',
         chats: 'Conversas',
-        followUps: '{{count}} pra retomar contato',
+        followUps: '{{count}} lembretes pra hoje',
         jobs: 'Vagas',
         pipeline: 'Candidaturas',
         history: 'Histórico',
@@ -315,7 +315,7 @@ const ptBR: Messages = {
         points: 'No que o texto se apoia:',
         missingFix: 'Colocar no perfil',
         sent: 'Enviou?',
-        sentHint: 'Marque e o pitjob lembra você de retomar o contato em {{count}} dias.',
+        sentHint: 'Marque e ela vai pras Candidaturas.',
         title: 'Textos pro formulário',
         hint: 'Cada formulário pede uma coisa. Escreva só o que este pede e copie.',
         write: 'Escrever',
@@ -352,10 +352,10 @@ const ptBR: Messages = {
     },
     follow: {
         sent: 'Enviada em {{date}} ({{when}}).',
-        due: 'Hora de retomar o contato.',
-        next: 'Retomar o contato em {{date}} ({{when}}).',
-        write: 'Escrever a mensagem',
-        done: 'Já escrevi, lembrar em {{count}} dias'
+        due: 'Seu lembrete é pra hoje.',
+        next: 'Lembrete em {{date}} ({{when}}).',
+        write: 'Escrever uma mensagem',
+        done: 'Feito'
     },
     sort: {
         score: 'Combina mais',
@@ -430,7 +430,7 @@ const ptBR: Messages = {
         save: 'Salvar',
         dismiss: 'Descartar',
         applied_on: 'Enviada em',
-        follow_up_on: 'Retomar o contato em',
+        follow_up_on: 'Lembrar em',
         pick: 'Escolha uma vaga pra ler aqui.',
         count: '{{count}} vagas',
         count_one: '{{count}} vaga',
@@ -604,12 +604,10 @@ const ptBR: Messages = {
         answered: '{{count}} chegaram à entrevista',
         weeks: 'Enviadas por semana, últimas 8',
         week: 'Semana de {{date}}: {{count}}',
-        followUp: 'Retomar contato hoje',
-        due: 'Retomar contato',
-        dueCount: '{{count}} pra escrever',
-        dueToday: 'Pra retomar contato',
-        next: 'Retomar em {{date}}',
-        dueNone: 'Ninguém pra escrever hoje',
+        followUp: 'Lembretes de hoje',
+        due: 'Lembrete',
+        dueCount: '{{count}} pra hoje',
+        next: 'Lembrete em {{date}}',
         since: 'Desde {{date}}',
         wanted: 'Só favoritas',
         quiet: 'Sem resposta há {{when}}',
@@ -619,7 +617,7 @@ const ptBR: Messages = {
         archive: 'Solte aqui pra arquivar',
         savedEmpty: 'O que você quer e ainda não enviou. Salve na Entrada com a tecla S.',
         drop: 'Solte um cartão aqui',
-        followUpHint: 'Enviada há uma semana ou mais, sem resposta. Uma mensagem curta vale a pena.'
+        followUpHint: 'Datas que você marcou numa vaga, nas notas dela.'
     },
     hunt: {
         off: 'O jobhunter, o app que busca, não está respondendo. Ele liga junto com o pitjob em alguns segundos; sozinho, com "pitjob jobhunter".',

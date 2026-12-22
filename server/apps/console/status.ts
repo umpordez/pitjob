@@ -96,7 +96,7 @@ export function statusLines(status: Status): string[] {
             [status.saved, 'saved to apply', 'saved to apply']
         ], 'none yet')),
         ...followUps ? [line('Today', paint(
-            'yellow', `${count(followUps, 'follow-up')} to send`
+            'yellow', `${count(followUps, 'reminder')} due`
         ))] : [],
         line('Search', status.searching ? bold('running now') : when)
     ];

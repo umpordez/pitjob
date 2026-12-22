@@ -77,7 +77,7 @@ export function mySkills(skills: string[] = []): Set<string> {
     return set;
 }
 
-/** Applied, and the day to write again has come. */
+/** Applied, and the day they asked to be reminded of it has come. */
 export function isDue(job: Pick<Job, 'status' | 'follow_up_on'>): boolean {
     return job.status === 'applied' && !!job.follow_up_on
         && daysUntil(job.follow_up_on) <= 0;

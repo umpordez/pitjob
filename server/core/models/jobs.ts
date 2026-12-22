@@ -5,7 +5,6 @@ import {
     APPLIED,
     PILES,
     STATUSES,
-    FOLLOW_UP_DAYS,
     type Applied,
     type Eligible,
     type Facet,
@@ -450,14 +449,9 @@ export class JobModel {
     }
 
     async update(id: string, changes: Partial<JobInput>): Promise<Job> {
-        // Applying sets the day and when to write again, unless the
-        // person gave them.
+        // Applying sets the day, unless the person gave it.
         const applied = changes.status === 'applied' && {
-            applied_on: this.db.raw('coalesce(applied_on, current_date)'),
-            follow_up_on: this.db.raw(
-                'coalesce(follow_up_on, current_date + ?::int)',
-                [FOLLOW_UP_DAYS]
-            )
+            applied_on: this.db.raw('coalesce(applied_on, current_date)')
         };
         const [job] = await this.db('jobs').where({ id }).update({
             ...applied,

@@ -30,10 +30,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useStats } from '@/hooks/use-stats';
 import {
-    cn, dayIn, daysUntil, formatCalendarDate, formatDate, formatDay
+    cn, daysUntil, formatCalendarDate, formatDate, formatDay
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
-import { FOLLOW_UP_DAYS, type Job, type Status } from '@shared/jobs';
+import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
 
 interface Stage {
@@ -185,7 +185,7 @@ function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
         facets: false, sort: 'score', page: 1, limit: 100
     });
     const empty = data?.total === 0;
-    // What they want the most on top, then who is waiting for a message.
+    // What they want the most on top, then what has a reminder due.
     const rows = [...data?.rows ?? []].sort((a, b) =>
         Number(b.favorite) - Number(a.favorite)
         || Number(isDue(b)) - Number(isDue(a)));
@@ -319,11 +319,11 @@ function Card({ job, faded, onDrag, onMove }: {
                                 <>
                                     <DropdownMenuItem
                                         onSelect={() => save.mutate({
-                                            id: job.id, follow_up_on: dayIn(FOLLOW_UP_DAYS)
+                                            id: job.id, follow_up_on: null
                                         })}
                                     >
                                         <Check />
-                                        {t('follow.done', { count: FOLLOW_UP_DAYS })}
+                                        {t('follow.done')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                 </>
@@ -380,7 +380,7 @@ function Card({ job, faded, onDrag, onMove }: {
     );
 }
 
-/** Who is waiting for a second message: the one thing to do here. */
+/** What the person asked to be reminded of, and the day came. */
 function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     const { t } = useTranslation();
     const save = useSaveJob();
@@ -416,11 +416,11 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
                             className="h-7 px-2 text-muted-foreground hover:bg-background"
                             disabled={save.isPending}
                             onClick={() => save.mutate({
-                                id: job.id, follow_up_on: dayIn(FOLLOW_UP_DAYS)
+                                id: job.id, follow_up_on: null
                             })}
                         >
                             <Check />
-                            {t('follow.done', { count: FOLLOW_UP_DAYS })}
+                            {t('follow.done')}
                         </Button>
                     </li>
                 ))}
@@ -432,7 +432,7 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
 /** How the search is going. */
 function Numbers({ stats }: { stats: Stats }) {
     const { t } = useTranslation();
-    const { applied, answered, follow_ups: due, weeks } = stats;
+    const { applied, answered, weeks } = stats;
     const most = Math.max(1, ...weeks.map(week => week.applied));
     return (
         <div className="flex flex-wrap gap-x-12 gap-y-4 rounded-lg border bg-card p-5">
@@ -441,11 +441,6 @@ function Numbers({ stats }: { stats: Stats }) {
                 label={t('pipeline.rate')}
                 value={applied ? `${Math.round(answered / applied * 100)}%` : '–'}
                 note={t('pipeline.answered', { count: answered })}
-            />
-            <Stat
-                label={t('pipeline.dueToday')}
-                value={due.length}
-                note={!due.length && t('pipeline.dueNone')}
             />
             <div>
                 <p className="text-sm text-muted-foreground">{t('pipeline.weeks')}</p>

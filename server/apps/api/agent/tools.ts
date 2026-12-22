@@ -191,7 +191,7 @@ export function makeTools(db: Knex, jobhunter: Jobhunter): Tool[] {
             name: 'change_jobs',
             about: 'Changes jobs the person asked to change: the status, '
                 + 'favorite, notes (added at the end of what is there), '
-                + 'or when to write again (YYYY-MM-DD).',
+                + 'or the day to be reminded of it (YYYY-MM-DD).',
             changes: true,
             input: z.object({
                 ids,

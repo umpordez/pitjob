@@ -89,7 +89,7 @@ test('status says only what there is', () => {
     }).join('\n');
     assert.match(busy, /1 good fit(?!s)/);
     assert.match(busy, /8 waiting for an answer/);
-    assert.match(busy, /2 follow-ups to send/);
+    assert.match(busy, /2 reminders due/);
 });
 
 test('hunt: totals while it goes, and what to do at the end', () => {

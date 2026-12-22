@@ -17,7 +17,7 @@ import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import { formatNumber } from '@/lib/utils';
 import type { Answer } from '@shared/answers';
-import { FOLLOW_UP_DAYS, KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
+import { KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
 
 /** Where the message to the recruiter is, for a link from outside. */
 export const MESSAGE_ID = 'kit-message';
@@ -71,7 +71,7 @@ export function ApplyTab({ job, onApplied }: {
                 <div className="flex flex-wrap items-center gap-3 rounded-lg bg-primary/10 p-4">
                     <p className="min-w-48 flex-1">
                         <span className="font-semibold">{t('kit.sent')}</span>
-                        {` ${t('kit.sentHint', { count: FOLLOW_UP_DAYS })}`}
+                        {` ${t('kit.sentHint')}`}
                     </p>
                     <Button size="sm" onClick={onApplied}>
                         <Check />

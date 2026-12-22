@@ -13,7 +13,6 @@ import { useJob, useSaveJob } from '@/hooks/use-jobs';
 import { useNow } from '@/hooks/use-now';
 import {
     cn,
-    dayIn,
     formatAgo,
     formatCalendarDate,
     formatRelativeDay
@@ -22,7 +21,6 @@ import { employerOf, type About } from '@shared/company';
 import { linkTo } from '@shared/facts';
 import type { HistoryEntry } from '@shared/history';
 import {
-    FOLLOW_UP_DAYS,
     STATUSES,
     type Applied,
     type Job,
@@ -348,7 +346,7 @@ function Detail({
 const keyed = (label: string, key: string) => `${label} (${key})`;
 
 /**
- * After applying: when it went and when to write again. On the day,
+ * After applying: when it went, and the reminder if one was set. On the day,
  * it asks for the one thing there is to do.
  */
 function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
@@ -388,11 +386,11 @@ function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
                         className="h-8"
                         disabled={save.isPending}
                         onClick={() => save.mutate({
-                            id: job.id, follow_up_on: dayIn(FOLLOW_UP_DAYS)
+                            id: job.id, follow_up_on: null
                         })}
                     >
                         <Check />
-                        {t('follow.done', { count: FOLLOW_UP_DAYS })}
+                        {t('follow.done')}
                     </Button>
                 </>
             )}
