@@ -14,21 +14,12 @@ export interface Column<T> {
     className?: string;
 }
 
-/**
- * Searchable, paginated table:
- *
- *   const paging = usePagedSearch();
- *   const { data } = useThings(paging.filters);
- *   <DataTable paging={paging} data={data} columns={[...]} ... />
- */
 export function DataTable<T extends { id: string }>({
     paging, data, columns, count, searchPlaceholder, empty
 }: {
     paging: PagedSearch;
-    /** undefined while the first page loads. */
     data: Page<T> | undefined;
     columns: Column<T>[];
-    /** "12 users", next to the page buttons. */
     count: string;
     searchPlaceholder: string;
     empty: ReactNode;

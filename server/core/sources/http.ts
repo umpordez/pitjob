@@ -1,11 +1,9 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { z } from 'zod';
 
-// Sites ask API users to say who they are.
 const HEADERS = { 'User-Agent': 'pitjob/0.1', Accept: '*/*' };
 const TIMEOUT = 20_000;
 
-/** GET that gives up after 20s and throws on anything but a 2xx. */
 export async function getText(
     url: string, signal: AbortSignal
 ): Promise<string> {
@@ -25,15 +23,10 @@ export async function getJson(
     return JSON.parse(await getText(url, signal));
 }
 
-/** Between two requests to the same site. */
 export async function pause(signal: AbortSignal, ms = 400): Promise<void> {
     await wait(ms, undefined, { signal });
 }
 
-/**
- * The items of a list that have the shape we read. One odd job is
- * skipped instead of losing the whole site.
- */
 export function valid<T>(schema: z.ZodType<T>, items: unknown): T[] {
     if (!Array.isArray(items)) {
         return [];
@@ -44,7 +37,6 @@ export function valid<T>(schema: z.ZodType<T>, items: unknown): T[] {
     });
 }
 
-/** The first of each external_id, at most `limit`. */
 export function unique<T extends { external_id: string }>(
     jobs: T[], limit = 300
 ): T[] {

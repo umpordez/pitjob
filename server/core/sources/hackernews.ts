@@ -21,7 +21,6 @@ const comment = z.object({
     created_at: z.string().nullish()
 });
 
-/** The newest "Who is hiring?": the same user posts two other threads. */
 export function latestThread(data: unknown): string | undefined {
     const { hits } = z.object({ hits: z.unknown() }).parse(data);
     return valid(story, hits)
@@ -29,14 +28,9 @@ export function latestThread(data: unknown): string | undefined {
         ?.objectID;
 }
 
-/**
- * One job per top-level comment. People write the first line as
- * "Company | Role | Place | Pay", in no fixed order.
- */
 export function parse(data: unknown): FoundJob[] {
     const { hits } = z.object({ hits: z.unknown() }).parse(data);
     return valid(comment, hits)
-        // Replies are questions to the company, not jobs.
         .filter(hit => hit.parent_id === hit.story_id)
         .map(hit => {
             const description = toText(hit.comment_text);
@@ -77,7 +71,6 @@ export const hackernews: Source = {
 };
 
 const FIREBASE = 'https://hacker-news.firebaseio.com/v0';
-// They stay up for months; the list is newest first.
 const YC_JOBS = 40;
 
 const ycJob = z.object({
@@ -88,7 +81,6 @@ const ycJob = z.object({
     time: z.number().nullish()
 });
 
-/** "Acme (YC W25) Is Hiring a Founding Engineer (Remote)" */
 export function parseYc(items: unknown[]): FoundJob[] {
     return valid(ycJob, items).map(found => {
         const [, company, role] = /^(.+?)\s+(?:is|are)\s+hiring\s*(.*)$/i
@@ -120,10 +112,8 @@ export const ycombinator: Source = {
             ids.slice(0, YC_JOBS).map(id =>
                 getJson(`${FIREBASE}/item/${id}.json`, signal))
         )).filter(job => ROLE.test(job.title));
-        // The story is one line and a link: the text is behind it.
         for (const job of jobs) {
             const page = await getText(job.url, signal).catch(err => {
-                // The line of the story is still a job to read.
                 console.warn(`[ycombinator] ${job.url}`, err);
                 return '';
             });

@@ -7,11 +7,9 @@ import type {
 } from '../../../shared/hunts.js';
 import { HttpError } from '../errors.js';
 
-/** Everything that touches the `hunts` table. */
 export class HuntModel {
     constructor(private readonly db: Knex) {}
 
-    /** With only the last lines of the log: it is most of the weight. */
     async list(limit: number, lines = 1): Promise<Hunt[]> {
         return this.db('hunts')
             .select('id', 'status', 'found', 'created', 'scored', 'sources',
@@ -23,7 +21,6 @@ export class HuntModel {
             .orderBy('utc_created_on', 'desc').limit(limit);
     }
 
-    /** There is at least one. */
     async any(): Promise<boolean> {
         return !!await this.db('hunts').first('id');
     }
@@ -74,7 +71,6 @@ export class HuntModel {
         });
     }
 
-    /** The app closed in the middle of a search: it is not running. */
     async closeStale(): Promise<void> {
         await this.db('hunts').where({ status: 'running' }).update({
             status: 'stopped', utc_finished_on: this.db.fn.now()

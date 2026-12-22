@@ -16,7 +16,6 @@ import { STATUSES, type Job, type Status } from '@shared/jobs';
 
 const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
-/** What the person keeps about this job: notes, tags, dates. */
 export function NotesTab({ job, history, tagSuggestions, onClose }: {
     job: Job;
     history: HistoryEntry[];

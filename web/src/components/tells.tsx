@@ -8,10 +8,6 @@ const LEVEL_COLORS: Record<TellLevel, string> = {
     heavy: 'text-blocker'
 };
 
-/**
- * One line: what in this text is worth a second look. It never says a
- * machine wrote it: one sign proves nothing.
- */
 export function TellSummary({ text }: { text: string }) {
     const { t } = useTranslation();
     const tells = findTells(text);
@@ -23,7 +19,6 @@ export function TellSummary({ text }: { text: string }) {
             </p>
         );
     }
-    // Strong signs first, each wording once.
     const quotes = new Map<string, boolean>();
     for (const tell of tells) {
         const quote = tell.quote.trim();

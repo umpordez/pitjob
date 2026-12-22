@@ -8,16 +8,12 @@ import { getJson, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-// The career pages of one company, on the systems with an open
-// API. `slug` is the company's name in the address of its job board.
-
 const greenhouseJob = z.object({
     id: z.number(),
     absolute_url: z.string(),
     title: z.string(),
     company_name: z.string().nullish(),
     location: z.object({ name: z.string().nullish() }).nullish(),
-    // HTML with its tags escaped as entities.
     content: z.string().nullish(),
     first_published: z.string().nullish(),
     internal_job_id: z.number().nullish()
@@ -34,7 +30,6 @@ export function parseGreenhouse(data: unknown, slug: string): FoundJob[] {
         salary: '',
         description: toText(toText(found.content ?? '')),
         posted_on: toDate(found.first_published),
-        // A post that belongs to no job: a talent pool.
         ...found.internal_job_id === null && { pool: true }
     }));
 }
@@ -86,7 +81,6 @@ export function parseLever(data: unknown, slug: string): FoundJob[] {
                 ...found.lists.map(list =>
                     `${list.text}\n${toText(list.content)}`),
                 found.additionalPlain,
-                // Some companies put the whole posting here.
                 found.salaryDescriptionPlain
             ].filter(Boolean).join('\n\n').trim().slice(0, 12_000),
             posted_on: toDate(found.createdAt)
@@ -156,7 +150,6 @@ const recruiteeJob = z.object({
 
 export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
     const { offers } = z.object({ offers: z.unknown() }).parse(data);
-    // The same job is listed once per country, or once with them all.
     const countries = new Map<string, Set<string>>();
     const jobs = valid(recruiteeJob, offers);
     for (const { title, locations } of jobs) {
@@ -173,7 +166,6 @@ export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
             title: found.title.trim(),
             company: found.company_name?.trim() || slug,
             location: [...new Set([
-                // "Remote job" is what they write when there is no city.
                 found.remote && 'Remote',
                 found.location?.replace(/^remote job$/i, ''),
                 ...countries.get(found.title) ?? []
@@ -295,7 +287,6 @@ export function parseBreezy(data: unknown, slug: string): FoundJob[] {
 
 const KINDS = {
     breezy: {
-        // Without `verbose` there is no description.
         api: (slug: string) => `https://${slug}.breezy.hr/json?verbose=true`,
         parse: parseBreezy
     },
@@ -330,7 +321,6 @@ const KINDS = {
     }
 };
 
-/** The boards followed in Settings, see readBoards. */
 export function boardSources(boards: string): Source[] {
     return readBoards(boards).map(({ id, kind, slug, url }) => ({
         id,
@@ -344,11 +334,6 @@ export function boardSources(boards: string): Source[] {
     }));
 }
 
-/**
- * The boards of a company, by its name, by a link to its jobs, or as
- * "kind:slug". A name is tried on every service; only boards with an
- * open job come back, the fullest first.
- */
 export async function findBoards(
     text: string, signal: AbortSignal
 ): Promise<BoardFound[]> {
@@ -357,17 +342,11 @@ export async function findBoards(
     return found.map(({ id, url, jobs }) => ({ id, url, jobs: jobs.length }));
 }
 
-/** "Acme Labs" → "AcmeLabs" and "Acme-Labs". */
 const slugsOf = (name: string) => [
     name.replace(/[^\w.]+/g, '').replace(/_/g, ''),
     name.replace(/[^a-z0-9.]+/gi, '-').replace(/^-|-$/g, '')
 ].filter(Boolean);
 
-/**
- * A name on every service, in one word and with dashes. Lever tells
- * "Flex" from "flex" and answers 404 to the wrong one: there it is
- * also tried as written and with a capital.
- */
 function namedLike(company: string): string[] {
     const name = company.trim();
     const capital = name.charAt(0).toUpperCase() + name.slice(1);
@@ -379,7 +358,6 @@ function namedLike(company: string): string[] {
     ])];
 }
 
-/** The boards that answer with an open job, the fullest first. */
 async function read(
     ids: string[], signal: AbortSignal
 ): Promise<{ id: string; url: string; jobs: FoundJob[] }[]> {
@@ -388,7 +366,6 @@ async function read(
             try {
                 return { id, url, jobs: await find({} as Profile, signal) };
             } catch {
-                // Most services don't have the company: that is the answer.
                 return { id, url, jobs: [] };
             }
         }
@@ -397,16 +374,9 @@ async function read(
         .sort((a, b) => b.jobs.length - a.jobs.length);
 }
 
-/** "Senior Engineer (Remote, LATAM)" and "Senior Engineer" are one. */
 const plain = (title: string) => title.toLowerCase()
     .replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
 
-/**
- * The company's own board, for one whose jobs were seen on another
- * site. `known` is a board or a link when there is one, and then it
- * is enough that it has open jobs. Found by the name alone it can be
- * another company: it has to list one of the same jobs.
- */
 export async function ownBoard(
     company: string, known: string, titles: string[], signal: AbortSignal
 ): Promise<string | null> {
@@ -418,8 +388,6 @@ export async function ownBoard(
     const guesses = namedLike(
         company.replace(/[,.]?\s+(?:inc|llc|ltd|corp)\.?$/i, '')
     );
-    // Workable stops answering after some forty requests, and the
-    // boards followed there need them: only its usual spelling.
     const usual = guesses.filter(id =>
         id.startsWith('workable:')).at(-1);
     const found = await read(guesses.filter(id =>

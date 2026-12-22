@@ -23,7 +23,6 @@ export { fits, relevance } from './fits.js';
 export { toText } from './text.js';
 export type { FoundJob, Source } from './types.js';
 
-/** Every job site with an open API or feed, biggest first. */
 export const SOURCES: Source[] = [
     himalayas,
     getonbrd,

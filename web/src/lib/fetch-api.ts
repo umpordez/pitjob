@@ -3,13 +3,6 @@ import type { ErrorCode } from '@shared/errors';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-/**
- * Calls the API and returns its JSON. Anything else throws an Error
- * whose message is already in the user's language, ready for a toast.
- *
- * @param path - after `/api/`, e.g. `items`
- * @param body - query string on GET; JSON otherwise
- */
 export default async function fetchApi<T = { ok: boolean }>(
     path: string,
     body?: object,
@@ -39,7 +32,6 @@ export default async function fetchApi<T = { ok: boolean }>(
         return { code: 'internal' };
     });
     if (!response.ok) {
-        // `detail` is the server saying why, in English: "invalid API key".
         const message = i18n.t(`errors.${data.code as ErrorCode}`);
         throw new Error(data.detail ? `${message} (${data.detail})` : message);
     }

@@ -25,14 +25,11 @@ export default function ProfilePage() {
     );
 }
 
-// Mounts once the profile is here, so the form starts with it.
 function ProfileForm({ profile }: { profile: Profile }) {
     const { t } = useTranslation();
     const save = useSaveProfile();
     const guess = useGuessProfile();
     const wantsId = useId();
-    // An empty profile starts from the resume; later it is the last thing
-    // to change. Read once, so saving does not move it.
     const [hadResume] = useState(() => !!profile.resume.trim());
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
@@ -50,7 +47,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
     function handleGuess() {
         guess.mutate(values.resume, {
             onSuccess: ({ cases, answers: _answers, ...found }) => {
-                // The ones written by hand are better than a guess.
                 change({ ...found, ...!values.cases.length && { cases } });
                 toast.success(t('profile.guessed'));
             }
@@ -91,7 +87,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
             className="space-y-4"
             onSubmit={e => {
                 e.preventDefault();
-                // A case with no title is a row that was added and left.
                 const cases = values.cases.filter(one => one.title.trim());
                 change({ cases });
                 save.mutate({ ...values, cases }, {
@@ -187,7 +182,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
                 </Section>
             </Columns>
 
-            {/* The form is long: saving stays in reach. */}
             <div className="sticky bottom-0 border-t bg-background py-3">
                 <Button type="submit" disabled={save.isPending}>
                     {t(save.isPending ? 'common.saving' : 'common.save')}

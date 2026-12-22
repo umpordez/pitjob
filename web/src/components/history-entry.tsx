@@ -27,7 +27,6 @@ const ICONS: Record<HistoryKind, LucideIcon> = {
     practiced: ListChecks
 };
 
-/** What was done, in one line. */
 function entryText(t: TFunction, entry: HistoryEntry): string {
     switch (entry.kind) {
         case 'opened':
@@ -51,7 +50,6 @@ function entryText(t: TFunction, entry: HistoryEntry): string {
     }
 }
 
-/** One thing the person did with a job. The page says which job and when. */
 export function Entry({ entry }: { entry: HistoryEntry }) {
     const { t } = useTranslation();
     const Icon = ICONS[entry.kind];

@@ -4,7 +4,6 @@ import type { Setup } from '@shared/setup';
 
 export const SETUP_KEY = ['setup'];
 
-/** Where the first run stands, and which AI this computer has. */
 export function useSetup() {
     return useQuery({
         queryKey: SETUP_KEY,

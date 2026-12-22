@@ -4,10 +4,6 @@ import { parseBlocks, parseInline, readLink, type List } from '@/lib/markdown';
 
 type Follow = () => void;
 
-/**
- * The light Markdown of the assistant as React elements, so nothing in
- * it can become HTML. `onFollow` runs when a link leads inside the app.
- */
 export const Markdown = memo(function Markdown({ text, onFollow }: {
     text: string;
     onFollow?: Follow;

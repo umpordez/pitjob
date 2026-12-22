@@ -9,12 +9,9 @@ import {
 } from '../../../shared/history.js';
 import type { Job } from '../../../shared/jobs.js';
 
-// The same link again this soon is the same visit: a double click, a
-// tab closed by mistake.
 const SAME_VISIT = 5 * 60 * 1000;
 const OF_A_JOB = 50;
 
-/** Everything that touches the `history` table. */
 export class HistoryModel {
     constructor(private readonly db: Knex) {}
 
@@ -36,7 +33,6 @@ export class HistoryModel {
             .insert({ job_id, kind, detail: JSON.stringify(detail) });
     }
 
-    /** What a change to a job leaves behind: where it went, the star. */
     async changed(
         before: Pick<Job, 'status' | 'favorite'>, after: Job
     ): Promise<void> {
@@ -50,7 +46,6 @@ export class HistoryModel {
         }
     }
 
-    /** The newest first, each with the job it is about. */
     async list(
         { group, limit }: { group?: HistoryGroup; limit: number }
     ): Promise<HistoryPage> {

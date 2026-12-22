@@ -1,4 +1,3 @@
--- Conversations with the assistant.
 CREATE TABLE chats (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     title text NOT NULL DEFAULT '',
@@ -6,8 +5,6 @@ CREATE TABLE chats (
     utc_updated_on timestamptz NOT NULL DEFAULT now()
 );
 
--- `steps` is what the assistant did before it answered:
--- [{ "tool": "find_jobs", "label": "...", "ok": true }]
 CREATE TABLE chat_messages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     chat_id uuid NOT NULL REFERENCES chats ON DELETE CASCADE,

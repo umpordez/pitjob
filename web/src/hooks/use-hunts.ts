@@ -7,7 +7,6 @@ const KEY = ['hunts'];
 interface HuntList {
     rows: Hunt[];
     running: boolean;
-    /** The jobhunter, the app that searches, answers. */
     up: boolean;
 }
 
@@ -17,13 +16,11 @@ export function useHunts() {
     return useQuery({
         queryKey: [...KEY, 'list'],
         queryFn: () => fetchApi<HuntList>('hunts'),
-        // The app also hunts on its own: this is how the pages notice.
         refetchInterval: ({ state: { data } }) =>
             data && (data.running || !data.up) ? 4000 : 60_000
     });
 }
 
-/** Asks again every 2 seconds while the hunt runs. */
 export function useHunt(id: string | undefined) {
     return useQuery({
         queryKey: [...KEY, 'one', id],

@@ -38,7 +38,6 @@ export function parse(data: unknown): FoundJob[] {
             found.budget_minimum_usd, found.budget_maximum_usd, 'USD',
             found.payment_type === 'hourly' ? 'hour' : 'year'
         ),
-        // The list has no text: these fields are what it says.
         description: [
             'Posted on Braintrust, a talent marketplace.',
             found.role && `Role: ${found.role.name}`,

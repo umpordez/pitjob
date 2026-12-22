@@ -6,16 +6,10 @@ type Send = (event: ChatEvent) => void;
 
 interface Running {
     abort: AbortController;
-    /** So far, for who arrives in the middle. */
     events: ChatEvent[];
     readers: Set<Response>;
 }
 
-/**
- * The answers being prepared. They belong to the conversation and not to
- * the page that asked: closing or reloading it does not lose one, and
- * any page can follow it from the start.
- */
 export class Answers {
     private readonly running = new Map<string, Running>();
 
@@ -23,10 +17,6 @@ export class Answers {
         return this.running.has(chatId);
     }
 
-    /**
-     * `work` tells its steps, and resolves to how it ended. Throws when
-     * the conversation already has an answer on its way.
-     */
     start(
         chatId: string,
         work: (send: Send, signal: AbortSignal) => Promise<ChatEvent>
@@ -45,7 +35,6 @@ export class Answers {
             }
         };
         void work(send, one.abort.signal).then(end => {
-            // First, so that who reads the end can ask again.
             this.running.delete(chatId);
             send(end);
             for (const reader of one.readers) {
@@ -54,7 +43,6 @@ export class Answers {
         });
     }
 
-    /** One JSON per line, a ChatEvent, as they happen. */
     follow(chatId: string, res: Response): void {
         const one = this.running.get(chatId);
         if (!one) {

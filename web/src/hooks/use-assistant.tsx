@@ -7,21 +7,16 @@ import fetchApi from '@/lib/fetch-api';
 import { invalidate, queryClient, showError } from '@/lib/query-client';
 import type { Chat, ChatInput, ChatStep } from '@shared/chat';
 
-// The conversation on screen, for when this tab reloads.
 const ON_SCREEN = 'pitjob-chat';
-// What a tool of the assistant can change. The stats are under jobs.
 const CHANGES = [['jobs'], ['profile'], ['answers'], ['hunts']];
 
-/** What it is at now: a tool, or "thinking" and "reading". */
 export interface Doing {
     tool: string;
     detail: string;
 }
 
-/** The message being answered, or the last one when it did not end well. */
 export interface Run {
     chatId: string;
-    /** null once it is among the saved messages. */
     question: string | null;
     state: 'working' | 'stopped' | 'failed';
     doing: Doing | null;
@@ -30,18 +25,13 @@ export interface Run {
 }
 
 interface Assistant {
-    /** The side panel. */
     open: boolean;
     setOpen: (open: boolean) => void;
-    /** The conversation on screen; null is a new one. */
     chatId: string | null;
     show: (chatId: string | null) => void;
-    /** One at a time, whatever conversation is on screen. */
     run: Run | null;
-    /** Being typed. Kept here so closing the panel does not lose it. */
     draft: string;
     setDraft: (draft: string) => void;
-    /** The job taken off the conversation by hand. */
     leftOut: string | null;
     leaveOut: (jobId: string | null) => void;
     send: (text: string, jobId?: string) => Promise<void>;
@@ -50,10 +40,6 @@ interface Assistant {
 
 const AssistantContext = createContext<Assistant | null>(null);
 
-/**
- * Holds the conversation above the pages, so an answer goes on while
- * the person moves around the app.
- */
 export function AssistantProvider({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
     const [chatId, setChatId] = useState(() => sessionStorage.getItem(ON_SCREEN));
@@ -76,7 +62,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         }
     }
 
-    /** Without an `input`, the answer is already on its way. */
     async function follow(id: string, input: ChatInput | null): Promise<boolean> {
         let taken = false;
         let answered = false;
@@ -98,7 +83,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                     const { code, detail } = event;
                     change(() => ({ state: 'failed', error: { code, detail } }));
                 } else if (event.type === 'stopped') {
-                    // A tool may have been at work when it stopped.
                     invalidate(...CHANGES);
                     change(() => ({ state: 'stopped' }));
                 } else {
@@ -111,11 +95,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                 state: 'failed', error: { code: 'network', detail: '' }
             }));
         }
-        // The saved messages replace what was shown while it ran.
         await queryClient.invalidateQueries({
             queryKey: CHATS_KEY, refetchType: 'all'
         });
-        // One that ended before this page came has nothing to say.
         if (answered || (!input && !taken)) {
             setRun(null);
         } else {
@@ -129,7 +111,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             return;
         }
         busy.current = true;
-        // One asked again did not come from the box.
         setDraft(current => current.trim() === text ? '' : current);
         let taken = false;
         try {
@@ -143,7 +124,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             showError(err);
         }
         if (!taken) {
-            // Back to the box, unless something else was typed there.
             setDraft(current => current || text);
         }
         busy.current = false;
@@ -155,7 +135,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         }
     }
 
-    // The page was reloaded, or another tab asked.
     useEffect(() => {
         if (waiting && !busy.current) {
             busy.current = true;

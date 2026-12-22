@@ -26,10 +26,8 @@ import type { Settings } from '@shared/settings';
 const STARTERS = ['today', 'compare', 'pay', 'profile'] as const;
 const JOB_STARTERS = ['worth', 'write', 'interview', 'company'] as const;
 
-// Within this of the end, what comes next is followed.
 const NEAR_END = 120;
 
-/** The job open on /jobs, unless it was taken off the conversation. */
 function useJobOnScreen(): Job | undefined {
     const { pathname } = useLocation();
     const [params] = useSearchParams();
@@ -39,12 +37,7 @@ function useJobOnScreen(): Job | undefined {
     return id && id !== leftOut ? data?.job : undefined;
 }
 
-/**
- * The conversation and the box to write in. The side panel and /chat
- * show the same one.
- */
 export function ChatThread({ onFollow }: {
-    /** A link of an answer led to another page of the app. */
     onFollow: () => void;
 }) {
     const { t } = useTranslation();
@@ -58,17 +51,13 @@ export function ChatThread({ onFollow }: {
     const lastQuestion = useRef<HTMLDivElement>(null);
     const here = run && run.chatId === chatId ? run : null;
     const last = messages?.at(-1);
-    // The server saves it at once, so it may be among the messages already.
     const isSaved = last?.role === 'user' && last.text === here?.question?.trim();
     const question = isSaved ? null : here?.question ?? null;
-    // Stopped, failed, or the server closed in the middle of it.
     const isUnanswered = !noAi && last?.role === 'user'
         && run?.state !== 'working'
         && !chats?.some(({ id, working }) => id === chatId && working);
     const asked = messages?.filter(({ role }) => role === 'user').at(-1)?.id;
 
-    // A new question, an answer or another conversation: the question
-    // goes to the top, so the answer is read from its start.
     useEffect(() => {
         const box = scroller.current;
         const target = lastQuestion.current;
@@ -125,7 +114,6 @@ export function ChatThread({ onFollow }: {
                             </Button>
                         </div>
                     )}
-                    {/* Past conversations can still be read. */}
                     {noAi && <NoAi />}
                 </div>
             </div>
@@ -189,7 +177,6 @@ function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => v
     );
 }
 
-/** Whose words come next. */
 function By() {
     const { t } = useTranslation();
     return (
@@ -200,7 +187,6 @@ function By() {
     );
 }
 
-/** The name of a tool the AI made up has no text: it shows as it came. */
 function stepText(t: TFunction, { tool, detail, label }: ChatStep): string {
     if (label) {
         return label;
@@ -216,7 +202,6 @@ function doingText(t: TFunction, { tool, detail }: Doing): string {
         : stepText(t, { tool, detail, ok: true, changed: false });
 }
 
-/** What the assistant did: a pencil is something it changed. */
 function Steps({ steps }: { steps: ChatStep[] }) {
     const { t } = useTranslation();
     return (
@@ -240,7 +225,6 @@ function Steps({ steps }: { steps: ChatStep[] }) {
     );
 }
 
-/** The answer on its way, or why there is none. */
 function Progress({ run }: { run: Run }) {
     const { t } = useTranslation();
     const seconds = useSeconds(run.state === 'working');
@@ -252,7 +236,6 @@ function Progress({ run }: { run: Run }) {
                 <p role="status" className="flex items-center gap-2 text-sm">
                     <span className="mx-[3px] h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
                     <span className="min-w-0 break-words">{run.doing ? doingText(t, run.doing) : t('chat.sending')}</span>
-                    {/* Not read aloud every second. */}
                     <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
                         {t('chat.seconds', { seconds })}
                     </span>
@@ -334,8 +317,6 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
     const text = draft.trim();
     const box = useRef<HTMLTextAreaElement>(null);
 
-    // A suggestion that was clicked is gone with the focus: without
-    // this, what is typed next would be shortcuts of the page behind.
     useEffect(() => {
         if (working) {
             box.current?.focus();
@@ -350,7 +331,6 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
     }
 
     function handleKey(e: KeyboardEvent) {
-        // Enter while composing an accent or a character is not "send".
         if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             submit();

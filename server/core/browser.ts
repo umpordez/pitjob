@@ -3,9 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// A site that fills in with JavaScript has no text until a browser runs
-// it. Most computers have one that does it without opening a window.
-
 const MAC = ['Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium']
     .map(name => `/Applications/${name}.app/Contents/MacOS/${name}`);
 const LINUX = [
@@ -23,14 +20,12 @@ const PLACES: Partial<Record<NodeJS.Platform, string[]>> = {
     darwin: MAC, linux: LINUX, win32: WINDOWS
 };
 
-/** The page after its scripts ran, as HTML, or '' with no browser. */
 export async function renderPage(url: string): Promise<string> {
     const browser = PLACES[process.platform]?.find(place =>
         fs.existsSync(place));
     if (!browser) {
         return '';
     }
-    // A profile of its own, empty: none of the person's logins.
     const profile = await fs.promises.mkdtemp(
         path.join(os.tmpdir(), 'pitjob-browser-')
     );

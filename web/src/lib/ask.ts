@@ -1,11 +1,5 @@
 import type { ChatEvent, ChatInput } from '@shared/chat';
 
-/**
- * Tells each event of an answer as it comes: of a new message, or of the
- * answer already on its way when there is no `input`. Resolves to
- * whether the server took it: a message it refused is not in the
- * conversation.
- */
 export async function ask(
     chatId: string,
     input: ChatInput | null,
@@ -40,7 +34,6 @@ export async function ask(
         }
     }
     if (!finished) {
-        // The server went away in the middle of the answer.
         tell({ type: 'error', code: 'network', detail: '' });
     }
     return true;

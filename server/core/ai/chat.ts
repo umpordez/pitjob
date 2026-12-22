@@ -6,11 +6,6 @@ import { deepseekSearch, tavily, type Engine } from './engines.js';
 import { research } from './researcher.js';
 import { askForJson, readJson, type Ai, type Question } from './types.js';
 
-// ChatGPT, Gemini, DeepSeek and most others answer to the same chat
-// API, each at its own address. Searching the web is where they differ:
-// ChatGPT and Gemini do it on their side, through another address, and
-// for the rest the program searches (researcher.ts).
-
 type Chat = Exclude<Keyed, 'anthropic'>;
 
 export const CHATS: Record<Chat, {
@@ -29,7 +24,6 @@ export const CHATS: Record<Chat, {
         name: 'DeepSeek', url: 'https://api.deepseek.com',
         model: 'deepseek-flash'
     },
-    // The address and the model come from Settings.
     custom: { name: 'Custom AI', url: '', model: '' }
 };
 
@@ -39,7 +33,6 @@ const reply = z.object({
     })).min(1)
 });
 
-// Some providers list everything they host: images, voice, vectors.
 const NOT_CHAT = new RegExp([
     'embed', 'whisper', 'tts', 'dall-e', 'image', 'audio', 'realtime',
     'moderation', 'transcribe', 'sora', 'veo', 'davinci', 'babbage'
@@ -57,7 +50,6 @@ async function call(
             ...init,
             headers: {
                 'Content-Type': 'application/json',
-                // A server on this computer takes no key.
                 ...key && { Authorization: `Bearer ${key}` },
                 ...headers
             }
@@ -101,10 +93,6 @@ const openaiAnswer = z.object({
 const MAX_SEARCHES = 50;
 const POLL = 3000;
 
-/**
- * ChatGPT searching on its side. It takes minutes, longer than a
- * connection stays open, so it works in the background and is asked.
- */
 async function askOpenai(
     key: string, model: string, prompt: string,
     effort: Question<unknown>['effort'], signal?: AbortSignal
@@ -132,7 +120,6 @@ async function askOpenai(
         }
     } catch (err) {
         if (signal?.aborted) {
-            // It would go on, and be paid for, without anyone waiting.
             await call(name, `${at}/${answer.id}/cancel`, key, {
                 method: 'POST'
             }).catch(error => console.warn('[ai] cancel failed', error));
@@ -155,7 +142,6 @@ const geminiAnswer = z.object({
     }))
 });
 
-/** Gemini searching and opening pages on its side. */
 async function askGemini(
     key: string, model: string, prompt: string, signal?: AbortSignal
 ): Promise<string> {
@@ -177,7 +163,6 @@ async function askGemini(
         .map(({ text }) => text ?? '').join('');
 }
 
-/** What searches for the AIs that cannot do it on their side. */
 function engineFor(
     kind: Chat, key: string, searchKey: string
 ): Engine | undefined {
@@ -192,9 +177,7 @@ export function chat(kind: Chat, {
 }: {
     key: string;
     model: string;
-    /** For a server of your own. */
     url?: string;
-    /** Of Tavily, for the ones with no search of their own. */
     searchKey?: string;
 }): Ai {
     const { name } = CHATS[kind];
@@ -241,7 +224,6 @@ export function chat(kind: Chat, {
     };
 }
 
-/** The chat models this key can use, as the provider names them. */
 export async function chatModels(
     kind: Chat, key: string, url = ''
 ): Promise<string[]> {
@@ -250,7 +232,6 @@ export async function chatModels(
         { signal: AbortSignal.timeout(15_000) }
     );
     return modelList.parse(data).data
-        // Gemini lists them as "models/gemini-...".
         .map(({ id }) => id.replace(/^models\//, ''))
         .filter(id => !NOT_CHAT.test(id)).sort();
 }

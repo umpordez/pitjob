@@ -7,11 +7,6 @@ import { isMcpUp } from '../../../core/mcp.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 import { makeTools } from '../../../core/tools.js';
 
-/**
- * Mounted on /api/mcp: what the person's own AI app can do here, for
- * Settings to show. The list is the one the MCP app serves, so the two
- * never differ. It is not MCP itself: that is `pitjob mcp`.
- */
 export function mcpRoutes(db: Knex, jobhunter: Jobhunter): Router {
     const router = Router();
     const settings = new SettingsModel(db);

@@ -117,7 +117,6 @@ export default {
         ghost: 'Doubtful',
         closed: 'Closed'
     },
-    // The codes of shared/heat.ts.
     heatWhy: {
         first_week: 'In its first week: most people apply in the first days',
         still_hiring: 'Still in time: hiring takes about 40 days',
@@ -148,7 +147,6 @@ export default {
         scam_run_their_code: 'Check before answering: it asks you to run their code',
         scam_easy_money: 'Check before answering: it promises easy money'
     },
-    // By their names in shared/facts.ts, where the jobs keep them.
     areas: {
         'Payments': 'Payments',
         'Fintech': 'Fintech',

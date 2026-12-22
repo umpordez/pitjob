@@ -42,49 +42,36 @@ import { cn } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/versions';
 
-// "Archive everything under": the first is what the AI calls a "no".
 const SWEEP_SCORES = [55, 40, 70];
-// Each key and the name of what it does, under `shortcuts` in i18n.
 const SHORTCUTS = [
     ['j', 'j'], ['k', 'k'], ['o', 'o'], ['s', 's'], ['a', 'a'], ['x', 'x'], ['f', 'f'],
     ['1 2 3', 'tabs'], ['/', 'slash'], ['?', 'help']
 ] as const;
 const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
 
-/** Keys only act on the list when nobody is typing. */
 function isTyping(target: EventTarget | null): boolean {
     const element = target as HTMLElement | null;
     return !!element?.closest('input, textarea, select, [contenteditable], [role="dialog"]');
 }
 
-/**
- * Three panes, like mail: the folders are in the sidebar, the list is
- * here on the left, and the job being read on the right.
- */
 export default function JobsPage() {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const paging = usePagedSearch();
     const [params, setParams] = useSearchParams();
     const searchBox = useRef<HTMLInputElement>(null);
-    // The folder comes from the address, so the sidebar links to it.
     const folder = params.get('status');
     const status = STATUSES.find(option => option === folder) ?? 'new';
     const inbox = status === 'new';
-    // The inbox opens on the first pile with something in it, until
-    // another one is picked.
     const [chosen, setChosen] = useState<Pile>();
     const [firstPile, setFirstPile] = useState<Pile>('go');
     const pile = chosen ?? firstPile;
     const [picked, setPicked] = useState<Picked>(() => {
-        // Settings links here with the site already picked.
         const source = params.get('source');
         return source ? { source } : {};
     });
-    // Set by the link of a search: only what that one brought.
     const since = params.get('since') ?? undefined;
     const [sort, setSort] = useState<Sort>('score');
-    // A link can open a job on one of its tabs.
     const [tab, setTab] = useState<Tab>(() =>
         TABS.find(option => option === params.get('tab')) ?? 'read');
     const [adding, setAdding] = useState(false);
@@ -103,7 +90,6 @@ export default function JobsPage() {
 
     const selectedId = params.get('job');
     const groups = groupVersions(data?.rows ?? []);
-    // One line per job: its best version, or the one being read.
     const rows = groups.map(group =>
         group.find(job => job.id === selectedId) ?? group[0]);
     const selected = rows.find(job => job.id === selectedId);
@@ -111,7 +97,6 @@ export default function JobsPage() {
         jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
     const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
     const filtered = !!paging.filters.search || !!since || Object.values(picked).some(Boolean);
-    // In the words the facts of a job use, so they compare as they are.
     const mine = mySkills(profile?.known.skills);
     const myAreas = new Set(profile?.known.areas);
 
@@ -127,13 +112,11 @@ export default function JobsPage() {
         }, { replace: true });
     }
 
-    /** Any filter change goes back to the first page. */
     function narrow(next: Picked) {
         setPicked(next);
         paging.setPage(1);
     }
 
-    // Another folder starts at its first page.
     useEffect(() => {
         paging.setPage(1);
         setChosen(undefined);
@@ -146,8 +129,6 @@ export default function JobsPage() {
         }
     }, [piles]);
 
-    // The reading pane is never empty while there is something to read.
-    // While another list loads, the rows are still those of the last one.
     const firstId = isPlaceholderData ? undefined : rows[0]?.id;
     useEffect(() => {
         if (firstId && !selectedId && matchMedia('(min-width: 1024px)').matches) {
@@ -161,7 +142,6 @@ export default function JobsPage() {
         select(null);
     }
 
-    /** Keeps the version being read and puts the others away. */
     async function dropVersions(others: Job[]) {
         for (const { id } of others) {
             await save.mutateAsync({ id, status: 'archived' });
@@ -175,10 +155,6 @@ export default function JobsPage() {
         });
     }
 
-    /**
-     * Changes the status and goes on to the next job: the job leaves
-     * the folder, and the hand stays on the keys.
-     */
     function move(job: Job, to: Status) {
         if (job.status === to) {
             return;
@@ -194,7 +170,6 @@ export default function JobsPage() {
                 toast(t('jobs.moved', { title: job.title, status: t(`status.${to}`) }), {
                     action: {
                         label: t('common.undo'),
-                        // The dates too: applying sets them on the server.
                         onClick: () => save.mutate({
                             id, status: from, applied_on, follow_up_on
                         })
@@ -526,7 +501,6 @@ export default function JobsPage() {
                         onClose={() => setAdding(false)}
                         onAdded={job => {
                             setAdding(false);
-                            // A job added by hand is saved, not new.
                             setParams({ status: 'saved', job: job.id });
                         }}
                     />
@@ -540,7 +514,6 @@ export default function JobsPage() {
     );
 }
 
-/** The inbox in four, with how many wait in each. */
 function Piles({ counts, pile, onPick }: {
     counts: Record<Pile, number>;
     pile: Pile;
@@ -594,7 +567,6 @@ function Shortcuts() {
     );
 }
 
-/** An empty list says what to do next. */
 function Empty({ inbox, unread, onUnread }: {
     inbox: boolean;
     unread: number;
@@ -629,7 +601,6 @@ function Empty({ inbox, unread, onUnread }: {
     );
 }
 
-/** Shown before there is any job: one button to the next step. */
 function NoJobs() {
     const { t } = useTranslation();
     return (

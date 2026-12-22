@@ -8,40 +8,28 @@ import {
     ask, bold, choose, confirm, dim, mark, paint, spin
 } from './terminal.js';
 
-// When PostgreSQL does not answer, the first run ends before it starts.
-// This looks at what the computer has, offers the ways to fix it, shows
-// each command, and runs only the one that was picked.
-
 const CONTAINER = 'pitjob-db';
-// Not the usual 5432, so it does not fight with another PostgreSQL.
 const DOCKER_PORT = 54329;
 const VERSION = 18;
 const SOCKET = 'postgres:///pitjob?host=/var/run/postgresql';
 const READY_TRIES = 60;
 
-/** What there is on this computer to work with. */
 export interface Found {
     platform: NodeJS.Platform;
     user: string;
     brew: boolean;
-    /** "postgresql@18", when Homebrew has installed one. */
     formula: string;
     apt: boolean;
-    /** A PostgreSQL server is installed, on Linux. */
     server: boolean;
     docker: 'running' | 'stopped' | 'missing';
-    /** The container made by an earlier run is there. */
     container: boolean;
 }
 
 export interface Fix {
     label: string;
-    /** The commands, as shown and as run. */
     commands: string[][];
-    /** Where the database is after it, when not the usual place. */
     db?: string;
     env?: Record<string, string>;
-    /** One that may fail because it was done before. */
     optional?: number;
 }
 
@@ -69,7 +57,6 @@ async function look(): Promise<Found> {
         platform,
         user: os.userInfo().username,
         brew: brewed !== null,
-        // The newest, when there is more than one.
         formula: (brewed ?? '').split('\n')
             .filter(name => /^postgresql(@\d+)?$/.test(name))
             .sort().pop() ?? '',
@@ -82,18 +69,12 @@ async function look(): Promise<Found> {
     };
 }
 
-/**
- * The ways to have a PostgreSQL, the least work first.
- *
- * @param refused - it answers, and does not let this user in
- */
 export function fixesFor(
     found: Found, refused: boolean, password: string
 ): Fix[] {
     const { platform, user, brew, formula, apt, server } = found;
     const linux = platform === 'linux';
     const fixes: Fix[] = [];
-    // On Linux only the user "postgres" gets in at first.
     const role = [
         'sudo', '-u', 'postgres', 'createuser', '--createdb', user
     ];
@@ -138,7 +119,6 @@ export function fixesFor(
 
     if (found.docker === 'running') {
         if (found.container) {
-            // It was picked before, so it goes over the others.
             fixes.unshift({
                 label: 'Start the one pitjob made in Docker',
                 commands: [['docker', 'start', CONTAINER]]
@@ -151,8 +131,6 @@ export function fixesFor(
                     '--restart', 'unless-stopped',
                     '-p', `127.0.0.1:${DOCKER_PORT}:5432`,
                     '-v', 'pitjob-data:/var/lib/postgresql',
-                    // With no value here, Docker takes it from `env`, and
-                    // the password stays out of the screen.
                     '-e', 'POSTGRES_PASSWORD',
                     `postgres:${VERSION}`
                 ]],
@@ -165,7 +143,6 @@ export function fixesFor(
     return fixes;
 }
 
-/** Where to get it by hand, when nothing here can install it. */
 function byHand({ platform, docker }: Found): string {
     const site = platform === 'darwin'
         ? 'Postgres.app, from https://postgresapp.com,'
@@ -190,41 +167,34 @@ function run(
     });
 }
 
-/** What is wrong with the connection, or null when it works. */
 async function problem(url?: string): Promise<unknown> {
     const client = new pg.Client({
         ...url ? { connectionString: url } : { database: 'pitjob' },
         connectionTimeoutMillis: 5000
     });
-    // A server that is still starting closes the connection later.
     client.on('error', err => console.warn('[db]', err.message));
     try {
         await client.connect();
         return null;
     } catch (err) {
-        // The database does not exist yet: the server is fine.
         return (err as { code?: string }).code === '3D000' ? null : err;
     } finally {
         await client.end().catch(err => console.warn('[db]', err.message));
     }
 }
 
-/** The server answers, and does not like who is asking. */
 export function isRefused(err: unknown): boolean {
     const { code = '', message = '' } = err as NodeJS.ErrnoException;
     return /^28/.test(code)
-        // What pg says when the server wants a password and has none.
         || /password must be a string/.test(message);
 }
 
-/** The kind of error this can help with. */
 export function isFixable(err: unknown): boolean {
     const { code = '' } = err as NodeJS.ErrnoException;
     return isRefused(err)
         || ['ECONNREFUSED', 'ENOENT', 'ENOTFOUND', 'ETIMEDOUT'].includes(code);
 }
 
-/** Just installed or just started takes some seconds to answer. */
 async function waitFor(url: string | undefined): Promise<unknown> {
     let last = await problem(url);
     for (let at = 1; at < READY_TRIES && last && !isRefused(last); at++) {
@@ -234,10 +204,6 @@ async function waitFor(url: string | undefined): Promise<unknown> {
     return last;
 }
 
-/**
- * Goes on until there is a database to use, and gives its address, or
- * undefined for the usual place. Saved, so it asks only once.
- */
 export async function setUpDatabase(
     first: unknown, saved?: string
 ): Promise<string | undefined> {
@@ -295,8 +261,6 @@ export async function setUpDatabase(
             }
         ]);
 
-        // Enter picks the first of the list, and it may install: what
-        // is about to run is said again, and waits for a yes.
         if (picked.starts) {
             console.log('');
             console.log('This runs on your computer:');
@@ -310,7 +274,6 @@ export async function setUpDatabase(
 
         try {
             const next = await picked.act();
-            // An address with a typo will not start to work later.
             const waiting = spin('Waiting for it to answer');
             try {
                 err = await (picked.starts ? waitFor(next) : problem(next));
@@ -319,7 +282,6 @@ export async function setUpDatabase(
             }
             url = next;
         } catch (error) {
-            // The command already said why, right above.
             console.log(paint('red', (error as Error).message));
             continue;
         }

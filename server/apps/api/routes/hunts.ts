@@ -12,10 +12,6 @@ const huntInput = z.object({
     score: z.boolean().default(true)
 });
 
-/**
- * Mounted on /api/hunts. To start and to stop one it asks the jobhunter;
- * how it goes is in the database, with the jobhunter there or not.
- */
 export function huntRoutes(db: Knex, jobhunter: Jobhunter): Router {
     const router = Router();
     const hunts = new HuntModel(db);

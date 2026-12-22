@@ -16,7 +16,6 @@ import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
 import { statsRoutes } from './routes/stats.js';
 
-/** The API, without the web app. */
 export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
     const app = makeApp();
 
@@ -40,7 +39,6 @@ export async function startApi({ db, port, jobhunter, dev = false }: {
     db: Knex;
     port: number;
     jobhunter: Jobhunter;
-    /** Serves web/ through Vite, with hot reload. */
     dev?: boolean;
 }): Promise<{ port: number }> {
     const app = makeApi(db, jobhunter);

@@ -11,10 +11,8 @@ import { readBoard, readBoards, withoutBoard } from '@shared/boards';
 import type { Settings } from '@shared/settings';
 
 const FEW = 8;
-// Enough read to say a company is not hiring for this profile.
 const ENOUGH = 20;
 
-/** The companies whose own job pages are read on every hunt. */
 export function BoardSettings({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const change = useChangeSettings();
@@ -163,7 +161,6 @@ export function BoardSettings({ settings }: { settings: Settings }) {
     );
 }
 
-/** Finds the job page of a company and shows it before following. */
 function AddBoard({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const change = useChangeSettings();

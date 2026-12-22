@@ -36,7 +36,6 @@ const DB_ENV = 'PITJOB_DATABASE_URL';
 const COMMANDS = [
     'site', 'jobhunter', 'mcp', 'setup', 'hunt', 'status', 'doctor', 'help'
 ];
-// What the shell gets back: 0 is fine, 1 is something that failed.
 const BAD_USAGE = 2;
 const INTERRUPTED = 130;
 
@@ -118,9 +117,7 @@ function readFlags() {
             db: { type: 'string', default: env.database },
             open: { type: 'boolean', default: true },
             json: { type: 'boolean', default: false },
-            // Serves web/ through Vite, with hot reload.
             dev: { type: 'boolean', default: false },
-            // For the jobhunter that the site starts by itself.
             attached: { type: 'boolean', default: false },
             version: { type: 'boolean', short: 'v' },
             help: { type: 'boolean', short: 'h' }
@@ -128,10 +125,6 @@ function readFlags() {
     });
 }
 
-/**
- * What to do about the errors someone will run into. The same ones are
- * in the README, under "If something breaks".
- */
 function explain(err: unknown, port?: string): string {
     const { code, message } = err as NodeJS.ErrnoException;
     switch (code) {
@@ -174,18 +167,12 @@ function explain(err: unknown, port?: string): string {
     }
 }
 
-/** Unknown commands and flags: nothing was done. */
 function refuse(message: string): never {
     console.error(`${paint('red', message, process.stderr)}\n`
         + 'To see what there is: pitjob --help');
     process.exit(BAD_USAGE);
 }
 
-/**
- * Opens the database, and when there is none to open, helps to get one.
- * An address given by hand is not replaced: what is wrong with it is
- * for the person to see.
- */
 async function connect(
     given?: string
 ): Promise<{ db: Knex; url: string | undefined }> {
@@ -201,17 +188,14 @@ async function connect(
     }
 }
 
-/** A database as it is: nothing is created, and nothing migrated. */
 function look(url: string | undefined): Knex {
     return knex({
         client: 'pg',
         connection: connectionOf(url),
-        // It also throws what it would write here.
         log: { warn() {}, error() {} }
     });
 }
 
-/** No such database, table or column: it is `notSetUp`. */
 function unready(err: unknown): unknown {
     const { code = '' } = err as { code?: string };
     return ['3D000', '42P01', '42703'].includes(code)
@@ -219,10 +203,6 @@ function unready(err: unknown): unknown {
         : err;
 }
 
-/**
- * For the commands that only look: no database and no table is created
- * here. A database that is not ready says so, as `notSetUp`.
- */
 async function peek<T>(
     given: string | undefined, read: (db: Knex) => Promise<T>
 ): Promise<T> {
@@ -236,17 +216,10 @@ async function peek<T>(
     }
 }
 
-/**
- * `pitjob mcp`. Who starts it is an AI app, with nobody at a terminal
- * to ask or to read: it asks nothing, and it is up whatever the state
- * of the database, which each tool tells when used.
- */
 async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
     const url = flags.db || readConfig().db;
     const port = flags.http ? Number(env.mcpPort) : undefined;
     if (port === undefined) {
-        // The AI app reads the output as the protocol, so what any
-        // other code prints goes where the errors go.
         console.log = console.error;
     }
     const db = look(url);
@@ -259,14 +232,12 @@ async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
         }
     });
     if (port === undefined) {
-        // The AI app closed it.
         await db.destroy();
         return;
     }
     console.log(`mcp on http://127.0.0.1:${port}/mcp`);
 }
 
-/** `pitjob doctor`: 1 when something has to be fixed before it runs. */
 async function doctor(flags: { db?: string; port: string; json: boolean }) {
     const checking = spin('Looking');
     const checks = await examine({
@@ -294,7 +265,6 @@ async function doctor(flags: { db?: string; port: string; json: boolean }) {
     process.exitCode = failed ? 1 : 0;
 }
 
-/** `pitjob status`: the numbers, with nothing started. */
 async function status(flags: { db?: string; json: boolean }) {
     const now = await peek(flags.db, async db => {
         const settings = await db<StoredSettings>('settings').first('id');
@@ -314,7 +284,6 @@ async function status(flags: { db?: string; json: boolean }) {
         : '  The jobhunter is off: pitjob starts it.'), ''].join('\n'));
 }
 
-/** `pitjob hunt`: the same search as the button, in the terminal. */
 async function hunt(
     db: Knex, jobhunter: Jobhunter, keeper: Keeper, web: boolean
 ): Promise<void> {
@@ -331,7 +300,6 @@ async function hunt(
         if ((err as { code?: string }).code !== 'busy' || !last) {
             throw err;
         }
-        // The one that is running is as good as a new one.
         ({ id } = last);
         starting.keep(dim('  A search was already running: this is it.'));
     } finally {
@@ -366,10 +334,6 @@ async function hunt(
         : ended.status === 'stopped' ? INTERRUPTED : 1;
 }
 
-/**
- * The first lines of `pitjob`. Until there is a resume, the steps that
- * are left; from then on, where the search stands.
- */
 async function welcome(
     db: Knex, jobhunter: Jobhunter, address: string, url?: string
 ): Promise<string[]> {
@@ -410,7 +374,6 @@ async function main(): Promise<void> {
     try {
         parsed = readFlags();
     } catch (err) {
-        // "Unknown option '--x'. To specify a positional argument…"
         refuse((err as Error).message.split('. ')[0].replace(/\.?$/, '.'));
     }
     const { values: flags, positionals: [command] } = parsed;
@@ -423,7 +386,6 @@ async function main(): Promise<void> {
         return;
     }
 
-    // Before the database: a typo should not create one.
     if (command && !COMMANDS.includes(command)) {
         const meant = closest(command, COMMANDS);
         refuse(`Unknown command "${command}".`
@@ -454,8 +416,6 @@ async function main(): Promise<void> {
         const { id, provider } = await new SettingsModel(db).get();
         const jobhunter = new Jobhunter(jobhunterPort, id);
         const keeper = new Keeper(jobhunter, url);
-        // The browser asks on its own the first time. A search in the
-        // terminal has no browser, so it asks here.
         const isMissing = command === 'hunt' && provider === 'none' && canAsk();
         if (command === 'setup' || isMissing) {
             await askForAi(db);
@@ -478,7 +438,6 @@ async function main(): Promise<void> {
             void keeper.watch();
         }
         const address = `http://localhost:${port}`;
-        // First, so that it loads while the terminal says the rest.
         const opening = flags.open ? open(address) : null;
 
         console.log((await welcome(db, jobhunter, address, url)).join('\n'));

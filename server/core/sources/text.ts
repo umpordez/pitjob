@@ -20,35 +20,29 @@ export function decodeEntities(text: string): string {
     });
 }
 
-/** HTML to plain text: blocks become lines, the rest is dropped. */
 export function toText(html: string): string {
     const text = html
         .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
         .replace(/<li[^>]*>(\s*<p[^>]*>)?/gi, '\n- ')
-        // Hacker News opens paragraphs and never closes them.
         .replace(/<p[^>]*>/gi, '\n\n')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/(p|div|h[1-6]|ul|ol|tr|section|blockquote)>/gi, '\n\n')
-        // A quoted attribute may have a ">" in it.
         .replace(/<\/?[a-z](?:"[^"]*"|'[^']*'|[^'">])*>/gi, '')
         .replace(/<[^>]+>/g, '');
     return decodeEntities(text)
         .replace(/[ \t\r\f\v ]+/g, ' ')
         .replace(/ ?\n ?/g, '\n')
-        // Lists of icons and menus leave a mark with nothing on it.
         .replace(/^- ?$/gm, '')
         .replace(/\n{3,}/g, '\n\n')
         .trim()
         .slice(0, MAX_DESCRIPTION);
 }
 
-/** "2026-12-31" out of an ISO date, an RSS date or a Unix time. */
 export function toDate(value: string | number | null | undefined):
     string | null {
     if (value === null || value === undefined || value === '') {
         return null;
     }
-    // Seconds, unless it is too big to be anything but milliseconds.
     const date = typeof value === 'number'
         ? new Date(value < 1e11 ? value * 1000 : value)
         : new Date(value);
@@ -57,7 +51,6 @@ export function toDate(value: string | number | null | undefined):
         : date.toISOString().slice(0, 10);
 }
 
-/** "USD 90,000 - 120,000 / year", or '' without numbers. */
 export function toSalary(
     min: number | null | undefined,
     max: number | null | undefined,
@@ -75,7 +68,6 @@ export function toSalary(
     ].filter(Boolean).join(' ');
 }
 
-/** The children of an XML element, enough for an RSS <item>. */
 export function xmlItems(xml: string): Record<string, string>[] {
     return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, item]) => {
         const fields: Record<string, string> = {};

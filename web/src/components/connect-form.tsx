@@ -15,7 +15,6 @@ const KEY_PAGES: Partial<Record<Keyed, string>> = {
     deepseek: 'https://platform.deepseek.com/api_keys'
 };
 
-// The usual ones, so nobody has to look the address up.
 const SERVERS = [
     { label: 'Ollama', value: 'http://localhost:11434/v1' },
     { label: 'LM Studio', value: 'http://localhost:1234/v1' },
@@ -23,11 +22,9 @@ const SERVERS = [
     { label: 'Groq', value: 'https://api.groq.com/openai/v1' }
 ];
 
-/** Asks for what a provider needs, and checks it before saving. */
 export function ConnectForm({ provider, settings, use, onDone }: {
     provider: Keyed;
     settings: Settings;
-    /** Make it the AI of the app too. */
     use: boolean;
     onDone?: () => void;
 }) {

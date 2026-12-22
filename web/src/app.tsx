@@ -51,7 +51,6 @@ import WelcomePage, { hasSkippedWelcome } from '@/pages/welcome';
 import { lastUpdate } from '@shared/hunts';
 import { APPLIED, type Status } from '@shared/jobs';
 
-// The first run is read from top to bottom: a column in the middle.
 const PAGES = [
     { path: '/pipeline', Page: PipelinePage },
     { path: '/hunt', Page: HuntPage },
@@ -63,11 +62,9 @@ const PAGES = [
     { path: '/welcome', Page: WelcomePage, narrow: true }
 ];
 
-/** The page of the address, or what went wrong drawing it. */
 function Pages() {
     const { pathname } = useLocation();
     return (
-        // The key gives the next page a clean start.
         <ErrorBoundary key={pathname}>
             <Routes>
                 <Route path="/jobs" element={<JobsPage />} />
@@ -118,7 +115,6 @@ function Column({ narrow, children }: { narrow?: boolean; children: ReactNode })
     );
 }
 
-/** Until there is an AI and a profile, every page leads to the wizard. */
 function FirstRun() {
     const { pathname } = useLocation();
     const { data: setup } = useSetup();
@@ -139,10 +135,6 @@ const FOLDERS: { status: Status; icon: LucideIcon }[] = [
 ];
 const IN_PIPELINE: string[] = ['applied', 'interview', 'offer', 'rejected'];
 
-/**
- * In the order of a job search: find, choose, follow what was sent.
- * Then what is about the person.
- */
 function Sidebar() {
     const { t } = useTranslation();
     const { pathname } = useLocation();
@@ -206,7 +198,6 @@ function Sidebar() {
                 to="/pipeline"
                 icon={Columns3}
                 label={t('nav.pipeline')}
-                // The lists its columns open are part of it.
                 current={onJobs && IN_PIPELINE.includes(folder)}
             >
                 {due > 0 && (
@@ -243,12 +234,10 @@ function Sidebar() {
     );
 }
 
-/** Opens the assistant beside the page. */
 function Ask() {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const { open, setOpen, run, show } = useAssistant();
-    // There it is the page itself, so it asks something new.
     const onChat = pathname === '/chat';
     return (
         <button

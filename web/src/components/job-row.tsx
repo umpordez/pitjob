@@ -10,13 +10,8 @@ import { APPLIED, type Job } from '@shared/jobs';
 
 const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
 
-/**
- * What it takes to choose which one to open, and no more. Color only
- * for what decides: is it fresh, does it pay, can they be hired.
- */
 export function JobRow({ job, others, selected, onSelect }: {
     job: Job;
-    /** How many more versions of it there are. */
     others: number;
     selected: boolean;
     onSelect: () => void;
@@ -25,7 +20,6 @@ export function JobRow({ job, others, selected, onSelect }: {
     const facts = useFactsLine()(job);
     const pay = payOf(job);
     const closed = !!job.utc_closed_on;
-    // Once it went, when it went matters more than when it was posted.
     const sent = APPLIED.some(status => status === job.status) && job.applied_on;
     return (
         <button
@@ -33,7 +27,6 @@ export function JobRow({ job, others, selected, onSelect }: {
             aria-current={selected}
             onClick={onSelect}
             ref={element => {
-                // j and k can walk past the edge of the screen.
                 if (selected) {
                     element?.scrollIntoView({ block: 'nearest' });
                 }

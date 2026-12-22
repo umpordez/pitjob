@@ -14,17 +14,14 @@ import {
 } from '@shared/history';
 
 const STEP = 50;
-// "3 days ago" says more than a date, up to here.
 const RECENT_DAYS = 6;
 
-/** The day it happened where the person is, as "2026-12-31". */
 function dayOf(utc: string): string {
     const when = new Date(utc);
     return new Date(Date.UTC(when.getFullYear(), when.getMonth(), when.getDate()))
         .toISOString().slice(0, 10);
 }
 
-/** What the person did with the jobs, day by day, the newest first. */
 export default function HistoryPage() {
     const { t } = useTranslation();
     const [group, setGroup] = useState<HistoryGroup>();

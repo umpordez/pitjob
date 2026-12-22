@@ -40,8 +40,6 @@ export const jobicy: Source = {
     id: 'jobicy',
     label: 'Jobicy',
     url: 'https://jobicy.com',
-    // The newest developer jobs anywhere, then the ones for Latin
-    // America, which the first list rarely reaches.
     async find(_profile, signal) {
         const all = parse(await getJson(API, signal));
         await pause(signal);

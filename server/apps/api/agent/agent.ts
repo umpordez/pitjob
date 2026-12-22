@@ -7,20 +7,13 @@ import {
     failure, takes, whole, type Tool
 } from '../../../core/tools.js';
 
-// The loop of the assistant. It asks the AI what to do next, does it,
-// and asks again with what came back, until there is an answer. It
-// goes through the same `ask` as everything else, so it works with
-// any AI picked in Settings.
-
 const MAX_ROUNDS = 10;
 const MAX_RESULT = 24_000;
-// Older messages are left out of the question.
 const MAX_HISTORY = 20;
 
 const turn = z.object({
     calls: z.array(z.object({
         tool: z.string(),
-        /** JSON text: each tool takes a shape of its own. */
         input: z.string()
     })),
     reply: z.string()
@@ -36,7 +29,6 @@ export interface Conversation {
     profile: Profile;
     history: ChatMessage[];
     text: string;
-    /** The job on screen. */
     job?: Job;
     counts: Record<string, number>;
 }
@@ -120,7 +112,6 @@ ${results.length
     : ''}`;
 }
 
-/** Runs one message to its answer, telling each step as it happens. */
 export async function converse(
     ai: Ai, tools: Tool[], conversation: Conversation, signal: AbortSignal,
     tell: {
@@ -138,7 +129,6 @@ export async function converse(
         const { calls, reply } = await ai.ask({
             prompt: prompt(conversation, tools, done, last),
             schema: turn,
-            // Someone is waiting for it on the screen.
             effort: 'low',
             signal
         });
@@ -147,7 +137,6 @@ export async function converse(
                 text: reply.trim() || 'I could not finish this one.', steps
             };
         }
-        // One after the other: two changes to the same job would race.
         for (const call of calls) {
             signal.throwIfAborted();
             const tool = tools.find(({ name }) => name === call.tool);
@@ -164,7 +153,6 @@ export async function converse(
                 result = JSON.stringify(await tool.run(input, signal));
             } catch (err) {
                 signal.throwIfAborted();
-                // The AI reads why and tries another way.
                 result = `Failed: ${failure(err)}`;
                 console.warn(`[chat] ${call.tool}: ${result}`);
                 ok = false;

@@ -1,4 +1,3 @@
-/** The languages of the app, with the name that the AI knows them by. */
 export const LANGUAGES = {
     en: { name: 'English', flag: '🇺🇸', inEnglish: 'English' },
     'pt-BR': {

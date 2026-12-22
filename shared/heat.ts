@@ -1,27 +1,18 @@
 import type { Heat } from './jobs.js';
 import * as words from './heat-words.js';
 
-// Is this posting still worth the time? How long it has been up settles
-// it, alone, so the level and its reason never disagree. What the text
-// says is told next to it and moves nothing. The sources, and what is
-// only judgement: doc/research/hot-and-cold-jobs.md.
-
 export interface Postable {
     title: string;
     description: string;
-    /** "greenhouse:acme", "remoteok", "web"… */
     source: string;
     hirer: string | null;
-    /** The earliest date a site gave. */
     first_posted_on: string | null;
     posted_on: string | null;
-    /** When it was first seen. */
     utc_created_on: string | Date;
     reposts: number;
     pool: boolean;
 }
 
-/** Each has a text under `heatWhy` in i18n. */
 export const HEAT_CODES = [
     'first_week', 'still_hiring', 'past_usual_time', 'no_date_seen_today',
     'no_date_seen_days_ago', 'created_not_published', 'date_of_the_board',
@@ -43,12 +34,10 @@ export interface HeatReason {
 
 export interface Temperature {
     heat: Heat;
-    /** First what explains the level, then what else is known. */
     why: HeatReason[];
 }
 
 const WEEK = 7;
-// Hiring takes about forty days.
 const MONTH = 30;
 const DAY = 86_400_000;
 
@@ -58,7 +47,6 @@ const daysSince = (date: string | Date, now: Date) =>
 const pick = (signs: [boolean, HeatReason][]) =>
     signs.filter(([applies]) => applies).map(([, reason]) => reason);
 
-/** What looks like a scam. Empty when it is not enough. */
 function scamSigns(text: string): HeatReason[] {
     if (words.PAY_TO_WORK.test(text)) {
         return [{ code: 'scam_asks_you_to_pay' }];
@@ -76,7 +64,6 @@ function scamSigns(text: string): HeatReason[] {
     return signs.length > 1 ? signs : [];
 }
 
-/** The level by age alone. */
 function levelOf(
     age: number, undated: HeatReason | null
 ): [Heat, HeatReason] {
@@ -91,10 +78,6 @@ function levelOf(
         : ['warm', { code: 'still_hiring' }];
 }
 
-/**
- * @param opened - engineering jobs the same company opened in the last
- *     two weeks, when its board is followed
- */
 export function heatOf(
     job: Postable, opened = 0, now = new Date()
 ): Temperature {
@@ -103,8 +86,6 @@ export function heatOf(
     const seen = daysSince(job.utc_created_on, now);
     const date = job.first_posted_on ?? job.posted_on;
     const told = date ? daysSince(date, now) : 0;
-    // Lever gives the day the record was made, often years before it
-    // went up: a recent one says something, an old one does not.
     const isMade = system === 'lever' && told > MONTH;
     const age = isMade ? seen : Math.max(seen, told);
     const isUrgent = words.URGENT.test(text);
@@ -117,7 +98,6 @@ export function heatOf(
         [job.pool || words.POOL_TITLE.test(job.title)
             || words.NOT_OPEN.test(text), { code: 'talent_pool' }]
     ])];
-    // Age alone is not one: good companies hire for the same job all year.
     const hints = pick([
         [age > 90, { code: 'open_for_days', count: age }],
         [job.reposts > 1, reposted],

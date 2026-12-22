@@ -6,11 +6,6 @@ import { VERSIONS, type Mcp } from './server.js';
 
 const HERE = ['localhost', '127.0.0.1'];
 
-/**
- * A page of another site, open in the browser of this computer, could
- * post here. The browser says where a request comes from, and only a
- * page of this computer gets in. An AI app is not a page and sends none.
- */
 const fromHere: RequestHandler = (req, _res, next) => {
     const origin = req.get('Origin');
     if (origin && !HERE.includes(URL.parse(origin)?.hostname ?? '')) {
@@ -19,16 +14,9 @@ const fromHere: RequestHandler = (req, _res, next) => {
     next();
 };
 
-/**
- * MCP for the AI apps that connect to an address ("Streamable HTTP"):
- * each message is a POST to /mcp, answered with JSON. Nothing is kept
- * between two of them, so it has no stream to open and no session to
- * end. `health`: who answers on the port, for the site to tell.
- */
 export function makeMcpHttp(
     mcp: Mcp, health: () => Promise<object>
 ): Express {
-    // An AI app sends what it was given whole, as the export of SayK.
     const app = makeApp('16mb');
     app.use(fromHere);
 
@@ -41,8 +29,6 @@ export function makeMcpHttp(
         if (version && !VERSIONS.includes(version)) {
             throw new HttpError('invalid', 400, `MCP ${version} is unknown`);
         }
-        // The id is only a name for who asks, given on the first
-        // message: with it a call can be cancelled by who made it.
         const isFirst = req.body?.method === 'initialize';
         const client = isFirst
             ? randomUUID()
@@ -58,7 +44,6 @@ export function makeMcpHttp(
         res.json(reply);
     });
 
-    // GET would open a stream and DELETE end a session: there is neither.
     app.all('/mcp', (_req, res) => {
         res.set('Allow', 'POST').status(405)
             .json({ ok: false, code: 'invalid', detail: 'Only POST' });

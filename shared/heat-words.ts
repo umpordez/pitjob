@@ -1,8 +1,4 @@
-/* eslint-disable @stylistic/max-len -- one wording per line, as tried in
-   doc/research/hot-and-cold-jobs.md: split, they cannot be compared. */
-
-// What postings say, in English and Portuguese, that tells if there is
-// a seat to fill. Run them on text with its spaces collapsed.
+/* eslint-disable @stylistic/max-len */
 
 export const POOL_TITLE = /\b(?:talent (?:pool|community|pipeline|bank|network)|general (?:application|interest)|open application|future (?:opportunit(?:y|ies)|openings?|roles?)|expressions? of interest|speculative application|evergreen|always hiring)\b|banco de (?:talentos|curr[íi]culos)|candidatura espont[âa]nea|cadastro (?:de )?reserva|vagas? futuras?/i;
 export const NOT_OPEN = /\b(?:not (?:for |tied to )?(?:an? )?(?:current|existing|active) (?:vacancy|opening)|future opportunity that may not|proactively building (?:our|a) pipeline|building (?:our|a) talent (?:pool|pipeline)|join(?:ing)? our talent (?:pool|community)|this is an evergreen|anticipate (?:beginning )?(?:formal )?hiring (?:next|later|in))\b|n[ãa]o (?:se trata de|[ée]) uma vaga (?:aberta|imediata)|para (?:futuras (?:vagas|oportunidades)|oportunidades futuras)|forma[çc][ãa]o de banco/i;

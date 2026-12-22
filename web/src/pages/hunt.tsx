@@ -33,7 +33,6 @@ const WAYS = [
 const BEST = 6;
 const DAY = 24 * 60 * 60 * 1000;
 
-/** LinkedIn's own search: remote, the last 7 days, newest first. */
 function linkedInSearch(title: string, place: string): string {
     return 'https://www.linkedin.com/jobs/search/?' + new URLSearchParams({
         keywords: title, location: place, f_WT: '2', f_TPR: 'r604800', sortBy: 'DD'
@@ -47,7 +46,6 @@ export default function HuntPage() {
     const { data: profile } = useProfile();
     const start = useStartHunt();
     const stop = useStopHunt();
-    // The hunt on screen: the one clicked in the history, or the latest.
     const [picked, setPicked] = useState<string>();
     const shownId = picked ?? data?.rows[0]?.id;
     const { data: polled } = useHunt(shownId);
@@ -55,13 +53,11 @@ export default function HuntPage() {
 
     const hasAi = !!settings && settings.provider !== 'none';
     const canWeb = !!settings?.can_search;
-    // The one running, even with an older one on screen.
     const live = shown?.status === 'running'
         ? shown
         : data?.rows.find(hunt => hunt.status === 'running' && hunt.id !== shownId);
     const running = data?.running || !!live;
 
-    // When a hunt ends there are new jobs, and the history changed.
     const status = polled?.status;
     useEffect(() => {
         if (status && status !== 'running') {
@@ -130,7 +126,6 @@ export default function HuntPage() {
                                             )}
                                         >
                                             <td className="p-2">
-                                                {/* For the keyboard: the row takes the click. */}
                                                 <button type="button" className="text-left">
                                                     {formatDateTime(hunt.utc_created_on)}
                                                 </button>
@@ -214,7 +209,6 @@ function StatusTag({ status }: { status: HuntStatus }) {
     return <Tag tone={STATUS_TONES[status]}>{t(`huntStatus.${status}`)}</Tag>;
 }
 
-/** One way to search: how long ago it ran, what came, and run it again. */
 function Way({ id, icon: Icon, last, off, disabled, onStart }: {
     id: typeof WAYS[number]['id'];
     icon: LucideIcon;
@@ -227,7 +221,6 @@ function Way({ id, icon: Icon, last, off, disabled, onStart }: {
     const now = useNow();
     const quick = id === 'quick';
     const when = last && formatAgo(last.utc_finished_on ?? last.utc_created_on, now);
-    // Jobs go cold fast: a day without looking is worth a color.
     const old = quick && !!last && now - new Date(last.utc_created_on).getTime() > DAY;
     return (
         <div className="flex flex-wrap items-center gap-4 p-5">
@@ -270,7 +263,6 @@ function Way({ id, icon: Icon, last, off, disabled, onStart }: {
     );
 }
 
-/** Takes the place of the two ways while one of them runs. */
 function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
     const { t } = useTranslation();
     return (
@@ -297,14 +289,12 @@ function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
     );
 }
 
-/** "4 min" or "50 s": how long a hunt ran, or has been running. */
 function duration(hunt: Hunt): string {
     const end = hunt.utc_finished_on ? new Date(hunt.utc_finished_on).getTime() : Date.now();
     const seconds = Math.max(0, Math.round((end - new Date(hunt.utc_created_on).getTime()) / 1000));
     return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
 }
 
-/** What one hunt did: four numbers, the best jobs, the rest a click away. */
 function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
     const { t } = useTranslation();
     const failed = hunt.sources.filter(source => source.error).length;
@@ -352,7 +342,6 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
                         </tbody>
                     </table>
                 )}
-                {/* Newest on top, so a running hunt needs no scrolling. */}
                 <ol className="mt-3 max-h-80 space-y-1 overflow-y-auto text-sm">
                     {[...hunt.log].reverse().map((line, index) => (
                         <li
@@ -374,10 +363,6 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
     );
 }
 
-/**
- * The jobs are the answer: the best ones it brought, to open. Only
- * for the last hunt: it lists what came in since it started.
- */
 function Best({ hunt }: { hunt: Hunt }) {
     const { t } = useTranslation();
     const running = hunt.status === 'running';

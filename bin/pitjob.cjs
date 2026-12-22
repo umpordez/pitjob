@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 
-// What `pitjob` and `npx pitjob` run first. It is written to be read by
-// any Node, so that an old one gets a sentence and not a syntax error
-// from somewhere inside the app. Keep it in step with `engines`.
 var NODE = [22, 12];
 
 var have = process.versions.node.split('.').map(Number);

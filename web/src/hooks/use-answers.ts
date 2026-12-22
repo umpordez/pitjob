@@ -13,7 +13,6 @@ export function useAnswers() {
     });
 }
 
-/** Creates without an id, changes with one. */
 export function useSaveAnswer() {
     return useMutation({
         mutationFn: ({ id, ...data }: AnswerInput & { id?: string }) => id

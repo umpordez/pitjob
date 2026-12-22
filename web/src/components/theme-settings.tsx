@@ -47,10 +47,6 @@ export function ThemeSettings() {
     );
 }
 
-/**
- * A job of the inbox in the colors of the theme. It uses the variables
- * directly: classes such as bg-background keep the colors of the page.
- */
 function Preview({ palette, isDark }: { palette: Palette; isDark: boolean }) {
     return (
         <span

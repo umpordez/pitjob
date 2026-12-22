@@ -7,7 +7,6 @@ const css = fs.readFileSync(
     new URL('../web/src/themes.css', import.meta.url), 'utf8'
 );
 
-/** The colors inside the first block that starts with this selector. */
 function colorsOf(selector: string): Record<string, string> {
     const start = css.indexOf(`${selector} {`);
     assert.notEqual(start, -1, `${selector} is missing`);
@@ -27,7 +26,6 @@ function light(color: string): number {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** The color of a tint such as bg-go/10 over another color. */
 function tint(ink: string, on: string): string {
     return '#' + [1, 3, 5].map(at => {
         const [over, under] = [ink, on].map(color =>
@@ -42,7 +40,6 @@ function contrast(one: string, other: string): number {
     return (high + 0.05) / (low + 0.05);
 }
 
-// 4.5 is what WCAG AA asks of small text.
 for (const name of Object.keys(PALETTES)) {
     test(`theme ${name}: every text can be read`, () => {
         const blocks = [
@@ -54,7 +51,6 @@ for (const name of Object.keys(PALETTES)) {
             const pairs = [
                 'text', 'quiet', 'action', 'go', 'maybe', 'no', 'blocker'
             ].flatMap(ink => ['background', 'raised'].map(on => [ink, on]));
-            // A tag or a score: its color over a tint of itself.
             for (const ink of ['go', 'maybe', 'blocker', 'action']) {
                 const name = `raised with ${ink}`;
                 colors[name] = tint(colors[ink], colors.raised);

@@ -8,7 +8,6 @@ import { useNow } from '@/hooks/use-now';
 import { cn, formatAgo, formatDateTime } from '@/lib/utils';
 import type { Chat } from '@shared/chat';
 
-/** Every past conversation, the last one used first, and a new one. */
 export function ChatList({ onPick }: { onPick: () => void }) {
     const { t } = useTranslation();
     const confirm = useConfirm();

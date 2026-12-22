@@ -3,12 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 
-// Everything else is in the database. This is how to get to it.
 const config = z.object({ db: z.string().optional() });
 
 export type Config = z.infer<typeof config>;
 
-/** The folder of pitjob in the home of the person. */
 export function fileFor(name: string): string {
     const home = process.env.XDG_CONFIG_HOME
         || (process.platform === 'win32' && process.env.APPDATA)
@@ -33,7 +31,6 @@ export function readConfig(): Config {
     }
 }
 
-/** The address may have a password, so only this user reads the file. */
 export function saveConfig(changes: Config): string {
     const next = { ...readConfig(), ...changes };
     fs.writeFileSync(file(), `${JSON.stringify(next, null, 4)}\n`, {

@@ -36,7 +36,6 @@ test('database: docker keeps the password out of the screen', () => {
     assert.ok(!docker.commands[0].join(' ').includes('secret'));
     assert.equal(docker.env?.POSTGRES_PASSWORD, 'secret');
     assert.match(docker.db!, /^postgres:\/\/postgres:secret@127\.0\.0\.1:/);
-    // Made before: it is started, and comes first.
     assert.deepEqual(commands({
         ...MAC, docker: 'running', container: true
     })[0], ['docker start pitjob-db']);

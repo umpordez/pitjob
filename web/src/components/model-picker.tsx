@@ -9,13 +9,8 @@ import type { Provider } from '@shared/settings';
 
 const CLAUDE_MODELS = ['fable', 'opus', 'sonnet', 'haiku'] as const;
 
-// A short list shows whole; a longer one gets a search.
 const SHORT = 8;
 
-/**
- * The models the provider lists, to pick with one click. A name that
- * is not on the list can be typed. Needs the key to be saved already.
- */
 export function ModelPicker({ provider, value, onChange }: {
     provider: Provider;
     value: string;
@@ -50,8 +45,6 @@ export function ModelPicker({ provider, value, onChange }: {
         setChanging(false);
     }
 
-    // A long list folds back to the pick; one with nothing picked,
-    // and no default to fall on, stays open.
     if (!short && !changing && (value || hasDefault)) {
         return (
             <div className="space-y-1">
@@ -73,7 +66,6 @@ export function ModelPicker({ provider, value, onChange }: {
 
     const options = [
         ...hasDefault && !typed ? [''] : [],
-        // A saved name the provider does not list still shows as picked.
         ...value && !typed && !models.includes(value) ? [value] : [],
         ...shown
     ];
@@ -96,7 +88,6 @@ export function ModelPicker({ provider, value, onChange }: {
                     onKeyDown={e => {
                         if (e.key === 'Enter' && typed) {
                             e.preventDefault();
-                            // One match left is what Enter means.
                             pick(shown.length === 1 ? shown[0] : typed);
                         } else if (e.key === 'Escape') {
                             setText('');
@@ -110,7 +101,6 @@ export function ModelPicker({ provider, value, onChange }: {
                 aria-label={t('settings.model')}
                 className={cn(
                     'max-h-72 overflow-y-auto',
-                    // A list that scrolls needs to show where it ends.
                     !short && (options.length > 0 || typed) && 'border-y py-1'
                 )}
             >

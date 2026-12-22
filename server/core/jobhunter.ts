@@ -5,14 +5,11 @@ import { HttpError } from './errors.js';
 
 const health = z.object({
     build: z.string(),
-    /** The id of the one row of `settings`: each database has its own. */
     database: z.string(),
     running: z.boolean(),
-    /** Started by the site, which can also replace it. */
     attached: z.boolean()
 });
 
-/** Who answers on the port, and what it is doing. */
 export type Health = z.infer<typeof health>;
 
 const failure = z.object({
@@ -22,13 +19,11 @@ const failure = z.object({
 
 const TIMEOUT = 10_000;
 
-/** How the other apps talk to the one that searches. */
 export class Jobhunter {
     private readonly url: string;
 
     constructor(
         readonly port: number,
-        /** The id of `settings`: a search has to go to the same data. */
         private readonly database: string
     ) {
         this.url = `http://127.0.0.1:${port}`;
@@ -59,7 +54,6 @@ export class Jobhunter {
         return data as T;
     }
 
-    /** null when nobody answers. Throws when it is not our jobhunter. */
     async look(): Promise<Health | null> {
         let answer: unknown;
         try {
@@ -85,12 +79,10 @@ export class Jobhunter {
             + `by ${by}. Set JOBHUNTER_HTTP_PORT to a free one.`);
     }
 
-    /** The same for a page to show: whatever is wrong, it is off. */
     async health(): Promise<Health | null> {
         return this.look().catch(() => null);
     }
 
-    /** Starts in the background: the search is followed in `hunts`. */
     async start(input: HuntInput): Promise<Hunt> {
         if (!await this.look()) {
             throw new HttpError('hunterDown', 503, 'It is not running');
@@ -105,7 +97,6 @@ export class Jobhunter {
         await this.call('POST', `/hunts/${id}/stop`, {});
     }
 
-    /** Only one that the site started, and only between searches. */
     async quit(): Promise<void> {
         await this.call('POST', '/quit', {});
     }

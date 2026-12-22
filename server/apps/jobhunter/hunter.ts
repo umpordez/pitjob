@@ -27,33 +27,19 @@ import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
 const SITES_AT_ONCE = 4;
-// On top of the fixed ones, that sweep the applicant systems.
 const ANGLES = 6;
-// Boards a search came across, followed from then on.
 const NEW_BOARDS = 20;
-// Each one is an AI opening pages for minutes: more at once gets
-// rate limited.
 const AI_AT_ONCE = 3;
-// A first run finds hundreds; the rest is scored on the next one.
 const SCORE_LIMIT = 400;
-// Under this the AI is wasted: of 202 such jobs it read, two were
-// worth a look. "Score" on the job itself still works.
 const MIN_MATCH = 60;
-// A profile with fewer known skills than this is of another trade, and
-// its match says little.
 const SKILLS_TO_MATCH = 3;
-// Companies to look the board of on each search: each is up to twelve
-// requests.
 const LOOKUPS = 12;
 const LOOKUPS_AT_ONCE = 2;
 const KNOWN_LIMIT = 300;
-// Companies the AI reads about after a deep search: a minute each.
 const RESEARCHES = 12;
-// Postings opened again on each search, to see if they are still up.
 const LINK_CHECKS = 150;
 const CHECK_EVERY = 10 * 60 * 1000;
 
-/** Runs the searches, one at a time. */
 export class Hunter {
     private readonly hunts: HuntModel;
     private readonly jobs: JobModel;
@@ -79,7 +65,6 @@ export class Hunter {
         return !!this.current;
     }
 
-    /** Starts in the background and answers right away. */
     async start(
         input: HuntInput
     ): Promise<{ hunt: Hunt; done: Promise<void> }> {
@@ -87,7 +72,6 @@ export class Hunter {
             throw new HttpError('busy', 409, 'A search is already running');
         }
         const abort = new AbortController();
-        // Before anything that waits: two requests can come together.
         const current = { id: '', abort, done: Promise.resolve() };
         this.current = current;
         let profile: Profile;
@@ -137,14 +121,12 @@ export class Hunter {
         }
     }
 
-    /** Stops what is running, and waits until the database knows. */
     async close(): Promise<void> {
         clearInterval(this.timer);
         this.current?.abort.abort();
         await this.current?.done;
     }
 
-    /** Searches again every `auto_hours`, with the site open or not. */
     watch(): void {
         const check = async () => {
             const { auto_hours } = await this.settings.get();
@@ -157,8 +139,6 @@ export class Hunter {
                 && !this.current
                 && since > auto_hours * 60 * 60 * 1000
             ) {
-                // The web search is left for when someone asks: it is
-                // the slow and expensive part.
                 await this.start({ sources: true, web: false, score: true });
             }
         };
@@ -184,7 +164,6 @@ export class Hunter {
             await this.readSites(id, profile, [
                 ...picked, ...boardSources(settings.boards)
             ], say, signal);
-            // After the sites: some of them say where the board is.
             const boards = await this.discover(say, signal);
             if (boards.length) {
                 await this.readSites(
@@ -211,7 +190,6 @@ export class Hunter {
                 );
             }
         }
-        // What came in is read by its words before the AI sees it.
         await this.jobs.fillFacts(profile.known);
         if (input.score) {
             await this.score(
@@ -220,16 +198,11 @@ export class Hunter {
         }
         await this.companies.find(signal);
         await this.checkLinks(say, signal);
-        // Only where the AI was asked to go to the web.
         if (input.web && aiFor(settings).canSearch) {
             await this.lookUp(say, signal);
         }
     }
 
-    /**
-     * A job that came from the web has no site to say it closed: its
-     * link is opened again, so a click does not land on a list of jobs.
-     */
     private async checkLinks(
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
@@ -243,7 +216,6 @@ export class Hunter {
         await say(`${gone} of them closed`);
     }
 
-    /** Who is behind the best of the new jobs. */
     private async lookUp(
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
@@ -265,10 +237,6 @@ export class Hunter {
         });
     }
 
-    /**
-     * A company with a good job on some other site has its own page,
-     * with the rest of its jobs and first: finds it, to follow.
-     */
     private async discover(
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
@@ -364,7 +332,6 @@ export class Hunter {
                     signal
                 });
                 const leads = answer.jobs
-                    // The AI copied it from a page: only one on the web.
                     .filter(job => isPublic(job.url))
                     .map(job => ({
                         ...job,
@@ -400,10 +367,6 @@ export class Hunter {
         return this.follow([...boards], say);
     }
 
-    /**
-     * A company seen hiring is worth reading whole from now on: its
-     * board goes to Settings, where it can be taken out.
-     */
     private async follow(
         found: string[],
         say: (text: string, isError?: boolean) => Promise<void>
@@ -465,7 +428,6 @@ export class Hunter {
                 }
             }
         );
-        // Every batch failed: a wrong key, no credit. Not a quiet "done".
         if (!scored && lastError) {
             throw lastError;
         }

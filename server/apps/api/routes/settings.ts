@@ -16,7 +16,6 @@ const changes = z.object({
     model: z.string().trim().max(100),
     deepseek_scores: z.boolean(),
     sources: z.array(z.string().max(60)).max(100),
-    // Every search adds the boards it came across: it gets long.
     boards: z.string().max(100_000),
     auto_hours: z.number().int().min(0).max(168),
     locale: z.enum(LOCALES),
@@ -35,9 +34,7 @@ const connection = z.object({
     provider: z.enum(KEYED),
     key: key.default(''),
     custom_url: address.default(''),
-    /** Make it the AI of the app, and not only keep its key. */
     use: z.boolean(),
-    /** Keep it without asking: some servers list no models. */
     unchecked: z.boolean().default(false)
 });
 
@@ -45,7 +42,6 @@ const boardQuery = z.object({ text: z.string().trim().min(2).max(300) });
 
 const hello = z.object({ answer: z.string() });
 
-/** Mounted on /api/settings. */
 export function settingsRoutes(db: Knex): Router {
     const router = Router();
     const settings = new SettingsModel(db);
@@ -60,15 +56,12 @@ export function settingsRoutes(db: Knex): Router {
         res.json({ ok: true, settings: await settings.show(stored) });
     });
 
-    // The models the saved key can use, to pick from in Settings.
     router.get('/models', async (req, res) => {
         const { provider } = modelsQuery.parse(req.query);
         const models = await modelsFor(await settings.get(), provider);
         res.json({ ok: true, models, fallback: defaultModel(provider) });
     });
 
-    // Keeps a key only after the provider took it, so a wrong one never
-    // replaces the AI that works.
     router.post('/connect', async (req, res) => {
         const { provider, key, custom_url, use, unchecked } =
             connection.parse(req.body);
@@ -80,8 +73,6 @@ export function settingsRoutes(db: Knex): Router {
         if (!unchecked) {
             await modelsFor({ ...stored, ...next }, provider);
         }
-        // A server of your own has no default model: picking one is
-        // what puts it to use.
         const switches = use && provider !== 'custom'
             && provider !== stored.provider;
         const updated = await settings.update({
@@ -90,7 +81,6 @@ export function settingsRoutes(db: Knex): Router {
         res.json({ ok: true, settings: await settings.show(updated) });
     });
 
-    // What each site and company has brought, to see which are worth it.
     router.get('/sources', async (_req, res) => {
         res.json({ ok: true, sources: await settings.sourceStats() });
     });
@@ -101,7 +91,6 @@ export function settingsRoutes(db: Knex): Router {
         res.json({ ok: true, boards });
     });
 
-    // One small question, to see the key and the model work.
     router.post('/test', async (_req, res) => {
         const ai = aiFor(await settings.get());
         const { answer } = await ai.ask({

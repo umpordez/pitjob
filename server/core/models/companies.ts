@@ -2,11 +2,9 @@ import type { Knex } from 'knex';
 import type { About } from '../../../shared/company.js';
 import type { Company } from '../sources/company.js';
 
-/** The tables `board_companies` and `companies`. */
 export class CompanyModel {
     constructor(private readonly db: Knex) {}
 
-    /** Who a board is of, once its page was read. */
     async ofBoard(board: string): Promise<Company | undefined> {
         return this.db<Company & { board: string }>('board_companies')
             .where({ board }).first('name', 'site');
@@ -17,12 +15,10 @@ export class CompanyModel {
             .onConflict('board').ignore();
     }
 
-    /** The site is the one a company's own board gave. */
     async isOfBoard(site: string): Promise<boolean> {
         return !!await this.db('board_companies').where({ site }).first();
     }
 
-    /** `key`: its site, "acme.com", or its name when that is not known. */
     async about(key: string): Promise<About | null> {
         const row = await this.db<{ key: string; about: About }>('companies')
             .where({ key }).first('about');
@@ -38,7 +34,6 @@ export class CompanyModel {
             });
     }
 
-    /** The companies already looked up. */
     async keys(): Promise<string[]> {
         return this.db('companies').pluck('key');
     }

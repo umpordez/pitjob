@@ -1,4 +1,3 @@
-/** The text of a PDF, read here in the browser. */
 async function readPdf(data: ArrayBuffer): Promise<string> {
     const pdfjs = await import('pdfjs-dist');
     const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
@@ -21,10 +20,8 @@ async function readWord(arrayBuffer: ArrayBuffer): Promise<string> {
         .replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** What the file picker offers, and what `readResume` takes. */
 export const RESUME_FILES = '.pdf,.docx,.txt,.md';
 
-/** A resume as text. The file itself never leaves the browser. */
 export async function readResume(file: File): Promise<string> {
     const ending = file.name.toLowerCase().split('.').pop() ?? '';
     if (!RESUME_FILES.split(',').includes(`.${ending}`)) {
@@ -40,7 +37,6 @@ export async function readResume(file: File): Promise<string> {
     }
 }
 
-/** A PDF the server got from a site, in base64. */
 export function readPdfText(base64: string): Promise<string> {
     return readPdf(Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer);
 }

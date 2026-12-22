@@ -21,8 +21,6 @@ import {
 import { makeTools } from '../server/core/tools.js';
 import { PACK_CHARS, practicePack } from '../shared/practice.js';
 
-// Runs on its own database, created on the first run. Nothing here
-// calls an AI or a job site.
 const DATABASE = process.env.TEST_DATABASE_URL
     ?? 'postgres://localhost/pitjob_test';
 
@@ -74,7 +72,6 @@ const FOUND = {
 test('a job goes from found to applied', async () => {
     const jobs = new JobModel(db);
     assert.equal(await jobs.addFound('remotive', [FOUND]), 1);
-    // The same posting again, from the same site and from another one.
     assert.equal(await jobs.addFound('remotive', [FOUND]), 0);
     assert.equal(await jobs.addFound('himalayas', [
         { ...FOUND, external_id: 'x', url: 'https://other.example/9' }
@@ -114,7 +111,6 @@ test('a job goes from found to applied', async () => {
     assert.equal(saved.score, 100);
     assert.equal(saved.tldr?.company, 'Makes maps');
     assert.deepEqual(saved.tags, ['node', 'latam', 'contract']);
-    // What the site said about the place stays.
     assert.equal(saved.location, FOUND.location);
     assert.equal(saved.salary, '$90k');
     assert.equal((await call('GET', 'jobs?minScore=50')).data.total, 1);
@@ -180,7 +176,6 @@ test('a search needs a profile, and there is one at a time', async () => {
     assert.equal(none.data.code, 'noProfile');
 
     await call('PATCH', 'profile', { titles: ['Backend Engineer'] });
-    // No sites, no web, no scoring: it only opens and closes.
     const quiet = { sources: false, web: false, score: false };
     const first = await call('POST', 'hunts', quiet);
     assert.equal(first.status, 201);
@@ -223,7 +218,6 @@ test('seen: what left the board is closed, what came back is a repost',
         const read = async (title: string) =>
             db('jobs').where({ company: 'Seen Inc', title }).first();
 
-        // A site that answers with nothing closes nothing.
         await jobs.seen(board, [], true);
         assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
 
@@ -236,7 +230,6 @@ test('seen: what left the board is closed, what came back is a repost',
         assert.equal(again.utc_closed_on, null);
         assert.equal(again.posted_on, '2026-11-20');
         assert.equal(again.first_posted_on, '2026-10-01');
-        // Missing once can be a hiccup: closed on the second time.
         assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
         await db('jobs').where({ external_id: '2' }).update({
             utc_missing_on: db.raw("now() - interval '13 hours'")
@@ -281,7 +274,6 @@ test('the list of searches has the last line of each log', async () => {
 
 test('settings: a key is saved only after it was checked', async () => {
     await call('PATCH', 'settings', { provider: 'none', custom_url: '' });
-    // Nothing listens on port 9, so the check fails.
     const custom = {
         provider: 'custom', custom_url: 'http://127.0.0.1:9/v1', use: true
     };
@@ -294,7 +286,6 @@ test('settings: a key is saved only after it was checked', async () => {
         'POST', 'settings/connect', { ...custom, unchecked: true }
     );
     assert.equal(kept.data.settings.custom_url, custom.custom_url);
-    // It still needs a model, so it is not in use yet.
     assert.equal(kept.data.settings.provider, 'none');
     await call('PATCH', 'settings', { custom_url: '' });
 });
@@ -334,7 +325,6 @@ test('the inbox comes in piles, by what the AI said', async () => {
     assert.ok(data.rows.length > 0);
     assert.ok(data.rows.every(
         (job: { verdict: string }) => job.verdict === 'go'));
-    // The other piles are counted too, to go from one to the other.
     assert.equal(data.piles.go, data.total);
     assert.ok(data.piles.no > 0);
     const unread = await call(
@@ -436,7 +426,6 @@ test('the search key goes in and never comes out', async () => {
 
 test('the site works with the jobhunter off, and says so', async () => {
     const { id } = await new SettingsModel(db).get();
-    // Port 1 never answers.
     const alone = http.createServer(makeApi(db, new Jobhunter(1, id)));
     const url = `http://127.0.0.1:${await listen(alone, 0)}/api/hunts`;
     try {
@@ -493,7 +482,6 @@ test('a client counts only when the posting names it', async () => {
         name: 'Acme Robots', site: 'https://acmerobots.io', how: 'said',
         why: ''
     });
-    // Once known, another reading does not replace it.
     const again = await jobs.saveTldr(said, tldr, '', 'Staffing');
     assert.equal(again.client?.name, 'Acme Robots');
     await call('DELETE', `jobs/${data.job.id}`);
@@ -505,12 +493,10 @@ test('jobs with no company are not taken for one another', async () => {
         ...FOUND, external_id: id, title, company,
         url: `https://example.com/nameless/${id}`
     });
-    // Two companies that did not say their name, with the same title.
     assert.equal(await jobs.addFound('github-br', [
         make('a', 'Pessoa Desenvolvedora Backend'),
         make('b', 'Pessoa Desenvolvedora Backend')
     ]), 2);
-    // Titles with no letter from A to Z are not all the same either.
     assert.equal(await jobs.addFound('remoteok', [
         make('c', 'バックエンドエンジニア', 'Sakura'),
         make('d', 'フロントエンドエンジニア', 'Sakura')
@@ -535,7 +521,6 @@ test('seen: two jobs of one name gone and one back is one repost',
             .update({ title: 'Engineer' });
 
         await jobs.seen(board, [make('3', 'Engineer')], true);
-        // Either of them: the other one waits to be closed.
         const saved: string[] = await db('jobs').where({ source: board })
             .pluck('external_id');
         assert.equal(saved.length, 2);
@@ -570,7 +555,6 @@ test('a job knows since when it is in its status', async () => {
     await db('jobs').where({ id: job.id })
         .update({ utc_status_on: '2020-01-15T12:00:00Z' });
 
-    // A note is not a move.
     const noted = await call('PATCH', `jobs/${job.id}`, {
         notes: 'x', status: 'saved'
     });
@@ -618,7 +602,6 @@ test('a body too long is refused as invalid', async () => {
 
 test('history: what was opened, moved and written about, newest first',
     async () => {
-        // No link of its own, so nothing here goes to the web.
         const { data: { job } } = await call('POST', 'jobs', {
             title: 'Platform Engineer', company: 'Gamma'
         });
@@ -626,12 +609,10 @@ test('history: what was opened, moved and written about, newest first',
             job_id: job.id, kind: 'site', url: 'https://gamma.example'
         };
         assert.equal((await call('POST', 'history', click)).status, 201);
-        // A double click is one visit.
         assert.equal((await call('POST', 'history', click)).status, 201);
         await call('PATCH', `jobs/${job.id}`, {
             status: 'applied', favorite: true, notes: 'Sent'
         });
-        // Notes alone are not history.
         await call('PATCH', `jobs/${job.id}`, { notes: 'Sent today' });
 
         const { data: one } = await call('GET', `jobs/${job.id}`);
@@ -686,7 +667,6 @@ test('links: a job worth a click is checked a day after it was seen',
 test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
     async () => {
         const { id: database } = await new SettingsModel(db).get();
-        // Port 1 never answers: no search is started from here.
         const mcp = makeMcp(makeTools(db, new Jobhunter(1, database)));
         let asked = 0;
         const use = async (name: string, input: object = {}) => {
@@ -731,8 +711,6 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
             { cover: 'Hello, Omega.', pitch: 'Elixir, 8 years' });
         assert.ok(one.history.some((entry: { kind: string }) =>
             entry.kind === 'status'));
-        // A text kept by an AI app is in the history as one written
-        // with the button is.
         assert.equal(one.history.filter((entry: { kind: string }) =>
             entry.kind === 'wrote').length, 2);
 
@@ -745,7 +723,6 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
             headline: before.headline, resume: 'Ten years of Elixir.',
             skills: [...before.skills, 'Elixir', 'Elixir']
         });
-        // The headline was sent as it was.
         assert.deepEqual(changed.data.changed, ['resume', 'skills']);
         const after = (await use('read_profile')).data;
         assert.equal(after.resume, 'Ten years of Elixir.');
@@ -763,12 +740,10 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         }) as { result: { contents: { text: string }[] } };
         assert.equal(JSON.parse(result.contents[0].text).resume, after.resume);
 
-        // What goes wrong says what to do next, and nothing is thrown.
         const none = await use('read_jobs', { ids: [crypto.randomUUID()] });
         assert.match(none.text, /^notFound: .*find_jobs/);
         const off = await use('start_hunt');
         assert.match(off.text, /^hunterDown: /);
-        // It asks the AI of pitjob, and none is set up.
         await call('PATCH', 'settings', { provider: 'none' });
         const draft = await use('write_draft', { id, kind: 'why' });
         assert.match(draft.text, /^noAi: .*save_draft/);
@@ -777,7 +752,6 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         })).includes('settings'));
     });
 
-/** What the AI would answer: `good` questions that pass, and one bad. */
 function practiceAnswered(good: number) {
     const question = (n: number) => ({
         stage: n % 2 + 1,
@@ -797,11 +771,8 @@ function practiceAnswered(good: number) {
         ],
         questions: [
             ...Array.from({ length: good }, (_, n) => question(n)),
-            // One phrase of the sample is not enough to listen for.
             { ...question(99), key_phrases: ['rolled back', 'kubernetes'] },
-            // Asked twice: each one gets an id of its own.
             question(0),
-            // SayK keeps this name for the first of `ask`.
             { ...question(98), text: 'Ask 0' }
         ],
         ask: ['How is the team split?', 'What is on call like?',
@@ -840,7 +811,6 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.match(prompts[0], /Brazilian Portuguese|Portuguese/);
     assert.equal(practicePack.safeParse(pack).success, true);
     assert.equal(pack.job.id, job.id);
-    // The one with a single phrase is gone, the repeated one is not.
     assert.equal(pack.questions.length, 10);
     const [first] = pack.questions;
     assert.deepEqual(first.keyPhrases, ['rolled back', 'Idempotent']);
@@ -856,7 +826,6 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.equal(pack.phrases.length, 1);
     assert.equal(fileOf(pack), 'acme-inc-senior-engineer.sayk');
 
-    // Too few questions left to practice with: not a pack.
     assert.throws(
         () => toPack(job, practiceAnswered(3)),
         (err: HttpError) => err.code === 'aiFailed'
@@ -883,14 +852,12 @@ test('practice: the file for the phone, and what comes back from it',
         assert.equal((await call('POST', `${path}/report`, {
             export: '{"attempts":[]}'
         })).status, 404);
-        // Making one asks the AI, and none is set up.
         await call('PATCH', 'settings', { provider: 'none' });
         const none = await call('POST', path, {});
         assert.equal(none.data.code, 'noAi');
 
         const pack = toPack(job, practiceAnswered(8));
         await jobs.savePack(job.id, pack);
-        // Made once: asked again, it is the one that was kept.
         const kept = await call('POST', path, {});
         assert.deepEqual(kept.data.practice, { pack, report: null });
         const got = await file();
@@ -902,7 +869,6 @@ test('practice: the file for the phone, and what comes back from it',
 
         const [first, second] = pack.questions;
         const mine = `pack:${job.id}:`;
-        // Shared as text, with a line of the phone before it.
         const exported = 'My SayK data\n' + JSON.stringify({
             version: 3,
             jobs: [{ source_id: job.id }],
@@ -916,13 +882,11 @@ test('practice: the file for the phone, and what comes back from it',
                     item_id: mine + first.id, score: 85,
                     created_at: Date.parse('2026-12-21T10:00:00Z')
                 },
-                // No score and no date: still a try.
                 { item_id: mine + second.id, score: null },
                 { itemId: mine.toUpperCase() + second.id, score: 'high' },
                 { item_id: `${mine}ask-1`, kind: 'ask' },
                 { item_id: `${mine}phrase-0`, score: 70 },
                 { item_id: `${mine}phrase-7`, score: 70 },
-                // Of another pack, of no pack, and not a try at all.
                 { item_id: `pack:${crypto.randomUUID()}:${first.id}` },
                 { item_id: 'phrase:12', score: 100 },
                 'noise'
@@ -951,7 +915,6 @@ test('practice: the file for the phone, and what comes back from it',
             ['practiced', 'added']
         );
 
-        // Settings shows what an AI app gets, and that none listens.
         const { data: { mcp: shown } } = await call('GET', 'mcp');
         assert.equal(shown.up, false);
         assert.ok(shown.tools.some((tool: { name: string }) =>
@@ -964,7 +927,6 @@ test('practice: the file for the phone, and what comes back from it',
             });
             assert.equal(refused.status, 400);
         }
-        // The list stays light, and the AI gets the report, not the pack.
         const list = await call('GET', 'jobs?search=Zeta');
         assert.equal(list.data.rows[0].practice, undefined);
         const mcp = makeMcp(makeTools(db, new Jobhunter(1, '')));

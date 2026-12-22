@@ -2,7 +2,6 @@ import type { Knex } from 'knex';
 import type { Answer, AnswerInput } from '../../../shared/answers.js';
 import { HttpError } from '../errors.js';
 
-/** Everything that touches the `answers` table. */
 export class AnswerModel {
     constructor(private readonly db: Knex) {}
 

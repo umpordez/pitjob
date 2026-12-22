@@ -30,7 +30,6 @@ import type { Job } from '@shared/jobs';
 import { monthlyPay } from '@shared/pay';
 
 export interface VersionProps {
-    /** The same opening, posted for other places. */
     versions: Job[];
     onVersion: (id: string) => void;
     onDropVersions: (versions: Job[]) => Promise<void>;
@@ -43,7 +42,6 @@ const PANELS = {
     action: ['bg-primary/10', 'text-primary']
 };
 
-/** What must not be missed, on a tint of what it means. */
 export function Panel({ tone, icon: Icon, title, children }: {
     tone: keyof typeof PANELS;
     icon: LucideIcon;
@@ -62,17 +60,12 @@ export function Panel({ tone, icon: Icon, title, children }: {
     );
 }
 
-/**
- * One page, in the order people decide: the terms, the verdict, why
- * and why not, what is missing, and then the posting itself.
- */
 export function ReadTab({
     job, description, about, mine, versions, onVersion, onDropVersions
 }: {
     job: Job;
     description: string | undefined;
     about: About | null | undefined;
-    /** The person's skills, to mark the ones a posting asks for. */
     mine: Set<string>;
 } & VersionProps) {
     const { t } = useTranslation();
@@ -144,14 +137,9 @@ const HEAT_TONES = {
     hot: 'action', warm: 'quiet', undated: 'quiet', cold: 'maybe', ghost: 'blocker'
 } as const;
 
-/**
- * What the company does, what the work is and with what: enough to know
- * whether to go on reading.
- */
 function TlDr({ job, mine, readable }: {
     job: Job;
     mine: Set<string>;
-    /** There is a posting to read it from. */
     readable: boolean;
 }) {
     const { t } = useTranslation();
@@ -210,7 +198,6 @@ function TlDr({ job, mine, readable }: {
     );
 }
 
-/** Who the work is for, its site and what it does. */
 function Company({ job }: { job: Job }) {
     const { t } = useTranslation();
     const { name, site } = employerOf(job);
@@ -251,7 +238,6 @@ function Company({ job }: { job: Job }) {
     );
 }
 
-/** A company and its site, or a search for it. */
 function Named({ jobId, name, site, quiet = false }: {
     jobId: string;
     name: string;
@@ -288,12 +274,10 @@ function Named({ jobId, name, site, quiet = false }: {
     );
 }
 
-/** What the web says of the company, once someone asks for it. */
 function AboutCompany({ job, about }: { job: Job; about: About | null | undefined }) {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
     const facts = ABOUT_FACTS.filter(fact => about?.[fact]);
-    // Who the client is comes first: the rest is about the agency.
     const hunts = job.hirer === 'agency' && !job.client;
     if (!job.company || about === undefined || (!about && !settings?.can_search)) {
         return null;
@@ -349,10 +333,6 @@ function AboutCompany({ job, about }: { job: Job; about: About | null | undefine
     );
 }
 
-/**
- * Looks the company up on the web. For an agency that does not name
- * its client, who the client is comes first.
- */
 export function ResearchButton({ job }: { job: Job }) {
     const { t } = useTranslation();
     const ask = useAbout();
@@ -376,7 +356,6 @@ export function ResearchButton({ job }: { job: Job }) {
     );
 }
 
-/** What to write about: the company meets what they have done. */
 export function Angles({ angles }: { angles: string[] }) {
     const { t } = useTranslation();
     if (!angles.length) {
@@ -392,7 +371,6 @@ export function Angles({ angles }: { angles: string[] }) {
     );
 }
 
-/** Names in a row, with a check on the ones the person has. */
 function Marked({ items }: { items: { name: string; has: boolean }[] }) {
     return (
         <span className="flex flex-wrap gap-x-4">
@@ -412,7 +390,6 @@ function Marked({ items }: { items: { name: string; has: boolean }[] }) {
     );
 }
 
-/** The four facts that settle most jobs before reading anything. */
 function Terms({ job }: { job: Job }) {
     const { t } = useTranslation();
     const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
@@ -486,13 +463,11 @@ function Terms({ job }: { job: Job }) {
     );
 }
 
-/** "Bogota, Remote, FullTime" is "Bogota": the rest is said already. */
 const placeOf = (location: string) => location.split(',')
     .map(part => part.trim())
     .filter(part => part && !/^(remote|full[-_ ]?time|contract)$/i.test(part))
     .join(', ');
 
-/** The same opening for other places: pick the right one, drop the rest. */
 function Versions({ versions, onVersion, onDropVersions }: VersionProps) {
     const { t } = useTranslation();
     const [dropping, setDropping] = useState(false);
@@ -527,7 +502,6 @@ function Versions({ versions, onVersion, onDropVersions }: VersionProps) {
     );
 }
 
-/** Only what is missing; what they have is a count until asked for. */
 function Requirements({ job }: { job: Job }) {
     const { t } = useTranslation();
     const [all, setAll] = useState(false);
@@ -600,7 +574,6 @@ function ScoreButton({ job }: { job: Job }) {
     );
 }
 
-/** True and sometimes useful, but not what decides: closed at first. */
 function More({ job }: { job: Job }) {
     const { t } = useTranslation();
     const { data: profile } = useProfile();
@@ -622,7 +595,6 @@ function More({ job }: { job: Job }) {
             <>
                 {[job.source, link && link.host !== job.source && link.host]
                     .filter(Boolean).join(', ')}
-                {/* Where the button really leads: often not the employer. */}
                 {link?.kind === 'board' && (
                     <span className="block text-muted-foreground">{t('jobs.linkBoard')}</span>
                 )}
@@ -658,7 +630,6 @@ function Has({ has }: { has: keyof typeof HAS_ICONS }) {
     return <span title={t(`fit.has.${has}`)}>{HAS_ICONS[has]}</span>;
 }
 
-/** What the posting asks of whoever applies: it says where this goes. */
 export function HowToApply({ job }: { job: Job }) {
     const { t } = useTranslation();
     if (!job.how_to_apply) {
@@ -671,7 +642,6 @@ export function HowToApply({ job }: { job: Job }) {
     );
 }
 
-/** A side of the verdict; the signs tell them apart without color. */
 function Points({ points, ...panel }: {
     tone: 'go' | 'maybe';
     icon: LucideIcon;

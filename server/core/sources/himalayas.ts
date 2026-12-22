@@ -5,7 +5,6 @@ import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 const SEARCH = 'https://himalayas.app/jobs/api/search';
-// 20 jobs a page.
 const PAGES = 2;
 
 const job = z.object({
@@ -31,7 +30,6 @@ export function parse(data: unknown): FoundJob[] {
             url: found.guid,
             title: found.title.trim(),
             company: found.companyName.trim(),
-            // Some jobs list every country of a continent.
             location: countries.length > 12
                 ? `${countries.slice(0, 12).join(', ')}…`
                 : countries.join(', ') || 'Worldwide',
@@ -49,8 +47,6 @@ export const himalayas: Source = {
     id: 'himalayas',
     label: 'Himalayas',
     url: 'https://himalayas.app',
-    // More than 100,000 jobs: search for what the profile does and
-    // read the newest of each search.
     async find(profile, signal) {
         const jobs: FoundJob[] = [];
         for (const query of queries(profile)) {

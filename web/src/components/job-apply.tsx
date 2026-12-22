@@ -20,21 +20,14 @@ import { formatNumber } from '@/lib/utils';
 import type { Answer } from '@shared/answers';
 import { KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
 
-/** Where the message to the recruiter is, for a link from outside. */
 export const MESSAGE_ID = 'kit-message';
 
-// A list this long is faster to search than to scroll.
 const FILTER_FROM = 7;
 
-// The interview notes are not for a form: they have their own place.
 const FORM_TEXTS = KIT_TEXTS.filter(kind => kind !== 'prep');
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-/**
- * What the application form will ask, written once for this job and
- * kept: open the form in the other tab and copy field by field.
- */
 export function ApplyTab({ job, onApplied }: {
     job: Job;
     onApplied: () => void;
@@ -43,7 +36,6 @@ export function ApplyTab({ job, onApplied }: {
     const { data: settings } = useSettings();
     const { data: answers } = useAnswers();
     const hasAi = settings?.provider !== 'none';
-    // Once they are talking, it is what this tab is for.
     const talking = job.status === 'interview' || job.status === 'offer';
     const prep = (
         <>
@@ -99,14 +91,8 @@ export function ApplyTab({ job, onApplied }: {
     );
 }
 
-/**
- * What the texts start from. A letter written before anyone looked the
- * company up can only talk about the person.
- */
 function Basis({ job, canSearch }: { job: Job; canSearch: boolean }) {
     const { t } = useTranslation();
-    // The row of a list comes without these two: nothing to say until
-    // the whole job loads.
     if (job.utc_researched_on === undefined) {
         return null;
     }
@@ -137,7 +123,6 @@ function Basis({ job, canSearch }: { job: Job; canSearch: boolean }) {
     );
 }
 
-/** What a message is about once they applied: goes to the AI, in English. */
 const followUpOf = (sent: string | null) =>
     `a follow-up on their application, sent on ${sent} with no reply yet. `
     + 'Short: asks if there is any news and says they are still interested.';
@@ -146,12 +131,10 @@ const ROWS: Partial<Record<KitText, number>> = {
     cover: 12, pitch: 2, resume: 18, prep: 24
 };
 
-/** One text of the application: written when asked, kept with the job. */
 function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
     job: Job;
     kind: KitText;
     hasAi: boolean;
-    /** The one to write first: the letter is what most forms ask for. */
     main?: boolean;
 }) {
     const { t } = useTranslation();
@@ -161,7 +144,6 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
     const [text, setText] = useState(saved);
     const title = t(`kit.texts.${kind}`);
 
-    // What the AI wrote arrives with the job.
     useEffect(() => {
         setText(saved);
     }, [saved]);
@@ -197,8 +179,6 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
                     onClick={() => draft.mutate({ id: job.id, kind, question: '' })}
                 />
             </div>
-            {/* Emptied to write it again, the box stays: gone, the next
-                keys would be shortcuts of the list. */}
             {(text || saved) && (
                 <>
                     <Textarea
@@ -214,7 +194,6 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
                         }}
                     />
                     <Size text={text} />
-                    {/* Nobody else reads the notes: how they sound is theirs. */}
                     {kind !== 'prep' && <TellSummary text={text} />}
                 </>
             )}
@@ -224,14 +203,12 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
     );
 }
 
-/** The answer to a question only this form asks. */
 function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
     const { t } = useTranslation();
     const draft = useDraft();
     const keep = useSaveAnswer();
     const [question, setQuestion] = useState('');
     const [text, setText] = useState('');
-    // What went to the saved answers, so it is not saved twice.
     const [kept, setKept] = useState('');
     const isKept = kept === `${question}\n${text}`;
 
@@ -301,7 +278,6 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
     );
 }
 
-/** Written once in Answers, copied into every form. */
 function SavedAnswers({ answers }: { answers: Answer[] }) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
@@ -341,7 +317,6 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
     );
 }
 
-/** Forms limit one or the other, so both are said. */
 function Size({ text }: { text: string }) {
     const { t } = useTranslation();
     return (
@@ -355,9 +330,7 @@ function Size({ text }: { text: string }) {
 
 function CopyButton({ text, about, quiet = false }: {
     text: string;
-    /** What it copies, for who does not see where the button is. */
     about: string;
-    /** Only the icon: one of many in a list. */
     quiet?: boolean;
 }) {
     const { t } = useTranslation();
@@ -377,15 +350,12 @@ function CopyButton({ text, about, quiet = false }: {
     );
 }
 
-/** Says for how long the AI has been writing. */
 function WriteButton({
     label, about, main = false, submit = false, writing, disabled = false, onClick
 }: {
     label: string;
-    /** The text it writes, for who does not see where the button is. */
     about: string;
     main?: boolean;
-    /** Sends the form it is in. */
     submit?: boolean;
     writing: boolean;
     disabled?: boolean;
@@ -410,7 +380,6 @@ function WriteButton({
     );
 }
 
-/** Why it talks about these things: the wrong ones show at a glance. */
 function Points({ points = [] }: { points?: string[] }) {
     const { t } = useTranslation();
     return points.length > 0 && (

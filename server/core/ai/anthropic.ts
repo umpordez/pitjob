@@ -5,16 +5,10 @@ import { askForJson, readJson, type Ai, type Question } from './types.js';
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
 
-// Long searches stop to be picked up again; this many times at most.
 const MAX_RESUMES = 8;
-// What one researcher may spend, so a search ends.
 const MAX_SEARCHES = 30;
 const MAX_PAGES = 20;
 
-/**
- * When the model declines a request, the API runs it again on another
- * model in the same call. Only these models take the parameter.
- */
 function fallback(model: string) {
     return /^claude-(opus-5|sonnet-5-5|fable-5-[12])/.test(model)
         ? {
@@ -34,14 +28,12 @@ export function fail(err: unknown): never {
     if (err instanceof Anthropic.RateLimitError) {
         throw new HttpError('aiFailed', 502, 'Claude rate limit, try later');
     }
-    // The API said no, or there is no key to ask it with.
     if (err instanceof Anthropic.AnthropicError) {
         throw new HttpError('aiFailed', 502, `Claude: ${err.message}`);
     }
     throw err;
 }
 
-/** The Claude API. Without a key, the SDK looks in the environment. */
 export function anthropic(key: string, model: string): Ai {
     const client = key ? new Anthropic({ apiKey: key }) : new Anthropic();
     const name = model || DEFAULT_MODEL;
@@ -57,7 +49,6 @@ export function anthropic(key: string, model: string): Ai {
         for (let turn = 0; turn < MAX_RESUMES; turn++) {
             const message = await client.beta.messages.create({
                 model: name,
-                // Thinking counts toward it, and a search thinks a lot.
                 max_tokens: 32000,
                 tools: [{
                     type: 'web_search_20260318',
@@ -76,7 +67,6 @@ export function anthropic(key: string, model: string): Ai {
 
             container = message.container?.id ?? container;
             if (message.stop_reason === 'pause_turn') {
-                // Sent back as it came, the server picks up where it was.
                 messages.push({ role: 'assistant', content: message.content });
                 continue;
             }

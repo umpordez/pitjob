@@ -17,12 +17,10 @@ const ENV: Record<Keyed, string> = {
     custom: 'PITJOB_AI_KEY'
 };
 
-/** The key from Settings, or from the environment. */
 export function keyOf(settings: StoredSettings, provider: Keyed): string {
     return settings[`${provider}_key`] || process.env[ENV[provider]] || '';
 }
 
-/** The key of Tavily, from Settings or from the environment. */
 export function searchKeyOf(settings: StoredSettings): string {
     return settings.search_key || process.env.TAVILY_API_KEY || '';
 }
@@ -30,10 +28,6 @@ export function searchKeyOf(settings: StoredSettings): string {
 const isKeyed = (provider: Provider): provider is Keyed =>
     (KEYED as readonly string[]).includes(provider);
 
-/**
- * The AI picked in Settings. Scoring reads many jobs, so it can go to
- * DeepSeek while Claude does what needs the web.
- */
 export function aiFor(
     settings: StoredSettings, task: 'main' | 'score' = 'main'
 ): Ai {
@@ -47,10 +41,8 @@ export function aiFor(
         return claudeCode(model);
     }
     if (provider === 'anthropic') {
-        // The SDK reads ANTHROPIC_API_KEY on its own.
         return anthropic(settings.anthropic_key, model);
     }
-    // A custom server, like one on this computer, may take no key.
     if (
         isKeyed(provider)
         && (keyOf(settings, provider) || provider === 'custom')
@@ -65,12 +57,10 @@ export function aiFor(
     throw new HttpError('noAi', 409, 'No AI is set up');
 }
 
-/** The AI in use can search the web. */
 export function canSearch(settings: StoredSettings): boolean {
     try {
         return aiFor(settings).canSearch;
     } catch (err) {
-        // None is set up, which is also an answer.
         if (err instanceof HttpError) {
             return false;
         }
@@ -78,10 +68,8 @@ export function canSearch(settings: StoredSettings): boolean {
     }
 }
 
-// Short names the `claude` command takes; empty is its own default.
 const CLAUDE_CODE_MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
 
-/** The model used when none is picked; empty when it is not ours to say. */
 export function defaultModel(provider: Provider): string {
     if (provider === 'anthropic') {
         return DEFAULT_MODEL;
@@ -89,7 +77,6 @@ export function defaultModel(provider: Provider): string {
     return isKeyed(provider) ? CHATS[provider].model : '';
 }
 
-/** What can go in "model" for a provider, asked to the provider. */
 export async function modelsFor(
     settings: StoredSettings, provider: Provider
 ): Promise<string[]> {

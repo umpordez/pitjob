@@ -20,7 +20,6 @@ const chatInput = z.object({
     job_id: z.uuid().optional()
 });
 
-/** Mounted on /api/chats: the assistant that knows the saved jobs. */
 export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     const router = Router();
     const chats = new ChatModel(db);
@@ -58,17 +57,12 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
         res.json({ ok: true });
     });
 
-    // An answer takes from seconds to minutes, so it comes as one JSON
-    // per line, a ChatEvent, while it happens. Closing the connection
-    // does not stop it.
     router.post('/:id/messages', async (req, res) => {
         const { id } = params.parse(req.params);
         const { text, job_id } = chatInput.parse(req.body);
-        // What can be refused is refused before the stream starts.
         const ai = aiFor(await settings.get());
         await chats.get(id);
         const history = await chats.messages(id);
-        // The last one got no answer, and is being asked again.
         const last = history.at(-1);
         const isAgain = last?.role === 'user' && last.text === text;
         const conversation = {
@@ -112,7 +106,6 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
         answers.follow(id, res);
     });
 
-    // The answer on its way, for a page that did not ask or reloaded.
     router.get('/:id/messages', (req, res) => {
         answers.follow(params.parse(req.params).id, res);
     });

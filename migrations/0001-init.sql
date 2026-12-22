@@ -1,4 +1,3 @@
--- One row: who is looking and for what.
 CREATE TABLE profile (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     name text NOT NULL DEFAULT '',
@@ -15,7 +14,6 @@ CREATE TABLE profile (
     utc_updated_on timestamptz NOT NULL DEFAULT now()
 );
 
--- One row: which AI, its keys, where to look.
 CREATE TABLE settings (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     provider text NOT NULL DEFAULT 'none',
@@ -61,7 +59,6 @@ CREATE INDEX jobs_status_idx ON jobs (status);
 CREATE INDEX jobs_score_idx ON jobs (score DESC NULLS LAST);
 CREATE INDEX jobs_url_idx ON jobs (url);
 
--- Each run of the search, with what it wrote while it worked.
 CREATE TABLE hunts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     status text NOT NULL DEFAULT 'running',

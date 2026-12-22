@@ -51,7 +51,6 @@ const STAGES: Stage[] = [
     { status: 'rejected', icon: CircleX, tone: 'blocker' }
 ];
 
-// Sent this long ago with no answer: hardly anyone writes back after.
 const QUIET_DAYS = 21;
 
 type Move = (job: Job, to: Status) => void;
@@ -60,7 +59,6 @@ export default function PipelinePage() {
     const { t } = useTranslation();
     const save = useSaveJob();
     const { data: stats } = useStats();
-    // The card being dragged; dataTransfer can't be read while over a column.
     const [dragging, setDragging] = useState<Job | null>(null);
     const [wanted, setWanted] = useState(false);
 
@@ -75,7 +73,6 @@ export default function PipelinePage() {
                 {
                     action: {
                         label: t('common.undo'),
-                        // The dates too: applying sets them on the server.
                         onClick: () => save.mutate({
                             id, status: from, applied_on, follow_up_on
                         })
@@ -129,7 +126,6 @@ export default function PipelinePage() {
     );
 }
 
-/** Where a card can be let go of. `over` is true with one above it. */
 function useDrop(onDrop: () => void) {
     const [over, setOver] = useState(false);
     return {
@@ -149,7 +145,6 @@ function useDrop(onDrop: () => void) {
     };
 }
 
-/** Only there while a card is in the air: giving up has no column. */
 function ArchiveDrop({ onDrop }: { onDrop: () => void }) {
     const { t } = useTranslation();
     const { over, handlers } = useDrop(onDrop);
@@ -168,10 +163,8 @@ function ArchiveDrop({ onDrop }: { onDrop: () => void }) {
     );
 }
 
-/** One with no cards is narrow, and leaves its room to the others. */
 function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
     stage: Stage;
-    /** Only the favorites. */
     wanted: boolean;
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
@@ -186,7 +179,6 @@ function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
         facets: false, sort: 'score', page: 1, limit: 100
     });
     const empty = data?.total === 0;
-    // What they want the most on top, then what has a reminder due.
     const rows = [...data?.rows ?? []].sort((a, b) =>
         Number(b.favorite) - Number(a.favorite)
         || Number(isDue(b)) - Number(isDue(a)));
@@ -225,7 +217,6 @@ function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
                     ) : t('pipeline.drop')}
                 </p>
             )}
-            {/* As many side by side as the width of the column takes. */}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
                 {rows.map(job => (
                     <Card
@@ -241,10 +232,6 @@ function Column({ stage, wanted, dragging, onDrag, onMove, onDrop }: {
     );
 }
 
-/**
- * The whole card opens the job: its title is the link, stretched over
- * it, and the star and the menu sit above.
- */
 function Card({ job, faded, onDrag, onMove }: {
     job: Job;
     faded: boolean;
@@ -262,7 +249,6 @@ function Card({ job, faded, onDrag, onMove }: {
         <article
             draggable
             onDragStart={e => {
-                // Firefox only starts a drag that carries data.
                 e.dataTransfer.setData('text/plain', job.id);
                 e.dataTransfer.effectAllowed = 'move';
                 onDrag(job);
@@ -279,7 +265,6 @@ function Card({ job, faded, onDrag, onMove }: {
                 <div className="flex items-start gap-1">
                     <Link
                         to={`/jobs?status=${job.status}&job=${job.id}`}
-                        // The card is what is dragged, not its link.
                         draggable={false}
                         className={cn(
                             'line-clamp-3 min-w-0 flex-1 font-medium leading-tight',
@@ -359,7 +344,6 @@ function Card({ job, faded, onDrag, onMove }: {
                 </p>
                 <p className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
                     {due && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
-                    {/* Most apply in the first days: this one should not wait. */}
                     {job.status === 'saved' && job.heat === 'hot' && !job.utc_closed_on && (
                         <Tag tone="action">
                             <Clock className="h-3 w-3" />
@@ -397,7 +381,6 @@ function Card({ job, faded, onDrag, onMove }: {
     );
 }
 
-/** What the person asked to be reminded of, and the day came. */
 function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     const { t } = useTranslation();
     const save = useSaveJob();
@@ -446,7 +429,6 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     );
 }
 
-/** How the search is going. */
 function Numbers({ stats }: { stats: Stats }) {
     const { t } = useTranslation();
     const { applied, answered, weeks } = stats;

@@ -40,7 +40,6 @@ export default function ResumePage() {
     );
 }
 
-// Mounts once the profile is here, so the copy starts as the saved resume.
 function Workbench({ saved }: { saved: string }) {
     const { t } = useTranslation();
     const textarea = useRef<HTMLTextAreaElement>(null);
@@ -49,7 +48,6 @@ function Workbench({ saved }: { saved: string }) {
     const review = useReviewResume();
     const rewrite = useRewriteResume();
     const [text, setText] = useState(saved);
-    // A rewrite waits here until the person takes it or throws it away.
     const [proposed, setProposed] = useState<string | null>(null);
     const [added, setAdded] = useState<string[]>([]);
     const [reports, setReports] = useState<Report[]>([]);
@@ -64,7 +62,6 @@ function Workbench({ saved }: { saved: string }) {
             return;
         }
         element.setSelectionRange(index, index + quote.length);
-        // Chrome only scrolls to the selection when focus comes back.
         element.blur();
         element.focus();
     }
@@ -78,14 +75,12 @@ function Workbench({ saved }: { saved: string }) {
     }
 
     function handleApply(report: Report, finding: Finding) {
-        // A function as the replacement: "$1" in a fix stays as written.
         setText(current => current.replace(finding.quote, () => finding.fix));
         removeFinding(report, finding);
     }
 
     return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-            {/* The text stays in sight while what to fix scrolls beside it. */}
             <div className="space-y-3 lg:sticky lg:top-6">
                 <div className="flex flex-wrap gap-2">
                     {REWRITES.map(mode => (
@@ -240,7 +235,6 @@ function Workbench({ saved }: { saved: string }) {
                     action={(
                         <Button
                             size="sm"
-                            // One main button at a time: with changes, it is Save.
                             variant={text === saved ? 'default' : 'outline'}
                             disabled={!canAsk || review.isPending}
                             onClick={() => review.mutate(text, {
@@ -268,9 +262,7 @@ function Workbench({ saved }: { saved: string }) {
     );
 }
 
-/** The line of a tell, with the tell itself marked. */
 function TellLine({ tell, text }: { tell: Tell; text: string }) {
-    // Where the line starts in the text, to find the quote inside it.
     const lineStart = text.lastIndexOf('\n', tell.index - 1) + 1;
     const indent = text.slice(lineStart).length - text.slice(lineStart).trimStart().length;
     const at = tell.index - lineStart - indent;

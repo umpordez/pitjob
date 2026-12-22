@@ -32,7 +32,6 @@ const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
 export const TABS = ['read', 'apply', 'notes'] as const;
 
-/** read: should I, and what it says. apply: what to paste. */
 export type Tab = typeof TABS[number];
 
 const VERDICT_COLORS = {
@@ -42,20 +41,14 @@ const VERDICT_COLORS = {
 };
 
 interface Shared extends VersionProps {
-    /** The person's skills, to mark the ones a posting asks for. */
     mine: Set<string>;
     tab: Tab;
     onTab: (tab: Tab) => void;
     tagSuggestions: string[];
-    /** A change of status: the page moves on to the next job. */
     onMove: (job: Job, status: Status) => void;
     onClose: () => void;
 }
 
-/**
- * Everything about one job. `row` is what the list already has, shown
- * while the whole job (with the description) loads.
- */
 export function JobDetail({ id, row, ...rest }: {
     id: string;
     row?: Job;
@@ -73,7 +66,6 @@ export function JobDetail({ id, row, ...rest }: {
             </div>
         );
     }
-    // The key gives each job its own notes and drafts.
     return (
         <Detail
             key={job.id}
@@ -92,13 +84,9 @@ function Detail({
     onTab, tagSuggestions, onMove, onClose
 }: {
     job: Job;
-    /** undefined while it loads. */
     description: string | undefined;
-    /** Where they applied in the same company. */
     applied: Applied[];
-    /** null when nobody looked the company up. */
     about: About | null | undefined;
-    /** What was done with it, the newest first. */
     history: HistoryEntry[];
 } & Shared) {
     const { t } = useTranslation();
@@ -108,7 +96,6 @@ function Detail({
     const { setOpen, leaveOut } = useAssistant();
     const link = linkTo(job.url);
 
-    /** Left and right walk the tabs, as in any tab list. */
     function handleTabKey(e: KeyboardEvent) {
         const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!step) {
@@ -121,7 +108,6 @@ function Detail({
 
     function writeFollowUp() {
         onTab('apply');
-        // The tab shows on the next frame: only then is there where to go.
         requestAnimationFrame(() =>
             document.getElementById(MESSAGE_ID)?.scrollIntoView({ block: 'start' }));
     }
@@ -237,7 +223,6 @@ function Detail({
                             ))}
                         </select>
                     )}
-                    {/* Also from the inbox: many apply without saving first. */}
                     {['new', 'saved', 'archived'].includes(job.status) && (
                         <Button
                             size="sm"
@@ -304,8 +289,6 @@ function Detail({
                 </div>
             </header>
 
-            {/* All three stay: a text being written goes on, and each
-                keeps its place when they come back to it. */}
             {TABS.map(option => (
                 <div
                     key={option}
@@ -343,13 +326,8 @@ function Detail({
     );
 }
 
-/** "Save (s)": a button says its key where the mouse stops. */
 const keyed = (label: string, key: string) => `${label} (${key})`;
 
-/**
- * After applying: when it went, and the reminder if one was set. On the day,
- * it asks for the one thing there is to do.
- */
 function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
     const { t } = useTranslation();
     const save = useSaveJob();

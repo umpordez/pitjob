@@ -6,30 +6,19 @@ import type { Ai } from './ai/index.js';
 import type { JobModel } from './models/jobs.js';
 import { scoreAnswer, scorePrompt } from './prompts.js';
 
-/** Few per question: a posting read next to five others gets less. */
 export const SCORE_BATCH = 3;
 
-// How much each rating weighs in the score. They add up to 100.
 const WEIGHTS = { stack: 35, role: 30, level: 15, terms: 20 };
 const MAX_RATING = 4;
 const GO = 78;
 const MAYBE = 55;
-// A job they cannot be hired for stays at the bottom however well it
-// fits, but in order among its kind.
 const NOT_ELIGIBLE_CAP = 25;
-// Among equals, the company itself goes before a staffing firm, and who
-// says what it pays before who does not. It only orders: it never takes
-// a job to another pile.
 const AGENCY = 4;
 const NO_PAY = 3;
 const HISTORY = 6;
 
 type Ratings = Record<keyof typeof WEIGHTS, number>;
 
-/**
- * The AI gives facts and four ratings; the number and the verdict are
- * worked out here, so the same ratings always give the same score.
- */
 export function grade(
     ratings: Ratings,
     { eligible, salary, hirer }: {
@@ -48,7 +37,6 @@ export function grade(
     if (fit < MAYBE) {
         return { score: fit, verdict: 'no' };
     }
-    // "Competitive" is not a figure.
     const less = (/\d/.test(salary) ? 0 : NO_PAY)
         + (hirer === 'agency' ? AGENCY : 0);
     return {
@@ -57,7 +45,6 @@ export function grade(
     };
 }
 
-/** Has the AI read these jobs against the profile; saves what it says. */
 export async function scoreJobs(
     ai: Ai,
     jobs: JobModel,

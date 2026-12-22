@@ -5,11 +5,9 @@ export interface Hit {
     title: string;
     url: string;
     text: string;
-    /** When it was published, as the engine writes it, or "". */
     date: string;
 }
 
-/** Looks one query up on the web. */
 export type Engine = (query: string, signal?: AbortSignal) => Promise<Hit[]>;
 
 const RESULTS = 10;
@@ -42,7 +40,6 @@ const tavilyResults = z.object({
     }))
 });
 
-/** tavily.com: free up to a monthly limit, made for programs. */
 export const tavily = (key: string): Engine => async (query, signal) => {
     const { results } = tavilyResults.parse(await post(
         'Tavily', 'https://api.tavily.com/search', key, {
@@ -60,10 +57,8 @@ const deepseekResults = z.object({
     }))
 });
 
-// Their limit for one query.
 const DEEPSEEK_QUERY = 128;
 
-/** The search engine of DeepSeek itself, on the same key. */
 export const deepseekSearch = (key: string): Engine =>
     async (query, signal) => {
         const { results } = deepseekResults.parse(await post(

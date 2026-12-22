@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { daysUntil } from '@/lib/utils';
 import { WAITING, type Job } from '@shared/jobs';
 
-/** "3d", "2w", "4mo": how long ago a calendar day was. */
 export function ago(t: TFunction, day: string | null): string {
     if (!day) {
         return '';
@@ -20,14 +19,9 @@ export function ago(t: TFunction, day: string | null): string {
         : t('ago.months', { count: Math.floor(days / 30) });
 }
 
-/** When it first went up: a renewed ad moves the other date forward. */
 export const postedOn = (job: Job): string | null =>
     job.first_posted_on ?? job.posted_on;
 
-/**
- * The few words that place a job: where and on what contract. Being
- * remote is what everybody looks for, so only the exception is said.
- */
 export function useFactsLine() {
     const { t } = useTranslation();
     return (job: Job): string => [
@@ -40,12 +34,10 @@ export function useFactsLine() {
     ].filter(Boolean).join(', ');
 }
 
-/** The AI sometimes writes "Not stated" where the pay would go. */
 export function payOf(job: Job): string {
     return /\d/.test(job.salary) ? job.salary : '';
 }
 
-/** Skills of a posting, the ones the person has first. */
 export function sortSkills(skills: string[], mine: Set<string>): {
     skill: string; mine: boolean;
 }[] {
@@ -54,13 +46,11 @@ export function sortSkills(skills: string[], mine: Set<string>): {
         .sort((a, b) => Number(b.mine) - Number(a.mine));
 }
 
-/** The person's skills, lowercase, with the ways postings write them. */
 export function mySkills(skills: string[] = []): Set<string> {
     const set = new Set<string>();
     for (const skill of skills) {
         const name = skill.toLowerCase().trim();
         set.add(name);
-        // "C#" and ".NET" are one chip on a posting; "node" is "Node.js".
         if (/c#|\.net/.test(name)) {
             set.add('c#/.net');
         }
@@ -77,7 +67,6 @@ export function mySkills(skills: string[] = []): Set<string> {
     return set;
 }
 
-/** Not over, and the day they asked to be reminded of it has come. */
 export function isDue(job: Pick<Job, 'status' | 'follow_up_on'>): boolean {
     return WAITING.some(status => status === job.status)
         && !!job.follow_up_on && daysUntil(job.follow_up_on) <= 0;

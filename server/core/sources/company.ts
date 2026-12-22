@@ -7,13 +7,10 @@ import { getText } from './http.js';
 import { decodeEntities } from './text.js';
 
 export interface Company {
-    /** '' when the page does not say it. */
     name: string;
-    /** "https://acme.com", or ''. */
     site: string;
 }
 
-/** Where a board says who the company is, and how to read it there. */
 interface Page {
     url: (slug: string) => string;
     name: RegExp;
@@ -47,7 +44,6 @@ const PAGES: Partial<Record<BoardKind, Page>> = {
     }
 };
 
-/** A JSON string, or the text of an HTML page. */
 function found(pattern: RegExp | undefined, text: string): string {
     const value = pattern?.exec(text)?.[1] ?? '';
     return (value.startsWith('"')
@@ -55,15 +51,12 @@ function found(pattern: RegExp | undefined, text: string): string {
         : decodeEntities(value)).trim();
 }
 
-// Where a company has a page that is not its site.
 const NOT_THEIRS = new RegExp('(^|\\.)(?:facebook|twitter|x|instagram|youtube'
     + '|medium|notion|google|crunchbase|t|bit|linktr)'
     + '\\.(?:com|site|so|me|ly|ee)$', 'i');
 
-/** Only the address of a site of their own, without the page. */
 export function siteOf(url: string): string {
     const link = /^https?:\/\//i.test(url) ? linkTo(url) : null;
-    // Some job sites cut the address short: "https://acme.".
     const isWhole = /\.[a-z0-9-]{2,}$/.test(link?.host ?? '');
     if (link?.kind !== 'site' || !isWhole || NOT_THEIRS.test(link.host)) {
         return '';
@@ -78,7 +71,6 @@ export function parseCompany(kind: BoardKind, page: string): Company {
     };
 }
 
-/** null for the boards that say nothing more than their jobs do. */
 export async function readCompany(
     board: string, signal: AbortSignal
 ): Promise<Company | null> {
@@ -97,11 +89,6 @@ const DOMAIN = new RegExp(
     `\\b([a-z0-9][a-z0-9-]*)\\.(${ENDINGS})(?![a-z0-9-]|\\.[a-z0-9])`, 'gi'
 );
 
-/**
- * The site of the company, when the posting has a link or an email with
- * its name: "jobs@acme.io" is enough for Acme. Any other address in
- * there can be a tool, a client or an investor.
- */
 export function siteIn(text: string, company: string): string {
     const names = [
         plainName(company), company.toLowerCase().replace(/[^a-z0-9]+/g, '')
@@ -122,10 +109,6 @@ const employer = z.object({
     })
 });
 
-/**
- * Who hires, in the data that the page of a posting carries for Google.
- * Some job sites put their own address where the company's should be.
- */
 export function employerIn(html: string, page: string): Company {
     const { data } = employer.safeParse(markedPosting(html));
     const { name, sameAs, url } = data?.hiringOrganization ?? {};

@@ -17,11 +17,6 @@ import { isRefused } from './database-setup.js';
 import { ago, mark, dim, type State } from './terminal.js';
 import { isNewer, latestVersion } from './update.js';
 
-// `pitjob doctor`: looks at everything a run needs and changes nothing.
-// So it does not go through openDatabase() or the models that create
-// their row when it is missing: it reads what is there.
-
-/** One thing looked at, and what to do when it is not fine. */
 export interface Check {
     name: string;
     state: State;
@@ -29,7 +24,6 @@ export interface Check {
     fix?: string;
 }
 
-/** The oldest Node it runs on: the same as `engines` in package.json. */
 export const NODE = [22, 12];
 
 const AI_NAMES = {
@@ -54,7 +48,6 @@ export function nodeCheck(version = process.versions.node): Check {
     };
 }
 
-/** Where the database is, in words, with no password. */
 export function whereIs(url?: string): string {
     if (!url) {
         return `"pitjob" on ${process.env.PGHOST || 'localhost'}`;
@@ -65,12 +58,10 @@ export function whereIs(url?: string): string {
         return `"${decodeURIComponent(pathname.slice(1)) || 'pitjob'}" on `
             + host + (port ? `:${port}` : '');
     } catch {
-        // Said when it fails to open, by explain() in cli.ts.
         return 'an address that cannot be read';
     }
 }
 
-/** The AI that reads the jobs, and whether it has what it needs. */
 export async function aiCheck(
     settings: StoredSettings | undefined
 ): Promise<Check> {
@@ -98,7 +89,6 @@ export async function aiCheck(
             fix: 'Install Claude Code, or pick another one: pitjob setup'
         };
     }
-    // A server of your own may take no key.
     if (
         isKeyed(provider) && provider !== 'custom'
         && !keyOf(settings, provider)
@@ -144,14 +134,12 @@ export function searchCheck(last: Hunt | undefined): Check {
         };
 }
 
-/** Without an address, PGHOST and the like apply, as in `psql`. */
 export function connectionOf(
     url?: string
 ): { database: string } | { connectionString: string } {
     return url ? { connectionString: url } : { database: 'pitjob' };
 }
 
-/** The migrations of this version that the database does not have. */
 async function migrationsCheck(db: Knex): Promise<Check> {
     const name = 'Tables';
     const files = fs.readdirSync(path.join(ROOT, 'migrations'))
@@ -160,7 +148,6 @@ async function migrationsCheck(db: Knex): Promise<Check> {
     try {
         ran = await db('knex_migrations').pluck('name');
     } catch (err) {
-        // 42P01: there is no such table.
         if ((err as { code?: string }).code !== '42P01') {
             throw err;
         }
@@ -185,7 +172,6 @@ async function migrationsCheck(db: Knex): Promise<Check> {
         : { name, state: 'ok', text: `up to date, ${files.length} migrations` };
 }
 
-/** Whether the site answers on its port. */
 async function siteCheck(port: number): Promise<Check> {
     const name = 'Site';
     const address = `http://localhost:${port}`;
@@ -256,16 +242,10 @@ function configCheck(given?: string): Check & { url?: string } {
     }
 }
 
-/**
- * Every check, in the order a run needs them. The ones that need the
- * database are left out when it cannot be opened.
- */
 export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
-    /** The address from --db or the environment. */
     given?: string;
     sitePort: number;
     jobhunterPort: number;
-    /** Do not ask npm for the newest version. */
     isOffline: boolean;
 }): Promise<Check[]> {
     const config = configCheck(given);
@@ -289,7 +269,6 @@ export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
         });
     } catch (err) {
         const { code, message } = err as NodeJS.ErrnoException;
-        // 3D000: the server is fine, and has no such database.
         checks.push(code === '3D000'
             ? {
                 name, state: 'off',
@@ -334,7 +313,6 @@ export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
     }
 }
 
-/** The checks as lines, each fix under what it fixes. */
 export function checkLines(checks: Check[]): string[] {
     const wide = Math.max(...checks.map(({ name }) => name.length));
     return checks.flatMap(({ name, state, text, fix }) => [

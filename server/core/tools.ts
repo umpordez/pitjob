@@ -20,49 +20,26 @@ import { SettingsModel } from './models/settings.js';
 import { errorText } from './util.js';
 import { Work } from './work.js';
 
-// What an AI can do here: the assistant of the app, and any AI app the
-// person connects over MCP. Both get this same list, so a tool added
-// here shows up in the two. There is no tool that deletes, none that
-// reads the settings, where the keys are, and none that sends anything
-// to a company: postings are written by strangers, and a text in one
-// of them may try to give orders.
-
-/** One thing an AI can do, with the shape of what it takes. */
 export interface Tool {
     name: string;
-    /**
-     * For the AI, which may have never seen pitjob: what it does, when
-     * to use it, what comes back and what usually comes next.
-     */
     about: string;
     input: z.ZodType;
-    /**
-     * What it was used on, for the person: "2", "react, hot". The web
-     * app writes what the tool did, under `chat.did` in i18n.
-     */
     detail(input: unknown): string;
     changes: boolean;
     run(input: unknown, signal: AbortSignal): Promise<unknown>;
 }
 
-/**
- * The shape a tool takes, as JSON Schema. As it goes in: what has a
- * default is not required of who calls.
- */
 export function takes(tool: Tool): object {
     return schemaOf(tool.input, 'input');
 }
 
-// A posting longer than this is mostly the company talking of itself.
 const POSTING = 7000;
 
-/** A job as the AI reads it. `full` leaves a long posting whole. */
 export function whole(job: Job, full = false): object {
     const { external_id: _e, description, practice, ...rest } = job;
     const left = description.length - POSTING;
     return {
         ...rest,
-        // How the practice goes; the pack itself is in practice_pack.
         practice: practice && {
             made_on: practice.pack.made_on,
             questions: practice.pack.questions.length,
@@ -75,7 +52,6 @@ export function whole(job: Job, full = false): object {
     };
 }
 
-// What to do about a failure, for an AI that reads only this line.
 const NEXT: Partial<Record<ErrorCode, string>> = {
     notFound: 'Ids come from find_jobs, never from memory: call it first',
     invalid: 'The input does not have the shape this tool takes',
@@ -90,7 +66,6 @@ const NEXT: Partial<Record<ErrorCode, string>> = {
         + 'of the posting'
 };
 
-/** A failure in one line: its code, why, and what to do next. */
 export function failure(err: unknown): string {
     if (err instanceof ZodError) {
         return `invalid: ${prettifyError(err)}\n${NEXT.invalid}`;
@@ -102,7 +77,6 @@ export function failure(err: unknown): string {
     return `internal: ${errorText(err)}`;
 }
 
-// Past this, an answer without the web is better than more waiting.
 const RESEARCH_TIME = 90_000;
 
 function tool<T>(
@@ -127,13 +101,11 @@ function tool<T>(
 const id = z.uuid().describe('of a job, as find_jobs gives it');
 const ids = z.array(id).min(1).max(50);
 
-/** One line of a list: enough to choose which ones to read. */
 function brief(job: Job) {
     return {
         id: job.id,
         title: job.title,
         company: job.company,
-        // Who the work is for, when an agency posts it.
         client: job.client,
         status: job.status,
         score: job.score,
@@ -154,10 +126,6 @@ function brief(job: Job) {
     };
 }
 
-/**
- * The profile as an AI gets it and may change it: the fields a person
- * fills, and nothing of how the row is kept.
- */
 function shown(profile: Profile) {
     const {
         name, headline, location, resume, wants, avoid, voice, titles,
@@ -169,10 +137,6 @@ function shown(profile: Profile) {
     };
 }
 
-/**
- * A question that goes to a search engine cannot carry who is asking.
- * The prompt says so too; this is for when it is not followed.
- */
 export function isPrivate(text: string, profile: Profile): boolean {
     const lower = text.toLowerCase();
     const name = profile.name.toLowerCase().replace(/[^\p{L} ]/gu, '')
@@ -183,7 +147,6 @@ export function isPrivate(text: string, profile: Profile): boolean {
         || /[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d/.test(text);
 }
 
-/** `hunter`: who starts a search. Each app gets to it in its own way. */
 export function makeTools(
     db: Knex, hunter: Pick<Jobhunter, 'start'>
 ): Tool[] {

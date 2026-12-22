@@ -15,9 +15,6 @@ import { makeMcpHttp } from './http.js';
 import { Mcp, type Resource } from './server.js';
 import { serveStdio } from './stdio.js';
 
-// What an AI app can open without calling anything, each one read by
-// the tool that already gives it: what a tool does not show, such as
-// the settings and their keys, is not here either.
 const RESOURCES = [
     { name: 'profile', tool: 'read_profile' },
     { name: 'answers', tool: 'read_answers' }
@@ -35,10 +32,6 @@ function resourcesOf(tools: Tool[]): Resource[] {
     });
 }
 
-/**
- * The server over a list of tools. `explain`: what to do about an error
- * that is not of a tool, as the terminal would say it.
- */
 export function makeMcp(
     tools: Tool[], explain: (err: unknown) => string = errorText
 ): Mcp {
@@ -53,10 +46,6 @@ export function makeMcp(
     });
 }
 
-/**
- * Nobody keeps a jobhunter up for an AI app, so one is started when a
- * search is asked for. It leaves by itself, as the one of `pitjob` does.
- */
 function hunterFor(
     db: Knex, url: string | undefined, port: number
 ): Pick<Jobhunter, 'start'> {
@@ -82,13 +71,6 @@ function hunterFor(
     };
 }
 
-/**
- * `pitjob mcp`: pitjob for the AI app the person already uses. Over
- * stdio it ends when the app closes it; with `port`, it listens there
- * until stopped. The database is not touched before a tool needs it:
- * an AI app shows a server that did not start as an error nobody
- * understands, and a tool that says what is wrong as what it is.
- */
 export async function startMcp({
     db, url, jobhunterPort, port, explain,
     input = process.stdin, output = process.stdout
@@ -96,7 +78,6 @@ export async function startMcp({
     db: Knex;
     url: string | undefined;
     jobhunterPort: number;
-    /** Listens here, for the apps that connect to an address. */
     port?: number;
     explain(err: unknown): string;
     input?: Readable;
@@ -110,8 +91,6 @@ export async function startMcp({
         return;
     }
     const server = http.createServer(makeMcpHttp(mcp, async () => ({
-        // The id of `settings`, as the jobhunter says it: the site
-        // tells by it that this one is on its database.
         database: (await new SettingsModel(db).get()).id
     })));
     await listen(server, port);

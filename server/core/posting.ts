@@ -1,12 +1,8 @@
 import { z } from 'zod';
 import { toText } from './sources/text.js';
 
-// Finds the posting in a page, to leave out its menus, the notice about
-// cookies and the footer. Job sites mark it for Google in one of two ways.
-
 const MIN_POSTING = 400;
 
-/** What is around the posting in almost any site. */
 const AROUND = new RegExp(
     '<(header|nav|footer|aside|form|dialog|button|svg|noscript)\\b'
     + '[\\s\\S]*?</\\1>', 'gi'
@@ -17,7 +13,6 @@ const marked = z.looseObject({
     description: z.string()
 });
 
-/** The posting in the JSON that a page carries for search engines. */
 export function markedPosting(html: string): z.infer<typeof marked> | null {
     const scripts = html.matchAll(
         /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
@@ -45,13 +40,11 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
 
 function fromJson(html: string): string {
     const { description = '' } = markedPosting(html) ?? {};
-    // Some write the HTML with its tags escaped.
     return /<\w/.test(description)
         ? toText(description)
         : toText(toText(description));
 }
 
-/** What is inside the first element whose opening tag matches. */
 function inside(html: string, opening: RegExp): string {
     const start = opening.exec(html);
     if (!start) {
@@ -70,7 +63,6 @@ function inside(html: string, opening: RegExp): string {
     return html.slice(from);
 }
 
-/** The text of the posting, or of the whole page when none is marked. */
 export function postingIn(html: string): string {
     const clean = html
         .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')

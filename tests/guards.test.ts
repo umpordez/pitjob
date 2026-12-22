@@ -65,7 +65,6 @@ test('grade: the score comes from the ratings', () => {
     assert.deepEqual(
         grade(top, { ...facts, eligible: 'no' }), { score: 25, verdict: 'no' }
     );
-    // Nothing said about who can be hired or the pay: still worth it.
     assert.deepEqual(
         grade(
             { stack: 3, role: 4, level: 4, terms: 2 },
@@ -80,7 +79,6 @@ test('grade: the score comes from the ratings', () => {
     assert.equal(
         grade({ stack: 1, role: 2, level: 2, terms: 2 }, facts).verdict, 'no'
     );
-    // No figure and a staffing firm go after their equals, not away.
     const quiet = { ...facts, salary: 'Competitive' };
     const agency = { ...facts, hirer: 'agency' } as const;
     assert.equal(grade(top, quiet).score, 97);
@@ -129,7 +127,6 @@ test('links: a closed posting sends back to the list it was on', () => {
         ['https://careers.kula.ai/acme/69294',
             'https://careers.kula.ai/acme/69294-senior-engineer'],
         ['https://acme.dev/careers-engineer.html', 'https://acme.dev/careers-engineer'],
-        // A short link to another site says nothing about the posting.
         ['https://go.example/x/123', 'https://acme.com/']
     ];
     for (const [from, to] of open) {
@@ -158,7 +155,6 @@ test('facts: what a posting says, read by words', async () => {
     }).contract;
     assert.equal(contract('Contratação PJ'), 'contractor');
     assert.equal(contract('Contratação CLT'), 'employee');
-    // Only as written: "pj" in the middle of a text is something else.
     assert.equal(contract('see pj.txt'), '');
 
     const agency = readFacts({
@@ -250,6 +246,5 @@ test('versions: one job posted per country is one line', async () => {
         job('Oowlish Technology', 'Senior .NET Engineer')
     ]);
     assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
-    // The one open to them is the one to read.
     assert.match(groups[0][0].title, /Brazil/);
 });

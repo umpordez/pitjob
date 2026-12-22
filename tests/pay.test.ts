@@ -13,9 +13,7 @@ test('pay by the month, from a year or an hour', () => {
         ['$50-60K', 'USD 4200 5000'],
         ['USD 65 - 120 / hour', 'USD 10400 19200'],
         ['$65 per hour', 'USD 10400 10400'],
-        // By the month already.
         ['$6,000 – $9,000 / month', null],
-        // It can be one or the other.
         ['USD 8,000', null],
         ['R$ 40.000', null],
         ['1.5-5% equity, 12-20 hrs weekly', null],

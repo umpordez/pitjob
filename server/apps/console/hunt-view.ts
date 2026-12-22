@@ -6,15 +6,6 @@ import { HuntModel } from '../../core/models/hunts.js';
 import type { Status } from './status.js';
 import { bold, canDraw, count, dim, mark, spin, took } from './terminal.js';
 
-// `pitjob hunt`: a search as it goes, read from its row in `hunts`,
-// which is also where the page of the browser reads it.
-
-/**
- * A line that is news for a second: what one of 140 sites brought, how
- * far the scoring is. On a terminal these pass by next to the spinner,
- * and the totals stay. As written by hunter.ts: one that changes there
- * and is not known here just stays on the screen.
- */
 export function isPassing(text: string): boolean {
     return /: read \d+, \d+ new$/.test(text)
         || /^Scored \d+ of \d+$/.test(text);
@@ -27,7 +18,6 @@ function elapsed(hunt: Hunt, now = Date.now()): number {
     return end - new Date(hunt.utc_created_on).getTime();
 }
 
-/** The totals so far, next to what it is doing. */
 export function progress(hunt: Hunt, doing: string, now = Date.now()): string {
     const totals = [
         hunt.found && `${hunt.found.toLocaleString('en-US')} read`,
@@ -38,7 +28,6 @@ export function progress(hunt: Hunt, doing: string, now = Date.now()): string {
     return `${doing}  (${totals})`;
 }
 
-/** Shows a search until it ends, and gives it back as it ended. */
 export async function follow(
     db: Knex, jobhunter: Jobhunter, id: string
 ): Promise<Hunt> {
@@ -74,7 +63,6 @@ export async function follow(
     }
 }
 
-/** How it ended, what it brought, and what to do with it. */
 export function summaryLines(hunt: Hunt, status: Status): string[] {
     const time = took(elapsed(hunt));
     const failed = hunt.sources.filter(({ error }) => error);

@@ -10,10 +10,6 @@ interface State {
     error: Error | null;
 }
 
-/**
- * A page that breaks says so and offers another try, with the menu
- * still there. Without this, one bad render leaves a blank window.
- */
 export class ErrorBoundary extends Component<Props, State> {
     state: State = { error: null };
 

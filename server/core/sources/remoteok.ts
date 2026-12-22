@@ -15,8 +15,6 @@ const job = z.object({
     salary_max: z.number().nullish()
 });
 
-// The first item of the list is their terms of use: it has no
-// `position`, so it is dropped with the invalid ones.
 export function parse(data: unknown): FoundJob[] {
     return valid(job, data).map(found => ({
         external_id: found.id,

@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
 
-/** A row of buttons where one is always on. */
 export function Choices<T extends string | number>({
     label, options, value, onChange
 }: {

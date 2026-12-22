@@ -3,8 +3,6 @@ import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-// They ask for a link back and the credit: the job keeps their address
-// and the app names the site. 100 jobs a page, a day late.
 const API = 'https://remotefirstjobs.com/api/search-jobs'
     + '?category=software_development';
 
@@ -39,7 +37,6 @@ export const remotefirstjobs: Source = {
     label: 'Remote First Jobs',
     url: 'https://remotefirstjobs.com',
     async find(profile, signal) {
-        // It searches the places too.
         const country = profile.location.split(',')[0].trim();
         const jobs: FoundJob[] = [];
         const region = profile.known.regions.includes('latam')

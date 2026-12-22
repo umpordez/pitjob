@@ -14,7 +14,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAddJobFromUrl, useSaveJob } from '@/hooks/use-jobs';
 import type { Job } from '@shared/jobs';
 
-// Mounts with its dialog, so it always starts clean.
 export function AddJob({ onClose, onAdded }: {
     onClose: () => void;
     onAdded: (job: Job) => void;

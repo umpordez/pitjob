@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 export function PageHeader({ title, subtitle, children }: {
     title: ReactNode;
     subtitle?: ReactNode;
-    /** Action buttons. */
     children?: ReactNode;
 }) {
     return (
@@ -21,10 +20,6 @@ export function PageHeader({ title, subtitle, children }: {
     );
 }
 
-/**
- * The sections of a page side by side on a big screen, and one after
- * the other on a small one: first all of `children`, then `side`.
- */
 export function Columns({ side, children }: {
     side: ReactNode;
     children: ReactNode;
@@ -37,14 +32,9 @@ export function Columns({ side, children }: {
     );
 }
 
-/**
- * A part of a page, on a card. What goes inside is divided by lines or
- * space, never by another card.
- */
 export function Section({ title, subtitle, action, children }: {
     title: ReactNode;
     subtitle?: ReactNode;
-    /** Kept so callers need no change; sections carry no icon now. */
     icon?: LucideIcon;
     color?: string;
     action?: ReactNode;
@@ -66,7 +56,6 @@ export function Section({ title, subtitle, action, children }: {
     );
 }
 
-/** A number that matters, with what it counts above. */
 export function Stat({ label, value, note }: {
     label: ReactNode;
     value: ReactNode;
@@ -89,7 +78,6 @@ const TONES = {
     quiet: 'bg-accent text-muted-foreground'
 };
 
-/** A short fact in color. The words say it too, never color alone. */
 export function Tag({ tone = 'quiet', children }: {
     tone?: keyof typeof TONES;
     children: ReactNode;

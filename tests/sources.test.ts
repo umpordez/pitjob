@@ -32,9 +32,6 @@ import * as remotar from '../server/core/sources/remotar.js';
 import * as workable from '../server/core/sources/workable.js';
 import * as workingnomads from '../server/core/sources/workingnomads.js';
 
-// No test here reaches the network: each parser reads a sample with
-// the shape its site answered in December 2026.
-
 const PROFILE = {
     titles: ['Senior Software Engineer', 'Backend Engineer'],
     skills: ['Node.js', 'TypeScript', 'Go', 'C#'],
@@ -92,7 +89,6 @@ test('fits: only what was posted in the last 45 days', () => {
     const title = 'Backend Engineer';
     assert.equal(fits(job({ title, posted_on: daysAgo(44) }), PROFILE), true);
     assert.equal(fits(job({ title, posted_on: daysAgo(46) }), PROFILE), false);
-    // The company's own board still lists it: it is open.
     assert.equal(
         fits(job({ title, posted_on: daysAgo(300) }), PROFILE, true), true
     );
@@ -627,7 +623,6 @@ test('freehire: the board of the company comes out of their id', () => {
     });
     assert.equal(onBoard.board, 'ashby:acme');
     assert.equal(other.board, '');
-    // Where their link leads is said on the button.
     assert.equal(other.via, 'torre');
 });
 
@@ -665,12 +660,10 @@ test('ownBoard: by name, only with one of the same jobs', async t => {
         ownBoard('Acme, Inc.', known, [title], signal);
     assert.equal(await look('', 'Backend Engineer'), 'ashby:acme');
     assert.equal(await look('', 'Florist'), null);
-    // Said by the site that brought it: no need to compare.
     assert.equal(await look('ashby:acme', 'Florist'), 'ashby:acme');
 });
 
 test('findBoards: Lever by the name with a capital', async t => {
-    // Lever answers "lever:flex" with a 404.
     t.mock.method(globalThis, 'fetch', async (url: string) =>
         url.endsWith('/postings/Flex?mode=json')
             ? Response.json([{

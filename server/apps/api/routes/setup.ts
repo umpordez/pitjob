@@ -7,7 +7,6 @@ import { JobModel } from '../../../core/models/jobs.js';
 import { isFilled, ProfileModel } from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 
-/** Mounted on /api/setup: what the first-run wizard starts from. */
 export function setupRoutes(db: Knex): Router {
     const router = Router();
     const profiles = new ProfileModel(db);
@@ -24,7 +23,6 @@ export function setupRoutes(db: Knex): Router {
             gemini_key: !!process.env.GEMINI_API_KEY,
             deepseek_key: !!process.env.DEEPSEEK_API_KEY
         };
-        // Claude first: it is the one that can search the web.
         const suggested = found.claude_code
             ? 'claudeCode'
             : found.anthropic_key

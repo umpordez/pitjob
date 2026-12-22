@@ -25,13 +25,11 @@ test('an answer outlives the page that asked for it', async () => {
             throw new Error('never runs');
         }), /still answering/);
 
-        // The first page closes in the middle.
         const page = new AbortController();
         await fetch(url, { signal: page.signal });
         page.abort();
         assert.ok(answers.has('a'));
 
-        // The next one gets what it missed, and the end.
         const next = await fetch(url);
         answers.stop('a');
         const lines = (await next.text()).trim().split('\n');

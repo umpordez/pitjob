@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LOCALES, matchLocale, resources } from '../web/src/i18n/locales/index.js';
 
-/** Every text by its path: "jobs.title". */
 function flat(node: object, path = ''): [string, string][] {
     return Object.entries(node).flatMap(([key, value]) =>
         typeof value === 'string'
@@ -13,8 +12,6 @@ function flat(node: object, path = ''): [string, string][] {
 const names = (text: string) =>
     [...text.matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => name).sort();
 
-// That no text is missing is for tsc: see Messages. This is for what
-// goes inside them.
 const english = new Map(flat(resources.en.translation));
 
 for (const locale of LOCALES) {

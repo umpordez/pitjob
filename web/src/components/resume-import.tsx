@@ -8,10 +8,8 @@ import { useReadSite } from '@/hooks/use-profile';
 import { readResume, RESUME_FILES } from '@/lib/read-file';
 import { cn } from '@/lib/utils';
 
-// Less than this is a scan or a page with nothing on it.
 const MIN_TEXT = 50;
 
-/** A resume from a file or from a site, given back as text. */
 export function ResumeImport({ onText }: { onText: (text: string) => void }) {
     const { t } = useTranslation();
     const fileInput = useRef<HTMLInputElement>(null);
@@ -71,7 +69,6 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                     className="hidden"
                     onChange={e => {
                         void handleFile(e.target.files?.[0]);
-                        // The same file can be picked again.
                         e.target.value = '';
                     }}
                 />
@@ -95,7 +92,6 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                         value={url}
                         onChange={e => setUrl(e.target.value)}
                         onKeyDown={(e: KeyboardEvent) => {
-                            // It can sit inside a form that saves on Enter.
                             if (e.key === 'Enter') {
                                 e.preventDefault();
                                 handleSite();

@@ -13,8 +13,6 @@ export default [
             '@stylistic/max-len': ['error', {
                 code: 80, ignoreStrings: true, ignoreTemplateLiterals: true
             }],
-            // Underscore prefix = intentionally unused (e.g. the
-            // mandatory 4th arg of an Express error handler).
             '@typescript-eslint/no-unused-vars': ['error', {
                 argsIgnorePattern: '^_',
                 varsIgnorePattern: '^_'
@@ -23,7 +21,6 @@ export default [
         }
     },
     {
-        // JSX nests deep, and Tailwind classes can't wrap.
         files: ['web/**/*.{ts,tsx}'],
         rules: {
             '@stylistic/max-len': ['error', {
@@ -33,7 +30,6 @@ export default [
         }
     },
     {
-        // shadcn/ui components keep their original formatting.
         files: ['web/src/components/ui/**/*.{ts,tsx}'],
         rules: {
             '@stylistic/indent': 'off',

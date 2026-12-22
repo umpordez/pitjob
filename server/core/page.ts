@@ -6,12 +6,9 @@ import { toText } from './sources/index.js';
 const MAX_CHARS = 30_000;
 const MAX_BYTES = 10_000_000;
 const MAX_HOPS = 5;
-// What one page of a search adds to the conversation with the AI.
 const MAX_READ = 8000;
 const MAX_LINKS = 80;
-// Less than this is a page that fills in with JavaScript.
 const MIN_TEXT = 600;
-// The other pages of a personal site worth reading.
 const ABOUT_THEM = new RegExp([
     'resume', 'résumé', '\\bcv\\b', 'curr[ií]culo', 'about', 'sobre',
     'project', 'projeto', 'portfolio', 'experience', 'experi[eê]ncia', 'work'
@@ -19,17 +16,14 @@ const ABOUT_THEM = new RegExp([
 const MAX_ABOUT = 5;
 
 interface Fetched {
-    /** After the redirects. */
     url: string;
     type: string;
     body: Buffer;
 }
 
-/** null when it is more than a page has any reason to be. */
 async function bodyOf(response: Response): Promise<Buffer | null> {
     const parts: Uint8Array[] = [];
     let size = 0;
-    // As it comes, and not all at once: a page can go on forever.
     for await (const part of response.body ?? []) {
         size += part.length;
         if (size > MAX_BYTES) {
@@ -46,8 +40,6 @@ async function get(
     const timeout = AbortSignal.timeout(20_000);
     let at = url;
     try {
-        // Each redirect by hand, to see where it leads: an address on
-        // the web can send to one on this computer or its network.
         for (let hop = 0; hop <= MAX_HOPS && isPublic(at); hop++) {
             const response = await fetch(at, {
                 redirect: 'manual',
@@ -85,10 +77,6 @@ async function get(
     }
 }
 
-/**
- * The posting in a page, or '' when it has close to none: many career
- * pages only fill in with JavaScript.
- */
 export async function readPage(
     url: string, signal?: AbortSignal
 ): Promise<string> {
@@ -98,7 +86,6 @@ export async function readPage(
     return text.length > MIN_TEXT ? text : '';
 }
 
-/** A page as it is, and where its address led. null without one. */
 export async function readHtml(
     url: string, signal?: AbortSignal
 ): Promise<{ url: string; html: string } | null> {
@@ -112,20 +99,14 @@ export async function readHtml(
     }
 }
 
-/** Refuses programs, so it is never fetched. */
 export const isLinkedIn = (url: string): boolean =>
     /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
 
-// Programs are not welcome there: their links are never opened.
 const NO_PROGRAMS = /(^|\.)(?:linkedin\.com|freehire\.me)$/i;
 
 const parts = (path: string): string[] => path.split('/').filter(Boolean);
 const siteOf = (url: URL): string => url.hostname.replace(/^www\./, '');
 
-/**
- * An address that sent back to the list it was on, as the applicant
- * systems do with a job that closed: "/acme/jobs/123" to "/acme".
- */
 export function ledBack(from: string, to: string): boolean {
     const [asked, got] = [new URL(from), new URL(to)];
     if (/[?&](?:error|not_found|invalid)=(?:true|1)\b/.test(got.search)) {
@@ -138,10 +119,6 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
-/**
- * A posting that is no longer where its link leads. A page that does
- * not answer, or that refuses programs, proves nothing.
- */
 export async function isGone(
     url: string, signal?: AbortSignal
 ): Promise<boolean> {
@@ -152,7 +129,6 @@ export async function isGone(
         const page = await get(url, signal);
         return !!page && ledBack(url, page.url);
     } catch (err) {
-        // Only a page that is gone throws this: see `get`.
         if (err instanceof HttpError) {
             return true;
         }
@@ -160,13 +136,11 @@ export async function isGone(
     }
 }
 
-/** On the web, and not on this computer or its network. */
 export function isPublic(url: string): boolean {
     if (!URL.canParse(url)) {
         return false;
     }
     const { protocol, hostname } = new URL(url);
-    // "localhost." is localhost too.
     const host = hostname.replace(/\.$/, '');
     return /^https?:$/.test(protocol)
         && host.includes('.')
@@ -178,7 +152,6 @@ interface Link {
     url: string;
 }
 
-/** The links of a page, whole, each address once. */
 export function linksIn(html: string, base: string): Link[] {
     const links = new Map<string, Link>();
     for (const [, href, inside] of html.matchAll(
@@ -196,7 +169,6 @@ export function linksIn(html: string, base: string): Link[] {
     return [...links.values()];
 }
 
-/** A page for the AI to read in a search, with where it can go next. */
 export async function readLinks(
     url: string, signal?: AbortSignal
 ): Promise<{ text: string; links: Link[] } | null> {
@@ -220,18 +192,11 @@ export async function readLinks(
     }
 }
 
-/** What a resume on the web turned out to be. */
 export interface Site {
-    /** Empty when the page has no text of its own. */
     text: string;
-    /** The file in base64, when the address is of a PDF. */
     pdf?: string;
 }
 
-/**
- * Someone's own site: the page, and the ones it links to about them and
- * their work.
- */
 export async function readSite(url: string): Promise<Site> {
     let home: Fetched | null = null;
     try {
@@ -245,7 +210,6 @@ export async function readSite(url: string): Promise<Site> {
     if (home.type.includes('pdf')) {
         return { text: '', pdf: home.body.toString('base64') };
     }
-    // Half empty without scripts: the browser shows it as it is.
     const plain = home.body.toString();
     const needsBrowser = toText(plain).length < MIN_TEXT;
     const html = needsBrowser ? await renderPage(home.url) || plain : plain;
@@ -268,7 +232,6 @@ export async function readSite(url: string): Promise<Site> {
             return '';
         }
     }));
-    // A site with one page gives the same text at every address.
     const text = [...new Set([toText(html), ...others])]
         .filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
     return { text: text.length > MIN_TEXT ? text : '' };

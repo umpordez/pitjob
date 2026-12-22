@@ -9,10 +9,6 @@ import {
     ask, askSecret, choose, confirm, dim, mark, spin
 } from './terminal.js';
 
-/**
- * Asks the provider, which costs nothing, so that a wrong key shows
- * here and not in the middle of a search.
- */
 async function works(
     settings: StoredSettings, provider: Provider
 ): Promise<boolean> {
@@ -30,7 +26,6 @@ async function works(
     }
 }
 
-/** Asks in the terminal which AI to use, and saves the answer. */
 export async function askForAi(db: Knex): Promise<void> {
     const settings = new SettingsModel(db);
     const hasClaude = await hasClaudeCode();
@@ -90,7 +85,6 @@ export async function askForAi(db: Knex): Promise<void> {
             changes.deepseek_scores = true;
         }
     }
-    // A server of your own may list no models and still work.
     const isKept = provider === 'none' || provider === 'claudeCode'
         || await works({ ...await settings.get(), ...changes }, provider)
         || await confirm('Keep it anyway?');

@@ -6,7 +6,6 @@ import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 const SEARCH = 'https://jobs.workable.com/api/v1/jobs';
-// 20 jobs a page.
 const PAGES = 3;
 
 const job = z.object({
@@ -38,7 +37,6 @@ export function parse(data: unknown): FoundJob[] {
             ...(found.locations ?? []).filter(one => one !== 'TELECOMMUTE')
         ].filter(Boolean).join(', '),
         salary: '',
-        // "Contract" or "Full-time" is nowhere else.
         description: [
             found.employmentType && `Employment: ${found.employmentType}`,
             ...[
@@ -50,7 +48,6 @@ export function parse(data: unknown): FoundJob[] {
     }));
 }
 
-/** "Brazil, UTC-3" → "Brazil" */
 const country = (profile: Profile) => profile.location.split(',')[0].trim();
 
 export const workable: Source = {

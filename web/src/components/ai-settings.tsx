@@ -11,10 +11,8 @@ import { useChangeSettings, useSaveSettings, useTestAi } from '@/hooks/use-setti
 import { cn } from '@/lib/utils';
 import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
 
-// "No AI" is the way out, so it goes last.
 const ORDER = [...PROVIDERS.filter(provider => provider !== 'none'), 'none'] as Provider[];
 
-/** It has what it needs to answer. */
 function isConnected(provider: Provider, settings: Settings): boolean {
     switch (provider) {
         case 'none':
@@ -28,10 +26,6 @@ function isConnected(provider: Provider, settings: Settings): boolean {
     }
 }
 
-/**
- * One row per AI. A click on one that is ready puts it to use; on one
- * that is not, it opens what is missing and the AI in use stays.
- */
 export function AiSettings({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const change = useChangeSettings();
@@ -41,7 +35,6 @@ export function AiSettings({ settings }: { settings: Settings }) {
     function choose(provider: Provider) {
         setOpen(provider);
         const { provider: before, model } = settings;
-        // A server of your own is put to use by picking its model.
         if (provider === before || provider === 'custom'
             || !isConnected(provider, settings)) {
             return;
@@ -159,7 +152,6 @@ export function AiSettings({ settings }: { settings: Settings }) {
     );
 }
 
-/** The key, then the model: what is missing comes first. */
 function Details({ provider, settings, onModel }: {
     provider: Provider;
     settings: Settings;
@@ -245,7 +237,6 @@ function Details({ provider, settings, onModel }: {
     );
 }
 
-/** Scoring reads hundreds of jobs, so it can go to a cheaper AI. */
 function Scorer({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const change = useChangeSettings();

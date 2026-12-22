@@ -1,4 +1,3 @@
-/** A paginated list, for <DataTable>. */
 export interface Page<T> {
     rows: T[];
     total: number;

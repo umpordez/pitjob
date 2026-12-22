@@ -13,7 +13,6 @@ test('company: the name and the site on the page of a board', () => {
     assert.deepEqual(parseCompany('lever', '<title>R&amp;D Co</title>'
         + '<a href="http://www.rd.com">R&amp;D Co Home Page</a>'
     ), { name: 'R&D Co', site: 'http://www.rd.com' });
-    // A logo that leads back to the board is not a site.
     assert.deepEqual(parseCompany('greenhouse', '"board":{"name":"Acme"},'
         + '"logo":{"href":"https://job-boards.greenhouse.io/acme"}'
     ), { name: 'Acme', site: '' });
@@ -43,7 +42,6 @@ test('company: who hires, as the page tells Google', () => {
         employerIn(page({ name: 'Acme', sameAs: 'https://acme.com/' }), at),
         { name: 'Acme', site: 'https://acme.com' }
     );
-    // Some put their own address, or nothing.
     assert.equal(employerIn(
         page({ name: 'Acme', sameAs: 'https://jobs.example.com' }), at
     ).site, '');

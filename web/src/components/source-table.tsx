@@ -7,19 +7,15 @@ export interface SourceRow {
     id: string;
     name: string;
     url: string;
-    /** Next to the name: the host, or the service of the board. */
     note: string;
     off?: boolean;
 }
 
-/** Sites or companies, with what each one has brought so far. */
 export function SourceTable({ title, rows, stats, before, after }: {
     title: string;
     rows: SourceRow[];
     stats?: Map<string, SourceStats>;
-    /** A control before the name, like a checkbox. */
     before?: (row: SourceRow) => ReactNode;
-    /** A control at the end, like a button to remove. */
     after?: (row: SourceRow) => ReactNode;
 }) {
     const { t } = useTranslation();
@@ -89,7 +85,6 @@ export function SourceTable({ title, rows, stats, before, after }: {
                                         ? 'font-medium text-go'
                                         : 'text-muted-foreground'}
                                 >
-                                    {/* Zero only when some were read: the rest is unknown. */}
                                     {stats && (found?.scored ? found.good : '–')}
                                 </span>
                             </td>
@@ -104,7 +99,6 @@ export function SourceTable({ title, rows, stats, before, after }: {
     );
 }
 
-/** What brought the most good jobs first, then the most jobs. */
 export function byResults<T extends { id: string }>(
     rows: T[], stats?: Map<string, SourceStats>
 ): T[] {

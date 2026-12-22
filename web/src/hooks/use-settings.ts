@@ -33,23 +33,17 @@ export function useSaveSettings() {
     });
 }
 
-/**
- * For controls that save as they change: the page shows the change at
- * once, and the requests go one after the other, in the order made.
- */
 export function useChangeSettings() {
     return useMutation({
         scope: { id: 'settings' },
         mutationFn: (changes: Partial<SettingsInput>) =>
             fetchApi('settings', changes, 'PATCH'),
         onMutate: async changes => {
-            // A read still on its way would bring back the old values.
             await queryClient.cancelQueries({ queryKey: KEY, exact: true });
             queryClient.setQueryData<Settings>(KEY, current =>
                 current && { ...current, ...changes });
         },
         onSettled: () => {
-            // Only the last one reads back, or a switch would flicker.
             if (queryClient.isMutating({ predicate: ({ options }) =>
                 options.scope?.id === 'settings' }) === 1) {
                 void queryClient.invalidateQueries({ queryKey: KEY, exact: true });
@@ -58,11 +52,6 @@ export function useChangeSettings() {
     });
 }
 
-/**
- * Tells the server the language of the app, so that a search that runs
- * on its own writes in it too. A failure is not tried again until the
- * next change.
- */
 export function useSyncLocale() {
     const { i18n } = useTranslation();
     const { data: settings } = useSettings();
@@ -88,7 +77,6 @@ export interface Connection {
     unchecked?: boolean;
 }
 
-/** Saves a key after the provider takes it. The form shows the error. */
 export function useConnect() {
     return useMutation({
         mutationFn: async (connection: Connection) => (await fetchApi<{
@@ -102,7 +90,6 @@ export function useConnect() {
     });
 }
 
-/** What each site and company brought, by its id. */
 export function useSourceStats() {
     return useQuery({
         queryKey: [...KEY, 'sources'],
@@ -114,7 +101,6 @@ export function useSourceStats() {
     });
 }
 
-/** Looks for the job board of a company, by name or link. */
 export function useFindBoards() {
     return useMutation({
         mutationFn: async (text: string) =>
@@ -123,17 +109,14 @@ export function useFindBoards() {
     });
 }
 
-/** Asks the saved AI for one short answer. */
 export function useTestAi() {
     return useMutation({
         mutationFn: async () =>
             (await fetchApi<{ answer: string }>('settings/test', {}, 'POST')).answer,
-        // The page shows the error next to the button.
         onError: () => undefined
     });
 }
 
-/** The models the saved key of a provider can use. Quiet when it fails. */
 export function useModels(provider: Provider, enabled: boolean) {
     return useQuery({
         queryKey: [...KEY, 'models', provider],

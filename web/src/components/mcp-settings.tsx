@@ -9,15 +9,10 @@ import type { Messages } from '@/i18n';
 
 const COMMAND = 'pitjob mcp';
 const HTTP_COMMAND = 'pitjob mcp --http';
-// As most AI apps keep it. The same is in `pitjob mcp --help`.
 const CONFIG = JSON.stringify({
     mcpServers: { pitjob: { command: 'pitjob', args: ['mcp'] } }
 }, null, 2);
 
-/**
- * How the AI app the person already uses gets to pitjob, and what it
- * can do once there.
- */
 export function McpSettings() {
     const { t } = useTranslation();
     const { data: mcp } = useMcp();
@@ -77,10 +72,8 @@ export function McpSettings() {
     );
 }
 
-/** Something to paste somewhere else, as it is. */
 function Code({ text, about }: {
     text: string;
-    /** What it copies, for who does not see where the button is. */
     about: string;
 }) {
     const { t } = useTranslation();

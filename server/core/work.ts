@@ -32,12 +32,6 @@ import { inParallel } from './util.js';
 
 const LINKS_AT_ONCE = 4;
 
-/**
- * What is done to a job or to the profile, with everything that goes
- * with it: the line in the job's history, the jobs matched again.
- * The buttons of the app, the assistant of the chat and the MCP all
- * come here, so one of them cannot forget a part.
- */
 export class Work {
     private readonly jobs: JobModel;
     private readonly profiles: ProfileModel;
@@ -55,7 +49,6 @@ export class Work {
         this.history = new HistoryModel(db);
     }
 
-    /** The AI reads the posting, so pasting a link is enough. */
     async addFromUrl(url: string, signal?: AbortSignal): Promise<Job> {
         const ai = aiFor(await this.settings.get());
         const text = await readPage(url, signal);
@@ -82,7 +75,6 @@ export class Work {
         return this.jobs.get(job.id);
     }
 
-    /** Changes a job, and its history says what moved. */
     async change(
         id: string, changes: Partial<JobInput>
     ): Promise<{ before: Job; after: Job }> {
@@ -92,10 +84,6 @@ export class Work {
         return { before, after };
     }
 
-    /**
-     * Changes the profile. What they know changed, so how much each
-     * job looks like them did too.
-     */
     async changeProfile(changes: Partial<ProfileInput>): Promise<Profile> {
         const profile = await this.profiles.update(changes);
         await this.jobs.rematch(profile.known);
@@ -116,7 +104,6 @@ export class Work {
         return scored;
     }
 
-    /** Opens each posting, closes the ones that are gone, counts them. */
     async checkLinks(
         jobs: Pick<Job, 'id' | 'url'>[], signal?: AbortSignal
     ): Promise<number> {
@@ -130,7 +117,6 @@ export class Work {
         return gone;
     }
 
-    /** What the company does and what the work is, without a score. */
     async tldr(id: string, signal?: AbortSignal): Promise<Job> {
         const job = await this.jobs.get(id);
         const settings = await this.settings.get();
@@ -144,7 +130,6 @@ export class Work {
         return this.jobs.saveTldr(job, tldr, name, client);
     }
 
-    /** Looks the company up on the web, for this job and its others. */
     async about(id: string, signal?: AbortSignal): Promise<About> {
         const about = await this.companies.research(
             await this.jobs.get(id), signal
@@ -153,10 +138,6 @@ export class Work {
         return about;
     }
 
-    /**
-     * One text for one job. All but the answers are kept with it, so
-     * they are there to copy when the form is open.
-     */
     async draft(
         id: string, input: DraftInput, signal?: AbortSignal
     ): Promise<Draft> {
@@ -173,13 +154,11 @@ export class Work {
         });
         if (input.kind !== 'answer') {
             await this.jobs.update(id, { kit: { [input.kind]: draft.text } });
-            // An answer is to a form, and is kept in Answers or nowhere.
             await this.history.add(id, 'wrote', { text: input.kind });
         }
         return draft;
     }
 
-    /** Keeps a text someone else wrote, where draft() keeps its own. */
     async keepDraft(
         id: string, kind: KitText, text: string
     ): Promise<void> {
@@ -187,10 +166,6 @@ export class Work {
         await this.history.add(id, 'wrote', { text: kind });
     }
 
-    /**
-     * The interview of a job to practice out loud, for SayK. Made once
-     * and kept; `refresh` makes another, with other questions.
-     */
     async practice(
         id: string, refresh = false, signal?: AbortSignal
     ): Promise<Practice> {
@@ -207,12 +182,10 @@ export class Work {
             locale: settings.locale
         }, signal);
         const saved = await this.jobs.savePack(id, pack);
-        // One that was kept is only shown again, with no line.
         await this.history.add(id, 'practice');
         return saved.practice as Practice;
     }
 
-    /** Reads what SayK exported, and keeps how the practice went. */
     async practiced(id: string, exported: string): Promise<Practice> {
         const { practice } = await this.jobs.get(id);
         if (!practice) {

@@ -12,7 +12,6 @@ import { hasClaudeCode } from '../ai/claude-code.js';
 import { canSearch, keyOf, searchKeyOf } from '../ai/index.js';
 import { SOURCES } from '../sources/index.js';
 
-/** As saved, keys included: it never leaves the server like this. */
 export interface StoredSettings extends SettingsInput {
     id: string;
     anthropic_key: string;
@@ -23,12 +22,10 @@ export interface StoredSettings extends SettingsInput {
     search_key: string;
 }
 
-/** The one row of `settings`. */
 export class SettingsModel {
     constructor(private readonly db: Knex) {}
 
     async get(): Promise<StoredSettings> {
-        // The oldest: two first requests at once can each create one.
         const row = await this.db<StoredSettings>('settings')
             .orderBy(['utc_created_on', 'id']).first();
         if (row) {
@@ -73,7 +70,6 @@ export class SettingsModel {
         return rows;
     }
 
-    /** What the web app may see. */
     async show(stored: StoredSettings): Promise<Settings> {
         const {
             id: _id, anthropic_key: _a, openai_key: _o, gemini_key: _g,

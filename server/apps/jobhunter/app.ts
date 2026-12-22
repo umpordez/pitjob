@@ -13,7 +13,6 @@ import { SettingsModel } from '../../core/models/settings.js';
 import { handleError, listen, makeApp, notFound } from '../shared/http.js';
 import { Hunter } from './hunter.js';
 
-// Without the site asking for this long, it was closed.
 const ALONE = 2 * 60 * 1000;
 
 const params = z.object({ id: z.uuid() });
@@ -22,14 +21,8 @@ const huntInput = z.object({
     sources: z.boolean(), web: z.boolean(), score: z.boolean()
 });
 
-/**
- * The searches, behind a small HTTP API that only the other apps call:
- * see core/jobhunter.ts. What a search finds and says goes to the
- * database, and whoever wants it reads it there.
- */
 export function makeJobhunter(db: Knex, { hunter, quit }: {
     hunter: Hunter;
-    /** Only when the site started it: the others are not its to stop. */
     quit?: () => void;
 }): Express {
     const app = makeApp();
@@ -72,7 +65,6 @@ export function makeJobhunter(db: Knex, { hunter, quit }: {
     return app;
 }
 
-/** `attached`: started by the site, it leaves when the site does. */
 export async function startJobhunter({ db, url, port, attached }: {
     db: Knex;
     url: string | undefined;
@@ -91,7 +83,6 @@ export async function startJobhunter({ db, url, port, attached }: {
     const hunter = new Hunter(db);
     let isLeaving = false;
     const leave = async () => {
-        // Asked twice, it does not wait.
         if (isLeaving) {
             process.exit(1);
         }
@@ -107,7 +98,6 @@ export async function startJobhunter({ db, url, port, attached }: {
         hunter, quit: attached ? () => void leave() : undefined
     });
     const server = http.createServer(app);
-    // What the one before left in the middle.
     await new HuntModel(db).closeStale();
     let asked = Date.now();
     server.on('request', () => {
@@ -123,7 +113,6 @@ export async function startJobhunter({ db, url, port, attached }: {
         }, ALONE / 4);
     }
 
-    // A new version can read more from a posting than the one before.
     const { known } = await new ProfileModel(db).get();
     await new JobModel(db).fillFacts(known);
     hunter.watch();

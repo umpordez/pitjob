@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/** Seconds since `running` became true: a wait with a number is shorter. */
 export function useSeconds(running: boolean): number {
     const [seconds, setSeconds] = useState(0);
 

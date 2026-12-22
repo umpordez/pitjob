@@ -7,11 +7,9 @@ import { Button } from '@/components/ui/button';
 import { useAssistant } from '@/hooks/use-assistant';
 import { cn } from '@/lib/utils';
 
-/** Every past conversation, and the one being read. */
 export default function ChatPage() {
     const { t } = useTranslation();
     const { chatId, setOpen } = useAssistant();
-    // On a narrow screen the list and the conversation take turns.
     const [listing, setListing] = useState(!chatId);
 
     return (
@@ -33,7 +31,6 @@ export default function ChatPage() {
                         {t('chat.history')}
                     </Button>
                 </div>
-                {/* The conversation goes along, in the panel. */}
                 <ChatThread
                     onFollow={() => setOpen(window.matchMedia('(min-width: 640px)').matches)}
                 />

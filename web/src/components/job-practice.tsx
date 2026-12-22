@@ -12,18 +12,11 @@ import type { PracticeReport } from '@shared/practice';
 
 const fileOf = (id: string) => `/api/jobs/${id}/practice.sayk`;
 
-/**
- * An export of SayK has every try of everything, with what was said,
- * and can be several megabytes. Only the tries of this job go to the
- * server, and not their words.
- */
 function triesOf(text: string, jobId: string): string {
     let data: unknown;
     try {
-        // Shared as text, something may have come around it.
         data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
     } catch (err) {
-        // Sent as it is: the server says what is wrong with it.
         console.error('[practice] not JSON', err);
         return text;
     }
@@ -31,7 +24,6 @@ function triesOf(text: string, jobId: string): string {
     if (!Array.isArray(attempts)) {
         return text;
     }
-    // As `itemOf` in shared/practice.ts, which would bring zod along.
     const mine = `pack:${jobId.toLowerCase()}:`;
     return JSON.stringify({
         attempts: attempts.flatMap((row: Record<string, unknown> | null) => {
@@ -42,10 +34,6 @@ function triesOf(text: string, jobId: string): string {
     });
 }
 
-/**
- * The interview of this job as a file for SayK, the app on the phone
- * where it is practiced out loud, and how that practice went.
- */
 export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     const { t } = useTranslation();
     const make = usePractice();
@@ -53,8 +41,6 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     const seconds = useSeconds(make.isPending);
     const fileInput = useRef<HTMLInputElement>(null);
     const [pasted, setPasted] = useState('');
-    // The row of a list comes without it: nothing to say until the
-    // whole job loads.
     if (job.practice === undefined) {
         return null;
     }
@@ -62,7 +48,6 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
 
     function handleMake(refresh: boolean) {
         make.mutate({ id: job.id, refresh }, {
-            // An attachment: the page stays where it is.
             onSuccess: () => window.location.assign(fileOf(job.id))
         });
     }
@@ -127,7 +112,6 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                                 {` ${t('practice.loadHint')}`}
                             </span>
                         </p>
-                        {/* The phone shares it as a file or as text. */}
                         <Textarea
                             rows={2}
                             value={pasted}
@@ -154,7 +138,6 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                                 className="hidden"
                                 onChange={async e => {
                                     const [file] = e.target.files ?? [];
-                                    // The same file can be picked again.
                                     e.target.value = '';
                                     if (file) {
                                         handleRead(await file.text());
@@ -179,7 +162,6 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     );
 }
 
-/** What to practice next shows first: what was never tried. */
 function Report({ report }: { report: PracticeReport }) {
     const { t } = useTranslation();
     const { questions, never } = report;

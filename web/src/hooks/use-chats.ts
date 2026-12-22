@@ -8,7 +8,6 @@ export const CHATS_KEY = ['chats'];
 export function useChats() {
     return useQuery({
         queryKey: [...CHATS_KEY, 'list'],
-        // One whose first message was refused has nothing to show.
         queryFn: async () => (await fetchApi<{ rows: Chat[] }>('chats'))
             .rows.filter(chat => chat.title)
     });

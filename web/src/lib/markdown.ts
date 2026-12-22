@@ -1,4 +1,3 @@
-/** What the assistant writes: paragraphs, lists, **bold** and links. */
 export type Block =
     | { type: 'paragraph'; text: string }
     | { type: 'heading'; text: string }
@@ -24,7 +23,6 @@ const FENCE = /^\s*```/;
 
 export function parseBlocks(text: string): Block[] {
     const blocks: Block[] = [];
-    // The lists still open, outermost first, with their indentation.
     let open: { indent: number; list: List }[] = [];
     let paragraph: string[] = [];
     let code: string[] | null = null;
@@ -62,7 +60,6 @@ export function parseBlocks(text: string): Block[] {
                 open.pop();
             }
             let current = open[open.length - 1];
-            // "1." after "-" at the same depth is another list.
             if (current?.indent === indent && current.list.ordered !== ordered) {
                 open.pop();
                 current = open[open.length - 1];
@@ -84,13 +81,11 @@ export function parseBlocks(text: string): Block[] {
         }
 
         if (!line.trim()) {
-            // Lists stay open: some put an empty line between items.
             endParagraph();
             continue;
         }
         const current = open[open.length - 1];
         if (current && /^\s/.test(line)) {
-            // The rest of an item, on a line of its own.
             current.list.items[current.list.items.length - 1].text += `\n${line.trim()}`;
             continue;
         }
@@ -110,8 +105,6 @@ export function parseBlocks(text: string): Block[] {
     return blocks;
 }
 
-// `code`, **bold**, [label](address), or an address on its own. A
-// label can hold [brackets], as job titles do.
 const INLINE = new RegExp([
     '`([^`]+)`',
     '\\*\\*(.+?)\\*\\*',
@@ -144,10 +137,6 @@ export function parseInline(text: string): Inline[] {
     return parts;
 }
 
-/**
- * Where a link leads: a page of this app, another site, or nowhere,
- * which is every scheme but http and https.
- */
 export function readLink(href: string): { to: string } | { url: string } | null {
     let url: URL;
     try {
@@ -163,7 +152,6 @@ export function readLink(href: string): { to: string } | { url: string } | null 
         : { url: url.href };
 }
 
-/** To paste elsewhere: no marks, and addresses only of other sites. */
 export function plainText(text: string): string {
     const plain = (line: string): string => parseInline(line).map(part => {
         if (part.type === 'bold') {

@@ -1,9 +1,3 @@
--- What the person did with a job, for the History page. `kind` says
--- what, and `detail` the rest of it:
---   'opened' the posting, 'site' of the company: {"url"}
---   'status': {"from", "to"}      'favorite': {"on"}
---   'wrote' a text: {"text": "cover"}
---   'researched' the company, 'added' by hand: {}
 CREATE TABLE history (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     job_id uuid NOT NULL REFERENCES jobs ON DELETE CASCADE,

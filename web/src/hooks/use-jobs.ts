@@ -17,7 +17,6 @@ import type { Practice } from '@shared/practice';
 const KEY = ['jobs'];
 const refresh = () => invalidate(KEY);
 
-/** `live` asks again every few seconds: a hunt is adding jobs. */
 export function useJobs(filters: JobFilters, live = false) {
     return useQuery({
         queryKey: [...KEY, 'list', filters],
@@ -27,7 +26,6 @@ export function useJobs(filters: JobFilters, live = false) {
     });
 }
 
-/** The whole job: the list comes without the description. */
 export function useJob(id: string | null) {
     return useQuery({
         queryKey: [...KEY, 'one', id],
@@ -40,7 +38,6 @@ export function useJob(id: string | null) {
     });
 }
 
-/** Creates without an id, changes with one. */
 export function useSaveJob() {
     return useMutation({
         mutationFn: ({ id, ...data }: Partial<JobInput> & { id?: string }) =>
@@ -51,7 +48,6 @@ export function useSaveJob() {
     });
 }
 
-/** The AI reads the page and fills the job. */
 export function useAddJobFromUrl() {
     return useMutation({
         mutationFn: (url: string) =>
@@ -83,7 +79,6 @@ export function useTldr() {
     });
 }
 
-/** The AI looks the company up on the web: it takes a minute or two. */
 export function useAbout() {
     return useMutation({
         mutationFn: (id: string) =>
@@ -92,7 +87,6 @@ export function useAbout() {
     });
 }
 
-/** The AI writes one text, and all but the answers stay in the job. */
 export function useDraft() {
     return useMutation({
         mutationFn: ({ id, ...input }: DraftInput & { id: string }) =>
@@ -101,10 +95,6 @@ export function useDraft() {
     });
 }
 
-/**
- * The interview of a job to practice in SayK: made by the AI once, and
- * again with `refresh`.
- */
 export function usePractice() {
     return useMutation({
         mutationFn: ({ id, refresh }: { id: string; refresh: boolean }) =>
@@ -113,7 +103,6 @@ export function usePractice() {
     });
 }
 
-/** Reads an export of SayK: how the practice of this job went. */
 export function usePracticed() {
     return useMutation({
         mutationFn: ({ id, ...input }: { id: string; export: string }) =>
@@ -122,7 +111,6 @@ export function usePracticed() {
     });
 }
 
-/** Archives what is new and scored under `maxScore`. */
 export function useSweep() {
     return useMutation({
         mutationFn: (maxScore: number) =>

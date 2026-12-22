@@ -17,10 +17,6 @@ const item = z.object({
     'dc:creator': z.string().optional()
 });
 
-/**
- * An RSS feed of jobs. The company is in the title: "Acme: Engineer"
- * on We Work Remotely, "Engineer at Acme" on Real Work From Anywhere.
- */
 export function parse(xml: string, companyFirst: boolean): FoundJob[] {
     return valid(item, xmlItems(xml)).map(found => {
         const split = companyFirst
@@ -29,8 +25,6 @@ export function parse(xml: string, companyFirst: boolean): FoundJob[] {
         return {
             external_id: (found.guid || found.link).trim(),
             url: found.link.trim(),
-            // "Remote Platform Engineer": the same job is elsewhere
-            // without the word.
             title: (split?.groups?.title ?? found.title).trim()
                 .replace(/^remote\s+(?=\S)/i, ''),
             company: (found.company || found.author || found['dc:creator']
@@ -55,14 +49,12 @@ export const weworkremotely: Source = {
         for (const category of [
             'full-stack-programming', 'back-end-programming',
             'front-end-programming',
-            // Platform and backend jobs end up here too.
             'devops-sysadmin'
         ]) {
             const url = `${WWR}/remote-${category}-jobs.rss`;
             jobs.push(...parse(await getText(url, signal), true));
             await pause(signal);
         }
-        // Each feed keeps years of pinned ads: newest first.
         jobs.sort((a, b) =>
             (b.posted_on ?? '').localeCompare(a.posted_on ?? ''));
         return unique(jobs);
@@ -79,7 +71,6 @@ export const realworkfromanywhere: Source = {
     ))
 };
 
-/** Feeds with "Role at Company" and nothing particular to do. */
 const feed = (
     id: string, label: string, url: string, rss: string
 ): Source => ({

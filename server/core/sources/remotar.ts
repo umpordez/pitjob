@@ -3,7 +3,6 @@ import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-// 13 is "Programação". 50 jobs a page, newest first.
 const API = 'https://api.remotar.com.br/jobs?categoryId=13';
 const PAGES = 4;
 
@@ -36,7 +35,6 @@ export function parse(data: unknown): FoundJob[] {
         .filter(found => found.type === 'remote')
         .map(found => {
             const pay = found.jobSalary;
-            // "PJ", "CLT", "Sênior" are tags and not in the text.
             const tags = (found.jobTags ?? [])
                 .flatMap(({ tag }) => tag?.name ?? []).join(', ');
             return {
@@ -65,7 +63,6 @@ export const remotar: Source = {
     label: 'Remotar (Brazil)',
     url: 'https://remotar.com.br',
     async find(profile, signal) {
-        // Every job there is for people in Brazil.
         if (!/bra[sz]il/i.test(profile.location)) {
             return [];
         }

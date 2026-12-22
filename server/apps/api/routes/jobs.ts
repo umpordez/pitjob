@@ -78,8 +78,6 @@ const CSV_COLUMNS = [
 
 function csvCell(value: unknown): string {
     const text = Array.isArray(value) ? value.join(', ') : String(value ?? '');
-    // A title is written by strangers, and a spreadsheet runs what
-    // starts like a formula: the quote makes it text.
     const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
     return `"${safe.replace(/"/g, '""')}"`;
 }
@@ -93,10 +91,8 @@ const draftInput = z.object({
 
 const practiceInput = z.object({ refresh: z.boolean().default(false) });
 
-// As the phone shares it: the text of the file, read by the browser.
 const reportInput = z.object({ export: z.string().min(2) });
 
-/** Mounted on /api/jobs. Express 5 forwards what a handler throws. */
 export function jobRoutes(db: Knex): Router {
     const router = Router();
     const jobs = new JobModel(db);
@@ -181,7 +177,6 @@ export function jobRoutes(db: Knex): Router {
         res.json({ ok: true, ...draft });
     });
 
-    // Made once and kept; `refresh` makes another.
     router.post('/:id/practice', async (req, res) => {
         const { id } = params.parse(req.params);
         const { refresh } = practiceInput.parse(req.body ?? {});
@@ -189,13 +184,11 @@ export function jobRoutes(db: Knex): Router {
         res.json({ ok: true, practice });
     });
 
-    // The pack as the file SayK opens on the phone.
     router.get('/:id/practice.sayk', async (req, res) => {
         const { practice } = await jobs.get(params.parse(req.params).id);
         if (!practice) {
             throw new HttpError('notFound', 404, 'No practice pack yet');
         }
-        // The name has only letters, digits and dashes.
         res.set(
             'Content-Disposition',
             `attachment; filename="${fileOf(practice.pack)}"`

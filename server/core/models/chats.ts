@@ -4,10 +4,8 @@ import type {
 } from '../../../shared/chat.js';
 import { HttpError } from '../errors.js';
 
-/** Whether it is being answered is not saved: see agent/answers.ts. */
 type Chat = Omit<ShownChat, 'working'>;
 
-/** The tables `chats` and `chat_messages`. */
 export class ChatModel {
     constructor(private readonly db: Knex) {}
 

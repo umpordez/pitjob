@@ -2,7 +2,6 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-/** A list of short texts: type and press Enter to add, x to remove. */
 export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
     value: string[];
     onChange: (value: string[]) => void;

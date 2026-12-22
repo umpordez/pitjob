@@ -19,15 +19,12 @@ import type { Settings } from '@shared/settings';
 
 const HOURS = [0, 3, 6, 12, 24];
 
-/** Everything here saves as it changes: there is no save button. */
 export default function SettingsPage() {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
     const { hash, key } = useLocation();
     const loaded = !!settings;
 
-    // The router does not scroll. The key is new on every click, so the
-    // same part can be asked for twice.
     useEffect(() => {
         if (loaded && hash) {
             document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -96,12 +93,10 @@ export default function SettingsPage() {
     );
 }
 
-/** Where a link of the contents lands, clear of the list itself. */
 function Part({ id, children }: { id: string; children: ReactNode }) {
     return <div id={id} className="scroll-mt-24">{children}</div>;
 }
 
-/** The parts of the page with what each is set to; it stays in sight. */
 function Contents({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const { palette } = useTheme();
@@ -155,7 +150,6 @@ function SiteSettings({ settings }: { settings: Settings }) {
         const next = on.includes(id)
             ? on.filter(other => other !== id)
             : [...on, id];
-        // Saved empty when everything is on, so new sites come in on.
         change.mutate({ sources: next.length === sites.length ? [] : next });
     }
 
@@ -189,7 +183,6 @@ function SiteSettings({ settings }: { settings: Settings }) {
                     off: !on.includes(id)
                 }))}
                 before={({ id, name, off }) => {
-                    // None on would be saved as all on.
                     const last = on.length === 1 && !off;
                     return (
                         <input
@@ -212,7 +205,6 @@ function AutoSettings({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const change = useChangeSettings();
     const hours = settings.auto_hours;
-    // Any number could be typed here before: it stays as an option.
     const options = [...new Set([...HOURS, hours])].sort((a, b) => a - b);
     return (
         <Section title={t('settings.auto')} subtitle={t('settings.autoHint')}>

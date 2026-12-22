@@ -23,7 +23,6 @@ export function useSaveProfile() {
     });
 }
 
-/** The AI reads the resume and suggests the short fields. */
 export function useGuessProfile() {
     return useMutation({
         mutationFn: async (resume: string) => (await fetchApi<{ guess: ProfileGuess }>(
@@ -32,7 +31,6 @@ export function useGuessProfile() {
     });
 }
 
-/** The text of a site, or of the PDF at that address. */
 export function useReadSite() {
     return useMutation({
         mutationFn: async (url: string) => {
@@ -44,7 +42,6 @@ export function useReadSite() {
     });
 }
 
-/** Three AI readers, each with a report. Takes up to a minute and a half. */
 export function useReviewResume() {
     return useMutation({
         mutationFn: async (resume: string) => (await fetchApi<{ review: ResumeReview }>(
@@ -55,11 +52,9 @@ export function useReviewResume() {
 
 export interface Rewritten {
     text: string;
-    /** Numbers and names that were not in the original. */
     added: string[];
 }
 
-/** The resume written again; the page shows it before anything changes. */
 export function useRewriteResume() {
     return useMutation({
         mutationFn: (input: { resume: string; mode: Rewrite }) =>

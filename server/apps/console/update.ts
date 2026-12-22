@@ -4,17 +4,12 @@ import { fileFor } from '../../core/config.js';
 import { env } from '../../core/env.js';
 import { VERSION } from '../../core/root.js';
 
-// Tells when npm has a newer pitjob. It never makes a command wait: it
-// says what the last run found out, and asks again once a day, after
-// the browser is open.
-
 const REGISTRY = 'https://registry.npmjs.org/pitjob/latest';
 const EVERY = 24 * 60 * 60 * 1000;
 
 const cache = z.object({ latest: z.string(), checked: z.number() });
 const answer = z.object({ version: z.string() });
 
-/** "0.10.0" is newer than "0.9.2". A beta is not compared. */
 export function isNewer(one: string, than: string): boolean {
     const [a, b] = [one, than].map(version => version.split('.').map(Number));
     if ([...a, ...b].some(Number.isNaN)) {
@@ -28,7 +23,6 @@ export function isNewer(one: string, than: string): boolean {
     return false;
 }
 
-/** What npm has now, or null when it cannot say. */
 export async function latestVersion(): Promise<string | null> {
     try {
         const response = await fetch(REGISTRY, {
@@ -36,7 +30,6 @@ export async function latestVersion(): Promise<string | null> {
         });
         return answer.parse(await response.json()).version;
     } catch (err) {
-        // No network is not a problem of pitjob.
         if (env.debug) {
             console.error('[update] npm did not answer', err);
         }
@@ -44,10 +37,6 @@ export async function latestVersion(): Promise<string | null> {
     }
 }
 
-/**
- * The line to show when there is a newer version, from what an earlier
- * run saved. Sets off the next look in the background.
- */
 export function updateNotice(): string | null {
     if (env.noUpdateCheck || !process.stdout.isTTY) {
         return null;
@@ -59,7 +48,6 @@ export function updateNotice(): string | null {
             known = cache.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
         }
     } catch (err) {
-        // A broken cache is written again below.
         if (env.debug) {
             console.error('[update] cache ignored', err);
         }

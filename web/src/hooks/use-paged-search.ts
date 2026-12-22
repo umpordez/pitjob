@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react';
 
 const PAGE_SIZE = 20;
 
-/**
- * Search box + pagination state of a list. `filters` goes straight
- * into the query hook; the whole object goes into <DataTable>.
- */
 export function usePagedSearch() {
     const [search, setSearch] = useState('');
     const [filters, setFilters] = useState<{
@@ -14,7 +10,6 @@ export function usePagedSearch() {
         search?: string;
     }>({ page: 1, limit: PAGE_SIZE });
 
-    // Wait for a pause in the typing, then go back to the first page.
     useEffect(() => {
         const timer = setTimeout(() => setFilters(current => {
             const next = search || undefined;

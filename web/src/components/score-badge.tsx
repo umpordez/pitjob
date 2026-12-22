@@ -9,16 +9,11 @@ const COLORS = {
     none: 'text-no'
 };
 
-/**
- * The AI's 0 to 100 on a tint of its verdict, always as wide, so a
- * list lines up. A dash until it is scored.
- */
 export function ScoreBadge({ job, className }: {
     job: Pick<Job, 'score' | 'verdict'> & Partial<Pick<Job, 'match'>>;
     className?: string;
 }) {
     const { t } = useTranslation();
-    // Not read by the AI yet: how much it looks like the profile.
     if (job.score === null && typeof job.match === 'number') {
         return (
             <span

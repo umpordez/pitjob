@@ -17,7 +17,6 @@ const click = z.object({
     url: z.url({ protocol: /^https?$/ }).max(2000)
 });
 
-/** Mounted on /api/history. */
 export function historyRoutes(db: Knex): Router {
     const router = Router();
     const history = new HistoryModel(db);
@@ -29,14 +28,10 @@ export function historyRoutes(db: Knex): Router {
         res.json({ ok: true, ...page });
     });
 
-    // A link that leads out of the app. The page opens it itself: this
-    // only keeps that it did.
     router.post('/', async (req, res) => {
         const { job_id, kind, url } = click.parse(req.body);
         const job = await jobs.get(job_id);
         await history.add(job_id, kind, { url });
-        // Whoever opens a posting is the first to find it gone: the app
-        // looks too, and the job says so when they come back.
         if (kind === 'opened' && !job.utc_closed_on) {
             work.checkLinks([job]).catch(err => {
                 console.error('[history] link check failed', err);

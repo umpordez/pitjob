@@ -6,8 +6,6 @@ import type { Engine } from '../server/core/ai/engines.js';
 import { research } from '../server/core/ai/researcher.js';
 import type { Question } from '../server/core/ai/types.js';
 
-// Every answer here is made up: no test calls an AI or a search engine.
-
 const schema = z.object({ jobs: z.array(z.string()) });
 
 interface Sent {
@@ -16,7 +14,6 @@ interface Sent {
     body: Record<string, unknown>;
 }
 
-/** Answers each request with what `reply` gives for it. */
 function fakeWeb(reply: (sent: Sent, at: number) => object | string): Sent[] {
     const sent: Sent[] = [];
     mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
@@ -68,8 +65,6 @@ test('research: searches, opens what it found, then answers', async () => {
     const answer = await research(ask, engine, { prompt: 'Find jobs', schema });
     assert.deepEqual(answer, { jobs: ['https://acme.com/jobs/1'] });
     assert.deepEqual(queries, ['node remote']);
-    // A link of an opened page can be followed. This computer, and an
-    // address nobody showed, cannot.
     assert.deepEqual(sent.map(({ url }) => url), [
         'https://acme.com/jobs', 'https://acme.com/jobs/1'
     ]);
@@ -127,7 +122,6 @@ test('gemini searches on its side', async () => {
     assert.equal(sent[0].headers.Authorization, undefined);
 });
 
-/** Plays the model and the engine for an AI that needs the program. */
 function fakeResearch(): Sent[] {
     let turn = 0;
     return fakeWeb(({ url }) => {

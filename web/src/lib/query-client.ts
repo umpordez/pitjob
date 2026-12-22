@@ -13,13 +13,10 @@ export const queryClient = new QueryClient({
             refetchOnWindowFocus: false,
             retry: 1
         },
-        // Every failed mutation shows its message; pages only deal
-        // with success.
         mutations: { onError: showError }
     }
 });
 
-/** Refetch everything under these keys. */
 export function invalidate(...keys: QueryKey[]): void {
     for (const queryKey of keys) {
         void queryClient.invalidateQueries({ queryKey });

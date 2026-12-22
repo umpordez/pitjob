@@ -32,7 +32,6 @@ import { errorText } from '../../../core/util.js';
 
 const resume = z.string().trim().min(50).max(60_000);
 const guessInput = z.object({ resume });
-// People type an address without the start.
 const siteInput = z.object({
     url: z.string().trim().min(4).max(500)
         .transform(url => /^https?:\/\//i.test(url) ? url : `https://${url}`)
@@ -42,7 +41,6 @@ const rewriteInput = z.object({ resume, mode: z.enum(REWRITES) });
 
 const MAX_FINDINGS = 12;
 
-/** One reviewer reads the resume. Its failure does not stop the others. */
 async function review(
     ai: Ai, reviewer: Reviewer, profile: Profile, text: string
 ): Promise<Report> {
@@ -55,8 +53,6 @@ async function review(
             reviewer,
             summary,
             score: Math.max(0, Math.min(100, Math.round(score))),
-            // A quote that is not in the text is a finding about
-            // another resume, and it cannot be replaced either.
             findings: findings.flatMap(finding => {
                 const quote = finding.quote && locate(text, finding.quote);
                 return quote === null ? [] : [{ ...finding, quote }];
@@ -72,7 +68,6 @@ async function review(
     }
 }
 
-/** Mounted on /api/profile. */
 export function profileRoutes(db: Knex): Router {
     const router = Router();
     const profiles = new ProfileModel(db);
@@ -88,8 +83,6 @@ export function profileRoutes(db: Knex): Router {
         res.json({ ok: true, profile });
     });
 
-    // Titles, skills and search words out of the resume. Nothing is
-    // saved: the person looks at it first.
     router.post('/guess', async (req, res) => {
         const { resume } = guessInput.parse(req.body);
         const guess = await aiFor(await settings.get()).ask({
@@ -98,8 +91,6 @@ export function profileRoutes(db: Knex): Router {
         res.json({ ok: true, guess });
     });
 
-    // A resume on the web: the text, or the file when it is a PDF, which
-    // the browser reads like one picked from the computer.
     router.post('/from-url', async (req, res) => {
         const { url } = siteInput.parse(req.body);
         if (isLinkedIn(url)) {
@@ -118,7 +109,6 @@ export function profileRoutes(db: Knex): Router {
         res.json({ ok: true, site });
     });
 
-    // Three readers at once, each with its own eye.
     router.post('/review', async (req, res) => {
         const { resume: text } = guessInput.parse(req.body);
         const ai = aiFor(await settings.get());
@@ -134,8 +124,6 @@ export function profileRoutes(db: Knex): Router {
         const answer = await aiFor(await settings.get()).ask({
             prompt: rewritePrompt(mode, text), schema: rewriteAnswer
         });
-        // Asked not to bring in facts, and checked: what is new in
-        // the text is shown to the person, who knows if it is true.
         res.json({
             ok: true,
             text: answer.text,

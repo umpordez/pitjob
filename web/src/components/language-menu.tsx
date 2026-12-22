@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LANGUAGES, LOCALES, matchLocale, setLocale } from '@/i18n';
 
-/** Hidden when the app speaks a single language. */
 export function LanguageMenu() {
     const { t, i18n } = useTranslation();
 

@@ -10,10 +10,6 @@ import { cn } from '@/lib/utils';
 import { AREA_NAMES } from '@shared/facts';
 import type { Case } from '@shared/profile';
 
-/**
- * Things done, grouped by area as they are typed. Each keeps its
- * place in the list, so a row does not jump while its area changes.
- */
 export function Cases({ value, onChange }: {
     value: Case[];
     onChange: (value: Case[]) => void;
@@ -24,7 +20,6 @@ export function Cases({ value, onChange }: {
     const edit = (at: number, changes: Partial<Case>) =>
         onChange(value.map((one, index) => index === at ? { ...one, ...changes } : one));
 
-    // Areas in the order they first show, each with its rows.
     const groups = new Map<string, number[]>();
     value.forEach((one, at) => {
         const area = one.area.trim();
@@ -67,8 +62,6 @@ export function Cases({ value, onChange }: {
                             {area ? areaName(t, area) : t('profile.caseNoArea')}
                         </h3>
                         {rows.map(at => (
-                            // The area is typed loose: a new key when rows shift
-                            // keeps each input with its own row.
                             <CaseRow
                                 key={`${at}:${value.length}`}
                                 value={value[at]}
@@ -86,7 +79,6 @@ export function Cases({ value, onChange }: {
     );
 }
 
-/** Read as a title and two lines; a click opens its fields. */
 function CaseRow({ value, open, listId, onToggle, onChange, onRemove }: {
     value: Case;
     open: boolean;
@@ -137,7 +129,6 @@ function CaseRow({ value, open, listId, onToggle, onChange, onRemove }: {
                         list={listId}
                         aria-label={t('profile.caseArea')}
                         placeholder={t('profile.caseAreaHint')}
-                        // Typed in place, the row would move at each key.
                         defaultValue={value.area}
                         onBlur={e => onChange({ area: e.target.value.trim() })}
                     />

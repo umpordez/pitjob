@@ -1,7 +1,3 @@
-// What a posting says about itself, read without an AI the moment it
-// comes in, so every job can be filtered by it. The AI corrects it
-// when it scores the job.
-
 export const SENIORITIES = [
     'junior', 'mid', 'senior', 'staff', 'lead'
 ] as const;
@@ -12,11 +8,6 @@ export const CONTRACTS = ['contractor', 'employee'] as const;
 
 export type Contract = typeof CONTRACTS[number];
 
-/**
- * company: who posts is who the work is for.
- * agency: a staffing or outsourcing firm that places people with its
- * clients; the client is often not named.
- */
 export const HIRERS = ['company', 'agency'] as const;
 
 export type Hirer = typeof HIRERS[number];
@@ -29,9 +20,7 @@ export const REGIONS = [
 export type Region = typeof REGIONS[number];
 
 export interface Facts {
-    /** As postings write them: "Node.js", "React Native". */
     skills: string[];
-    /** The kind of business or of work: "Payments", "Edtech". */
     areas: string[];
     regions: Region[];
     seniority: Seniority | '';
@@ -126,7 +115,6 @@ const AREAS: [string, RegExp][] = [
 const MAX_AREAS = 5;
 const ABOUT_CHARS = 1500;
 
-/** The technologies a text names, as the dictionary writes them. */
 export function skillsIn(text: string): string[] {
     return SKILLS.filter(([, pattern]) => pattern.test(text))
         .map(([label]) => label);
@@ -153,7 +141,6 @@ const REGION_WORDS: [Region, RegExp][] = [
     ['asia', /\basia\b|\bAPAC\b|\bindia\b/i]
 ];
 
-// Said in the text and not in the location line, only these mean it.
 const REGIONS_IN_TEXT: Region[] = ['brazil', 'latam'];
 
 const SENIORITY_WORDS: [Seniority, RegExp][] = [
@@ -167,14 +154,11 @@ const SENIORITY_WORDS: [Seniority, RegExp][] = [
     )]
 ];
 
-// "Contract" alone is also what one negotiates with customers.
 const CONTRACTOR = new RegExp(
     '\\b(?:contractors?|contract(?:-to-hire| role| position| basis)'
     + '|employment: contract|freelance(?:r)?|1099)\\b', 'i'
 );
 const EMPLOYEE = /\b(?:full[- ]time employee|permanent)\b/i;
-// These count only as written. On their own, and not as "(?-i:PJ)" in
-// the ones above: Node 22 and older browsers refuse that.
 const CONTRACTOR_AS_WRITTEN = /\b(?:PJ|B2B contract)\b/;
 const EMPLOYEE_AS_WRITTEN = /\b(?:CLT|W-?2)\b/;
 
@@ -205,7 +189,6 @@ const AGENCY_WORDS = new RegExp([
     'matches? (?:you|engineers|developers) with'
 ].join('|'), 'i');
 
-/** What to read: the text of a posting as it was found. */
 export interface Readable {
     title: string;
     company: string;
@@ -219,7 +202,6 @@ export function readFacts(job: Readable): Facts {
         pattern.test(job.title) ? 0 : 1;
     const skills = SKILLS
         .filter(([, pattern]) => pattern.test(text))
-        // What the title names comes first.
         .sort((a, b) => inTitle(...a) - inTitle(...b))
         .map(([label]) => label);
 
@@ -229,12 +211,9 @@ export function readFacts(job: Readable): Facts {
         .map(([region]) => region);
 
     return {
-        // "SQL" says nothing next to "PostgreSQL".
         skills: skills.filter(skill => skill !== 'SQL'
             || !skills.some(other => /SQL./.test(other) || other === 'MySQL'))
             .slice(0, MAX_SKILLS),
-        // What the company does is said at the top; further down,
-        // every posting says "health" and "security" somewhere.
         areas: areasIn(text.slice(0, ABOUT_CHARS)).slice(0, MAX_AREAS),
         regions,
         seniority: SENIORITY_WORDS
@@ -247,12 +226,6 @@ export function readFacts(job: Readable): Facts {
     };
 }
 
-/**
- * Where "open posting" takes them:
- * apply: the company's own applicant system, where one applies;
- * board: a job board's copy of the posting, one more click away;
- * site: another site, most often the company's.
- */
 export type LinkKind = 'apply' | 'board' | 'site';
 
 const hosts = (names: string[]) => new RegExp(
@@ -291,16 +264,12 @@ export function linkTo(url: string): { host: string; kind: LinkKind } | null {
     };
 }
 
-/** What a profile knows, in the words the facts of a job use. */
 export interface Known {
     skills: string[];
     areas: string[];
     titles: string[];
-    /** Regions a job can name and still hire them. */
     regions: Region[];
-    /** Languages they do not want as the main one. */
     avoid: string[];
-    /** They only want to work remotely. */
     remote: boolean;
 }
 
@@ -311,21 +280,13 @@ const words = (title: string) => title.toLowerCase()
     .replace(/[^a-z0-9.#+ ]+/g, ' ').replace(TITLE_NOISE, ' ')
     .split(/\s+/).filter(word => word.length > 2);
 
-// What each part weighs. They add up to 100.
 const SKILL_POINTS = 45;
 const TITLE_POINTS = 20;
 const REGION_POINTS = 20;
 const AREA_POINTS = 10;
 const LEVEL_POINTS = 5;
-// One skill in common is every posting; three is a stack.
 const A_STACK = 3;
 
-/**
- * 0 to 100: how much a posting looks like the profile, by its facts.
- * It is rough on purpose: it only orders what the AI has not read.
- */
-// What a backend is written in: with one of these that they know, the
-// avoided one next to it is likely a second language.
 const BACKENDS = [
     'Node.js', 'NestJS', 'Express', 'Python', 'Django', 'Ruby on Rails',
     'Go', 'Java', 'Kotlin', 'C#/.NET', 'PHP', 'Laravel', 'Rust', 'Elixir',
@@ -333,12 +294,10 @@ const BACKENDS = [
 ];
 const AVOIDED = 35;
 
-/** The place says office, and does not say remote too. */
 const isOnSite = (location: string) =>
     /\b(?:on-?site|in-office|hybrid|presencial|h[íi]brido)\b/i.test(location)
     && !/remot/i.test(location);
 
-/** The main language of the job is one they ruled out. */
 function isAvoided(
     job: Pick<Facts, 'skills'> & { title: string }, known: Known
 ): boolean {
@@ -357,7 +316,6 @@ export function matchOf(
     known: Known
 ): number {
     const have = job.skills.filter(skill => known.skills.includes(skill));
-    // A posting that names no technology says nothing either way.
     const skills = job.skills.length
         ? have.length / job.skills.length
             * Math.min(1, have.length / A_STACK)

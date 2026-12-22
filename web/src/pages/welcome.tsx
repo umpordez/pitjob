@@ -30,13 +30,11 @@ import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
 import type { Setup } from '@shared/setup';
 
 const SKIP_KEY = 'pitjob.welcomeDone';
-// The server takes a resume from this size on.
 const MIN_RESUME = 50;
 const STEPS = ['ai', 'resume', 'review', 'hunt'] as const;
 
 type Step = typeof STEPS[number];
 
-/** Skipped or finished on this browser: the app stops sending people here. */
 export function hasSkippedWelcome(): boolean {
     return localStorage.getItem(SKIP_KEY) === '1';
 }
@@ -70,7 +68,6 @@ export default function WelcomePage() {
     );
 }
 
-// Mounts once everything is here, so the form starts with what is saved.
 function Wizard({ setup, profile, settings }: {
     setup: Setup;
     profile: Profile;
@@ -84,9 +81,7 @@ function Wizard({ setup, profile, settings }: {
     const { data: saved } = useAnswers();
     const [answers, setAnswers] = useState<AnswerInput[]>([]);
     const [step, setStep] = useState<Step>('resume');
-    // Up to an hour: the first search is better short.
     const [web, setWeb] = useState(false);
-    // What the AI filled in, to tell it from what was typed.
     const guessed = useRef<Partial<ProfileInput>>({});
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
@@ -105,14 +100,12 @@ function Wizard({ setup, profile, settings }: {
     const searches = settings.can_search;
     const longEnough = values.resume.trim().length >= MIN_RESUME;
 
-    /** Straight to the review: the fields fill in when the AI answers. */
     function read(resume: string) {
         setStep('review');
         if (!hasAi || resume.trim().length < MIN_RESUME) {
             return;
         }
         guess.mutate(resume, {
-            // What they typed stays. What came from another resume does not.
             onSuccess: ({ answers: found, ...fields }) => {
                 const before = guessed.current;
                 guessed.current = fields;
@@ -129,18 +122,15 @@ function Wizard({ setup, profile, settings }: {
     }
 
     function handleSave() {
-        // A case with no title is a row that was added and left.
         const cases = values.cases.filter(one => one.title.trim());
         save.mutate({ ...values, cases }, {
             onSuccess: async () => {
                 for (const answer of answers) {
-                    // Someone who comes back here has some already.
                     const has = saved?.some(one => one.question === answer.question);
                     if (!has && answer.question.trim() && answer.answer.trim()) {
                         await saveAnswer.mutateAsync(answer);
                     }
                 }
-                // From here on the app is set up: no more sending back.
                 localStorage.setItem(SKIP_KEY, '1');
                 invalidate(SETUP_KEY);
                 setStep('hunt');
@@ -213,7 +203,6 @@ function Wizard({ setup, profile, settings }: {
                         placeholder={t('welcome.resumePlaceholder')}
                         value={values.resume}
                         onChange={e => change({ resume: e.target.value })}
-                        // A pasted resume is whole: no need to wait for a click.
                         onPaste={() => setTimeout(() => {
                             const pasted = textarea.current?.value ?? '';
                             if (pasted.trim().length >= MIN_RESUME) {
@@ -351,7 +340,6 @@ function Wizard({ setup, profile, settings }: {
                             </span>
                         </label>
                     )}
-                    {/* The form is long: the next step stays in reach. */}
                     <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
                         <Button
                             disabled={
@@ -379,7 +367,6 @@ function Wizard({ setup, profile, settings }: {
     );
 }
 
-/** One line when an AI was found; the choice only when there is none. */
 function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     const { t } = useTranslation();
     const save = useSaveSettings();
@@ -390,7 +377,6 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     const [url, setUrl] = useState(settings.custom_url);
     const [model, setModel] = useState(settings.model);
 
-    // Nothing picked yet and one was found: it is picked without a click.
     const auto = settings.provider === 'none' && setup.suggested !== 'none';
     useEffect(() => {
         if (auto && !picked.current) {
@@ -431,7 +417,6 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     }
 
     const typed = isKeyed(provider) ? keys[`${provider}_key`]?.trim() : '';
-    // A server of your own may take no key, but it needs an address.
     const incomplete = provider === 'custom'
         ? !url.trim() || !model.trim()
         : isKeyed(provider) && !settings.has_key[provider] && !typed;
@@ -518,7 +503,6 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
     );
 }
 
-/** Starts on its own, shows what it is doing, and ends on the best job. */
 function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -526,7 +510,6 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
     const started = useRef(false);
     const { data: hunts } = useHunts();
     const [id, setId] = useState<string>();
-    // "busy": one was running already, and it is as good as ours.
     const huntId = id ?? (start.isError ? hunts?.rows[0]?.id : undefined);
     const { data: hunt } = useHunt(huntId);
     const running = !hunt || hunt.status === 'running';
@@ -539,7 +522,6 @@ function FirstHunt({ web, score }: { web: boolean; score: boolean }) {
             started.current = true;
             start.mutate({ sources: true, web, score }, {
                 onSuccess: found => setId(found.hunt.id),
-                // Shown on the page, with what to do.
                 onError: () => undefined
             });
         }

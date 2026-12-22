@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { HttpError } from '../errors.js';
 import { readJson, schemaText, type Ai, type Question } from './types.js';
 
-// A search that opens many pages takes minutes.
 const TIMEOUT = 20 * 60 * 1000;
 
 const result = z.object({
@@ -13,7 +12,6 @@ const result = z.object({
     structured_output: z.unknown().optional()
 });
 
-/** Whether the `claude` command is on this computer. */
 export function hasClaudeCode(): Promise<boolean> {
     return new Promise(resolve => {
         execFile('claude', ['--version'], { timeout: 10_000 }, err => {
@@ -27,7 +25,6 @@ function run(
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         const child = spawn('claude', args, {
-            // An empty folder: no project instructions get in.
             cwd: os.tmpdir(),
             signal: AbortSignal.any([
                 AbortSignal.timeout(TIMEOUT),
@@ -36,7 +33,6 @@ function run(
         });
         let out = '';
         let err = '';
-        // As text: a letter with an accent can come split in two chunks.
         child.stdout.setEncoding('utf8');
         child.stderr.setEncoding('utf8');
         child.stdout.on('data', chunk => {
@@ -57,10 +53,6 @@ function run(
     });
 }
 
-/**
- * The `claude` command of this computer, with whatever account it is
- * signed in to: no key to manage.
- */
 export function claudeCode(model: string): Ai {
     return {
         name: 'Claude Code',
@@ -75,7 +67,6 @@ export function claudeCode(model: string): Ai {
                 ...model ? ['--model', model] : [],
                 ...effort ? ['--effort', effort] : [],
                 ...web ? ['--allowedTools', tools] : [],
-                // Last: it takes a list, and the prompt goes by stdin.
                 '--tools', tools
             ];
 
@@ -92,7 +83,6 @@ export function claudeCode(model: string): Ai {
             try {
                 data = JSON.parse(out);
             } catch (err) {
-                // Cut in the middle, or a warning where the answer goes.
                 console.error('[ai] claude did not answer in JSON', err);
             }
             const answer = result.safeParse(data);

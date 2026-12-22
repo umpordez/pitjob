@@ -7,22 +7,16 @@ import { ChatThread } from '@/components/chat-thread';
 import { Button } from '@/components/ui/button';
 import { useAssistant } from '@/hooks/use-assistant';
 
-// Escape closes these first.
 const OVER = '[role="dialog"]:not([data-chat]), [role="menu"]';
 
 const isNarrow = () => window.matchMedia('(max-width: 639px)').matches;
 
-/**
- * The assistant beside any page: over the content, which stays in use.
- * On /chat it is the page itself, so there is no panel there.
- */
 export function ChatPanel() {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const { open, setOpen, chatId, show } = useAssistant();
     const panel = useRef<HTMLElement>(null);
     const before = useRef<HTMLElement | null>(null);
-    // The past conversations take the place of the one on screen.
     const [listing, setListing] = useState(false);
     const visible = open && pathname !== '/chat';
 
@@ -41,13 +35,11 @@ export function ChatPanel() {
                 return;
             }
             const target = e.target as HTMLElement;
-            // In a field of the page, Escape is about that field.
             if (panel.current?.contains(target) || !target.closest('input, textarea, select')) {
                 setOpen(false);
                 before.current?.focus();
             }
         }
-        // Before the dialogs handle the key and are gone.
         window.addEventListener('keydown', handleKey, true);
         return () => window.removeEventListener('keydown', handleKey, true);
     });
@@ -103,7 +95,6 @@ export function ChatPanel() {
             </header>
             {listing
                 ? <ChatList onPick={() => setListing(false)} />
-                // Covering the page it leads to would hide it.
                 : <ChatThread onFollow={() => isNarrow() && setOpen(false)} />}
         </aside>
     );

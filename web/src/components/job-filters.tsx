@@ -15,15 +15,12 @@ import {
     type Remote
 } from '@shared/jobs';
 
-/** What the list can be narrowed by, besides the search and the folder. */
 export type Picked = Pick<JobFilters,
     | 'heat' | 'skill' | 'area' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
     | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite'>;
 
 type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
 
-// In the order people ask: is it still worth it, can I do it, can I be
-// hired, on what terms.
 const GROUPS: { key: Group; facets: keyof JobPage }[] = [
     { key: 'heat', facets: 'heats' },
     { key: 'skill', facets: 'skills' },
@@ -71,12 +68,9 @@ function useLabel() {
     };
 }
 
-/** One button; the choices open under it, grouped, with counts. */
 export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
     page: JobPage | undefined;
-    /** The person's skills: those come first among the skills. */
     mine: Set<string>;
-    /** And the areas they have worked in, first among the areas. */
     myAreas: Set<string>;
     picked: Picked;
     onChange: (picked: Picked) => void;
@@ -152,7 +146,6 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                     role="dialog"
                     aria-label={t('filters.title')}
                     className={cn(
-                        // Under the whole bar, so it opens over the reading pane.
                         'absolute left-3 top-full z-30 mt-1 max-h-[70vh] w-[min(92vw,44rem)]',
                         'overflow-y-auto rounded-lg border bg-popover p-5'
                     )}
@@ -224,7 +217,6 @@ function Toggle({ on, count, onClick, children }: {
     );
 }
 
-/** What is narrowing the list right now, each with its way out. */
 export function ActiveFilters({ picked, onChange }: {
     picked: Picked;
     onChange: (picked: Picked) => void;

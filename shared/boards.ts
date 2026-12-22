@@ -1,8 +1,3 @@
-/**
- * Companies seen hiring engineers remotely, in Latin America, the
- * Americas or worldwide, checked in December 2026.
- * A new install starts following them; the list is edited in Settings.
- */
 export const STARTER_BOARDS = `# Remote for Latin America
 greenhouse:sezzle
 ashby:truelogic
@@ -125,7 +120,6 @@ breezy:inallmedia-llc
 breezy:gamebreaking-studios-inc
 breezy:jibble-group`;
 
-/** The job board services we can read whole, and where each one lives. */
 export const BOARD_PAGES = {
     greenhouse: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
     lever: (slug: string) => `https://jobs.lever.co/${slug}`,
@@ -141,14 +135,12 @@ export type BoardKind = keyof typeof BOARD_PAGES;
 export const BOARD_KINDS = Object.keys(BOARD_PAGES) as BoardKind[];
 
 export interface Board {
-    /** "greenhouse:acme", as in jobs.source. */
     id: string;
     kind: BoardKind;
     slug: string;
     url: string;
 }
 
-/** One line of Settings, or null for a note or a service we don't read. */
 export function readBoard(line: string): Board | null {
     const [, name, slug] = /^\s*(\w+)\s*:\s*([\w.-]+)\s*$/.exec(line) ?? [];
     const kind = name?.toLowerCase() as BoardKind;
@@ -157,7 +149,6 @@ export function readBoard(line: string): Board | null {
         : null;
 }
 
-/** The text of Settings, one board per line. Lines with # are notes. */
 export function readBoards(text: string): Board[] {
     const boards = new Map<string, Board>();
     for (const line of text.split('\n')) {
@@ -169,7 +160,6 @@ export function readBoards(text: string): Board[] {
     return [...boards.values()];
 }
 
-/** The same text without one board; the notes stay. */
 export function withoutBoard(text: string, id: string): string {
     return text.split('\n')
         .filter(line => readBoard(line)?.id !== id).join('\n');
@@ -185,7 +175,6 @@ const LINKS: [BoardKind, RegExp][] = [
     ['breezy', /^(?!(?:www|app)\.)([\w-]+)\.breezy\.hr/i]
 ];
 
-/** The board a link points into: a company's page or one of its jobs. */
 export function boardOfLink(url: string): Board | null {
     const address = url.trim().replace(/^https?:\/\/(www\.)?/i, '');
     for (const [kind, pattern] of LINKS) {

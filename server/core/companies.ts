@@ -27,18 +27,15 @@ import {
 import { inParallel } from './util.js';
 
 const AT_ONCE = 4;
-// Per search: each can be the page of a posting to read.
 const LIMIT = 300;
 
 type Named = Pick<Job, 'company' | 'company_site' | 'client'>;
 
-/** By the site when there is one: two companies can share a name. */
 function keyOf(job: Named): string {
     const { name, site } = employerOf(job);
     return linkTo(site)?.host ?? plainName(name);
 }
 
-/** Who is behind a job: the name, the site, and what the web says. */
 export class Companies {
     private readonly jobs: JobModel;
     private readonly companies: CompanyModel;
@@ -48,7 +45,6 @@ export class Companies {
         this.companies = new CompanyModel(db);
     }
 
-    /** Who a board is of. Its page is read once. */
     private async of(
         board: string, signal?: AbortSignal
     ): Promise<Company | null> {
@@ -71,7 +67,6 @@ export class Companies {
         }
     }
 
-    /** Puts the name and the site on the jobs of a company's board. */
     async sign(
         source: string, found: FoundJob[], signal: AbortSignal
     ): Promise<FoundJob[]> {
@@ -82,7 +77,6 @@ export class Companies {
         return company
             ? found.map(job => ({
                 ...job,
-                // Only over what the board did not say itself.
                 company: job.company === slug && company.name
                     ? company.name
                     : job.company,
@@ -91,7 +85,6 @@ export class Companies {
             : found;
     }
 
-    /** Looks for the site of the companies that have none yet. */
     async find(signal?: AbortSignal, id?: string): Promise<void> {
         const jobs = await this.jobs.siteless(LIMIT, id);
         const sites = await this.jobs.sites();
@@ -105,7 +98,6 @@ export class Companies {
         });
     }
 
-    /** From the surest to the most work. */
     private async behind(
         job: Siteless, sites: Map<string, string>, signal?: AbortSignal
     ): Promise<Company> {
@@ -133,12 +125,10 @@ export class Companies {
         return key ? this.companies.about(key) : null;
     }
 
-    /** The best new jobs of companies nobody looked up yet. */
     async unknown(limit: number): Promise<Job[]> {
         const jobs = await this.jobs.toApplyTo();
         const seen = new Set(await this.companies.keys());
         return jobs.filter(job => {
-            // Each posting of an agency can be for another client.
             if (job.hirer === 'agency') {
                 return !job.utc_researched_on;
             }
@@ -149,7 +139,6 @@ export class Companies {
         }).slice(0, limit);
     }
 
-    /** The AI finds out who the company is on the web. */
     async research(job: Job, signal?: AbortSignal): Promise<About> {
         const settings = await new SettingsModel(this.db).get();
         const ai = aiFor(settings);
@@ -182,7 +171,6 @@ export class Companies {
             }
             : null;
 
-        // With a client, the site that was read is not of who posts it.
         const company_site = client
             ? job.company_site
             : await this.correct(job, about.site);
@@ -205,11 +193,6 @@ export class Companies {
         return about;
     }
 
-    /**
-     * Who read about the company knows its site better than the page of a
-     * job site, which mixes up those with the same name. Not better than
-     * the company's own board.
-     */
     private async correct(job: Job, found: string): Promise<string> {
         const { company, company_site } = job;
         const site = found && new URL(found).origin;

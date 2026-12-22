@@ -1,4 +1,3 @@
-/** A form question and how this person answers it. */
 export interface AnswerInput {
     question: string;
     answer: string;

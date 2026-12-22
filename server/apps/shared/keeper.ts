@@ -6,18 +6,11 @@ import { fileFor } from '../../core/config.js';
 import type { Jobhunter } from '../../core/jobhunter.js';
 
 const CHECK_EVERY = 15_000;
-// A slow computer, with tables to create.
 const START_TIMEOUT = 30_000;
 
-/**
- * Keeps a jobhunter up for whoever types only `pitjob`. It is a process
- * of its own, so a search goes on while the site restarts or updates,
- * and it leaves by itself some time after the site does.
- */
 export class Keeper {
     private readonly build = currentBuild();
     private problem = '';
-    // Once ours was up, another one is from a newer site: leave it.
     private isSettled = false;
 
     constructor(
@@ -28,7 +21,6 @@ export class Keeper {
     private spawn(): string {
         const log = fileFor('jobhunter.log');
         const out = fs.openSync(log, 'w', 0o600);
-        // The same command that started this one, tsx included.
         const child = spawn(
             process.execPath,
             [...process.execArgv, process.argv[1], 'jobhunter', '--attached'],
@@ -64,13 +56,11 @@ export class Keeper {
         return false;
     }
 
-    /** Starts one if there is none, and replaces one with older code. */
     async ensure(): Promise<void> {
         const health = await this.jobhunter.look();
         if (health) {
             this.isSettled ||= !health.attached
                 || health.build === this.build;
-            // In the middle of a search it stays: the next check sees.
             if (this.isSettled || health.running) {
                 return;
             }
@@ -83,14 +73,12 @@ export class Keeper {
         }
     }
 
-    /** Checks now and then, which also tells it that the site is open. */
     async watch(): Promise<void> {
         for (;;) {
             try {
                 await this.ensure();
                 this.problem = '';
             } catch (err) {
-                // Once, not on every check.
                 const { message } = err as Error;
                 if (message !== this.problem) {
                     console.error(`[jobhunter] ${message}`);

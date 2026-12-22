@@ -14,7 +14,6 @@ const profile = {
     titles: [], skills: [], terms: [], cases: []
 } as unknown as Profile;
 
-/** An AI that answers what it is told, in order. */
 function scripted(turns: object[]): Ai & { prompts: string[] } {
     const prompts: string[] = [];
     return {

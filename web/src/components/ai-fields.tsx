@@ -9,10 +9,8 @@ import { KEYED, type Keyed, type Provider, type Settings } from '@shared/setting
 export const isKeyed = (provider: Provider): provider is Keyed =>
     (KEYED as readonly string[]).includes(provider);
 
-/** Keys typed and not saved yet. Empty means "keep the saved one". */
 export type Keys = Partial<Record<`${Keyed}_key`, string>>;
 
-/** The key of one provider. A saved key never comes back to show. */
 export function KeyField({ provider, settings, keys, onChange }: {
     provider: Keyed;
     settings: Settings;
@@ -34,7 +32,6 @@ export function KeyField({ provider, settings, keys, onChange }: {
     );
 }
 
-/** What lets an AI with no web search of its own search the web. */
 export function SearchKey({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
     const save = useSaveSettings();

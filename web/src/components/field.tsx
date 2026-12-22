@@ -2,7 +2,6 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-/** Label + input. */
 export function Field({ label, ...props }: ComponentProps<'input'> & {
     label: ReactNode;
 }) {
@@ -15,7 +14,6 @@ export function Field({ label, ...props }: ComponentProps<'input'> & {
     );
 }
 
-/** Label + select. */
 export function SelectField<T extends string>({ label, options, value, onChange }: {
     label: ReactNode;
     options: { value: T; label: string }[];

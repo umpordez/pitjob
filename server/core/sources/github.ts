@@ -3,7 +3,6 @@ import { getJson, pause, unique, valid } from './http.js';
 import { toDate } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-// Brazilian communities post jobs as issues: "[Remoto] Role na Acme".
 const REPOS = ['backend-br/vagas', 'frontendbr/vagas', 'react-brasil/vagas'];
 
 const TITLE = /^(?:\[(?<place>[^\]]+)\]\s*)?(?<rest>.+)$/s;
@@ -14,7 +13,6 @@ const issue = z.object({
     body: z.string().nullish(),
     created_at: z.string(),
     labels: z.array(z.object({ name: z.string() })).default([]),
-    // The same endpoint lists pull requests.
     pull_request: z.unknown().optional()
 });
 
@@ -24,7 +22,6 @@ export function parse(data: unknown): FoundJob[] {
         .map(found => {
             const { place, rest } = TITLE.exec(found.title.trim())?.groups
                 ?? {};
-            // "Role na Acme | PJ": the company is after the last "na".
             const [title, company] = (rest ?? found.title)
                 .split('|')[0].split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
             const labels = found.labels.map(label => label.name).join(', ');
@@ -56,7 +53,6 @@ export const github: Source = {
             )));
             await pause(signal);
         }
-        // The same job is often posted to the three of them.
         const seen = new Set<string>();
         return unique(jobs.filter(job => {
             const key = `${job.title}|${job.company}`.toLowerCase();

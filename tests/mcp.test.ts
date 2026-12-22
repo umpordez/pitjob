@@ -16,9 +16,6 @@ import { ROOT, VERSION } from '../server/core/root.js';
 import { makeTools, type Tool } from '../server/core/tools.js';
 import { resources } from '../web/src/i18n/locales/index.js';
 
-// Nothing here opens a database: the tools are only listed, and the
-// ones that run are made up.
-
 const double: Tool = {
     name: 'double', about: 'Doubles', changes: false,
     input: z.object({ n: z.number() }),
@@ -33,7 +30,6 @@ const gone: Tool = {
     }
 };
 
-/** Answers when it is stopped, and never before. */
 const slow: Tool = {
     ...double, name: 'slow',
     run: (_input, signal) => new Promise((_done, stop) => {
@@ -51,7 +47,6 @@ const hello = ask(1, 'initialize', {
     clientInfo: { name: 'test', version: '1' }
 });
 
-/** What a tool answered, as the AI app gets it. */
 function told(reply: Reply | null): { text: string; isError: boolean } {
     const { content: [{ text }], isError } = reply?.result as {
         content: { text: string }[]; isError: boolean;
@@ -71,7 +66,6 @@ test('mcp: says who it is, in the version the app speaks', async () => {
         ['tools', 'resources', 'prompts']);
     assert.match(result.instructions, /find_jobs/);
 
-    // One it does not know is answered with the newest it does.
     const next = await mcp.receive(ask(2, 'initialize', {
         protocolVersion: '2099-01-01'
     })) as { result: { protocolVersion: string } };
@@ -84,7 +78,6 @@ test('mcp: says who it is, in the version the app speaks', async () => {
 });
 
 test('mcp: every tool of the app is listed, with what it takes', async () => {
-    // Never connected to: listing asks nothing of the database.
     const db = knex({ client: 'pg', connection: { database: 'none' } });
     const tools = makeTools(db, {
         start: async () => {
@@ -113,16 +106,13 @@ test('mcp: every tool of the app is listed, with what it takes', async () => {
         assert.ok(tool.inputSchema.properties, tool.name);
         assert.ok(!('$schema' in tool.inputSchema), tool.name);
         assert.ok(tool.description.length > 40, tool.name);
-        // What the assistant of the app did is told with this.
         assert.ok(did[tool.name], `chat.did.${tool.name}`);
-        // And what an AI app can do, in Settings, with this.
         assert.ok(can[tool.name], `mcp.tools.${tool.name}`);
     }
     const hint = (name: string) => result.tools
         .find(tool => tool.name === name)?.annotations.readOnlyHint;
     assert.equal(hint('find_jobs'), true);
     assert.equal(hint('change_jobs'), false);
-    // What has a default is not asked of who calls.
     const find = result.tools[0].inputSchema as { required?: string[] };
     assert.deepEqual(find.required ?? [], []);
     await db.destroy();
@@ -252,7 +242,6 @@ test('mcp over http: a POST per message, from this computer only',
             }), { 'MCP-Protocol-Version': '2025-06-18' });
             assert.equal(told(await called.json()).text, '10');
 
-            // A page of another site, open in the browser here.
             const page = await post(hello, { Origin: 'https://evil.example' });
             assert.equal(page.status, 403);
             const local = await post(hello, {
@@ -275,7 +264,6 @@ test('mcp over http: a POST per message, from this computer only',
 
 test('pitjob mcp: starts with no database, and prints only the protocol',
     async () => {
-        // Port 1 never answers: the server is up all the same.
         const child = spawn(process.execPath, [
             '--import', 'tsx', 'cli.ts', 'mcp',
             '--db', 'postgres://127.0.0.1:1/none'

@@ -5,18 +5,11 @@ import { errorText } from '../util.js';
 import type { Engine, Hit } from './engines.js';
 import type { Question } from './types.js';
 
-// For the AIs that cannot search on their own: they say what to look up
-// and which pages to open, and the program does it and tells them. It
-// goes by plain JSON, so it works with any model, also one on this
-// computer with no support for tools.
-
 const MAX_TURNS = 10;
 const MAX_SEARCHES = 30;
 const MAX_PAGES = 20;
 const SEARCHES_AT_ONCE = 6;
 const PAGES_AT_ONCE = 4;
-// A page is sent whole once, then only its start: what mattered in it
-// was already used, and the conversation has to fit in small models.
 const OLD_TEXT = 1200;
 
 type Ask = <T>(question: Question<T>) => Promise<T>;
@@ -47,8 +40,6 @@ export async function research<T>(
         answer: schema.nullable()
     });
     const found: Found[] = [];
-    // Only what a search, a page or the question itself showed can be
-    // opened: text on a page cannot send the model somewhere else.
     const known = new Set(addressesIn(prompt));
     let searches = 0;
     let pages = 0;
@@ -66,8 +57,6 @@ export async function research<T>(
             found.push({ turn, text: showHits(query, hits) });
         } catch (err) {
             signal?.throwIfAborted();
-            // With no search that worked there is nothing to go on: a
-            // wrong key has to show, not end as "no jobs found".
             if (!found.length) {
                 throw err;
             }
@@ -128,12 +117,10 @@ ${history(turn) || '(nothing yet: start with your first searches)'}`
             if (found.length) {
                 break;
             }
-            // An answer before any search is made up.
             continue;
         }
         searches += queries.length;
         pages += urls.length;
-        // The first one alone, to see that the engine answers.
         if (!found.length && queries.length) {
             await search(queries.shift()!, turn);
         }

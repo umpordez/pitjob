@@ -11,13 +11,11 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { useCopy } from '@/hooks/use-copy';
 import type { Answer } from '@shared/answers';
 
-// What forms ask again and again: a click fills the question.
 const COMMON = ['authorized', 'sponsorship', 'salary', 'notice', 'location', 'why'] as const;
 
 export default function AnswersPage() {
     const { t } = useTranslation();
     const { data: answers } = useAnswers();
-    // 'new', the id of the one being changed, or nothing open.
     const [editing, setEditing] = useState<string | null>(null);
     const [question, setQuestion] = useState('');
 
@@ -142,7 +140,6 @@ function AnswerRow({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
     );
 }
 
-// Mounts when opened, so it starts with what it was given.
 function AnswerForm({ answer, question = '', onClose }: {
     answer?: Answer;
     question?: string;

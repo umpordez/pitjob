@@ -1,10 +1,3 @@
-/**
- * i18n setup. Which languages exist: ./locales/index.ts.
- *
- * First visit uses the browser language; a choice made in the language
- * menu is saved and wins from then on. fetchApi() sends the current
- * language, so API messages come translated too.
- */
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import {

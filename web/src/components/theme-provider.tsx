@@ -7,13 +7,11 @@ import {
 } from 'react';
 import { MODES, PALETTES, type Mode, type Palette } from '@/lib/themes';
 
-// index.html reads both before the page shows, so it never flashes.
 const MODE_KEY = 'ui-theme';
 const PALETTE_KEY = 'ui-palette';
 
 interface ThemeState {
     mode: Mode;
-    /** What is on the screen: 'system' already decided. */
     isDark: boolean;
     palette: Palette;
     setMode: (mode: Mode) => void;

@@ -35,19 +35,16 @@
     --color-card: var(--raised);
     --color-card-foreground: var(--text);
 
-    /* What a color means: apply, look closer, skip, cannot be hired. */
     --color-go: var(--go);
     --color-maybe: var(--maybe);
     --color-no: var(--no);
     --color-blocker: var(--blocker);
     --color-raised: var(--raised);
 
-    /* Chips are small, controls a bit rounder; nothing else rounds. */
     --radius-sm: 4px;
     --radius-md: 8px;
     --radius-lg: 8px;
 
-    /* 13 for the interface, 14.5 to read lists, 17 to read a posting. */
     --text-xs: 12px;
     --text-sm: 13px;
     --text-base: 14.5px;
@@ -56,10 +53,6 @@
     --text-2xl: 24px;
 }
 
-/*
-  Tailwind v4 changed the default border color to `currentcolor`;
-  restore the v3 behavior of defaulting to the theme border color.
-*/
 @layer base {
     *,
     ::after,
@@ -81,7 +74,6 @@
         font-feature-settings: 'tnum' 0;
     }
 
-    /* Two weights only: what is bold or medium elsewhere is 600 here. */
     b,
     strong,
     h1,
@@ -93,7 +85,6 @@
         font-weight: 600;
     }
 
-    /* Checkboxes and the like, which the browser draws. */
     :root {
         accent-color: var(--action);
     }
@@ -113,7 +104,6 @@
     }
 }
 
-/* A posting, set to be read: short lines, room between them. */
 .prose-posting {
     max-width: 68ch;
     font-size: 16px;

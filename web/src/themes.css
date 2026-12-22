@@ -1,11 +1,4 @@
-/*
-  The colors of each theme, light and then dark. The names are in
-  lib/themes.ts, and tests/themes.test.ts checks that all can be read.
-  data-theme also works on an element inside the page: see the previews
-  in Settings.
-*/
 @layer base {
-    /* The colors of the logo: navy, cream and coral. */
     :root,
     [data-theme='pitjob'] {
         color-scheme: light;

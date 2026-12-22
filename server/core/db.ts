@@ -5,15 +5,11 @@ import pg from 'pg';
 import { ROOT } from './root.js';
 
 const MIGRATIONS = path.join(ROOT, 'migrations');
-// Any two numbers, the same in every app.
 const MIGRATING = 5858;
 const HUNTING = 5859;
 
-// A DATE has no time zone: keep "2026-12-31" instead of a Date that
-// can land on the day before.
 pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
 
-// Each .sql file of migrations/ runs once, in name order.
 const migrationSource: Knex.MigrationSource<string> = {
     getMigrations: async () => fs.readdirSync(MIGRATIONS)
         .filter(file => file.endsWith('.sql')).sort(),
@@ -28,7 +24,6 @@ const migrationSource: Knex.MigrationSource<string> = {
     })
 };
 
-/** Without a url, PGHOST, PGUSER, PGPASSWORD… apply, as in `psql`. */
 function connectionTo(
     url: string | undefined, database?: string
 ): { database: string } | { connectionString: string } {
@@ -47,7 +42,6 @@ async function createIfMissing(url?: string): Promise<void> {
     try {
         await client.connect();
     } catch (err) {
-        // 3D000: the database does not exist.
         if ((err as { code?: string }).code !== '3D000') {
             throw err;
         }
@@ -58,7 +52,6 @@ async function createIfMissing(url?: string): Promise<void> {
                 `CREATE DATABASE ${pg.escapeIdentifier(client.database!)}`
             );
         } catch (err) {
-            // 42P04, 23505: another app was faster.
             if (!['42P04', '23505'].includes(
                 (err as { code?: string }).code ?? ''
             )) {
@@ -73,11 +66,6 @@ async function createIfMissing(url?: string): Promise<void> {
     await client.end();
 }
 
-/**
- * Only one jobhunter per database, whatever its port: two would search
- * the same sites, and each would close the search of the other. The
- * place is kept while the connection is open.
- */
 export async function takePlace(
     url: string | undefined, onLost: (err: Error) => void
 ): Promise<pg.Client | null> {
@@ -94,11 +82,9 @@ export async function takePlace(
     return client;
 }
 
-/** Connects, creating the database and its tables when needed. */
 export async function openDatabase(url?: string): Promise<Knex> {
     await createIfMissing(url);
     const db = knex({ client: 'pg', connection: connectionTo(url) });
-    // The apps can start together: the second waits for the first.
     const turn = new pg.Client(connectionTo(url));
     await turn.connect();
     try {

@@ -33,7 +33,6 @@ const job = z.object({
 export function parse(data: unknown): FoundJob[] {
     const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
     return valid(job, jobs)
-        // "remote_local" is remote inside one country, mostly Chile.
         .filter(found => found.attributes.remote_modality === 'fully_remote')
         .map(({ id, attributes: found, links }) => ({
             external_id: id,
@@ -42,7 +41,6 @@ export function parse(data: unknown): FoundJob[] {
             company: found.company?.data.attributes.name.trim() ?? '',
             location: ['Remote', found.remote_zone, ...found.countries ?? []]
                 .filter(Boolean).join(', '),
-            // The site asks companies for USD a month.
             salary: found.min_salary || found.max_salary
                 ? `USD ${[found.min_salary, found.max_salary]
                     .filter(Boolean).join(' - ')} a month`

@@ -14,7 +14,6 @@ export default defineConfig({
             '@': path.resolve(web, 'src')
         }
     },
-    // shared/ lives outside of web/.
     server: { fs: { allow: ['..'] } },
     build: { outDir: '../dist/web', emptyOutDir: true }
 });

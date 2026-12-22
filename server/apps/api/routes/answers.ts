@@ -10,7 +10,6 @@ const answerInput = z.object({
     answer: z.string().trim().min(1).max(10_000)
 });
 
-/** Mounted on /api/answers. */
 export function answerRoutes(db: Knex): Router {
     const router = Router();
     const answers = new AnswerModel(db);
