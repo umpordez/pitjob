@@ -157,13 +157,21 @@ and its texts under `settings` in i18n.
 - It has to run on Node 22.12. Node 23 is not the same: `(?-i:x)` in a
   regex stopped the whole app there, so run the tests on 22 too.
 - A migration that already ran never changes. Add another.
-- The apps listen only on `127.0.0.1` and check the `Host` header.
-  That is what protects the data without a login: don't open it to the
-  network and don't enable CORS.
+- The apps listen only on `127.0.0.1` and check the `Host` and the
+  `Origin` of every request, and take a body only as JSON (`makeApp`
+  in `apps/shared/http.ts`). That is what protects the data without a
+  login: don't open it to the network, don't enable CORS, and don't
+  add a route outside `makeApp`.
+- The pages run no script written in the HTML: the policy in
+  `servePages` (`apps/api/app.ts`) refuses it. A script is a file.
 - A web search opens only public addresses that a result or an opened
   page showed (`researcher.ts`): the text of a page is not trusted.
 - No page is read from this computer or its network, also when a public
-  address redirects there: every read goes through `get` in `page.ts`.
+  address redirects there or a public name resolves there: every read
+  goes through `get` in `page.ts`.
+- Text from outside (a posting, a page, the result of a tool) goes into
+  a prompt through `sealed` (`prompts.ts`), so it cannot close the tag
+  it is in.
 - A new environment variable goes in `core/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.

@@ -3,6 +3,22 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## [Unreleased]
+
+- A page of another site, open in your browser, can no longer ask
+  pitjob for anything: every request says where it comes from, and a
+  body is taken only as JSON. Before, it could stop a search, start a
+  chat or spend a call to your AI, though never read your data.
+- A link whose name leads to this computer or to your network is not
+  read any more, also after a redirect.
+- The pages of the app run only the scripts of pitjob, and cannot be
+  shown inside another site.
+- A posting cannot pass for the end of itself in what the AI reads, and
+  a link that is not `http` or `https` is not shown as one.
+- An API key that an AI repeats in its error is cut out before the
+  error is shown or logged.
+- A job site that answers without end is given up on at 30 MB.
+
 ## 0.8.1 (2026-12-22)
 
 - The app, the assistant and an AI app over MCP now write the same
