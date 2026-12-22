@@ -241,3 +241,23 @@ and its texts under `settings` in i18n.
   where and for what comes from the profile, in the database.
 - What the UI imports goes in `devDependencies`: Vite bundles it. Only
   what `cli.ts` and `server/` import goes in `dependencies`.
+- New code follows the five structure rules of
+  [code.md](./code.md#structure). `server/` and `web/` never import
+  each other, not even a type: what both need goes in `shared/`.
+
+## Commits
+
+The first line is short and lowercase: the area, a colon, what changed.
+Then a blank line, and a body in plain sentences that tells it well:
+what was wrong or wanted, what changed, what was left out. The story
+goes in the body, never in a longer first line. A release is only its
+number (`0.8.0`).
+
+```
+work: the history line and the rematch live with the work
+
+The app, the chat and the mcp each wrote the history line and asked
+for the rematch in their own way, and they had started to differ.
+Both are now in core/work.ts, which the three call. What each one
+answers to the person did not change.
+```
