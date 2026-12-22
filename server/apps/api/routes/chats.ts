@@ -3,7 +3,6 @@ import type { Knex } from 'knex';
 import { z } from 'zod';
 import { converse } from '../agent/agent.js';
 import { Answers } from '../agent/answers.js';
-import { makeTools } from '../agent/tools.js';
 import { aiFor } from '../../../core/ai/index.js';
 import { HttpError } from '../../../core/errors.js';
 import type { Jobhunter } from '../../../core/jobhunter.js';
@@ -11,6 +10,7 @@ import { ChatModel } from '../../../core/models/chats.js';
 import { JobModel } from '../../../core/models/jobs.js';
 import { ProfileModel } from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
+import { makeTools } from '../../../core/tools.js';
 import { errorText } from '../../../core/util.js';
 
 const params = z.object({ id: z.uuid() });

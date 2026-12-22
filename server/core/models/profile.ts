@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { z } from 'zod';
 import {
     areasIn,
     skillsIn,
@@ -10,6 +11,31 @@ import type { Profile, ProfileInput } from '../../../shared/profile.js';
 const LISTS = ['titles', 'skills', 'terms', 'cases'] as const;
 
 type Stored = Omit<Profile, 'known'>;
+
+const words = z.array(z.string().trim().min(1).max(80)).max(40)
+    .transform(list => [...new Set(list)]);
+
+/**
+ * What a change to the profile may carry. The route and the tool of
+ * the AIs check with this same one.
+ */
+export const profileInput = z.object({
+    name: z.string().trim().max(200),
+    headline: z.string().trim().max(200),
+    location: z.string().trim().max(200),
+    resume: z.string().max(60_000),
+    wants: z.string().max(5000),
+    avoid: z.string().max(5000),
+    voice: z.string().max(5000),
+    titles: words,
+    skills: words,
+    terms: words,
+    cases: z.array(z.object({
+        area: z.string().trim().max(60),
+        title: z.string().trim().min(1).max(200),
+        text: z.string().trim().max(3000)
+    })).max(60)
+});
 
 // Where someone can be hired from, by what the profile says of where
 // they live. A job open to the world is open to anyone.

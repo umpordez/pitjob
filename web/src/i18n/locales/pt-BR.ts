@@ -95,6 +95,10 @@ const ptBR: Messages = {
             start_hunt: 'Começou uma busca de vagas novas',
             last_hunts: 'Olhou as últimas buscas',
             save_answer: 'Salvou uma resposta',
+            save_draft: 'Guardou um texto na vaga',
+            read_answers: 'Leu suas respostas salvas',
+            read_profile: 'Leu seu perfil',
+            change_profile: 'Mudou seu perfil',
             add_case: 'Adicionou ao seu perfil'
         }
     },

@@ -93,6 +93,10 @@ export default {
             start_hunt: 'Started a search for new jobs',
             last_hunts: 'Looked at the last searches',
             save_answer: 'Saved an answer',
+            save_draft: 'Kept a text in the job',
+            read_answers: 'Read your saved answers',
+            read_profile: 'Read your profile',
+            change_profile: 'Changed your profile',
             add_case: 'Added to your profile'
         }
     },

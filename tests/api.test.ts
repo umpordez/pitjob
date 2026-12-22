@@ -6,11 +6,13 @@ import type { Knex } from 'knex';
 import { makeApi } from '../server/apps/api/app.js';
 import { Hunter } from '../server/apps/jobhunter/hunter.js';
 import { makeJobhunter } from '../server/apps/jobhunter/app.js';
+import { makeMcp } from '../server/apps/mcp/app.js';
 import { listen } from '../server/apps/shared/http.js';
 import { openDatabase, takePlace } from '../server/core/db.js';
 import { Jobhunter } from '../server/core/jobhunter.js';
 import { SettingsModel } from '../server/core/models/settings.js';
 import { JobModel } from '../server/core/models/jobs.js';
+import { makeTools } from '../server/core/tools.js';
 
 // Runs on its own database, created on the first run. Nothing here
 // calls an AI or a job site.
@@ -672,4 +674,94 @@ test('links: a job worth a click is checked a day after it was seen',
         await jobs.linkChecked(job.id, true);
         assert.ok((await jobs.get(job.id)).utc_closed_on);
         assert.ok(!await waiting());
+    });
+
+test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
+    async () => {
+        const { id: database } = await new SettingsModel(db).get();
+        // Port 1 never answers: no search is started from here.
+        const mcp = makeMcp(makeTools(db, new Jobhunter(1, database)));
+        let asked = 0;
+        const use = async (name: string, input: object = {}) => {
+            const reply = await mcp.receive({
+                jsonrpc: '2.0', id: ++asked, method: 'tools/call',
+                params: { name, arguments: input }
+            });
+            const { content: [{ text }], isError } = reply?.result as {
+                content: { text: string }[]; isError: boolean;
+            };
+            return { isError, text, data: isError ? null : JSON.parse(text) };
+        };
+        await call('POST', 'jobs', {
+            title: 'Elixir Engineer', company: 'Omega',
+            description: `Phoenix and OTP. ${'Long. '.repeat(1500)}The end.`
+        });
+
+        const found = await use('find_jobs', { search: 'Omega' });
+        assert.equal(found.data.total, 1);
+        assert.equal(found.data.pages, 1);
+        const [{ id }] = found.data.jobs;
+
+        const [read] = (await use('read_jobs', { ids: [id] })).data;
+        assert.equal(read.title, 'Elixir Engineer');
+        assert.match(read.description, /\[Cut here: \d+ more characters/);
+        const [all] = (await use('read_jobs', { ids: [id], full: true })).data;
+        assert.match(all.description, /The end\.$/);
+
+        const [moved] = (await use('change_jobs', {
+            ids: [id], status: 'applied', add_note: 'Sent by the form',
+            follow_up_on: '2027-01-10'
+        })).data;
+        assert.deepEqual(
+            [moved.was, moved.status], ['saved', 'applied']
+        );
+        await use('save_draft', { id, kind: 'cover', text: 'Hello, Omega.' });
+        await use('save_draft', { id, kind: 'pitch', text: 'Elixir, 8 years' });
+        const { data: one } = await call('GET', `jobs/${id}`);
+        assert.equal(one.job.notes, 'Sent by the form');
+        assert.equal(one.job.follow_up_on, '2027-01-10');
+        assert.deepEqual(one.job.kit,
+            { cover: 'Hello, Omega.', pitch: 'Elixir, 8 years' });
+        assert.ok(one.history.some((entry: { kind: string }) =>
+            entry.kind === 'status'));
+
+        const before = (await use('read_profile')).data;
+        assert.deepEqual(Object.keys(before), [
+            'name', 'headline', 'location', 'resume', 'wants', 'avoid',
+            'voice', 'titles', 'skills', 'terms', 'cases'
+        ]);
+        const changed = await use('change_profile', {
+            headline: before.headline, resume: 'Ten years of Elixir.',
+            skills: [...before.skills, 'Elixir', 'Elixir']
+        });
+        // The headline was sent as it was.
+        assert.deepEqual(changed.data.changed, ['resume', 'skills']);
+        const after = (await use('read_profile')).data;
+        assert.equal(after.resume, 'Ten years of Elixir.');
+        assert.deepEqual(after.skills, [...before.skills, 'Elixir']);
+        assert.ok((await use('change_profile', {})).isError);
+
+        await use('save_answer', { question: 'Notice period?', answer: 'None' });
+        const answers = (await use('read_answers')).data;
+        assert.ok(answers.some((one: { answer: string }) =>
+            one.answer === 'None'));
+
+        const { result } = await mcp.receive({
+            jsonrpc: '2.0', id: ++asked, method: 'resources/read',
+            params: { uri: 'pitjob://profile' }
+        }) as { result: { contents: { text: string }[] } };
+        assert.equal(JSON.parse(result.contents[0].text).resume, after.resume);
+
+        // What goes wrong says what to do next, and nothing is thrown.
+        const none = await use('read_jobs', { ids: [crypto.randomUUID()] });
+        assert.match(none.text, /^notFound: .*find_jobs/);
+        const off = await use('start_hunt');
+        assert.match(off.text, /^hunterDown: /);
+        // It asks the AI of pitjob, and none is set up.
+        await call('PATCH', 'settings', { provider: 'none' });
+        const draft = await use('write_draft', { id, kind: 'why' });
+        assert.match(draft.text, /^noAi: .*save_draft/);
+        assert.ok(!JSON.stringify(await mcp.receive({
+            jsonrpc: '2.0', id: ++asked, method: 'tools/list'
+        })).includes('settings'));
     });

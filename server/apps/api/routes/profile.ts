@@ -13,7 +13,9 @@ import { aiFor, canSearch, type Ai } from '../../../core/ai/index.js';
 import { HttpError } from '../../../core/errors.js';
 import { addedFacts, locate } from '../../../core/guard.js';
 import { JobModel } from '../../../core/models/jobs.js';
-import { ProfileModel } from '../../../core/models/profile.js';
+import {
+    profileInput, ProfileModel
+} from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 import { isLinkedIn, readSite } from '../../../core/page.js';
 import {
@@ -27,27 +29,6 @@ import {
     sitePrompt
 } from '../../../core/prompts.js';
 import { errorText } from '../../../core/util.js';
-
-const words = z.array(z.string().trim().min(1).max(80)).max(40)
-    .transform(list => [...new Set(list)]);
-
-const profileInput = z.object({
-    name: z.string().trim().max(200),
-    headline: z.string().trim().max(200),
-    location: z.string().trim().max(200),
-    resume: z.string().max(60_000),
-    wants: z.string().max(5000),
-    avoid: z.string().max(5000),
-    voice: z.string().max(5000),
-    titles: words,
-    skills: words,
-    terms: words,
-    cases: z.array(z.object({
-        area: z.string().trim().max(60),
-        title: z.string().trim().min(1).max(200),
-        text: z.string().trim().max(3000)
-    })).max(60)
-});
 
 const resume = z.string().trim().min(50).max(60_000);
 const guessInput = z.object({ resume });

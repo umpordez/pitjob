@@ -22,10 +22,20 @@ export interface Ai {
     ask<T>(question: Question<T>): Promise<T>;
 }
 
-export function schemaText(schema: z.ZodType): string {
+/**
+ * A shape as JSON Schema. `io` is the side to describe: what an AI
+ * answers is read as it comes out, what a tool takes as it goes in.
+ */
+export function schemaOf(
+    schema: z.ZodType, io: 'input' | 'output' = 'output'
+): object {
     // The `claude` command refuses a schema that names its own draft.
-    const { $schema: _draft, ...rest } = z.toJSONSchema(schema);
-    return JSON.stringify(rest);
+    const { $schema: _draft, ...rest } = z.toJSONSchema(schema, { io });
+    return rest;
+}
+
+export function schemaText(schema: z.ZodType): string {
+    return JSON.stringify(schemaOf(schema));
 }
 
 /** For the AIs that answer in text: how to shape that text. */

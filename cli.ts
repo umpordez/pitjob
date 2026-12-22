@@ -22,6 +22,7 @@ import { openDatabase } from './server/core/db.js';
 import { VERSION } from './server/core/root.js';
 import { startApi } from './server/apps/api/app.js';
 import { startJobhunter } from './server/apps/jobhunter/app.js';
+import { startMcp } from './server/apps/mcp/app.js';
 import { Keeper } from './server/apps/shared/keeper.js';
 import { env } from './server/core/env.js';
 import { Jobhunter } from './server/core/jobhunter.js';
@@ -33,7 +34,7 @@ import {
 
 const DB_ENV = 'PITJOB_DATABASE_URL';
 const COMMANDS = [
-    'site', 'jobhunter', 'setup', 'hunt', 'status', 'doctor', 'help'
+    'site', 'jobhunter', 'mcp', 'setup', 'hunt', 'status', 'doctor', 'help'
 ];
 // What the shell gets back: 0 is fine, 1 is something that failed.
 const BAD_USAGE = 2;
@@ -59,6 +60,12 @@ ${bold('Always on')}, the two apps it is made of, each one on its own
   pitjob site         the site and its API, port 5858 or API_HTTP_PORT
   pitjob jobhunter    the searches, port 5859 or JOBHUNTER_HTTP_PORT
 
+${bold('With your AI app')}, over MCP: Claude, ChatGPT, Cursor, Gemini...
+  pitjob mcp          the AI app runs it, and works on your jobs
+  pitjob mcp --http   for the ones that connect to an address, port
+                      5860 or MCP_HTTP_PORT
+  pitjob mcp --help   what to paste in the AI app
+
 ${bold('Options')}
   --port <port>   of the site, default 5858
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}
@@ -72,12 +79,41 @@ ${bold('Options')}
 https://github.com/umpordez/pitjob
 `;
 
+const MCP_CONFIG = `  { "mcpServers": {
+      "pitjob": { "command": "pitjob", "args": ["mcp"] }
+  } }`;
+
+const mcpHelp = (): string => `${bold('pitjob mcp')}
+The AI app you already use works on your pitjob: it finds and reads
+your jobs, moves them, writes and keeps the texts of an application,
+improves your profile and your resume. Any app that speaks MCP.
+
+${bold('An app that runs a command')}: most of them. In its MCP settings
+${MCP_CONFIG}
+  Not installed with "npm install -g pitjob"? Then the command is
+  "npx", and the args are ["-y", "pitjob", "mcp"].
+  Some have a command for it, like: claude mcp add pitjob -- pitjob mcp
+
+${bold('An app that connects to an address')}
+  pitjob mcp --http   and give it http://127.0.0.1:${env.mcpPort}/mcp
+  Only this computer gets there. An AI app that runs on someone else's
+  servers needs a tunnel of your own to reach it.
+
+${bold('Options')}
+  --db <url>      PostgreSQL to use, also read from ${DB_ENV}
+  --http          listen on port ${env.mcpPort}, or MCP_HTTP_PORT
+
+It creates nothing: run "pitjob" once first. Nothing is deleted through
+it, and nothing is sent to a company.
+`;
+
 function readFlags() {
     return parseArgs({
         allowNegative: true,
         allowPositionals: true,
         options: {
             web: { type: 'boolean', default: false },
+            http: { type: 'boolean', default: false },
             port: { type: 'string', default: env.apiPort },
             db: { type: 'string', default: env.database },
             open: { type: 'boolean', default: true },
@@ -102,7 +138,8 @@ function explain(err: unknown, port?: string): string {
         case 'EADDRINUSE':
             return `Port ${port} is in use. Is it already running? `
                 + 'Otherwise pick another one: --port for the site, '
-                + 'JOBHUNTER_HTTP_PORT for the jobhunter.';
+                + 'JOBHUNTER_HTTP_PORT for the jobhunter, MCP_HTTP_PORT '
+                + 'for "mcp --http".';
         case 'ECONNREFUSED':
         case 'ENOTFOUND':
         case 'ETIMEDOUT':
@@ -164,6 +201,24 @@ async function connect(
     }
 }
 
+/** A database as it is: nothing is created, and nothing migrated. */
+function look(url: string | undefined): Knex {
+    return knex({
+        client: 'pg',
+        connection: connectionOf(url),
+        // It also throws what it would write here.
+        log: { warn() {}, error() {} }
+    });
+}
+
+/** No such database, table or column: it is `notSetUp`. */
+function unready(err: unknown): unknown {
+    const { code = '' } = err as { code?: string };
+    return ['3D000', '42P01', '42703'].includes(code)
+        ? Object.assign(new Error(code), { code: 'notSetUp' })
+        : err;
+}
+
 /**
  * For the commands that only look: no database and no table is created
  * here. A database that is not ready says so, as `notSetUp`.
@@ -171,23 +226,44 @@ async function connect(
 async function peek<T>(
     given: string | undefined, read: (db: Knex) => Promise<T>
 ): Promise<T> {
-    const db = knex({
-        client: 'pg',
-        connection: connectionOf(given || readConfig().db),
-        // It also throws what it would write here.
-        log: { warn() {}, error() {} }
-    });
+    const db = look(given || readConfig().db);
     try {
         return await read(db);
     } catch (err) {
-        // No such database, table or column.
-        const { code = '' } = err as { code?: string };
-        throw ['3D000', '42P01', '42703'].includes(code)
-            ? Object.assign(new Error(code), { code: 'notSetUp' })
-            : err;
+        throw unready(err);
     } finally {
         await db.destroy();
     }
+}
+
+/**
+ * `pitjob mcp`. Who starts it is an AI app, with nobody at a terminal
+ * to ask or to read: it asks nothing, and it is up whatever the state
+ * of the database, which each tool tells when used.
+ */
+async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
+    const url = flags.db || readConfig().db;
+    const port = flags.http ? Number(env.mcpPort) : undefined;
+    if (port === undefined) {
+        // The AI app reads the output as the protocol, so what any
+        // other code prints goes where the errors go.
+        console.log = console.error;
+    }
+    const db = look(url);
+    await startMcp({
+        db, url, port,
+        jobhunterPort: Number(env.jobhunterPort),
+        explain(err) {
+            const known = unready(err) as { code?: string };
+            return `${known.code ?? 'internal'}: ${explain(known)}`;
+        }
+    });
+    if (port === undefined) {
+        // The AI app closed it.
+        await db.destroy();
+        return;
+    }
+    console.log(`mcp on http://127.0.0.1:${port}/mcp`);
 }
 
 /** `pitjob doctor`: 1 when something has to be fixed before it runs. */
@@ -339,7 +415,7 @@ async function main(): Promise<void> {
     }
     const { values: flags, positionals: [command] } = parsed;
     if (flags.help || command === 'help') {
-        console.log(help());
+        console.log(command === 'mcp' ? mcpHelp() : help());
         return;
     }
     if (flags.version) {
@@ -360,6 +436,9 @@ async function main(): Promise<void> {
         }
         if (command === 'status') {
             return await status(flags);
+        }
+        if (command === 'mcp') {
+            return await mcp(flags);
         }
 
         const { db, url } = await connect(flags.db);
@@ -412,7 +491,8 @@ async function main(): Promise<void> {
         if (env.debug) {
             console.error(err);
         }
-        console.error(paint('red', explain(err, flags.port), process.stderr));
+        const port = command === 'mcp' ? env.mcpPort : flags.port;
+        console.error(paint('red', explain(err, port), process.stderr));
         process.exit(1);
     }
 }

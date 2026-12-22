@@ -3,9 +3,9 @@ import type { ChatMessage, ChatStep } from '../../../../shared/chat.js';
 import type { Job } from '../../../../shared/jobs.js';
 import type { Profile } from '../../../../shared/profile.js';
 import type { Ai } from '../../../core/ai/index.js';
-import { schemaText } from '../../../core/ai/types.js';
-import { errorText } from '../../../core/util.js';
-import { whole, type Tool } from './tools.js';
+import {
+    failure, takes, whole, type Tool
+} from '../../../core/tools.js';
 
 // The loop of the assistant. It asks the AI what to do next, does it,
 // and asks again with what came back, until there is an answer. It
@@ -76,7 +76,7 @@ ${job
 
 <tools>
 ${tools.map(tool =>
-    `${tool.name}: ${tool.about}\n  input: ${schemaText(tool.input)}`)
+    `${tool.name}: ${tool.about}\n  input: ${JSON.stringify(takes(tool))}`)
     .join('\n\n')}
 </tools>
 
@@ -165,9 +165,9 @@ export async function converse(
             } catch (err) {
                 signal.throwIfAborted();
                 // The AI reads why and tries another way.
-                console.warn(`[chat] ${call.tool}: ${errorText(err)}`);
+                result = `Failed: ${failure(err)}`;
+                console.warn(`[chat] ${call.tool}: ${result}`);
                 ok = false;
-                result = `Failed: ${errorText(err)}`;
             }
             const step = {
                 tool: call.tool, detail, ok, changed: ok && !!tool?.changes

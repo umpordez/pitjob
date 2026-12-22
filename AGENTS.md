@@ -18,9 +18,10 @@ cli.ts                          commands, options, start up
 
 server/apps/api/app.ts          the site: Express app, static files
 server/apps/api/routes/<n>.ts   validates with zod, calls the model
-server/apps/api/agent/          the assistant and its tools
+server/apps/api/agent/          the assistant: its loop over the tools
 server/apps/jobhunter/app.ts    the searches, behind a small HTTP API
 server/apps/jobhunter/hunter.ts a search: job sites, web, scoring
+server/apps/mcp/                the same tools, for the person's AI app
 server/apps/console/            the terminal: wizard, hunt, status, doctor
 server/apps/shared/http.ts      who gets in, errors, where they listen
 server/apps/shared/keeper.ts    `pitjob` keeps a jobhunter up
@@ -31,6 +32,7 @@ server/core/db.ts               connection, migrations, locks
 server/core/jobhunter.ts        how the apps talk to the jobhunter
 server/core/models/<name>.ts    the only place with queries (Knex)
 server/core/prompts.ts          every text sent to the AI, and its shape
+server/core/tools.ts            what an AI can do: the assistant and MCP
 server/core/scoring.ts          the AI reads jobs against the profile
 server/core/companies.ts        who is behind a job: name, site, facts
 server/core/ai/                 one file per AI; index.ts picks one
@@ -51,11 +53,12 @@ web/src/components/ui/    shadcn/ui
 web/src/i18n/locales/     every text of the UI
 ```
 
-## The two apps
+## The apps
 
 ```
 browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
               └──────> PostgreSQL <──────┘
+AI app ──stdio, or HTTP (5860)──> mcp ──┘
 ```
 
 - **They only share `core/` and the database.** An app never imports
@@ -72,6 +75,19 @@ browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites
 
 Its API, only for the other apps: `GET /health`, `POST /hunts`,
 `POST /hunts/:id/stop`, `POST /quit`.
+
+- `pitjob mcp` is pitjob for the AI app the person already uses (Claude,
+  ChatGPT, Cursor, Gemini): an MCP server with the tools of the
+  assistant. The AI app runs the command and talks to it over stdio, so
+  nothing but the protocol goes to its output; `--http` listens on 5860
+  for the ones that connect to an address (`POST /mcp`, `GET /health`),
+  and also checks `Origin`.
+- It creates and migrates nothing, and is up whatever the state of the
+  database: a tool that cannot work says why. It starts a jobhunter
+  only when a search is asked for.
+- The protocol is written by hand in `mcp/server.ts`, which only takes
+  lists. Tools are in `core/tools.ts`; what the AI app is told when it
+  connects and the ways to start it offers are in `core/prompts.ts`.
 
 ## Commands
 
@@ -155,6 +171,14 @@ Only sites with a public API or feed: no login, no scraping.
 All of it is in `server/core/prompts.ts`, each prompt next to the zod shape
 of its answer. Keep the shapes to strings, numbers, booleans and lists:
 the same schema goes to three different AIs.
+
+### Add a tool for the AIs
+
+One entry in `makeTools` (`server/core/tools.ts`) and its label under
+`chat.did`, in every language. The assistant and MCP both get it. Its
+`about` is all an AI knows of it: what it does, when, what comes back
+and what comes next. None that deletes, reads the settings or sends
+anything to a company.
 
 ### Add an AI
 

@@ -60,6 +60,7 @@ Next time, run the same command and it opens where you left off.
 | pitjob has not run with this database yet | Run `npx pitjob` once: it creates the tables |
 | PostgreSQL did not allow it | Your user has to own the database: `createdb pitjob`, or another one with `--db` |
 | The jobhunter is not answering | `npx pitjob doctor` says what is in the way |
+| Your AI app does not see pitjob | Run `pitjob mcp --help`: it has what to paste, and `pitjob` has to have run once |
 | A job site failed | Nothing to do: the others go on, and it tries again next time |
 
 ## What it does for you
@@ -135,6 +136,44 @@ Only public feeds and APIs: no login to other sites, no scraping.
 | **Ask** | An assistant that knows your jobs and your profile |
 | **Settings** | The AI, its key, the sites and the companies to follow |
 
+## Use it from your AI app
+
+pitjob speaks [MCP](https://modelcontextprotocol.io), so the AI app you
+already use (Claude, ChatGPT, Cursor, Gemini CLI and others) can work
+on it: "what should I apply to today?", "mark the Acme one as applied
+and remind me on Friday", "go over my resume", "write the cover letter
+and keep it in the job". It finds and reads your jobs, moves them,
+writes and keeps the texts of an application, improves your profile and
+starts a search. It deletes nothing, sends nothing to a company and
+never sees your keys.
+
+Most apps run a command. In the MCP settings of yours:
+
+```json
+{
+    "mcpServers": {
+        "pitjob": { "command": "pitjob", "args": ["mcp"] }
+    }
+}
+```
+
+Without `npm install -g pitjob`, the command is `npx` and the args are
+`["-y", "pitjob", "mcp"]`. Some apps have a command for it, like
+`claude mcp add pitjob -- pitjob mcp`.
+
+For an app that connects to an address, leave this running and give it
+`http://127.0.0.1:5860/mcp`:
+
+```bash
+pitjob mcp --http
+```
+
+Only your computer gets there. An AI app that runs on someone else's
+servers cannot reach `127.0.0.1` without a tunnel of your own.
+
+Run `pitjob` once before: `pitjob mcp` creates nothing. What your AI
+app reads of your jobs and profile goes to whoever makes that app.
+
 ## Pick your AI
 
 | AI | What it needs | Searches the web |
@@ -185,6 +224,8 @@ pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
 pitjob status         the inbox, the applications, who to follow up with
 pitjob doctor         checks all that it needs, and changes nothing
+pitjob mcp            for your AI app to run: see "Use it from your AI app"
+pitjob mcp --http     the same at an address, port 5860
 pitjob --port 6000    use another port
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```

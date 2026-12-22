@@ -95,6 +95,10 @@ const es: Messages = {
             start_hunt: 'Empezó una búsqueda de empleos nuevos',
             last_hunts: 'Revisó las últimas búsquedas',
             save_answer: 'Guardó una respuesta',
+            save_draft: 'Guardó un texto en el empleo',
+            read_answers: 'Leyó tus respuestas guardadas',
+            read_profile: 'Leyó tu perfil',
+            change_profile: 'Cambió tu perfil',
             add_case: 'Agregó a tu perfil'
         }
     },
