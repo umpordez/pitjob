@@ -59,10 +59,16 @@ const POSTING = 7000;
 
 /** A job as the AI reads it. `full` leaves a long posting whole. */
 export function whole(job: Job, full = false): object {
-    const { external_id: _e, description, ...rest } = job;
+    const { external_id: _e, description, practice, ...rest } = job;
     const left = description.length - POSTING;
     return {
         ...rest,
+        // How the practice goes; the pack itself is in practice_pack.
+        practice: practice && {
+            made_on: practice.pack.made_on,
+            questions: practice.pack.questions.length,
+            report: practice.report
+        },
         description: full || left <= 0
             ? description
             : `${description.slice(0, POSTING)}\n[Cut here: ${left} more `
@@ -72,8 +78,7 @@ export function whole(job: Job, full = false): object {
 
 // What to do about a failure, for an AI that reads only this line.
 const NEXT: Partial<Record<ErrorCode, string>> = {
-    notFound: 'Nothing has that id. Ids come from find_jobs, never from '
-        + 'memory: call it first',
+    notFound: 'Ids come from find_jobs, never from memory: call it first',
     invalid: 'The input does not have the shape this tool takes',
     noAi: 'pitjob has no AI set up: the person picks one in its Settings. '
         + 'A text you write yourself can be kept with save_draft',
@@ -385,6 +390,46 @@ export function makeTools(
                 await jobs.update(one, { kit: { [kind]: text } });
                 return { id: one, kind, kept: true };
             }
+        }),
+        tool({
+            name: 'practice_pack',
+            about: 'The interview of one job, made to be practiced out '
+                + 'loud in English in SayK, an app on the phone: the '
+                + 'stages of the hiring process, the questions this '
+                + 'posting makes likely, each with a hint, a sample '
+                + 'answer from the cases of the person and its key '
+                + 'phrases, what to ask them, where they will press, '
+                + 'and words and sentences to train. Gives the `pack`, '
+                + 'made by the AI of pitjob the first time (about a '
+                + 'minute) and kept, and the `report` of how the '
+                + 'practice went, null until practice_report reads one. '
+                + '`refresh` makes another pack, and the report goes. '
+                + 'The person takes the file to the phone from the '
+                + 'Apply tab of the job.',
+            changes: true,
+            input: z.object({ id, refresh: z.boolean().default(false) }),
+            run: ({ id: one, refresh }, signal) =>
+                work.practice(one, refresh, signal)
+        }),
+        tool({
+            name: 'practice_report',
+            about: 'Reads an export of SayK (the JSON text the person '
+                + 'shares from its Settings) and keeps how the practice '
+                + 'of one job went: per question of its pack, how many '
+                + '`tries`, the `best` score (0 to 100) and the `last` '
+                + 'time, the ids that were `never` practiced, and '
+                + 'whether each of `press`, `ask` and `phrases` was '
+                + 'tried. Of a long export, the `attempts` whose '
+                + '`item_id` starts with "pack:" and the id of the job '
+                + 'are enough. For '
+                + '"what should I practice today?": what was never '
+                + 'tried first, then the lowest scores. The job needs a '
+                + 'pack: practice_pack makes it. Once read, read_jobs '
+                + 'has the report too.',
+            changes: true,
+            input: z.object({ id, export: z.string().min(2) }),
+            run: async ({ id: one, export: exported }) =>
+                (await work.practiced(one, exported)).report
         }),
         tool({
             name: 'add_job',

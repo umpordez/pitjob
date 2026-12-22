@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 import type { About } from '../../shared/company.js';
 import type { Draft, DraftInput, Job } from '../../shared/jobs.js';
+import type { Practice } from '../../shared/practice.js';
 import { aiFor } from './ai/index.js';
 import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
@@ -9,6 +10,7 @@ import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { isGone, readPage } from './page.js';
+import { makePack, reportOf } from './practice.js';
 import {
     draftAnswer,
     draftPrompt,
@@ -136,5 +138,39 @@ export class Work {
             await this.jobs.update(id, { kit: { [input.kind]: draft.text } });
         }
         return draft;
+    }
+
+    /**
+     * The interview of a job to practice out loud, for SayK. Made once
+     * and kept; `refresh` makes another, with other questions.
+     */
+    async practice(
+        id: string, refresh = false, signal?: AbortSignal
+    ): Promise<Practice> {
+        const job = await this.jobs.get(id);
+        if (job.practice && !refresh) {
+            return job.practice;
+        }
+        const settings = await this.settings.get();
+        const pack = await makePack(aiFor(settings), {
+            job,
+            profile: await this.profiles.get(),
+            answers: await this.answers.list(),
+            about: await this.companies.about(job),
+            locale: settings.locale
+        }, signal);
+        return (await this.jobs.savePack(id, pack)).practice as Practice;
+    }
+
+    /** Reads what SayK exported, and keeps how the practice went. */
+    async practiced(id: string, exported: string): Promise<Practice> {
+        const { practice } = await this.jobs.get(id);
+        if (!practice) {
+            throw new HttpError(
+                'notFound', 404, 'This job has no practice pack yet'
+            );
+        }
+        const report = reportOf(practice.pack, exported);
+        return (await this.jobs.saveReport(id, report)).practice as Practice;
     }
 }

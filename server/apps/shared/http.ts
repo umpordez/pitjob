@@ -21,11 +21,11 @@ const onlyHere: RequestHandler = (req, _res, next) => {
     next();
 };
 
-export function makeApp(): Express {
+/** `limit`: of a body. A resume or a posting is long. */
+export function makeApp(limit = '2mb'): Express {
     const app = express();
     app.use(onlyHere);
-    // A resume or a posting is long.
-    app.use(express.json({ limit: '2mb' }));
+    app.use(express.json({ limit }));
     return app;
 }
 

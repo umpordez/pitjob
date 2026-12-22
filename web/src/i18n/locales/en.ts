@@ -97,6 +97,8 @@ export default {
             read_answers: 'Read your saved answers',
             read_profile: 'Read your profile',
             change_profile: 'Changed your profile',
+            practice_pack: 'Made the practice for the interview',
+            practice_report: 'Read how the practice went',
             add_case: 'Added to your profile'
         }
     },
@@ -350,6 +352,31 @@ export default {
             resume: 'Your resume, with what this job asks first.',
             prep: 'Only for you: what they will likely ask, what to answer from what you have done, and what to ask them.'
         }
+    },
+    practice: {
+        title: 'Practice in SayK',
+        hint: 'The interview of this job, to practice out loud in English on your phone: open the file there with SayK.',
+        make: 'Make the practice',
+        again: 'Make another',
+        againHint: 'Other questions. What you practiced on this one no longer counts.',
+        download: 'Download for SayK',
+        made: 'Made on {{date}}, {{count}} questions',
+        load: 'Load what you practiced',
+        loadAgain: 'Load it again',
+        loadHint: 'In SayK, Settings, export your data, and bring it here as a file or as text. Only the tries of this job are read, without what you said.',
+        paste: 'Paste here what SayK shared',
+        read: 'Read what I pasted',
+        file: 'Pick the file',
+        press: 'Where they press: {{count}} of {{total}}',
+        ask: 'Questions to ask them: {{count}} of {{total}}',
+        phrases: 'Sentences: {{count}} of {{total}}',
+        loaded: 'Read how the practice went',
+        never: 'Never practiced: {{count}} of {{total}}',
+        readOn: 'read on {{date}}',
+        question: 'Question',
+        tries: 'Tries',
+        best: 'Best',
+        last: 'Last'
     },
     verdict: {
         go: 'Apply',

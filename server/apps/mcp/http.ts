@@ -28,7 +28,8 @@ const fromHere: RequestHandler = (req, _res, next) => {
 export function makeMcpHttp(
     mcp: Mcp, health: () => Promise<object>
 ): Express {
-    const app = makeApp();
+    // An AI app sends what it was given whole, as the export of SayK.
+    const app = makeApp('16mb');
     app.use(fromHere);
 
     app.get('/health', async (_req, res) => {

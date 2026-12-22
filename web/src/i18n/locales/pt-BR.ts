@@ -99,6 +99,8 @@ const ptBR: Messages = {
             read_answers: 'Leu suas respostas salvas',
             read_profile: 'Leu seu perfil',
             change_profile: 'Mudou seu perfil',
+            practice_pack: 'Montou o treino para a entrevista',
+            practice_report: 'Leu como foi o treino',
             add_case: 'Adicionou ao seu perfil'
         }
     },
@@ -350,6 +352,31 @@ const ptBR: Messages = {
             resume: 'Seu currículo, começando pelo que essa vaga pede.',
             prep: 'Só pra você: o que devem perguntar, o que responder com o que você já fez, e o que perguntar a eles.'
         }
+    },
+    practice: {
+        title: 'Treinar no SayK',
+        hint: 'A entrevista desta vaga, para treinar em voz alta em inglês no celular: abra o arquivo lá com o SayK.',
+        make: 'Montar o treino',
+        again: 'Montar outro',
+        againHint: 'Outras perguntas. O que você treinou neste deixa de contar.',
+        download: 'Baixar para o SayK',
+        made: 'Feito em {{date}}, {{count}} perguntas',
+        load: 'Carregar o que você treinou',
+        loadAgain: 'Carregar de novo',
+        loadHint: 'No SayK, em Ajustes, exporte seus dados e traga para cá, como arquivo ou como texto. Só as tentativas desta vaga são lidas, sem o que você falou.',
+        paste: 'Cole aqui o que o SayK compartilhou',
+        read: 'Ler o que colei',
+        file: 'Escolher o arquivo',
+        press: 'Onde vão apertar: {{count}} de {{total}}',
+        ask: 'Perguntas para fazer a eles: {{count}} de {{total}}',
+        phrases: 'Frases: {{count}} de {{total}}',
+        loaded: 'Leu como foi o treino',
+        never: 'Nunca treinadas: {{count}} de {{total}}',
+        readOn: 'lido em {{date}}',
+        question: 'Pergunta',
+        tries: 'Tentativas',
+        best: 'Melhor',
+        last: 'Última'
     },
     verdict: {
         go: 'Candidatar',

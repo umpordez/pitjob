@@ -99,6 +99,8 @@ const es: Messages = {
             read_answers: 'Leyó tus respuestas guardadas',
             read_profile: 'Leyó tu perfil',
             change_profile: 'Cambió tu perfil',
+            practice_pack: 'Armó la práctica para la entrevista',
+            practice_report: 'Leyó cómo fue la práctica',
             add_case: 'Agregó a tu perfil'
         }
     },
@@ -350,6 +352,31 @@ const es: Messages = {
             resume: 'Tu currículum, empezando por lo que pide este empleo.',
             prep: 'Solo para ti: qué te van a preguntar, qué responder con lo que ya hiciste, y qué preguntarles.'
         }
+    },
+    practice: {
+        title: 'Practicar en SayK',
+        hint: 'La entrevista de este empleo, para practicar en voz alta en inglés en tu teléfono: abre el archivo allí con SayK.',
+        make: 'Armar la práctica',
+        again: 'Armar otra',
+        againHint: 'Otras preguntas. Lo que practicaste en esta deja de contar.',
+        download: 'Descargar para SayK',
+        made: 'Hecha el {{date}}, {{count}} preguntas',
+        load: 'Cargar lo que practicaste',
+        loadAgain: 'Cargar de nuevo',
+        loadHint: 'En SayK, en Ajustes, exporta tus datos y tráelos aquí, como archivo o como texto. Solo se leen los intentos de este empleo, sin lo que dijiste.',
+        paste: 'Pega aquí lo que SayK compartió',
+        read: 'Leer lo que pegué',
+        file: 'Elegir el archivo',
+        press: 'Donde van a insistir: {{count}} de {{total}}',
+        ask: 'Preguntas para hacerles: {{count}} de {{total}}',
+        phrases: 'Frases: {{count}} de {{total}}',
+        loaded: 'Leyó cómo fue la práctica',
+        never: 'Nunca practicadas: {{count}} de {{total}}',
+        readOn: 'leído el {{date}}',
+        question: 'Pregunta',
+        tries: 'Intentos',
+        best: 'Mejor',
+        last: 'Último'
     },
     verdict: {
         go: 'Postularse',

@@ -12,6 +12,7 @@ import type {
     JobInput,
     JobPage
 } from '@shared/jobs';
+import type { Practice } from '@shared/practice';
 
 const KEY = ['jobs'];
 const refresh = () => invalidate(KEY);
@@ -96,6 +97,27 @@ export function useDraft() {
     return useMutation({
         mutationFn: ({ id, ...input }: DraftInput & { id: string }) =>
             fetchApi<Draft>(`jobs/${id}/draft`, input, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+/**
+ * The interview of a job to practice in SayK: made by the AI once, and
+ * again with `refresh`.
+ */
+export function usePractice() {
+    return useMutation({
+        mutationFn: ({ id, refresh }: { id: string; refresh: boolean }) =>
+            fetchApi<{ practice: Practice }>(`jobs/${id}/practice`, { refresh }, 'POST'),
+        onSuccess: refresh
+    });
+}
+
+/** Reads an export of SayK: how the practice of this job went. */
+export function usePracticed() {
+    return useMutation({
+        mutationFn: ({ id, ...input }: { id: string; export: string }) =>
+            fetchApi<{ practice: Practice }>(`jobs/${id}/practice/report`, input, 'POST'),
         onSuccess: refresh
     });
 }

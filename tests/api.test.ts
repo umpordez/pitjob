@@ -8,11 +8,18 @@ import { Hunter } from '../server/apps/jobhunter/hunter.js';
 import { makeJobhunter } from '../server/apps/jobhunter/app.js';
 import { makeMcp } from '../server/apps/mcp/app.js';
 import { listen } from '../server/apps/shared/http.js';
+import type { Ai } from '../server/core/ai/index.js';
 import { openDatabase, takePlace } from '../server/core/db.js';
+import type { HttpError } from '../server/core/errors.js';
 import { Jobhunter } from '../server/core/jobhunter.js';
 import { SettingsModel } from '../server/core/models/settings.js';
 import { JobModel } from '../server/core/models/jobs.js';
+import { ProfileModel } from '../server/core/models/profile.js';
+import {
+    fileOf, fileText, makePack, toPack
+} from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
+import { PACK_CHARS, practicePack } from '../shared/practice.js';
 
 // Runs on its own database, created on the first run. Nothing here
 // calls an AI or a job site.
@@ -764,4 +771,205 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         assert.ok(!JSON.stringify(await mcp.receive({
             jsonrpc: '2.0', id: ++asked, method: 'tools/list'
         })).includes('settings'));
+    });
+
+/** What the AI would answer: `good` questions that pass, and one bad. */
+function practiceAnswered(good: number) {
+    const question = (n: number) => ({
+        stage: n % 2 + 1,
+        track: 'experience',
+        text: `Tell me about project ${n}?`,
+        hint: 'Conte o caso dos pagamentos.',
+        key_phrases: ['rolled back', 'Idempotent', 'not in there', ''],
+        sample: 'We rolled back the release twice. Then I made the '
+            + 'consumer idempotent, and it held.',
+        seconds: 400
+    });
+    return {
+        summary: 'Faz mapas. O trabalho é a API.',
+        stages: [
+            { name: 'Recruiter call', minutes: 30, about: 'Com o RH.' },
+            { name: 'Technical interview', minutes: 0, about: '' }
+        ],
+        questions: [
+            ...Array.from({ length: good }, (_, n) => question(n)),
+            // One phrase of the sample is not enough to listen for.
+            { ...question(99), key_phrases: ['rolled back', 'kubernetes'] },
+            // Asked twice: each one gets an id of its own.
+            question(0),
+            // SayK keeps this name for the first of `ask`.
+            { ...question(98), text: 'Ask 0' }
+        ],
+        ask: ['How is the team split?', 'What is on call like?',
+            'What does the first month look like?'],
+        press: [{ gap: 'Kubernetes', answer: 'I have not run it myself.' }],
+        terms: ['PostgreSQL', 'PostgreSQL', 'idempotency'],
+        phrases: [
+            { text: 'Let me think out loud.', meaning: 'Vou pensar alto.' },
+            {
+                text: 'This one is far too long to be said in one breath '
+                    + 'by anyone at all really',
+                meaning: 'x'
+            }
+        ]
+    };
+}
+
+test('practice: a pack keeps only the phrases its samples have', async () => {
+    const jobs = new JobModel(db);
+    const { data: { job } } = await call('POST', 'jobs', {
+        title: 'Senior Engineer', company: 'Acme, Inc.'
+    });
+    const prompts: string[] = [];
+    const ai: Ai = {
+        name: 'test', canSearch: false,
+        async ask({ prompt, schema }) {
+            prompts.push(prompt);
+            return schema.parse(practiceAnswered(8));
+        }
+    };
+    const pack = await makePack(ai, {
+        job: await jobs.get(job.id),
+        profile: await new ProfileModel(db).get(),
+        answers: [], about: null, locale: 'pt-BR'
+    });
+    assert.match(prompts[0], /Brazilian Portuguese|Portuguese/);
+    assert.equal(practicePack.safeParse(pack).success, true);
+    assert.equal(pack.job.id, job.id);
+    // The one with a single phrase is gone, the repeated one is not.
+    assert.equal(pack.questions.length, 10);
+    const [first] = pack.questions;
+    assert.deepEqual(first.keyPhrases, ['rolled back', 'Idempotent']);
+    assert.equal(first.id, 'tell-me-about-project-0');
+    assert.equal(pack.questions.at(-2)?.id, 'tell-me-about-project-0-2');
+    assert.equal(pack.questions.at(-1)?.id, 'q-ask-0');
+    assert.ok(fileText(pack).length < PACK_CHARS);
+    assert.equal(first.stage, 'recruiter-call');
+    assert.equal(pack.questions[1].stage, 'technical-interview');
+    assert.equal(first.seconds, 180);
+    assert.deepEqual(pack.stages.map(stage => stage.minutes), [30, null]);
+    assert.deepEqual(pack.terms, ['PostgreSQL', 'idempotency']);
+    assert.equal(pack.phrases.length, 1);
+    assert.equal(fileOf(pack), 'acme-inc-senior-engineer.sayk');
+
+    // Too few questions left to practice with: not a pack.
+    assert.throws(
+        () => toPack(job, practiceAnswered(3)),
+        (err: HttpError) => err.code === 'aiFailed'
+            && /questions/.test(err.detail)
+    );
+    assert.throws(
+        () => toPack(job, { ...practiceAnswered(8), ask: ['Only one?'] }),
+        (err: HttpError) => /ask/.test(err.detail)
+    );
+});
+
+test('practice: the file for the phone, and what comes back from it',
+    async () => {
+        const jobs = new JobModel(db);
+        const { data: { job } } = await call('POST', 'jobs', {
+            title: 'Staff Engineer', company: 'Zeta'
+        });
+        const path = `jobs/${job.id}/practice`;
+        const { port } = server.address() as AddressInfo;
+        const file = () =>
+            fetch(`http://localhost:${port}/api/${path}.sayk`);
+
+        assert.equal((await file()).status, 404);
+        assert.equal((await call('POST', `${path}/report`, {
+            export: '{"attempts":[]}'
+        })).status, 404);
+        // Making one asks the AI, and none is set up.
+        await call('PATCH', 'settings', { provider: 'none' });
+        const none = await call('POST', path, {});
+        assert.equal(none.data.code, 'noAi');
+
+        const pack = toPack(job, practiceAnswered(8));
+        await jobs.savePack(job.id, pack);
+        // Made once: asked again, it is the one that was kept.
+        const kept = await call('POST', path, {});
+        assert.deepEqual(kept.data.practice, { pack, report: null });
+        const got = await file();
+        assert.equal(got.headers.get('content-disposition'),
+            'attachment; filename="zeta-staff-engineer.sayk"');
+        assert.match(got.headers.get('content-type') ?? '',
+            /^application\/json/);
+        assert.deepEqual(practicePack.parse(await got.json()), pack);
+
+        const [first, second] = pack.questions;
+        const mine = `pack:${job.id}:`;
+        // Shared as text, with a line of the phone before it.
+        const exported = 'My SayK data\n' + JSON.stringify({
+            version: 3,
+            jobs: [{ source_id: job.id }],
+            attempts: [
+                {
+                    id: 1, kind: 'answer', item_id: mine + first.id,
+                    score: 40, transcript: 'x',
+                    created_at: '2026-12-20T10:00:00Z'
+                },
+                {
+                    item_id: mine + first.id, score: 85,
+                    created_at: Date.parse('2026-12-21T10:00:00Z')
+                },
+                // No score and no date: still a try.
+                { item_id: mine + second.id, score: null },
+                { itemId: mine.toUpperCase() + second.id, score: 'high' },
+                { item_id: `${mine}ask-1`, kind: 'ask' },
+                { item_id: `${mine}phrase-0`, score: 70 },
+                { item_id: `${mine}phrase-7`, score: 70 },
+                // Of another pack, of no pack, and not a try at all.
+                { item_id: `pack:${crypto.randomUUID()}:${first.id}` },
+                { item_id: 'phrase:12', score: 100 },
+                'noise'
+            ]
+        });
+        const { data } = await call('POST', `${path}/report`, {
+            export: exported
+        });
+        const { questions, never, ...rest } = data.practice.report;
+        assert.deepEqual([rest.press, rest.ask, rest.phrases],
+            [[false], [false, true, false], [true]]);
+        assert.deepEqual(questions[0], {
+            id: first.id, text: first.text, tries: 2, best: 85,
+            last: '2026-12-21T10:00:00.000Z'
+        });
+        assert.deepEqual(
+            { ...questions[1], text: '' },
+            { id: second.id, text: '', tries: 2, best: null, last: null }
+        );
+        assert.equal(never.length, pack.questions.length - 2);
+        assert.equal((await jobs.get(job.id)).practice?.report?.never.length,
+            never.length);
+
+        for (const bad of ['not json', '{"tries":[]}']) {
+            const refused = await call('POST', `${path}/report`, {
+                export: bad
+            });
+            assert.equal(refused.status, 400);
+        }
+        // The list stays light, and the AI gets the report, not the pack.
+        const list = await call('GET', 'jobs?search=Zeta');
+        assert.equal(list.data.rows[0].practice, undefined);
+        const mcp = makeMcp(makeTools(db, new Jobhunter(1, '')));
+        const call2 = async (name: string, input: object) => {
+            const reply = await mcp.receive({
+                jsonrpc: '2.0', id: 1, method: 'tools/call',
+                params: { name, arguments: input }
+            });
+            const { content: [{ text }] } = reply?.result as {
+                content: { text: string }[];
+            };
+            return JSON.parse(text);
+        };
+        const [read] = await call2('read_jobs', { ids: [job.id] });
+        assert.equal(read.practice.questions, pack.questions.length);
+        assert.equal(read.practice.report.never.length, never.length);
+        assert.equal(read.practice.pack, undefined);
+        const whole = await call2('practice_pack', { id: job.id });
+        assert.equal(whole.pack.questions.length, pack.questions.length);
+        const again = await call2('practice_report', {
+            id: job.id, export: '{"attempts":[]}'
+        });
+        assert.equal(again.never.length, pack.questions.length);
     });

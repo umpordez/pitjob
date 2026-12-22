@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Field } from '@/components/field';
+import { PracticeBlock } from '@/components/job-practice';
 import { Angles, HowToApply, ResearchButton } from '@/components/job-read';
 import { Section } from '@/components/page';
 import { TellSummary } from '@/components/tells';
@@ -45,9 +46,12 @@ export function ApplyTab({ job, onApplied }: {
     // Once they are talking, it is what this tab is for.
     const talking = job.status === 'interview' || job.status === 'offer';
     const prep = (
-        <div className="rounded-lg border bg-card px-5 py-2">
-            <TextBlock job={job} kind="prep" hasAi={hasAi} main={talking} />
-        </div>
+        <>
+            <div className="rounded-lg border bg-card px-5 py-2">
+                <TextBlock job={job} kind="prep" hasAi={hasAi} main={talking} />
+            </div>
+            <PracticeBlock job={job} hasAi={hasAi} />
+        </>
     );
 
     return (

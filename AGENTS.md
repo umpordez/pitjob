@@ -35,6 +35,7 @@ server/core/prompts.ts          every text sent to the AI, and its shape
 server/core/tools.ts            what an AI can do: the assistant and MCP
 server/core/scoring.ts          the AI reads jobs against the profile
 server/core/companies.ts        who is behind a job: name, site, facts
+server/core/practice.ts         the interview to practice in SayK
 server/core/ai/                 one file per AI; index.ts picks one
 server/core/ai/researcher.ts    web search for the AIs that have none
 server/core/sources/            one file per job site; index.ts lists them
@@ -44,6 +45,7 @@ server/core/browser.ts          the same, for pages with JavaScript
 
 shared/<name>.ts          types and constants of both sides
 shared/tells.ts           signs of AI wording, found without an AI
+shared/practice.ts        the practice pack that SayK imports, in zod
 migrations/NNNN-x.sql     run once each, in name order, on start
 web/src/app.tsx           side menu and the list of pages
 web/src/pages/            one file per page
@@ -126,6 +128,9 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/tldr` | | `job`, with what the company does and what the work is |
 | `POST /api/jobs/:id/about` | | `about`: the company the work is for, looked up on the web. It also sets `client` and `angles` of the job |
 | `POST /api/jobs/:id/draft` | `kind`, `question` | `text`, the `points` it rests on, what is `missing` in the profile |
+| `POST /api/jobs/:id/practice` | `refresh` | `practice`: the `pack` to practice the interview in SayK, made by the AI once and kept, and its `report` |
+| `GET /api/jobs/:id/practice.sayk` | | the pack, as the file the phone opens |
+| `POST /api/jobs/:id/practice/report` | `export`, the text of an export of SayK | `practice`, with the `report`: tries, best score and last time per question |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
 | `POST /api/profile/from-url` | `url` | `site`: its `text`, or a `pdf` in base64 |

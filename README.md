@@ -78,6 +78,12 @@ Next time, run the same command and it opens where you left off.
   you have done.
 - **It writes what the form asks**, one text at a time, from your resume,
   and tells you what is missing.
+- **It gets you ready for the interview.** Notes on what they will
+  likely ask, and the same interview as a file for
+  [SayK](https://sayk.umpordez.com), to practice out loud in English
+  on your phone: each question with a sample answer from what you have
+  done. Bring back what SayK exports and the job shows what you never
+  tried.
 
 ## How a search works
 

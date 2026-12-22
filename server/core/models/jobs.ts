@@ -31,6 +31,9 @@ import {
     type Seniority
 } from '../../../shared/facts.js';
 import { heatOf, type HeatReason } from '../../../shared/heat.js';
+import type {
+    PracticePack, PracticeReport
+} from '../../../shared/practice.js';
 import type { Stats, Week } from '../../../shared/stats.js';
 import { HttpError } from '../errors.js';
 import {
@@ -474,6 +477,34 @@ export class JobModel {
             },
             utc_updated_on: this.db.fn.now()
         }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    /** A new pack asks other questions: what was practiced goes. */
+    async savePack(id: string, pack: PracticePack): Promise<Job> {
+        const [job] = await this.db('jobs').where({ id }).update({
+            practice: JSON.stringify({ pack, report: null }),
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    /** Only for a job that has a pack. */
+    async saveReport(id: string, report: PracticeReport): Promise<Job> {
+        const [job] = await this.db('jobs').where({ id })
+            .whereNotNull('practice').update({
+                practice: this.db.raw(
+                    "jsonb_set(practice, '{report}', ?::jsonb)",
+                    [JSON.stringify(report)]
+                ),
+                utc_updated_on: this.db.fn.now()
+            }).returning('*');
         if (!job) {
             throw new HttpError('notFound', 404);
         }

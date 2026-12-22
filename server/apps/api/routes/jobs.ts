@@ -15,8 +15,10 @@ import {
     STATUSES
 } from '../../../../shared/jobs.js';
 import { Companies } from '../../../core/companies.js';
+import { HttpError } from '../../../core/errors.js';
 import { HistoryModel } from '../../../core/models/history.js';
 import { JobModel } from '../../../core/models/jobs.js';
+import { fileOf, fileText } from '../../../core/practice.js';
 import { Work } from '../../../core/work.js';
 
 const status = z.enum(STATUSES);
@@ -88,6 +90,11 @@ const draftInput = z.object({
     kind: z.enum(DRAFTS),
     question: z.string().trim().max(4000).default('')
 });
+
+const practiceInput = z.object({ refresh: z.boolean().default(false) });
+
+// As the phone shares it: the text of the file, read by the browser.
+const reportInput = z.object({ export: z.string().min(2) });
 
 /** Mounted on /api/jobs. Express 5 forwards what a handler throws. */
 export function jobRoutes(db: Knex): Router {
@@ -180,6 +187,32 @@ export function jobRoutes(db: Knex): Router {
             await history.add(id, 'wrote', { text: input.kind });
         }
         res.json({ ok: true, ...draft });
+    });
+
+    // Made once and kept; `refresh` makes another.
+    router.post('/:id/practice', async (req, res) => {
+        const { id } = params.parse(req.params);
+        const { refresh } = practiceInput.parse(req.body ?? {});
+        res.json({ ok: true, practice: await work.practice(id, refresh) });
+    });
+
+    // The pack as the file SayK opens on the phone.
+    router.get('/:id/practice.sayk', async (req, res) => {
+        const { practice } = await jobs.get(params.parse(req.params).id);
+        if (!practice) {
+            throw new HttpError('notFound', 404, 'No practice pack yet');
+        }
+        // The name has only letters, digits and dashes.
+        res.set(
+            'Content-Disposition',
+            `attachment; filename="${fileOf(practice.pack)}"`
+        ).type('json').send(fileText(practice.pack));
+    });
+
+    router.post('/:id/practice/report', async (req, res) => {
+        const { id } = params.parse(req.params);
+        const { export: exported } = reportInput.parse(req.body);
+        res.json({ ok: true, practice: await work.practiced(id, exported) });
     });
 
     return router;
