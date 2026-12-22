@@ -2,113 +2,50 @@
 
 Job search cockpit: your profile, an AI that hunts the web, one board for every lead
 
-Guide for coding agents (and a quick map for people). `CLAUDE.md` only
-imports this file. Style rules are in [code.md](./code.md).
-
-A local web app in one npm package: the command creates the database if
-needed, migrates, serves the API and the UI on the same port, starts the app that
-searches and opens the browser. One person uses it, on their own computer, so there is no
+Rules for coding agents. `CLAUDE.md` only imports this file. What
+pitjob is, how it is made, the map of the folders and how to run and
+release it are in [README.md](./README.md): read "Working on the code"
+there first. One person uses it, on their own computer, so there is no
 login and no accounts. Don't add them unless asked.
-
-## Where things are
-
-```
-bin/pitjob.cjs                  what npm runs: checks Node, opens cli.ts
-cli.ts                          commands, options, start up
-
-server/apps/api/app.ts          the site: Express app, static files
-server/apps/api/routes/<n>.ts   validates with zod, calls the model
-server/apps/api/agent/          the assistant: its loop over the tools
-server/apps/jobhunter/app.ts    the searches, behind a small HTTP API
-server/apps/jobhunter/hunter.ts a search: job sites, web, scoring
-server/apps/mcp/                the same tools, for the person's AI app
-server/apps/console/            the terminal: wizard, hunt, status, doctor
-server/apps/shared/http.ts      who gets in, errors, where they listen
-server/apps/shared/keeper.ts    `pitjob` keeps a jobhunter up
-
-server/core/env.ts              every environment variable
-server/core/config.ts           what the first run saved, in ~/.config
-server/core/db.ts               connection, migrations, locks
-server/core/jobhunter.ts        how the apps talk to the jobhunter
-server/core/models/<name>.ts    the only place with queries (Knex)
-server/core/prompts.ts          every text sent to the AI, and its shape
-server/core/tools.ts            what an AI can do: the assistant and MCP
-server/core/scoring.ts          the AI reads jobs against the profile
-server/core/companies.ts        who is behind a job: name, site, facts
-server/core/practice.ts         the interview to practice in SayK
-server/core/ai/                 one file per AI; index.ts picks one
-server/core/ai/researcher.ts    web search for the AIs that have none
-server/core/sources/            one file per job site; index.ts lists them
-server/core/page.ts             reads web pages: postings, resumes
-server/core/posting.ts          finds the posting among the menus
-server/core/browser.ts          the same, for pages with JavaScript
-
-shared/<name>.ts          types and constants of both sides
-shared/tells.ts           signs of AI wording, found without an AI
-shared/practice.ts        the practice pack that SayK imports, in zod
-migrations/NNNN-x.sql     run once each, in name order, on start
-web/src/app.tsx           side menu and the list of pages
-web/src/pages/            one file per page
-web/src/hooks/use-*.ts    React Query: one file per resource
-web/src/components/       DataTable, Field, ChipInput, JobDetail…
-web/src/components/ui/    shadcn/ui
-web/src/i18n/locales/     every text of the UI
-```
-
-## The apps
-
-```
-browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
-              └──────> PostgreSQL <──────┘
-AI app ──stdio, or HTTP (5860)──> mcp ──┘
-```
-
-- **They only share `core/` and the database.** An app never imports
-  from another one. To start or stop a search, the site asks over HTTP
-  (`core/jobhunter.ts`); how it goes, it reads from `hunts`.
-- **Each one is a process.** The site restarts, updates or breaks, and
-  the search goes on. With the jobhunter off, all the rest works.
-- `pitjob` runs the site and keeps a jobhunter up (`keeper.ts`). One
-  that it started is replaced when its code is older, only between
-  searches, and leaves two minutes after the site closes.
-- `pitjob site` and `pitjob jobhunter` run each one alone, as in
-  `misc/systemd/`. Those are for whoever started them to restart.
-- A database has one jobhunter at a time (`takePlace` in `db.ts`).
-
-Its API, only for the other apps: `GET /health`, `POST /hunts`,
-`POST /hunts/:id/stop`, `POST /quit`.
-
-- `pitjob mcp` is pitjob for the AI app the person already uses (Claude,
-  ChatGPT, Cursor, Gemini): an MCP server with the tools of the
-  assistant. The AI app runs the command and talks to it over stdio, so
-  nothing but the protocol goes to its output; `--http` listens on 5860
-  for the ones that connect to an address (`POST /mcp`, `GET /health`),
-  and also checks `Origin`.
-- It creates and migrates nothing, and is up whatever the state of the
-  database: a tool that cannot work says why. It starts a jobhunter
-  only when a search is asked for.
-- The protocol is written by hand in `mcp/server.ts`, which only takes
-  lists. Tools are in `core/tools.ts`; what the AI app is told when it
-  connects and the ways to start it offers are in `core/prompts.ts`.
 
 ## Commands
 
 ```bash
 npm run dev         # port 5858, reloads server and UI
 npm run typecheck && npm run lint && npm test   # before finishing
-npm run build       # dist/, what the installed command runs;
-                    # `npm install` and `npx github:` run it too
+npm run build       # dist/, what the installed command runs
 ```
 
 `npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
-or a job site: parsers run on inline samples.
+or a job site: parsers run on inline samples. A search goes on with the
+code it started with; the next one uses the new code.
 
-`npm run dev` restarts the site when a file changes. A search goes on
-with the code it started with, and the next one uses the new code. To
-see the log of each app apart: `npm run dev:site` and
-`npm run dev:jobhunter`; this one does stop its search on a change. The
-log of the jobhunter that `pitjob` starts is in
-`~/.config/pitjob/jobhunter.log`.
+## Code
+
+- 4 spaces, semicolons, LF, single quotes, no trailing commas. 80
+  columns (100 in JSX); break a long condition before the operator.
+- Always braces on `if`, `else`, `for` and `while`.
+- Less code: reuse what exists before writing a helper, and add an
+  abstraction at the second use, not before.
+- Strict TypeScript, no `any`: `unknown`, then narrow. `interface` for
+  objects, explicit return types on exported functions. Import with
+  the alias, never `../../`. Data from outside goes through zod.
+- Never ignore an error: log it with
+  `console.error('[area] what failed', err)`, or don't catch it.
+- Files in kebab-case, database columns in snake_case, variables and
+  functions in camelCase.
+- Every table has `id` (UUID), `utc_created_on`, `utc_updated_on`.
+  Values go as parameters, never glued into the SQL.
+- A feature is one name in each layer: `shared/<name>.ts`,
+  `server/core/models/<name>.ts`, `server/apps/api/routes/<name>.ts`,
+  `web/src/hooks/use-<name>.ts`, `web/src/pages/<name>.tsx`. A new one
+  with parts of its own gets a folder: `web/src/<feature>/`,
+  `server/core/<feature>/`.
+- A name or a folder carries a file's constraints:
+  `web/src/components/ui/` is shadcn/ui as it came,
+  `web/src/i18n/locales/` has texts only and the default language
+  defines the keys, `tests/*.test.ts` runs in `node:test` and never
+  ships.
 
 ## API
 
@@ -241,9 +178,18 @@ and its texts under `settings` in i18n.
   where and for what comes from the profile, in the database.
 - What the UI imports goes in `devDependencies`: Vite bundles it. Only
   what `cli.ts` and `server/` import goes in `dependencies`.
-- New code follows the five structure rules of
-  [code.md](./code.md#structure). `server/` and `web/` never import
-  each other, not even a type: what both need goes in `shared/`.
+- `server/` (with `cli.ts`) and `web/` never import each other, not
+  even a type: what both need goes in `shared/`, which imports only
+  its own files and zod.
+- An app in `server/apps/` never imports another app, only `core/` and
+  `apps/shared/`; `core/` never imports an app; only `core/models/`
+  has queries. Lint does not check these borders yet.
+- No comments in code. Lint refuses them. What a line cannot say goes
+  in a name or in the commit body.
+- Markdown is `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `STORE.md`,
+  `AGENTS.md`, `CLAUDE.md`. Never create another, and never write
+  documentation unless the owner asks: say it in the reply or the
+  commit.
 
 ## Commits
 
@@ -251,7 +197,7 @@ The first line is short and lowercase: the area, a colon, what changed.
 Then a blank line, and a body in plain sentences that tells it well:
 what was wrong or wanted, what changed, what was left out. The story
 goes in the body, never in a longer first line. A release is only its
-number (`0.8.0`).
+number (`0.8.0`), after its entry in `CHANGELOG.md`.
 
 ```
 work: the history line and the rematch live with the work

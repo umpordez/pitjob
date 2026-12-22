@@ -252,9 +252,22 @@ pitjob site           the site and its API, port 5858
 pitjob jobhunter      the searches, port 5859
 ```
 
-[misc/systemd](./misc/systemd) has a service for each. Ports, database
-and AI keys can come from environment variables or from a `.env` file:
-[.env.sample](./.env.sample) has them all.
+[misc/systemd](./misc/systemd) has a service for each. With
+`npm install -g pitjob` done, for each of the two:
+
+```bash
+cp misc/systemd/pitjob-site.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now pitjob-site
+journalctl --user -u pitjob-site -f      # its log
+```
+
+Ports, database and AI keys can come from environment variables or from
+a `.env` file ([.env.sample](./.env.sample) has them all; the services
+read `~/.config/pitjob/env`). A variable the shell already has wins
+over the file, and a key saved in Settings wins over both. Two
+databases open at once need two `JOBHUNTER_HTTP_PORT`. `DEBUG=1` shows
+the whole error when the command fails.
 
 ## Working on the code
 
@@ -267,9 +280,62 @@ npm run typecheck && npm run lint && npm test   # before a pull request
 ```
 
 TypeScript from end to end: Express and Knex on the server, React and
-Tailwind in the browser. [AGENTS.md](./AGENTS.md) has the map of the
-code and short recipes to add a job site, an AI, a field or a page. The
-tests never call an AI or a job site.
+Tailwind in the browser. `npm test` needs PostgreSQL and uses the
+database `pitjob_test` (or `TEST_DATABASE_URL`); the tests never call
+an AI or a job site. [AGENTS.md](./AGENTS.md) has the rules, the API
+and short recipes to add a job site, an AI, a field or a page.
+
+### How it is made
+
+One npm package: the command creates the database if needed, migrates,
+serves the API and the UI on the same port, keeps the app that searches
+up and opens the browser. One person uses it, on their own computer, so
+there is no login and no accounts.
+
+```
+browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
+              └──────> PostgreSQL <──────┘
+AI app ──stdio, or HTTP (5860)──> mcp ──┘
+```
+
+Each app is a process, and they share only `server/core/` and the
+database. The site asks the jobhunter over HTTP to start or stop a
+search and reads how it goes from the table `hunts`, so the site can
+restart, update or break and the search goes on. `pitjob` keeps a
+jobhunter up, replaces one it started when its code is older (only
+between searches), and lets it go two minutes after the site closes. A
+database has one jobhunter at a time. `pitjob mcp` creates and migrates
+nothing; its protocol is written by hand in `server/apps/mcp/server.ts`.
+
+```
+bin/pitjob.cjs          what npm runs: checks Node, opens cli.ts
+cli.ts                  commands, options, start up
+server/apps/api/        the site: Express, routes (zod), the assistant
+server/apps/jobhunter/  the searches, behind a small HTTP API
+server/apps/mcp/        the same tools, for the person's AI app
+server/apps/console/    the terminal: wizard, hunt, status, doctor
+server/apps/shared/     who gets in, errors, the jobhunter keeper
+server/core/            env, config, db, prompts, tools, scoring
+server/core/models/     the only place with queries (Knex)
+server/core/ai/         one file per AI; index.ts picks one
+server/core/sources/    one file per job site; index.ts lists them
+shared/                 types, constants and zod of both sides
+migrations/NNNN-x.sql   run once each, in name order, on start
+web/src/                app.tsx, pages/, hooks/use-*.ts, components/
+web/src/i18n/locales/   every text of the UI
+tests/                  node:test, with PostgreSQL
+```
+
+The log of the jobhunter that `pitjob` starts is in
+`~/.config/pitjob/jobhunter.log`. `npm run dev:site` and
+`npm run dev:jobhunter` run each app apart, to read one log at a time.
+
+### Releasing
+
+A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
+`npm version <number> --no-git-tag-version` and a commit that is only
+the number. `npm publish` runs typecheck, lint and the tests first, and
+builds `dist/`; the package carries `bin`, `dist` and `migrations`.
 
 Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
