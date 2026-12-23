@@ -33,6 +33,7 @@ import {
     addressIn, arrives, keepSsh, RELAYS, relayArgs, serverArgs
 } from './server/apps/mcp/ssh.js';
 import { Keeper } from './server/apps/shared/keeper.js';
+import { launch } from './server/apps/shared/launch.js';
 import { env } from './server/core/env.js';
 import { mcpCommand } from './server/core/mcp.js';
 import { Jobhunter } from './server/core/jobhunter.js';
@@ -57,7 +58,8 @@ ${bold('Usage')}
   pitjob [command] [options]
 
 ${bold('Every day')}
-  pitjob              open the app in the browser
+  pitjob              open the app: starts the site and the jobhunter,
+                      and shows what both do. Ctrl+C stops the two
   pitjob hunt         search for jobs now, in the terminal
   pitjob hunt --web   the same, and the AI searches the web too
   pitjob status       where the search stands: inbox, applications
@@ -66,7 +68,7 @@ ${bold('Setting up')}
   pitjob setup        pick the AI (Claude, ChatGPT, Gemini...) and its key
   pitjob doctor       check all that it needs, and change nothing
 
-${bold('Always on')}, the two apps it is made of, each one on its own
+${bold('One at a time')}, the two apps it is made of, to keep always on
   pitjob site         the site and its API, port 5858 or API_HTTP_PORT
   pitjob jobhunter    the searches, port 5859 or JOBHUNTER_HTTP_PORT
 
@@ -751,19 +753,29 @@ async function main(): Promise<void> {
             return;
         }
 
+        if (command !== 'site') {
+            await db.destroy();
+            const code = await launch([
+                'site', '--port', flags.port,
+                ...flags.dev ? ['--dev'] : [],
+                ...flags.open ? [] : ['--no-open']
+            ], [{
+                name: 'jobhunter', args: ['jobhunter'],
+                blocked: () => keeper.blocked()
+            }], url ? { [DB_ENV]: url } : {});
+            process.exit(code);
+        }
+
         const { port } = await startApi({
             db, url, jobhunter, port: Number(flags.port), dev: flags.dev
         });
-        if (command !== 'site') {
-            void keeper.watch();
-        }
         const address = `http://localhost:${port}`;
         const opening = flags.open ? open(address) : null;
 
         console.log((await welcome(db, jobhunter, address, url)).join('\n'));
         const notice = flags.dev ? null : updateNotice();
         console.log(['', ...notice ? [`  ${mark('warn')} ${notice}`, ''] : [],
-            dim('  Ctrl+C closes the site. A search goes on without it.'),
+            dim('  Ctrl+C to stop'),
             ''].join('\n'));
         await opening;
     } catch (err) {

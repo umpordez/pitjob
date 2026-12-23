@@ -4,13 +4,12 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { currentBuild } from '../../core/build.js';
 import { fileFor } from '../../core/config.js';
 import type { Jobhunter } from '../../core/jobhunter.js';
+import { nodeArgs } from './launch.js';
 
-const CHECK_EVERY = 15_000;
 const START_TIMEOUT = 30_000;
 
 export class Keeper {
     private readonly build = currentBuild();
-    private problem = '';
     private isSettled = false;
 
     constructor(
@@ -23,10 +22,7 @@ export class Keeper {
         const out = fs.openSync(log, 'w', 0o600);
         const child = spawn(
             process.execPath,
-            [
-                ...process.execArgv, ...process.argv.slice(1, 2),
-                'jobhunter', '--attached'
-            ],
+            nodeArgs(['jobhunter', '--attached']),
             {
                 detached: true,
                 windowsHide: true,
@@ -76,19 +72,20 @@ export class Keeper {
         }
     }
 
-    async watch(): Promise<void> {
-        for (;;) {
-            try {
-                await this.ensure();
-                this.problem = '';
-            } catch (err) {
-                const { message } = err as Error;
-                if (message !== this.problem) {
-                    console.error(`[jobhunter] ${message}`);
-                }
-                this.problem = message;
-            }
-            await wait(CHECK_EVERY);
+    async blocked(): Promise<string> {
+        const health = await this.jobhunter.look();
+        if (!health) {
+            return '';
         }
+        if (!health.attached) {
+            return `already up on port ${this.jobhunter.port}, on its own. `
+                + 'What it does shows where it runs';
+        }
+        if (health.running) {
+            return 'a search is already running. What it does is in '
+                + fileFor('jobhunter.log');
+        }
+        await this.jobhunter.quit();
+        return await this.until(false) ? '' : 'the last one does not leave';
     }
 }

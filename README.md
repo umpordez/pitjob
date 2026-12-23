@@ -180,7 +180,7 @@ except for the web searches, which go to Tavily without your name.
 `npx pitjob hunt`; to type just `pitjob`, `npm install -g pitjob`.
 
 ```
-pitjob                open the app
+pitjob                open the app: the site and the jobhunter
 pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
 pitjob status         the inbox, the applications, who to follow up with
@@ -188,9 +188,11 @@ pitjob doctor         checks all that it needs, and changes nothing
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```
 
-To keep it always on, run its two apps apart, `pitjob site` and
-`pitjob jobhunter`: [misc/systemd](./misc/systemd) has a service for
-each. Then you can restart the site without stopping a search.
+`pitjob` starts its two apps, `pitjob site` and `pitjob jobhunter`,
+shows what both do in the same terminal and stops both on Ctrl+C, with
+the search that is running. To keep it always on, run them apart:
+[misc/systemd](./misc/systemd) has a service for each. Then you can
+restart the site without stopping a search.
 
 Ports, database and AI keys can come from environment variables or from
 a `.env` file ([.env.sample](./.env.sample) has them all; the services
@@ -240,7 +242,8 @@ server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API
 server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
-server/apps/shared/     who gets in, request log, errors, the keeper
+server/apps/shared/     who gets in, request log, errors, what starts
+                        the apps
 server/core/            env, config, db, prompts, tools, scoring
 server/core/models/     the only place with queries (Knex)
 server/core/ai/         one file per AI; index.ts picks one
@@ -252,9 +255,12 @@ web/src/i18n/locales/   every text of the UI
 tests/                  node:test, with PostgreSQL
 ```
 
-The jobhunter that `pitjob` starts logs to
-`~/.config/pitjob/jobhunter.log`. `npm run dev:site` and
-`npm run dev:jobhunter` run each app apart, one log at a time.
+`pitjob` is a launcher (`server/apps/shared/launch.ts`): each app is a
+process of its own that writes to the terminal, and one that dies is
+started again. `npm run dev:site` and `npm run dev:jobhunter` run each
+one apart, and a change in the code then does not stop a search. Only
+`pitjob hunt` and `pitjob mcp`, with no jobhunter up, start one in the
+background, which logs to `~/.config/pitjob/jobhunter.log`.
 
 ### Releasing
 

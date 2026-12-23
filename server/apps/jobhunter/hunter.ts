@@ -24,6 +24,7 @@ import {
 import type { Source } from '../../core/sources/types.js';
 import { Work } from '../../core/work.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
+import { logStep } from '../shared/request-log.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
 const SITES_AT_ONCE = 4;
@@ -89,8 +90,10 @@ export class Hunter {
         current.id = hunt.id;
 
         const say = async (text: string, isError = false) => {
+            logStep('jobhunter', isError ? `failed: ${text}` : text);
             await this.hunts.say(hunt.id, isError ? 'error' : 'info', text);
         };
+        logStep('jobhunter', 'The search started');
         const done = this.run(hunt.id, input, profile, say, abort.signal)
             .then(
                 () => this.hunts.finish(
@@ -109,6 +112,7 @@ export class Hunter {
             )
             .catch(err => console.error('[hunt] could not be closed', err))
             .finally(() => {
+                logStep('jobhunter', 'The search ended');
                 this.current = null;
             });
         current.done = done;

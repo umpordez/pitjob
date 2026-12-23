@@ -19,8 +19,9 @@ npm run build       # dist/, what the installed command runs
 ```
 
 `npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
-or a job site: parsers run on inline samples. A search goes on with the
-code it started with; the next one uses the new code.
+or a job site: parsers run on inline samples. `npm run dev` restarts
+both apps on a change, and that stops a search: to keep one going, run
+`npm run dev:site` and `npm run dev:jobhunter` apart.
 
 ## Code
 

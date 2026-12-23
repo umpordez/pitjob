@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util';
 import type { Request, RequestHandler } from 'express';
 import { env } from '../../core/env.js';
 
@@ -14,8 +15,14 @@ const pathOf = ({ originalUrl }: Request): string =>
 
 export function routeOf(area: Area, req: Request): string {
     const url = PATH_ONLY.includes(area) ? pathOf(req) : req.originalUrl;
-    const shown = url.replace(/[^\x21-\x7e]/g, '?').slice(0, LONGEST);
+    const shown = url.replace(/\?$/, '').replace(/[^\x21-\x7e]/g, '?')
+        .slice(0, LONGEST);
     return `${req.method} ${shown}`;
+}
+
+export function logStep(area: Area, text: string): void {
+    const line = stripVTControlCharacters(text).replace(/\s+/g, ' ');
+    console.log(`${new Date().toISOString()} [${area}] ${line}`);
 }
 
 export function logRequest(

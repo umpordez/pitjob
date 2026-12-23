@@ -53,8 +53,9 @@ export async function follow(
                 return hunt;
             }
             if (!await jobhunter.health()) {
-                throw new Error('The jobhunter stopped in the middle. Its '
-                    + 'log is in ~/.config/pitjob/jobhunter.log');
+                throw new Error('The jobhunter stopped in the middle. What '
+                    + 'happened is where it runs, or in '
+                    + '~/.config/pitjob/jobhunter.log');
             }
             await wait(1000);
         }
