@@ -3,6 +3,17 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.12.1 (2026-12-23)
+
+- The terminal now shows one line for each request to the site, the
+  jobhunter, `pitjob mcp --http` and `pitjob tunnel`: what was asked,
+  how it ended and how long it took, also when it was refused. For your
+  AI apps it has only the path or the name of the tool, never what was
+  sent. Health checks and the files of a page show only when they fail,
+  or with `DEBUG=1`.
+- A request with a broken body no longer leaves a piece of that body in
+  the terminal.
+
 ## 0.12.0 (2026-12-23)
 
 - Train in SayK with any assistant: copy a request filled with the job
