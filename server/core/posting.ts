@@ -8,6 +8,23 @@ const AROUND = new RegExp(
     + '[\\s\\S]*?</\\1>', 'gi'
 );
 
+const CLOSED = new RegExp([
+    'no longer accepting (?:new )?applications',
+    '(?:this|the) (?:job|position|vacancy|role)(?: listing| posting)?'
+        + ' (?:has expired|is closed|no longer exists'
+        + '|has been (?:closed|filled|removed)'
+        + '|is no longer (?:available|active|open))',
+    '(?:esta|a) vaga (?:(?:foi|está) (?:encerrada|fechada|expirada)|expirou'
+        + '|não (?:está mais disponível|aceita mais candidaturas))',
+    '(?:esta|la) (?:oferta|vacante) (?:(?:ha sido|está) cerrada|ha expirado'
+        + '|ya no está disponible)',
+    'ya no (?:se aceptan|acepta) postulaciones'
+].join('|'), 'gi');
+const SUPPOSING = new RegExp(
+    '\\b(?:if|when|once|until|unless|after|whether|se|quando|até|caso|si'
+    + '|cuando|hasta)\\b[^.!?]*$', 'i'
+);
+
 const marked = z.looseObject({
     '@type': z.union([z.string(), z.array(z.string())]),
     description: z.string()
@@ -61,6 +78,14 @@ function inside(html: string, opening: RegExp): string {
         }
     }
     return html.slice(from);
+}
+
+export function saysClosed(html: string): boolean {
+    const text = toText(html.replace(
+        /<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ''
+    )).replace(/\s+/g, ' ');
+    return [...text.matchAll(CLOSED)].some(({ index }) =>
+        !SUPPOSING.test(text.slice(Math.max(0, index - 100), index)));
 }
 
 export function postingIn(html: string): string {

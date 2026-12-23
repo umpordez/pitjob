@@ -1,8 +1,8 @@
 import { renderPage } from './browser.js';
 import { HttpError } from './errors.js';
-import { postingIn } from './posting.js';
+import { postingIn, saysClosed } from './posting.js';
 import { toText } from './sources/index.js';
-import { bodyOf, isOutside } from './web.js';
+import { bodyOf, hasNoAddress, isOutside } from './web.js';
 
 const MAX_CHARS = 30_000;
 const MAX_BYTES = 10_000_000;
@@ -63,6 +63,9 @@ async function get(
             throw err;
         }
         signal?.throwIfAborted();
+        if (await hasNoAddress(new URL(at).hostname)) {
+            throw new HttpError('unreachable', 422, `${at} has no address`);
+        }
         console.warn(`[page] ${url} did not answer`, err);
         return null;
     }
@@ -118,7 +121,9 @@ export async function isGone(
     }
     try {
         const page = await get(url, signal);
-        return !!page && ledBack(url, page.url);
+        return !!page && (
+            ledBack(url, page.url) || saysClosed(page.body.toString())
+        );
     } catch (err) {
         if (err instanceof HttpError) {
             return true;

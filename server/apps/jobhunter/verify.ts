@@ -1,4 +1,4 @@
-import { isLinkedIn, readPage } from '../../core/page.js';
+import { isGone, isLinkedIn, readPage } from '../../core/page.js';
 import { boardSources } from '../../core/sources/index.js';
 import type { FoundJob } from '../../core/sources/types.js';
 import { boardOfLink, type BoardKind } from '../../../shared/boards.js';
@@ -78,6 +78,10 @@ export async function verify(
             return;
         }
         try {
+            if (await isGone(lead.url, signal)) {
+                dropped++;
+                return;
+            }
             const text = await readPage(lead.url, signal);
             jobs.push(text.length > lead.description.length
                 ? { ...lead, description: text.slice(0, 12_000) }

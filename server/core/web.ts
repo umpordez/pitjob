@@ -29,6 +29,16 @@ export async function isOutside(host: string): Promise<boolean> {
         && found.every(({ address }) => !isInside(address));
 }
 
+export async function hasNoAddress(host: string): Promise<boolean> {
+    try {
+        await dns.promises.resolve4(host);
+        return false;
+    } catch (err) {
+        return err instanceof Error && 'code' in err
+            && err.code === dns.NOTFOUND;
+    }
+}
+
 export async function bodyOf(
     response: Response, most: number
 ): Promise<Buffer | null> {

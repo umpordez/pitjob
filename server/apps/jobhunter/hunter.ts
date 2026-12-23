@@ -51,6 +51,7 @@ export class Hunter {
     private current: {
         id: string; abort: AbortController; done: Promise<void>;
     } | null = null;
+    private readonly closing = new AbortController();
     private timer: NodeJS.Timeout | undefined;
 
     constructor(db: Knex) {
@@ -127,6 +128,7 @@ export class Hunter {
 
     async close(): Promise<void> {
         clearInterval(this.timer);
+        this.closing.abort();
         this.current?.abort.abort();
         await this.current?.done;
     }
@@ -145,10 +147,29 @@ export class Hunter {
             ) {
                 await this.start({ sources: true, web: false, score: true });
             }
+            if (!this.current) {
+                await this.checkLinks(
+                    async text => logStep('jobhunter', text),
+                    this.closing.signal
+                );
+            }
         };
-        const run = () => check().catch(err => {
-            console.error('[hunt] automatic search failed', err);
-        });
+        let isChecking = false;
+        const run = async () => {
+            if (isChecking) {
+                return;
+            }
+            isChecking = true;
+            try {
+                await check();
+            } catch (err) {
+                if (!this.closing.signal.aborted) {
+                    console.error('[hunt] automatic check failed', err);
+                }
+            } finally {
+                isChecking = false;
+            }
+        };
         this.timer = setInterval(() => void run(), CHECK_EVERY);
         void run();
     }
