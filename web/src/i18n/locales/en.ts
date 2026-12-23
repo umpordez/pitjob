@@ -406,7 +406,7 @@ export default {
         down: 'Off',
         upHint: 'It is running. Give this address to the app:',
         downHint: 'Leave this running in a terminal, and the address shows here:',
-        onlyHere: 'Only this computer gets there. What runs on the servers of someone else, like ChatGPT or claude.ai in the browser, cannot reach it.',
+        onlyHere: 'Only this computer gets there. For ChatGPT or claude.ai in the browser, run "pitjob tunnel" in a terminal.',
         can: 'What it can do: {{count}} tools',
         reads: 'Reads',
         changes: 'Changes',

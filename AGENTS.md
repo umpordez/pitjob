@@ -175,6 +175,10 @@ and its texts under `settings` in i18n.
   in `apps/shared/http.ts`). That is what protects the data without a
   login: don't open it to the network, don't enable CORS, and don't
   add a route outside `makeApp`.
+- Only `pitjob tunnel` is reached from outside. There every call to
+  `/mcp` needs a token (`apps/mcp/door.ts`), also when the `Host` says
+  localhost: a tunnel can send any `Host`. With `--via openai` nothing
+  listens, and OpenAI says who gets in.
 - The pages run no script written in the HTML: the policy in
   `servePages` (`apps/api/app.ts`) refuses it. A script is a file.
 - A web search opens only public addresses that a result or an opened

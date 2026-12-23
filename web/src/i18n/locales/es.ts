@@ -408,7 +408,7 @@ const es: Messages = {
         down: 'Apagado',
         upHint: 'Está corriendo. Dale esta dirección a la app:',
         downHint: 'Deja esto corriendo en una terminal, y la dirección aparece aquí:',
-        onlyHere: 'Solo esta computadora llega ahí. Lo que corre en los servidores de otra empresa, como ChatGPT o claude.ai en el navegador, no lo alcanza.',
+        onlyHere: 'Solo esta computadora llega ahí. Para ChatGPT o claude.ai en el navegador, ejecuta "pitjob tunnel" en una terminal.',
         can: 'Lo que puede hacer: {{count}} herramientas',
         reads: 'Lee',
         changes: 'Cambia',

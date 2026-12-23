@@ -12,7 +12,9 @@ import { failure, makeTools, type Tool } from '../../core/tools.js';
 import { errorText } from '../../core/util.js';
 import { listen } from '../shared/http.js';
 import { Keeper } from '../shared/keeper.js';
-import { makeMcpHttp } from './http.js';
+import type { Share } from './door.js';
+import { makeMcpHttp, makeShareHttp } from './http.js';
+import { openTunnel, type OpenAiTunnel } from './openai-tunnel.js';
 import { mcpOf, type Mcp, type Resource } from './server.js';
 
 const RESOURCES = [
@@ -71,18 +73,41 @@ function hunterFor(
     };
 }
 
-export async function startMcp({
-    db, url, jobhunterPort, port, explain
-}: {
+interface Start {
     db: Knex;
     url: string | undefined;
     jobhunterPort: number;
-    port?: number;
     explain(err: unknown): string;
-}): Promise<void> {
-    const mcp = makeMcp(
-        makeTools(db, hunterFor(db, url, jobhunterPort)), explain
-    );
+}
+
+export const onlyReads = (tools: Tool[]): Tool[] =>
+    tools.filter(({ changes, goesOut }) => !changes && !goesOut);
+
+export async function startShare(
+    { db, url, jobhunterPort, explain }: Start, port: number, share: Share
+): Promise<number> {
+    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
+    const app = makeShareHttp({
+        reads: makeMcp(onlyReads(tools), explain),
+        all: makeMcp(tools, explain)
+    }, share);
+    return listen(http.createServer(app), port);
+}
+
+export function startOpenAi(
+    { db, url, jobhunterPort, explain }: Start,
+    { write, ...to }: OpenAiTunnel & { write: boolean }, stop: AbortSignal
+): ReturnType<typeof openTunnel> {
+    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
+    const mcp = makeMcp(write ? tools : onlyReads(tools), explain);
+    return openTunnel(mcp, to, stop);
+}
+
+export async function startMcp({
+    db, url, jobhunterPort, port, readOnly, explain
+}: Start & { port?: number; readOnly: boolean }): Promise<void> {
+    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
+    const mcp = makeMcp(readOnly ? onlyReads(tools) : tools, explain);
     if (port === undefined) {
         const serving = serveStdio(() => mcp.server(), {
             onerror: err => console.error('[mcp]', err)

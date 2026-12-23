@@ -3,7 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 
-const config = z.object({ db: z.string().optional() });
+const config = z.object({
+    db: z.string().optional(),
+    tunnel: z.object({
+        via: z.string().optional(),
+        url: z.string().optional(),
+        openai: z.object({
+            tunnel: z.string(), key: z.string(), write: z.boolean()
+        }).optional()
+    }).optional()
+});
 
 export type Config = z.infer<typeof config>;
 
@@ -36,5 +45,6 @@ export function saveConfig(changes: Config): string {
     fs.writeFileSync(file(), `${JSON.stringify(next, null, 4)}\n`, {
         mode: 0o600
     });
+    fs.chmodSync(file(), 0o600);
     return file();
 }

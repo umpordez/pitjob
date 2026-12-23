@@ -116,11 +116,34 @@ Run `pitjob` once and give it your resume. Then `pitjob mcp --help`
 paths of your computer. Settings has the same with a copy button.
 Restart the app after pasting.
 
-Only your computer gets there, so ChatGPT or claude.ai in the browser,
-which run on someone else's servers, do not. If you open pitjob with
-`--db`, give `pitjob mcp` the same one, or it reads another database.
-What your AI app reads of your jobs and profile goes to whoever makes
-that app.
+Only your computer gets there. If you open pitjob with `--db`, give
+`pitjob mcp` the same one, or it reads another database. What your AI
+app reads of your jobs and profile goes to whoever makes that app.
+
+### ChatGPT and claude.ai in the browser
+
+They run on someone else's servers, so they need a way in. One command
+opens it, on macOS and Linux, with nothing to install and no port open
+at home:
+
+```
+pitjob tunnel
+```
+
+It asks which way the first time, and keeps it:
+
+| Way | For | Who can read what passes |
+|---|---|---|
+| `--via openai` | ChatGPT, every day. No public address | OpenAI |
+| `--via you@server --url https://...` | any app, over your own `ssh` | you |
+| `--via pinggy`, `--via localhost.run` | any app, to try it now | them too |
+| `--url https://...` | any app, with a tunnel you opened | who runs it |
+
+With OpenAI, who gets in is who can use the tunnel there, so pick only a
+workspace of yours. All the others have a public address, so there is
+always a login: pick OAuth in the app and type the code your terminal
+shows. The app only reads, unless you let it change things. `pitjob
+tunnel --help` has the details, and `--forget` disconnects every app.
 
 ## Pick your AI
 
@@ -199,6 +222,7 @@ and short recipes to add a job site, an AI, a field or a page.
 browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
               └──────> PostgreSQL <──────┘
 AI app ──stdio, or HTTP (5860)──> mcp ──┘
+ChatGPT ──HTTPS──> way out ──ssh──> tunnel (5860), with OAuth
 ```
 
 Each app is a process, and they share only `server/core/` and the
@@ -212,7 +236,7 @@ bin/pitjob.cjs          what npm runs: checks Node, opens cli.ts
 cli.ts                  commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API
-server/apps/mcp/        the same tools, for the person's AI app
+server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
 server/apps/shared/     who gets in, errors, the jobhunter keeper
 server/core/            env, config, db, prompts, tools, scoring

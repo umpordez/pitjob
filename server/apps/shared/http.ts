@@ -9,7 +9,14 @@ import { HttpError } from '../../core/errors.js';
 const HERE = ['localhost', '127.0.0.1'];
 const READS = ['GET', 'HEAD', 'OPTIONS'];
 
-function onlyHere(anyLocalPage: boolean): RequestHandler {
+export interface Guests {
+    host: string;
+    origins: string[];
+    forms: string[];
+    door: RequestHandler;
+}
+
+function onlyHere(anyLocalPage: boolean, guests?: Guests): RequestHandler {
     return (req, res, next) => {
         res.set({
             'X-Content-Type-Options': 'nosniff',
@@ -17,7 +24,8 @@ function onlyHere(anyLocalPage: boolean): RequestHandler {
             'Referrer-Policy': 'no-referrer',
             'Cross-Origin-Resource-Policy': 'same-origin'
         });
-        if (!HERE.includes(req.hostname)) {
+        const isOutside = !!req.hostname && req.hostname === guests?.host;
+        if (!HERE.includes(req.hostname) && !isOutside) {
             throw new HttpError('forbidden', 403);
         }
         const origin = req.get('Origin');
@@ -25,27 +33,33 @@ function onlyHere(anyLocalPage: boolean): RequestHandler {
         const isOurs = anyLocalPage
             ? HERE.includes(page?.hostname ?? '')
             : page?.host === req.get('Host');
-        if (origin !== undefined && !isOurs) {
+        const isGuest = guests?.origins.includes(origin ?? '');
+        if (origin !== undefined && !isOurs && !isGuest) {
             throw new HttpError('forbidden', 403, 'Another site asked');
         }
         const hasBody = req.get('Transfer-Encoding') !== undefined
             || Number(req.get('Content-Length') ?? 0) > 0;
-        if (!READS.includes(req.method) && hasBody && !req.is('json')) {
-            throw new HttpError('invalid', 415, 'The body must be JSON');
+        const type = guests?.forms.includes(req.path) ? 'urlencoded' : 'json';
+        if (!READS.includes(req.method) && hasBody && !req.is(type)) {
+            throw new HttpError('invalid', 415, `The body must be ${type}`);
         }
         next();
     };
 }
 
 export function makeApp(
-    { limit = '2mb', anyLocalPage = false }: {
+    { limit = '2mb', anyLocalPage = false, guests }: {
         limit?: string;
         anyLocalPage?: boolean;
+        guests?: Guests;
     } = {}
 ): Express {
     const app = express();
     app.disable('x-powered-by');
-    app.use(onlyHere(anyLocalPage));
+    app.use(onlyHere(anyLocalPage, guests));
+    if (guests) {
+        app.use(guests.door);
+    }
     app.use(express.json({ limit }));
     return app;
 }

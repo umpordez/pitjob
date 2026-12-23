@@ -3,7 +3,7 @@
 import { parseArgs } from 'node:util';
 import knex, { type Knex } from 'knex';
 import open from 'open';
-import { readConfig } from './server/core/config.js';
+import { fileFor, readConfig, saveConfig } from './server/core/config.js';
 import {
     aiCheck, checkLines, connectionOf, examine, profileCheck, searchCheck,
     whereIs
@@ -15,15 +15,23 @@ import { follow, summaryLines } from './server/apps/console/hunt-view.js';
 import { askForAi } from './server/apps/console/setup.js';
 import { readStatus, statusLines } from './server/apps/console/status.js';
 import {
-    bold, canAsk, closest, dim, mark, paint, spin
+    ask, askSecret, bold, canAsk, choose, closest, confirm, dim, mark, paint,
+    spin
 } from './server/apps/console/terminal.js';
 import { updateNotice } from './server/apps/console/update.js';
-import { openDatabase } from './server/core/db.js';
+import { isUpToDate, openDatabase } from './server/core/db.js';
 import { VERSION } from './server/core/root.js';
 import { asConfig, asLine } from './shared/mcp.js';
 import { startApi } from './server/apps/api/app.js';
 import { startJobhunter } from './server/apps/jobhunter/app.js';
-import { startMcp } from './server/apps/mcp/app.js';
+import { Access, forgetAll } from './server/apps/mcp/access.js';
+import {
+    startMcp, startOpenAi, startShare
+} from './server/apps/mcp/app.js';
+import { tunnelIn } from './server/apps/mcp/openai-tunnel.js';
+import {
+    addressIn, arrives, keepSsh, RELAYS, relayArgs, serverArgs
+} from './server/apps/mcp/ssh.js';
 import { Keeper } from './server/apps/shared/keeper.js';
 import { env } from './server/core/env.js';
 import { mcpCommand } from './server/core/mcp.js';
@@ -36,7 +44,8 @@ import {
 
 const DB_ENV = 'PITJOB_DATABASE_URL';
 const COMMANDS = [
-    'site', 'jobhunter', 'mcp', 'setup', 'hunt', 'status', 'doctor', 'help'
+    'site', 'jobhunter', 'mcp', 'tunnel', 'setup', 'hunt', 'status',
+    'doctor', 'help'
 ];
 const BAD_USAGE = 2;
 const INTERRUPTED = 130;
@@ -66,6 +75,8 @@ ${bold('With your AI app')}, over MCP: Claude, Cursor, Codex, Gemini CLI...
   pitjob mcp --http   for the ones that connect to an address, port
                       5860 or MCP_HTTP_PORT
   pitjob mcp --help   what to paste in the AI app
+  pitjob tunnel       for the ones in the browser, like ChatGPT and
+                      claude.ai, over ssh: nothing to install or set up
 
 ${bold('Options')}
   --port <port>   of the site, default 5858
@@ -106,16 +117,65 @@ ${bold('An app that connects to an address')}
   pitjob mcp --http   leave it running, and give the app
                       ${address}
   In Claude Code: claude mcp add --transport http pitjob ${address}
-  Only this computer gets there. What runs on the servers of someone
-  else, like ChatGPT or claude.ai in the browser, does not.
+  Only this computer gets there. For ChatGPT or claude.ai in the
+  browser: pitjob tunnel
 
 ${bold('Options')}
   --db <url>      PostgreSQL to use, also read from ${DB_ENV}.
                   It has to be the one the site uses. Give it to this
                   help too, and the lines above come with it
   --http          listen on port ${env.mcpPort}, or MCP_HTTP_PORT
+  --read-only     only the tools that read what is saved here
 
 It deletes nothing and sends nothing to a company.
+`;
+}
+
+function tunnelHelp(): string {
+    const { mcpPort: port } = env;
+    return `${bold('pitjob tunnel')}
+ChatGPT and claude.ai in the browser run on the servers of someone else.
+This gives them a way to your pitjob. There is nothing to install, and
+no port opens in your house.
+
+  pitjob tunnel         asks which way the first time, and keeps it
+
+${bold('For ChatGPT, to use every day')}
+  --via openai          the tunnel of OpenAI. No public address: OpenAI
+                        lets in who can use the tunnel, so pick only a
+                        workspace of yours. It asks for a tunnel and a
+                        key the first time, and the id never changes
+
+${bold('For any app, with a server of yours')}
+  --via you@server --url https://pitjob.example.com
+                        over the ssh you already have. The address never
+                        changes. There, with Caddy, it takes only this:
+
+                          pitjob.example.com {
+                              reverse_proxy 127.0.0.1:${port}
+                          }
+
+${bold('For any app, to try it now')}, over ssh, with no account
+  --via pinggy          closes after 60 minutes
+  --via localhost.run   slower, and the address changes on its own
+                        A new address disconnects every app: add it again
+
+${bold('With a tunnel you opened yourself')} (Cloudflare, Tailscale, ngrok)
+  --url https://...     take it to http://127.0.0.1:${port}
+
+All but the one of OpenAI have a public address, so there is always a
+login: in the app pick OAuth, and type the code of this terminal in the
+page that opens. The app only reads, unless you check the box to let it
+change things.
+
+${bold('Options')}
+  --read-only     nobody gets to change anything, box or no box
+  --forget        disconnect every app and forget the way out
+  --db <url>      PostgreSQL to use, the same the site uses
+
+What the app reads of your jobs and profile goes to whoever makes it.
+Pinggy, localhost.run and the like can also read it as it passes, and
+the keys of the app too. With OpenAI or a server of yours, nobody else.
 `;
 }
 
@@ -126,6 +186,10 @@ function readFlags() {
         options: {
             web: { type: 'boolean', default: false },
             http: { type: 'boolean', default: false },
+            url: { type: 'string' },
+            via: { type: 'string' },
+            'read-only': { type: 'boolean', default: false },
+            forget: { type: 'boolean', default: false },
             port: { type: 'string', default: env.apiPort },
             db: { type: 'string', default: env.database },
             open: { type: 'boolean', default: true },
@@ -145,7 +209,7 @@ function explain(err: unknown, port?: string): string {
             return `Port ${port} is in use. Is it already running? `
                 + 'Otherwise pick another one: --port for the site, '
                 + 'JOBHUNTER_HTTP_PORT for the jobhunter, MCP_HTTP_PORT '
-                + 'for "mcp --http".';
+                + 'for "mcp --http" and "tunnel".';
         case 'ECONNREFUSED':
         case 'ENOTFOUND':
         case 'ETIMEDOUT':
@@ -236,28 +300,250 @@ function reached(url: string | undefined, err: unknown): unknown {
         : Object.assign(new Error(url), { code: 'ERR_INVALID_URL' });
 }
 
-async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
+async function usable(url: string | undefined): Promise<Knex> {
+    const db = look(url);
+    try {
+        await db('settings').first('id');
+        if (!await isUpToDate(db)) {
+            throw Object.assign(new Error('behind'), { code: 'notSetUp' });
+        }
+        return db;
+    } catch (err) {
+        await db.destroy();
+        throw reached(url, err);
+    }
+}
+
+const explainFor = (url: string | undefined) => (err: unknown): string => {
+    const known = reached(url, err) as { code?: string };
+    return `${known.code ?? 'internal'}: ${explain(known)}`;
+};
+
+interface TunnelFlags {
+    db?: string;
+    via?: string;
+    url?: string;
+    'read-only': boolean;
+    forget: boolean;
+}
+
+function outsideAddress(url: string): string {
+    const address = URL.parse(url);
+    if (address?.protocol !== 'https:' || address.username
+        || !['/', '/mcp'].includes(address.pathname)
+        || address.search || address.hash) {
+        refuse('--url is the address outside, like '
+            + 'https://pitjob.example.com');
+    }
+    return address.origin;
+}
+
+interface WayOut {
+    via?: string;
+    url?: string;
+}
+
+async function askForWayOut(): Promise<WayOut> {
+    if (!canAsk()) {
+        refuse('Pick the way with --via. To see them: pitjob tunnel --help');
+    }
+    const { via } = await choose('How do the AI apps get here?', [
+        {
+            via: 'openai', label: 'Only ChatGPT, over the tunnel of OpenAI',
+            hint: 'no public address, asks for a key of OpenAI'
+        },
+        {
+            via: 'server', label: 'Any app, over a server of yours',
+            hint: 'with ssh and HTTPS, the address never changes'
+        },
+        {
+            via: 'pinggy', label: 'Any app, to try it now, over Pinggy',
+            hint: 'no account, 60 minutes, and Pinggy can read what passes'
+        }
+    ]);
+    return via === 'server'
+        ? {
+            via: await ask('  The server, like you@server: '),
+            url: await ask('  Its address, like https://pitjob.example.com: ')
+        }
+        : { via };
+}
+
+async function wayOut(flags: TunnelFlags): Promise<WayOut> {
+    const saved = readConfig().tunnel;
+    const isNew = flags.via !== undefined || flags.url !== undefined;
+    const isKept = saved?.via !== undefined || saved?.url !== undefined;
+    const { via, url } = isNew
+        ? flags
+        : isKept ? saved : await askForWayOut();
+    if (via === undefined) {
+        return { url: outsideAddress(url ?? '') };
+    }
+    if (via === 'openai' || Object.hasOwn(RELAYS, via)) {
+        if (url) {
+            refuse(`With --via ${via} there is no --url to give.`);
+        }
+        return { via };
+    }
+    if (!/^[^\s-]\S*$/.test(via)) {
+        refuse('--via is localhost.run, pinggy, openai or you@server.');
+    }
+    if (!url) {
+        refuse(`With --via ${via}, give also its address: `
+            + '--url https://pitjob.example.com');
+    }
+    return { via, url: outsideAddress(url) };
+}
+
+async function askForOpenAi(): Promise<{
+    tunnel: string; key: string; write: boolean;
+}> {
+    console.log(`
+  ${bold('1')}  Create a tunnel, and pick your ChatGPT workspace in it:
+     https://platform.openai.com/settings/organization/tunnels
+  ${bold('2')}  Create a restricted key, only with Tunnels Read and Use:
+     https://platform.openai.com/settings/organization/api-keys
+`);
+    if (!canAsk()) {
+        refuse('Run it once in a terminal, to give it the two.');
+    }
+    const id = tunnelIn(await ask('  Id of the tunnel: '));
+    if (!id) {
+        refuse('That is not the id of a tunnel. It starts with "tunnel_".');
+    }
+    const key = await askSecret('  Key: ');
+    if (!/^[\x21-\x7e]+$/.test(key)) {
+        refuse('That is not a key.');
+    }
+    const write = await confirm('  Let ChatGPT change things too?');
+    return { tunnel: id, key, write };
+}
+
+async function tunnelOpenAi(
+    db: Knex, url: string | undefined, readOnly: boolean
+): Promise<void> {
+    const stop = new AbortController();
+    const { tunnel: saved } = readConfig();
+    const given = saved?.openai ?? await askForOpenAi();
+    const write = given.write && !readOnly;
+    const { name, ended } = await startOpenAi({
+        db, url, jobhunterPort: Number(env.jobhunterPort),
+        explain: explainFor(url)
+    }, { ...given, write }, stop.signal);
+    saveConfig({ tunnel: { via: 'openai', openai: given } });
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+        process.once(signal, () => stop.abort());
+    }
+    console.log(['', `  ${mark('ok')} Connected to OpenAI, tunnel `
+        + `${bold(name)}. ${write ? 'It reads and changes.'
+            : 'It only reads.'}`,
+    `  ${bold('Database')}  ${whereIs(url)}`,
+    '', '  Once, in https://chatgpt.com/plugins: +, Add custom MCP server,',
+    `  Connection: ${bold('Tunnel')}, paste ${bold(given.tunnel)}`,
+    `  Authentication: ${bold('No authentication')}`, '',
+    dim('  Ctrl+C closes it.'), ''].join('\n'));
+    await ended;
+}
+
+async function tunnelOut(
+    db: Knex, url: string | undefined, readOnly: boolean,
+    way: WayOut
+): Promise<void> {
+    let code = '';
+    const access = new Access(fileFor('tunnel.json'), (next, connected) => {
+        code = next;
+        if (connected) {
+            console.log(`  ${mark('ok')} ${connected} connected. The code `
+                + `for another one: ${bold(next)}`);
+        }
+    });
+    const shared = { address: way.url ?? '', access, canWrite: !readOnly };
+    const port = await startShare({
+        db, url, jobhunterPort: Number(env.jobhunterPort),
+        explain: explainFor(url)
+    }, Number(env.mcpPort), shared);
+    saveConfig({ tunnel: { openai: readConfig().tunnel?.openai, ...way } });
+
+    const show = async (address: string) => {
+        console.log(['', `  ${bold('Address')}  ${address}/mcp`,
+            `  ${bold('Code')}     ${code}`,
+            `  ${bold('Database')} ${whereIs(url)}`, '',
+            '  In ChatGPT, https://chatgpt.com/plugins: +, Add custom MCP '
+                + 'server,', '  paste the address, OAuth, and type the code.',
+            '', dim('  Ctrl+C closes it. To disconnect every app: '
+                + 'pitjob tunnel --forget'), ''].join('\n'));
+        const problem = await arrives(address);
+        if (address !== shared.address) {
+            return;
+        }
+        console.log(problem === undefined
+            ? `  ${mark('ok')} It answers from outside.`
+            : `  ${mark('warn')} ${address} does not get here: ${problem}. `
+                + `See if it goes to 127.0.0.1:${port}.`);
+    };
+
+    const relay = way.via ? RELAYS[way.via] : undefined;
+    if (!relay) {
+        if (way.via) {
+            keepSsh(serverArgs(way.via, port));
+        }
+        await show(shared.address);
+        return;
+    }
+    console.log(dim(`  Opening it with ssh, over ${way.via}. Whoever runs `
+        + 'it can read what passes.'));
+    const args = relayArgs(relay, port, fileFor('known_hosts'));
+    keepSsh(args, heard => {
+        const address = addressIn(heard, relay);
+        if (!address || address === shared.address) {
+            return;
+        }
+        if (shared.address) {
+            console.log(`  ${mark('warn')} The address changed. Add the new `
+                + 'one in the AI app.');
+        }
+        shared.address = address;
+        access.disconnectAll();
+        void show(address);
+    });
+}
+
+async function tunnel(flags: TunnelFlags): Promise<void> {
+    if (flags.forget) {
+        const count = forgetAll(fileFor('tunnel.json'));
+        const hadKey = !!readConfig().tunnel?.openai;
+        saveConfig({ tunnel: undefined });
+        console.log(`Disconnected: ${count}. To let an app in again, add it `
+            + `again there.${hadKey ? ' The key of OpenAI is gone from '
+                + 'here, delete it there too.' : ''}`);
+        return;
+    }
+    const way = await wayOut(flags);
+    const url = flags.db || readConfig().db;
+    const db = await usable(url);
+    if (way.via !== 'openai') {
+        return tunnelOut(db, url, flags['read-only'], way);
+    }
+    try {
+        await tunnelOpenAi(db, url, flags['read-only']);
+    } finally {
+        await db.destroy();
+    }
+}
+
+async function mcp(flags: {
+    db?: string; http: boolean; 'read-only': boolean;
+}): Promise<void> {
     const url = flags.db || readConfig().db;
     const port = flags.http ? Number(env.mcpPort) : undefined;
     if (port === undefined) {
         console.log = console.error;
     }
-    const db = look(url);
-    if (port !== undefined) {
-        try {
-            await db('settings').first('id');
-        } catch (err) {
-            await db.destroy();
-            throw reached(url, err);
-        }
-    }
+    const db = port === undefined ? look(url) : await usable(url);
     await startMcp({
-        db, url, port,
+        db, url, port, readOnly: flags['read-only'],
         jobhunterPort: Number(env.jobhunterPort),
-        explain(err) {
-            const known = reached(url, err) as { code?: string };
-            return `${known.code ?? 'internal'}: ${explain(known)}`;
-        }
+        explain: explainFor(url)
     });
     if (port === undefined) {
         await db.destroy();
@@ -407,7 +693,9 @@ async function main(): Promise<void> {
     }
     const { values: flags, positionals: [command] } = parsed;
     if (flags.help || command === 'help') {
-        console.log(command === 'mcp' ? mcpHelp(flags.db) : help());
+        console.log(command === 'mcp'
+            ? mcpHelp(flags.db)
+            : command === 'tunnel' ? tunnelHelp() : help());
         return;
     }
     if (flags.version) {
@@ -430,6 +718,9 @@ async function main(): Promise<void> {
         }
         if (command === 'mcp') {
             return await mcp(flags);
+        }
+        if (command === 'tunnel') {
+            return await tunnel(flags);
         }
 
         const { db, url } = await connect(flags.db);
@@ -479,7 +770,9 @@ async function main(): Promise<void> {
         if (env.debug) {
             console.error(err);
         }
-        const port = command === 'mcp' ? env.mcpPort : flags.port;
+        const port = ['mcp', 'tunnel'].includes(command ?? '')
+            ? env.mcpPort
+            : flags.port;
         console.error(paint('red', explain(err, port), process.stderr));
         process.exit(1);
     }

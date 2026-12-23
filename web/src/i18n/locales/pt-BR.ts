@@ -408,7 +408,7 @@ const ptBR: Messages = {
         down: 'Desligado',
         upHint: 'Está rodando. Dê este endereço ao app:',
         downHint: 'Deixe isto rodando em um terminal, e o endereço aparece aqui:',
-        onlyHere: 'Só este computador chega lá. O que roda nos servidores de outra empresa, como o ChatGPT ou o claude.ai no navegador, não alcança.',
+        onlyHere: 'Só este computador chega lá. Para o ChatGPT ou o claude.ai no navegador, rode "pitjob tunnel" em um terminal.',
         can: 'O que ele pode fazer: {{count}} ferramentas',
         reads: 'Lê',
         changes: 'Muda',
