@@ -17,6 +17,7 @@ import {
 } from '../../../../shared/jobs.js';
 import { Companies } from '../../../core/companies.js';
 import { HttpError } from '../../../core/errors.js';
+import { interviewAt } from '../../../core/interviews.js';
 import { HistoryModel } from '../../../core/models/history.js';
 import { JobModel } from '../../../core/models/jobs.js';
 import { fileOf, fileText } from '../../../core/practice.js';
@@ -144,6 +145,11 @@ export function jobRoutes(db: Knex): Router {
             about: await companies.about(job),
             history: await history.ofJob(id)
         });
+    });
+
+    router.get('/:id/interview', async (req, res) => {
+        const job = await jobs.get(params.parse(req.params).id);
+        res.json({ ok: true, interview: await interviewAt(job) });
     });
 
     router.patch('/:id', async (req, res) => {

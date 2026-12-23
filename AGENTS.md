@@ -69,6 +69,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/jobs/:id` | | `job`, and its `history` |
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
+| `GET /api/jobs/:id/interview` | | `interview`: the `steps` of the company, from Hiring Without Whiteboards, or `null` |
 | `PATCH /api/jobs/:id` | any field of `JobInput` | `job` |
 | `DELETE /api/jobs/:id` | | |
 | `GET /api/jobs/export.csv` | | every job, as a file |

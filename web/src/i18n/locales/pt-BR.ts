@@ -246,6 +246,7 @@ const ptBR: Messages = {
         money: 'Dinheiro',
         base: 'Sede',
         founded: 'Desde',
+        interview: 'Como entrevistam',
         links: 'Fontes:',
         nothing: 'Não achei nada com certeza. Pode ter mais de uma com esse nome.',
         ask: 'Pesquisar a empresa',

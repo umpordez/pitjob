@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
-import type { About } from '@shared/company';
+import { employerOf, type About, type Interview } from '@shared/company';
 import type { HistoryEntry } from '@shared/history';
 import type {
     Applied,
@@ -35,6 +35,15 @@ export function useJob(id: string | null) {
                 job: Job; applied: Applied[]; about: About | null;
                 history: HistoryEntry[];
             }>(`jobs/${id}`)
+    });
+}
+
+export function useInterview(job: Job) {
+    const { name, site } = employerOf(job);
+    return useQuery({
+        queryKey: ['interview', job.id, name, site],
+        queryFn: () =>
+            fetchApi<{ interview: Interview | null }>(`jobs/${job.id}/interview`)
     });
 }
 

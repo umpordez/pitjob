@@ -244,6 +244,7 @@ export default {
         money: 'Money',
         base: 'Based in',
         founded: 'Since',
+        interview: 'How they interview',
         links: 'Sources:',
         nothing: 'Nothing sure came up. There may be several with this name.',
         ask: 'Look up the company',

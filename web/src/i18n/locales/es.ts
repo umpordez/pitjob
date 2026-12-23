@@ -246,6 +246,7 @@ const es: Messages = {
         money: 'Dinero',
         base: 'Sede',
         founded: 'Desde',
+        interview: 'Cómo entrevistan',
         links: 'Fuentes:',
         nothing: 'No apareció nada seguro. Puede haber varias con este nombre.',
         ask: 'Investigar la empresa',

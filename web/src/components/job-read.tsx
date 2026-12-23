@@ -18,7 +18,7 @@ import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { clicked } from '@/hooks/use-history';
-import { useAbout, useScoreJob, useTldr } from '@/hooks/use-jobs';
+import { useAbout, useInterview, useScoreJob, useTldr } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
@@ -34,6 +34,8 @@ export interface VersionProps {
     onVersion: (id: string) => void;
     onDropVersions: (versions: Job[]) => Promise<void>;
 }
+
+const WHITEBOARDS = 'https://github.com/poteto/hiring-without-whiteboards';
 
 const PANELS = {
     go: ['bg-go/10', 'text-go'],
@@ -114,6 +116,7 @@ export function ReadTab({
             )}
 
             <AboutCompany key={job.id} job={job} about={about} />
+            <HowTheyInterview job={job} />
             <HowToApply job={job} />
             <Requirements job={job} />
 
@@ -328,6 +331,37 @@ function AboutCompany({ job, about }: { job: Job; about: About | null | undefine
                     )}
                 </div>
             )}
+        </Section>
+    );
+}
+
+function HowTheyInterview({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const { data } = useInterview(job);
+    const interview = data?.interview;
+    if (!interview) {
+        return null;
+    }
+    return (
+        <Section title={t('company.interview')}>
+            <p className="max-w-[68ch]">{interview.steps}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
+                <span className="text-muted-foreground">{t('company.links')}</span>
+                {[
+                    ['Hiring Without Whiteboards', WHITEBOARDS],
+                    [linkTo(interview.url)?.host, interview.url]
+                ].map(([name, url]) => (
+                    <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary hover:underline"
+                    >
+                        {name}
+                    </a>
+                ))}
+            </p>
         </Section>
     );
 }

@@ -11,6 +11,12 @@ export interface About {
     links: string[];
 }
 
+export interface Interview {
+    company: string;
+    url: string;
+    steps: string;
+}
+
 export const ABOUT_FACTS = [
     'what', 'hiring', 'reviews', 'watch', 'size', 'money', 'base', 'founded'
 ] as const;

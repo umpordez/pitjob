@@ -4,6 +4,7 @@ import { findTells, tellLevel } from '../shared/tells.js';
 import { addedFacts, locate } from '../server/core/guard.js';
 import { grade } from '../server/core/scoring.js';
 import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
+import { interviewIn, parseInterviews } from '../server/core/interviews.js';
 import { inhireJob, saysMissing } from '../server/core/inhire.js';
 import { ledBack } from '../server/core/page.js';
 
@@ -158,6 +159,24 @@ test('links: InHire closes a job only when it says it has no such job', () => {
     assert.ok(!saysMissing(400, gone));
     assert.ok(!saysMissing(404, '{"message":"Not Found"}'));
     assert.ok(!saysMissing(404, '<html></html>'));
+});
+
+test('interviews: the steps of a company, and not of another of its name', () => {
+    const list = parseInterviews([
+        '# A list', '- [Discussion](https://example.com/talk)',
+        '- [Acme Inc](https://careers.acme.com/jobs) | Remote | Take home, [then](https://x.example) a talk',
+        '- [Quiet](https://quiet.example) | Lima, PE',
+        '- [Hosted](https://hosted.workable.com) | Remote | A talk'
+    ].join('\n'));
+    assert.deepEqual(list.map(({ company }) => company), ['Acme Inc', 'Hosted']);
+    const steps = (company: string, company_site = '') =>
+        interviewIn(list, { company, company_site, client: null })?.steps;
+    assert.equal(steps('ACME'), 'Take home, then a talk');
+    assert.equal(steps('Acme', 'https://www.acme.com'), 'Take home, then a talk');
+    assert.equal(steps('Acme', 'https://acme.co'), undefined);
+    assert.equal(steps('Hosted', 'https://hosted.example'), 'A talk');
+    assert.equal(steps(''), undefined);
+    assert.equal(steps('Acme', 'https://notacme.com'), undefined);
 });
 
 test('facts: what a posting says, read by words', async () => {
