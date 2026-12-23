@@ -1,5 +1,6 @@
 import { renderPage } from './browser.js';
 import { HttpError } from './errors.js';
+import { isGoneFromInhire } from './inhire.js';
 import { postingIn, saysClosed } from './posting.js';
 import { toText } from './sources/index.js';
 import { bodyOf, hasNoAddress, isOutside } from './web.js';
@@ -118,6 +119,9 @@ export async function isGone(
 ): Promise<boolean> {
     if (!isPublic(url) || NO_PROGRAMS.test(new URL(url).hostname)) {
         return false;
+    }
+    if (await isGoneFromInhire(url, signal)) {
+        return true;
     }
     try {
         const page = await get(url, signal);

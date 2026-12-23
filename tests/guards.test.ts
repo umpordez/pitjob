@@ -4,6 +4,7 @@ import { findTells, tellLevel } from '../shared/tells.js';
 import { addedFacts, locate } from '../server/core/guard.js';
 import { grade } from '../server/core/scoring.js';
 import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
+import { inhireJob, saysMissing } from '../server/core/inhire.js';
 import { ledBack } from '../server/core/page.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
@@ -138,6 +139,25 @@ test('links: a closed posting sends back to the list it was on', () => {
     for (const [from, to] of open) {
         assert.ok(!ledBack(from, to), from);
     }
+});
+
+test('links: InHire closes a job only when it says it has no such job', () => {
+    const id = 'ace614e2-339e-4381-ad4e-57b968f0de50';
+    const job = { tenant: 'acme', id };
+    for (const path of [`vagas/${id}/engineer`, `vagas/${id}`, `team/vagas/${id}/x`]) {
+        assert.deepEqual(inhireJob(`https://acme.inhire.app/${path}?a=1`), job);
+    }
+    for (const url of [
+        'https://acme.inhire.app/vagas', `https://acme.com/vagas/${id}`,
+        `https://acme.inhire.app.evil.example/vagas/${id}`
+    ]) {
+        assert.equal(inhireJob(url), null);
+    }
+    const gone = '{"message":"Job page not found"}';
+    assert.ok(saysMissing(404, gone));
+    assert.ok(!saysMissing(400, gone));
+    assert.ok(!saysMissing(404, '{"message":"Not Found"}'));
+    assert.ok(!saysMissing(404, '<html></html>'));
 });
 
 test('facts: what a posting says, read by words', async () => {
