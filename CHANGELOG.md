@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.17.1 (2026-12-23)
+
+- When you apply to a job, the same job posted elsewhere leaves the
+  inbox with it, also when it is found later. Undo brings all of them
+  back, and the AI does not take them as jobs you did not like.
+
 ## 0.17.0 (2026-12-23)
 
 - The notes to prepare for an interview start with how it goes, when
