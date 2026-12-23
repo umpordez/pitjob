@@ -35,7 +35,8 @@ What changed for whoever uses pitjob, newest first. Releases before
   error is shown or logged.
 - A job site that answers without end is given up on at 30 MB.
 - An empty score, an empty cell and a range of pay are written with a
-  plain hyphen. The README lost its bold labels.
+  plain hyphen. The README is a third shorter: what `--help`, `doctor`
+  and the app already say is no longer repeated there.
 
 ## 0.8.1 (2026-12-22)
 
