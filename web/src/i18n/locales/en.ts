@@ -31,6 +31,7 @@ export default {
         profile: 'Profile',
         resume: 'Resume',
         answers: 'Answers',
+        guides: 'Guides',
         settings: 'Settings'
     },
     chat: {
@@ -620,6 +621,51 @@ export default {
         toJobs: 'See the jobs now',
         toHunt: 'Open Find jobs',
         newJobs: 'New jobs'
+    },
+    guides: {
+        title: 'Guides',
+        subtitle: 'How to get the most out of pitjob, and what others wrote about finding work, here or abroad.',
+        start: 'Start here',
+        steps: {
+            profile: {
+                title: 'Tell it who you are',
+                body: 'Import your resume and say what a good job looks like. Every score comes from this.'
+            },
+            hunt: {
+                title: 'Find jobs',
+                body: 'A quick update every day, and a deep search once or twice a week.'
+            },
+            apply: {
+                title: 'Read and apply',
+                body: 'The Inbox has the best ones first. In each job the AI writes the letter and the answers with you.'
+            },
+            follow: {
+                title: 'Follow up',
+                body: 'Move each application along and set a date to write again.'
+            }
+        },
+        topics: {
+            interview: 'Practice the interview',
+            abroad: 'Work for a company abroad',
+            companies: 'More jobs and companies',
+            people: 'Communities'
+        },
+        links: {
+            sayk: 'Our app to practice tech interviews in English, out loud, on your phone. Free, for iPhone and Android. A job here can also become a practice there, in its Apply tab.',
+            handbook: 'Free guide to the whole interview: resume, algorithms, behavioral questions and negotiation.',
+            whiteboards: 'Companies that interview without whiteboard puzzles.',
+            dolar: 'Free and open guide for people in Latin America: English, resume, LinkedIn, where to look and the interview.',
+            gringa: 'Free guide for developers in Brazil: resume, where to look, the hiring process and the paperwork.',
+            product: 'Open guide for product managers, product owners and business analysts in Brazil.',
+            levels: 'What companies pay, by role, level and place. Look before you name a number.',
+            remoteInTech: 'Directory of tech companies that hire remotely, kept by its community.',
+            awesome: 'Long list of job sites, articles and tools for remote work.',
+            trampar: 'Remote jobs by email, with a part for jobs around the world.',
+            gringaNews: 'Newsletter with remote jobs paid in dollars and tips to get them.',
+            heart: 'Open community of developers in Brazil, with mentoring, projects and a Discord.',
+            midudev: 'Web development community in Spanish, on Discord.'
+        },
+        outside: 'Except for SayK, which is ours, these sites belong to others and may change. pitjob earns nothing from them.'
     },
     answers: {
         title: 'Answers',

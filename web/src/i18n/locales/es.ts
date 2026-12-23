@@ -33,6 +33,7 @@ const es: Messages = {
         profile: 'Perfil',
         resume: 'Currículum',
         answers: 'Respuestas',
+        guides: 'Guías',
         settings: 'Ajustes'
     },
     chat: {
@@ -622,6 +623,51 @@ const es: Messages = {
         toJobs: 'Ver los empleos ahora',
         toHunt: 'Abrir Buscar empleos',
         newJobs: 'Empleos nuevos'
+    },
+    guides: {
+        title: 'Guías',
+        subtitle: 'Cómo sacarle el máximo a pitjob, y lo que otros escribieron sobre encontrar trabajo, aquí o afuera.',
+        start: 'Empieza aquí',
+        steps: {
+            profile: {
+                title: 'Cuenta quién eres',
+                body: 'Importa tu currículum y di cómo es un buen empleo. Todo puntaje sale de ahí.'
+            },
+            hunt: {
+                title: 'Busca empleos',
+                body: 'Una actualización rápida cada día y una búsqueda profunda una o dos veces por semana.'
+            },
+            apply: {
+                title: 'Lee y postúlate',
+                body: 'La Entrada trae los mejores primero. En cada empleo, la IA escribe la carta y las respuestas contigo.'
+            },
+            follow: {
+                title: 'Haz seguimiento',
+                body: 'Mueve cada postulación y pon una fecha para volver a escribir.'
+            }
+        },
+        topics: {
+            interview: 'Practica la entrevista',
+            abroad: 'Trabaja para una empresa de afuera',
+            companies: 'Más empleos y empresas',
+            people: 'Comunidades'
+        },
+        links: {
+            sayk: 'Nuestra app para practicar entrevistas de tecnología en inglés, en voz alta, en tu teléfono. Gratis, para iPhone y Android. Un empleo de aquí también se vuelve práctica allí, en su pestaña Postularse.',
+            handbook: 'Guía gratuita de toda la entrevista: currículum, algoritmos, preguntas de comportamiento y negociación.',
+            whiteboards: 'Empresas que entrevistan sin acertijos de pizarra.',
+            dolar: 'Guía gratuita y abierta para quienes viven en América Latina: inglés, currículum, LinkedIn, dónde buscar y la entrevista.',
+            gringa: 'Guía gratuita para desarrolladores en Brasil: currículum, dónde buscar, el proceso de selección y los trámites.',
+            product: 'Guía abierta para PM, PO y BA en Brasil.',
+            levels: 'Cuánto pagan las empresas, por puesto, nivel y lugar. Mira antes de decir un número.',
+            remoteInTech: 'Directorio de empresas de tecnología que contratan en remoto, mantenido por su comunidad.',
+            awesome: 'Lista larga de sitios de empleo, artículos y herramientas para el trabajo remoto.',
+            trampar: 'Empleos remotos por correo, con una parte de empleos en todo el mundo.',
+            gringaNews: 'Boletín con empleos remotos en dólares y consejos para conseguirlos.',
+            heart: 'Comunidad abierta de desarrolladores en Brasil, con mentoría, proyectos y Discord.',
+            midudev: 'Comunidad de desarrollo web en español, en Discord.'
+        },
+        outside: 'Salvo SayK, que es nuestra, estos sitios son de otras personas y pueden cambiar. pitjob no gana nada con ellos.'
     },
     answers: {
         title: 'Respuestas',

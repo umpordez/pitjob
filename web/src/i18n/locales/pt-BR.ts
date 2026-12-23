@@ -33,6 +33,7 @@ const ptBR: Messages = {
         profile: 'Perfil',
         resume: 'Currículo',
         answers: 'Respostas',
+        guides: 'Guias',
         settings: 'Ajustes'
     },
     chat: {
@@ -622,6 +623,51 @@ const ptBR: Messages = {
         toJobs: 'Ver as vagas agora',
         toHunt: 'Abrir Buscar vagas',
         newJobs: 'Vagas novas'
+    },
+    guides: {
+        title: 'Guias',
+        subtitle: 'Como tirar o melhor do pitjob, e o que outras pessoas escreveram sobre achar trabalho, aqui ou fora.',
+        start: 'Comece por aqui',
+        steps: {
+            profile: {
+                title: 'Conte quem você é',
+                body: 'Importe seu currículo e diga como é uma vaga boa. Toda nota sai daí.'
+            },
+            hunt: {
+                title: 'Busque vagas',
+                body: 'Uma atualização rápida todo dia e uma busca profunda uma ou duas vezes por semana.'
+            },
+            apply: {
+                title: 'Leia e se candidate',
+                body: 'A Entrada traz as melhores primeiro. Em cada vaga, a IA escreve a carta e as respostas com você.'
+            },
+            follow: {
+                title: 'Acompanhe',
+                body: 'Mova cada candidatura e marque uma data para escrever de novo.'
+            }
+        },
+        topics: {
+            interview: 'Treine a entrevista',
+            abroad: 'Trabalhe para uma empresa de fora',
+            companies: 'Mais vagas e empresas',
+            people: 'Comunidades'
+        },
+        links: {
+            sayk: 'Nosso app para treinar entrevista de tech em inglês, em voz alta, no celular. Grátis, para iPhone e Android. Uma vaga daqui também vira treino lá, na aba Candidatar.',
+            handbook: 'Guia gratuito da entrevista inteira: currículo, algoritmos, perguntas comportamentais e negociação.',
+            whiteboards: 'Empresas que entrevistam sem desafio de quadro branco.',
+            dolar: 'Guia gratuito e aberto para quem é da América Latina: inglês, currículo, LinkedIn, onde procurar e a entrevista.',
+            gringa: 'Guia gratuito para devs no Brasil: currículo, onde procurar, o processo seletivo e a burocracia.',
+            product: 'Guia aberto para PM, PO e BA no Brasil.',
+            levels: 'Quanto as empresas pagam, por cargo, nível e lugar. Veja antes de dizer um número.',
+            remoteInTech: 'Diretório de empresas de tecnologia que contratam remoto, mantido pela comunidade.',
+            awesome: 'Lista longa de sites de vagas, artigos e ferramentas de trabalho remoto.',
+            trampar: 'Vagas remotas por e-mail, com uma parte só de vagas pelo mundo.',
+            gringaNews: 'Newsletter com vagas remotas em dólar e dicas para conseguir uma.',
+            heart: 'Comunidade aberta de devs no Brasil, com mentoria, projetos e Discord.',
+            midudev: 'Comunidade de desenvolvimento web em espanhol, no Discord.'
+        },
+        outside: 'Fora o SayK, que é nosso, estes sites são de outras pessoas e podem mudar. O pitjob não ganha nada com eles.'
     },
     answers: {
         title: 'Respostas',

@@ -5,6 +5,11 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## [Unreleased]
 
+- Guides, a new page in the menu: where to start in pitjob, how to
+  practice the interview (SayK included), guides on working for a
+  company abroad, where else to look and communities. It shows what
+  is in your language, in English, and what is for Brazil if you live
+  there.
 - A new job site, ProgramaThor, for who lives in Brazil, and three more
   Vagas BR repositories on GitHub: DevOps, data science and Python.
 - What to paste in your AI app now comes with the whole paths of your

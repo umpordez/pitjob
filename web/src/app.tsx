@@ -1,6 +1,7 @@
 import {
     Archive,
     Bookmark,
+    BookOpen,
     Columns3,
     FileText,
     Footprints,
@@ -40,6 +41,7 @@ import { useStats } from '@/hooks/use-stats';
 import { cn, formatAge, formatAgo } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
 import ChatPage from '@/pages/chat';
+import GuidesPage from '@/pages/guides';
 import HistoryPage from '@/pages/history';
 import HuntPage from '@/pages/hunt';
 import JobsPage from '@/pages/jobs';
@@ -58,6 +60,7 @@ const PAGES = [
     { path: '/profile', Page: ProfilePage },
     { path: '/resume', Page: ResumePage },
     { path: '/answers', Page: AnswersPage },
+    { path: '/guides', Page: GuidesPage },
     { path: '/settings', Page: SettingsPage },
     { path: '/welcome', Page: WelcomePage, narrow: true }
 ];
@@ -224,6 +227,7 @@ function Sidebar() {
             <Item to="/profile" icon={User} label={t('nav.profile')} />
             <Item to="/resume" icon={FileText} label={t('nav.resume')} />
             <Item to="/answers" icon={MessageSquareText} label={t('nav.answers')} />
+            <Item to="/guides" icon={BookOpen} label={t('nav.guides')} />
             <Item to="/settings" icon={Settings} label={t('nav.settings')} />
 
             <div className="flex shrink-0 gap-1 md:mt-auto md:pt-3">
