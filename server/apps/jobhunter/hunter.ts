@@ -215,6 +215,10 @@ export class Hunter {
                 );
             }
         }
+        const old = await this.jobs.archiveOld();
+        if (old) {
+            await say(`Archived ${old} jobs posted over a year ago`);
+        }
         await this.jobs.fillFacts(profile.known);
         if (input.score) {
             await this.score(

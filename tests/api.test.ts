@@ -665,6 +665,37 @@ test('history: what was opened, moved and written about, newest first',
         assert.equal((await call('POST', 'history', gone)).status, 404);
     });
 
+test('old: a job of over a year does not come in, or leaves the inbox',
+    async () => {
+        const jobs = new JobModel(db);
+        const day = (ago: number) =>
+            new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+        const make = (id: string, posted_on: string) => ({
+            ...FOUND, external_id: id, url: `https://old.example/${id}`,
+            title: `Engineer ${id}`, company: 'Oldies', posted_on
+        });
+        assert.equal(await jobs.addFound('ashby:oldies', [
+            make('old-a', day(400)), make('old-b', day(300)), make('old-c', day(301))
+        ]), 2);
+        assert.equal(
+            await jobs.addFound('lever:oldies', [make('old-d', day(400))]), 1
+        );
+        const status = async (id: string) =>
+            (await db('jobs').where({ external_id: id }).first()).status;
+        await db('jobs').whereIn('external_id', ['old-b', 'old-c'])
+            .update({ posted_on: day(400), score: 90 });
+        const { id } = await db('jobs')
+            .where({ external_id: 'old-c' }).first();
+        await db('history').insert({ job_id: id, kind: 'status' });
+        await jobs.archiveOld();
+        assert.equal(await status('old-b'), 'archived');
+        assert.equal(await status('old-c'), 'new');
+        assert.equal(await status('old-d'), 'new');
+        const { dismissed } = await jobs.taste(500);
+        assert.ok(!dismissed.some(line => line.includes('old-b')));
+        await db('jobs').where({ company: 'Oldies' }).delete();
+    });
+
 test('links: a job worth a click is checked a day after it was seen',
     async () => {
         const jobs = new JobModel(db);

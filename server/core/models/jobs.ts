@@ -97,12 +97,17 @@ export interface Score {
 }
 
 const REPOST_DAYS = 14;
+const TOO_OLD_DAYS = 365;
 
 const DAY = 86_400_000;
 const HALF_A_DAY = DAY / 2;
 
 const daysBetween = (from: string, to: string) =>
     (Date.parse(to) - Date.parse(from)) / DAY;
+
+const isTooOld = (source: string, postedOn: string | null) =>
+    !!postedOn && !source.startsWith('lever:')
+    && daysBetween(postedOn, new Date().toISOString()) > TOO_OLD_DAYS;
 
 const today = () => new Date().toDateString();
 
@@ -531,7 +536,10 @@ export class JobModel {
 
         const fresh = found.filter(job => {
             const key = sameAs(job.title, job.company);
-            if (!job.title || urls.has(job.url) || (key && same.has(key))) {
+            if (
+                !job.title || urls.has(job.url) || (key && same.has(key))
+                || isTooOld(source, job.posted_on)
+            ) {
                 return false;
             }
             urls.add(job.url);
@@ -556,6 +564,22 @@ export class JobModel {
             created += rows.length;
         }
         return created;
+    }
+
+    private leftOverAge() {
+        return this.db('jobs').whereNot('source', 'like', 'lever:%')
+            .whereRaw('posted_on < current_date - ?::int', [TOO_OLD_DAYS])
+            .whereNotExists(this.db('history').select('id')
+                .whereRaw('history.job_id = jobs.id')
+                .where({ kind: 'status' }));
+    }
+
+    async archiveOld(): Promise<number> {
+        return this.leftOverAge().where({ status: 'new' }).update({
+            status: 'archived',
+            utc_status_on: this.db.fn.now(),
+            utc_updated_on: this.db.fn.now()
+        });
     }
 
     async seen(
@@ -745,8 +769,8 @@ export class JobModel {
         return {
             liked: (await pick(['saved', 'applied', 'interview', 'offer']))
                 .map(line),
-            dismissed: (await pick(['archived']).where('score', '>=', 55))
-                .map(line)
+            dismissed: (await pick(['archived']).where('score', '>=', 55)
+                .whereNotIn('id', this.leftOverAge().select('id'))).map(line)
         };
     }
 
