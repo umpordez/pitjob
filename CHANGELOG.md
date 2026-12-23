@@ -3,6 +3,16 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.10.1 (2026-12-23)
+
+- A search was leaving good jobs unread. A posting that names only one
+  or two technologies, all yours, counted less than one that names
+  none, and "Fullstack" or "NodeJS" in a title did not count as "Full
+  Stack" or "Node.js". Both are fixed, and the next search reads the
+  jobs that were left out.
+- Less text on the screen: the lines that only repeated what a title or
+  a button already says are gone, in the Inbox and on most pages.
+
 ## 0.10.0 (2026-12-23)
 
 - "Train in SayK", next to every text pitjob writes and your saved
