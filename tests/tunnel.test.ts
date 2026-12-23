@@ -20,6 +20,7 @@ import {
 } from '../server/apps/mcp/ssh.js';
 import { listen } from '../server/apps/shared/http.js';
 import type { Tool } from '../server/core/tools.js';
+import { logged } from './logged.js';
 import { askWith } from './mcp-client.js';
 
 const ADDRESS = 'https://pitjob.example.com';
@@ -175,6 +176,31 @@ test('tunnel: answers to its own address and to no other', async t => {
     assert.equal(
         await statusFor(about, { Origin: 'https://evil.example' }), 403
     );
+});
+
+test('tunnel: the log has the path, never what came with it', async t => {
+    const { all, wait } = logged(t);
+    const { url, question, connect } = await shared(t);
+    const { access_token, refresh_token } = await connect();
+    await wait(3);
+    await fetch(question({ client_id: 'made.up' }));
+    await wait(4);
+    await fetch(`${url}/lost?code=hidden`, {
+        headers: { Authorization: `Bearer ${access_token}` }
+    });
+    assert.deepEqual(await wait(5), [
+        'log [tunnel] POST /register : http=201',
+        'log [tunnel] POST /authorize : http=303',
+        'log [tunnel] POST /token : http=200',
+        'warn [tunnel] GET /authorize : http=401',
+        'warn [tunnel] GET /lost : http=404'
+    ]);
+    const text = all.join('\n');
+    for (const secret of [
+        '?', 'state', 'hidden', CHALLENGE, access_token, refresh_token
+    ]) {
+        assert.ok(!text.includes(secret), secret);
+    }
 });
 
 test('tunnel: reads by default, changes only if the box is checked',
@@ -440,6 +466,33 @@ test('tunnel --via openai: answers each call where it came from',
         assert.equal(of('end').resp_type, 'session_termination_response');
         assert.equal(hints[0], undefined);
         assert.equal(hints[1], 'hint');
+    });
+
+test('tunnel --via openai: each call is a line, without what it took',
+    async t => {
+        const { all, wait } = logged(t);
+        const { open } = await openAi(t, [
+            rpc('list', { id: 1, method: 'tools/list', params: {} }),
+            rpc('call', {
+                id: 2, method: 'tools/call',
+                params: { name: 'look', arguments: { q: 'hidden' } }
+            }),
+            rpc('odd', {
+                id: 3, method: 'tools/call', params: {
+                    name: `a\n\u001b[1m : ${'b'.repeat(200)}`, arguments: {}
+                }
+            }),
+            rpc('late', { id: 4, method: 'ping' },
+                { response_timeout: '0s' })
+        ]);
+        await open();
+        assert.deepEqual([...await wait(4)].sort(), [
+            'log [tunnel] ping : closed',
+            `log [tunnel] tools/call a1m${'b'.repeat(61)} : http=200`,
+            'log [tunnel] tools/call look : http=200',
+            'log [tunnel] tools/list : http=200'
+        ]);
+        assert.ok(!all.join('\n').includes('hidden'));
     });
 
 test('tunnel --via openai: a key that is refused is said so', async t => {

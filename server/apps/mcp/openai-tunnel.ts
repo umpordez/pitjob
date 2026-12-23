@@ -4,6 +4,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { VERSION } from '../../core/root.js';
 import { errorText } from '../../core/util.js';
+import { logRequest } from '../shared/request-log.js';
 import type { Mcp } from './server.js';
 
 const OPENAI = 'https://api.openai.com';
@@ -13,6 +14,7 @@ const POLL_LIMIT = 60_000;
 const CALL_LIMIT = 120_000;
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
+const LONGEST_NAME = 64;
 const HINT = 'X-Tunnel-Shard-Token';
 const REFUSED = [401, 403, 404];
 const TRY_AGAIN = [408, 429, 502, 503, 504];
@@ -34,6 +36,9 @@ const command = z.object({
 
 const batch = z.object({ commands: z.array(z.unknown()) });
 const about = z.object({ name: z.string() });
+const called = z.object({
+    method: z.literal('tools/call'), params: about
+});
 
 type Command = z.infer<typeof command>;
 
@@ -62,6 +67,16 @@ export function limitOf(timeout: string | null | undefined): number {
     return amount === undefined
         ? CALL_LIMIT
         : Math.min(Number(amount) * (UNITS[unit] ?? 1), CALL_LIMIT);
+}
+
+const safeName = (name: string): string =>
+    name.replace(/[^\w./-]/g, '').slice(0, LONGEST_NAME);
+
+function nameOf({ command_type: type, jsonrpc }: Command): string {
+    const { method } = jsonrpc ?? {};
+    const tool = called.safeParse(jsonrpc).data?.params.name;
+    return [typeof method === 'string' ? method : type, tool ?? '']
+        .map(safeName).filter(Boolean).join(' ');
 }
 
 function waitFor(tries: number, response?: Response): number {
@@ -170,7 +185,7 @@ export async function openTunnel(
     async function deliver(
         { request_id, channel, shard_token }: Command, given: Answer,
         signal: AbortSignal
-    ): Promise<void> {
+    ): Promise<boolean> {
         const body = JSON.stringify({
             request_id, ...channel ? { channel } : {}, ...given
         });
@@ -191,22 +206,28 @@ export async function openTunnel(
                     console.error('[tunnel] OpenAI refused an answer: '
                         + `${response.status}`);
                 }
-                return;
+                return response.ok;
             }
             await sleep(waitFor(tries, response), undefined, { signal });
         }
     }
 
     async function work(one: Command, until: AbortSignal): Promise<void> {
+        const since = performance.now();
         const asked = one.jsonrpc?.id;
-        const given = await answer(one, until).catch(err => {
+        let status: number | undefined;
+        try {
+            const given = await answer(one, until).catch(err => {
+                until.throwIfAborted();
+                console.error('[tunnel] a call failed:', errorText(err));
+                return asked === undefined ? undefined : failed(asked);
+            });
             until.throwIfAborted();
-            console.error('[tunnel] a call failed:', errorText(err));
-            return asked === undefined ? undefined : failed(asked);
-        });
-        until.throwIfAborted();
-        if (given) {
-            await deliver(one, given, until);
+            if (given && await deliver(one, given, until)) {
+                status = given.resp_code;
+            }
+        } finally {
+            logRequest('tunnel', nameOf(one), { status, since });
         }
     }
 
@@ -218,6 +239,9 @@ export async function openTunnel(
         }
         const limit = limitOf(one.response_timeout);
         if (limit <= 0) {
+            logRequest('tunnel', nameOf(one), {
+                status: undefined, since: performance.now()
+            });
             return;
         }
         const until = AbortSignal.any([

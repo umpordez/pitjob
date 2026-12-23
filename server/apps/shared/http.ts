@@ -5,6 +5,7 @@ import express, {
 } from 'express';
 import { prettifyError, ZodError } from 'zod';
 import { HttpError } from '../../core/errors.js';
+import { requestLogger, routeOf, type Area } from './request-log.js';
 
 const HERE = ['localhost', '127.0.0.1'];
 const READS = ['GET', 'HEAD', 'OPTIONS'];
@@ -48,7 +49,7 @@ function onlyHere(anyLocalPage: boolean, guests?: Guests): RequestHandler {
 }
 
 export function makeApp(
-    { limit = '2mb', anyLocalPage = false, guests }: {
+    area: Area, { limit = '2mb', anyLocalPage = false, guests }: {
         limit?: string;
         anyLocalPage?: boolean;
         guests?: Guests;
@@ -56,6 +57,7 @@ export function makeApp(
 ): Express {
     const app = express();
     app.disable('x-powered-by');
+    app.use(requestLogger(area));
     app.use(onlyHere(anyLocalPage, guests));
     if (guests) {
         app.use(guests.door);
@@ -79,16 +81,18 @@ function toHttpError(err: unknown): HttpError {
         : new HttpError('internal', 500);
 }
 
-export function handleError(app: string): ErrorRequestHandler {
+export function handleError(area: Area): ErrorRequestHandler {
     return (err, req, res, _next) => {
         const { code, status, detail } = toHttpError(err);
-        const route = `[${app}] ${req.method} ${req.originalUrl}`;
+        const route = `[${area}] ${routeOf(area, req)}`;
         if (status === 500) {
             console.error(route, err);
         } else {
             const reason = err instanceof ZodError
                 ? prettifyError(err)
-                : (err as Error).message;
+                : err instanceof SyntaxError
+                    ? 'the body is not JSON'
+                    : (err as Error).message;
             console.warn(`${route}: ${reason}`);
         }
         res.status(status).json({ ok: false, code, detail });

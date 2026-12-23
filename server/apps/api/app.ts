@@ -21,7 +21,7 @@ import { statsRoutes } from './routes/stats.js';
 export function makeApi(
     db: Knex, jobhunter: Jobhunter, url?: string
 ): Express {
-    const app = makeApp();
+    const app = makeApp('api');
 
     app.use('/api/jobs', jobRoutes(db));
     app.use('/api/profile', profileRoutes(db));

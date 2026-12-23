@@ -25,7 +25,7 @@ export function makeJobhunter(db: Knex, { hunter, quit }: {
     hunter: Hunter;
     quit?: () => void;
 }): Express {
-    const app = makeApp();
+    const app = makeApp('jobhunter');
     const settings = new SettingsModel(db);
     const build = currentBuild();
 

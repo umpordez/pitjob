@@ -197,8 +197,10 @@ a `.env` file ([.env.sample](./.env.sample) has them all; the services
 read `~/.config/pitjob/env`). A variable the shell already has wins
 over the file, and a key saved in Settings wins over both. Two
 databases open at once need two `JOBHUNTER_HTTP_PORT`. `DEBUG=1` shows
-the whole error when the command fails. `PITJOB_NO_UPDATE_CHECK=1`
-turns off the daily check for a newer version.
+the whole error when the command fails, and logs also the requests
+that are quiet: the health checks and the files of a page.
+`PITJOB_NO_UPDATE_CHECK=1` turns off the daily check for a newer
+version.
 
 ## Working on the code
 
@@ -238,7 +240,7 @@ server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API
 server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
-server/apps/shared/     who gets in, errors, the jobhunter keeper
+server/apps/shared/     who gets in, request log, errors, the keeper
 server/core/            env, config, db, prompts, tools, scoring
 server/core/models/     the only place with queries (Knex)
 server/core/ai/         one file per AI; index.ts picks one

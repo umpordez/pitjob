@@ -27,7 +27,7 @@ const guestsOf = (share: Share): Guests => ({
 export function makeMcpHttp(
     mcp: Mcp, health: () => Promise<object>
 ): Express {
-    const app = makeApp({ limit: '16mb', anyLocalPage: true });
+    const app = makeApp('mcp', { limit: '16mb', anyLocalPage: true });
     const handle = handlerOf(mcp);
 
     app.get('/health', async (_req, res) => {
@@ -44,7 +44,9 @@ export function makeMcpHttp(
 export function makeShareHttp(
     { reads, all }: { reads: Mcp; all: Mcp }, share: Share
 ): Express {
-    const app = makeApp({ limit: '16mb', guests: guestsOf(share) });
+    const app = makeApp('tunnel', {
+        limit: '16mb', guests: guestsOf(share)
+    });
     const handleReads = handlerOf(reads);
     const handleAll = handlerOf(all);
 

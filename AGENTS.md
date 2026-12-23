@@ -176,6 +176,9 @@ and its texts under `settings` in i18n.
   in `apps/shared/http.ts`). That is what protects the data without a
   login: don't open it to the network, don't enable CORS, and don't
   add a route outside `makeApp`.
+- `makeApp` logs one line per request (`apps/shared/request-log.ts`):
+  never a body, a header or a key, and for `mcp` and `tunnel` only the
+  path, since the query of `/authorize` is private.
 - Only `pitjob tunnel` is reached from outside. There every call to
   `/mcp` needs a token (`apps/mcp/door.ts`), also when the `Host` says
   localhost: a tunnel can send any `Host`. With `--via openai` nothing
