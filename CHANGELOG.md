@@ -3,7 +3,7 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
-## Unreleased
+## 0.10.0 (2026-12-23)
 
 - "Train in SayK", next to every text pitjob writes and your saved
   answers: the AI turns it into questions, sentences, Sprint lines,
