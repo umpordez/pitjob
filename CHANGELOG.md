@@ -3,6 +3,11 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.15.1 (2026-12-23)
+
+- A job that is gone from InHire is marked as inactive by itself. Its
+  page still opens there, so pitjob did not notice.
+
 ## 0.15.0 (2026-12-23)
 
 - Mark a job as inactive when its posting is gone and pitjob did not
