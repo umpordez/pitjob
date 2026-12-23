@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.16.0 (2026-12-23)
+
+- A job shows how its company interviews, when it is one of the over
+  700 in Hiring Without Whiteboards: a take home, a talk, pairing. The
+  list is read once a day.
+
 ## 0.15.1 (2026-12-23)
 
 - A job that is gone from InHire is marked as inactive by itself. Its
