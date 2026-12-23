@@ -121,7 +121,11 @@ const ptBR: Messages = {
         undated: 'Sem data',
         cold: 'Mais de um mês',
         ghost: 'Duvidosa',
-        closed: 'Fechada'
+        closed: 'Inativa'
+    },
+    postings: {
+        open: 'Ativas',
+        closed: 'Inativas'
     },
     heatWhy: {
         first_week: 'Na primeira semana: a maioria se candidata nos primeiros dias',
@@ -277,7 +281,7 @@ const ptBR: Messages = {
         aboutMine: 'Você já trabalhou nessa área'
     },
     fit: {
-        closed: 'Não está mais no site da empresa',
+        closed: 'Não recebe mais candidaturas',
         howToApply: 'Como se candidatar',
         requires: 'O que ela exige',
         close: 'perto',
@@ -295,6 +299,7 @@ const ptBR: Messages = {
         favorites: 'Favoritas',
         scoreFrom: 'Nota {{score}} ou mais',
         groups: {
+            posting: 'Anúncio',
             heat: 'Publicada',
             score: 'Nota',
             skill: 'Tecnologia',
@@ -500,6 +505,8 @@ const ptBR: Messages = {
         linkBoard: 'Este link é a cópia de um site de vagas. Procure nele o link da própria empresa.',
         linkAgency: 'Publicada por uma consultoria. O cliente pode ser outra empresa.',
         markApplied: 'Já me candidatei',
+        markClosed: 'Marcar como inativa',
+        markOpen: 'Marcar como ativa',
         appliedHere: 'Você se candidatou aqui em {{date}}: {{title}}',
         tracking: 'Acompanhamento',
         notScoredHint: 'A IA lê o anúncio e compara com o seu perfil. Leva uns 30 segundos.',
@@ -705,6 +712,7 @@ const ptBR: Messages = {
             all: 'Tudo',
             clicks: 'Abertas',
             moves: 'Movidas',
+            closed: 'Inativas',
             work: 'Escritas e pesquisadas'
         },
         kinds: {
@@ -713,6 +721,8 @@ const ptBR: Messages = {
             status: 'Moveu de {{from}} pra {{to}}',
             favorite: 'Marcou como favorita',
             unfavorite: 'Tirou das favoritas',
+            closed: 'Marcou o anúncio como inativo',
+            reopened: 'Marcou o anúncio como ativo de novo',
             wrote: 'Mandou escrever: {{text}}',
             researched: 'Pesquisou a empresa',
             practice: 'Mandou montar o treino para o SayK',

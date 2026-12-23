@@ -103,6 +103,15 @@ export class Work {
         return { before, after };
     }
 
+    async setClosed(id: string, closed: boolean): Promise<Job> {
+        const before = await this.jobs.get(id);
+        const after = await this.jobs.setClosed(id, closed);
+        if (!!before.utc_closed_on !== closed) {
+            await this.history.add(id, 'closed', { on: closed });
+        }
+        return after;
+    }
+
     async changeProfile(changes: Partial<ProfileInput>): Promise<Profile> {
         const profile = await this.profiles.update(changes);
         await this.jobs.rematch(profile.known);

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import {
     ArrowRight,
+    Ban,
     ExternalLink,
     Globe,
     ListChecks,
@@ -26,7 +27,8 @@ const ICONS: Record<HistoryKind, LucideIcon> = {
     added: Plus,
     practice: Mic,
     practiced: ListChecks,
-    replied: Mail
+    replied: Mail,
+    closed: Ban
 };
 
 function entryText(t: TFunction, entry: HistoryEntry): string {
@@ -43,6 +45,8 @@ function entryText(t: TFunction, entry: HistoryEntry): string {
             });
         case 'favorite':
             return t(`history.kinds.${entry.detail.on ? 'favorite' : 'unfavorite'}`);
+        case 'closed':
+            return t(`history.kinds.${entry.detail.on ? 'closed' : 'reopened'}`);
         case 'wrote':
             return t('history.kinds.wrote', {
                 text: t(`kit.texts.${entry.detail.text}`)

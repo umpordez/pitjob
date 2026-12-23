@@ -63,6 +63,14 @@ export function useDeleteJob() {
     });
 }
 
+export function useCloseJob() {
+    return useMutation({
+        mutationFn: ({ id, closed }: { id: string; closed: boolean }) =>
+            fetchApi<{ job: Job }>(`jobs/${id}/closed`, { closed }, 'POST'),
+        onSuccess: refresh
+    });
+}
+
 export function useScoreJob() {
     return useMutation({
         mutationFn: (id: string) =>

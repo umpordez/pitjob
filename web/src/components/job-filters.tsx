@@ -7,19 +7,21 @@ import { cn } from '@/lib/utils';
 import type { Contract, Hirer, Region, Seniority } from '@shared/facts';
 import {
     HEATS,
+    POSTINGS,
     type Eligible,
     type Facet,
     type Heat,
     type JobFilters,
     type JobPage,
+    type Posting,
     type Remote
 } from '@shared/jobs';
 
 export type Picked = Pick<JobFilters,
     | 'heat' | 'skill' | 'area' | 'region' | 'remote' | 'contract' | 'seniority' | 'hirer'
-    | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite'>;
+    | 'eligible' | 'source' | 'tag' | 'minScore' | 'favorite' | 'posting'>;
 
-type Group = Exclude<keyof Picked, 'minScore' | 'favorite'>;
+type Group = Exclude<keyof Picked, 'minScore' | 'favorite' | 'posting'>;
 
 interface FacetList {
     key: Group;
@@ -52,6 +54,8 @@ function useLabel() {
                 return t('filters.scoreFrom', { score: value });
             case 'favorite':
                 return t('filters.favorites');
+            case 'posting':
+                return t(`postings.${value as Posting}`);
             case 'heat':
                 return t(`heats.${value as Heat}`);
             case 'region':
@@ -174,6 +178,17 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
                             >
                                 {t('filters.favorites')}
                             </Toggle>
+                        </FacetGroup>
+                        <FacetGroup title={t('filters.groups.posting')}>
+                            {POSTINGS.map(posting => (
+                                <Toggle
+                                    key={posting}
+                                    on={picked.posting === posting}
+                                    onClick={() => toggle('posting', posting)}
+                                >
+                                    {label('posting', posting)}
+                                </Toggle>
+                            ))}
                         </FacetGroup>
                         {GROUPS.map(renderGroup)}
                     </div>

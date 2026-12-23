@@ -3,7 +3,7 @@ import type { ReplyKind } from './replies.js';
 
 export const HISTORY_KINDS = [
     'opened', 'site', 'status', 'favorite', 'wrote', 'researched', 'added',
-    'practice', 'practiced', 'replied'
+    'practice', 'practiced', 'replied', 'closed'
 ] as const;
 
 export type HistoryKind = typeof HISTORY_KINDS[number];
@@ -13,6 +13,7 @@ export const CLICKS = ['opened', 'site'] as const;
 export const HISTORY_GROUPS = {
     clicks: CLICKS,
     moves: ['status', 'favorite', 'added', 'replied'],
+    closed: ['closed'],
     work: ['wrote', 'researched', 'practice', 'practiced']
 } as const satisfies Record<string, readonly HistoryKind[]>;
 
@@ -43,7 +44,7 @@ export interface ReplyDetail {
 type What =
     | { kind: typeof CLICKS[number]; detail: { url: string } }
     | { kind: 'status'; detail: { from: Status; to: Status } }
-    | { kind: 'favorite'; detail: { on: boolean } }
+    | { kind: 'favorite' | 'closed'; detail: { on: boolean } }
     | { kind: 'wrote'; detail: { text: KitText } }
     | { kind: 'replied'; detail: ReplyDetail }
     | {

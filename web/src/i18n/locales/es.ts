@@ -121,7 +121,11 @@ const es: Messages = {
         undated: 'Sin fecha',
         cold: 'Más de un mes',
         ghost: 'Dudoso',
-        closed: 'Cerrado'
+        closed: 'Inactivo'
+    },
+    postings: {
+        open: 'Activos',
+        closed: 'Inactivos'
     },
     heatWhy: {
         first_week: 'En su primera semana: la mayoría se postula en los primeros días',
@@ -277,7 +281,7 @@ const es: Messages = {
         aboutMine: 'Ya trabajaste en esta área'
     },
     fit: {
-        closed: 'Ya no está en el sitio de la empresa',
+        closed: 'Ya no recibe postulaciones',
         howToApply: 'Cómo postularse',
         requires: 'Lo que exige',
         close: 'cerca',
@@ -295,6 +299,7 @@ const es: Messages = {
         favorites: 'Favoritos',
         scoreFrom: 'Puntaje {{score}} o más',
         groups: {
+            posting: 'Anuncio',
             heat: 'Publicado',
             score: 'Puntaje',
             skill: 'Tecnología',
@@ -500,6 +505,8 @@ const es: Messages = {
         linkBoard: 'Este enlace es la copia de un sitio de empleos. Busca ahí el enlace de la propia empresa.',
         linkAgency: 'Publicado por una consultora. El cliente puede ser otra empresa.',
         markApplied: 'Ya me postulé',
+        markClosed: 'Marcar como inactivo',
+        markOpen: 'Marcar como activo',
         appliedHere: 'Te postulaste aquí el {{date}}: {{title}}',
         tracking: 'Seguimiento',
         notScoredHint: 'La IA lee el anuncio y lo compara con tu perfil. Medio minuto, más o menos.',
@@ -705,6 +712,7 @@ const es: Messages = {
             all: 'Todo',
             clicks: 'Abiertos',
             moves: 'Movidos',
+            closed: 'Inactivos',
             work: 'Escritos e investigados'
         },
         kinds: {
@@ -713,6 +721,8 @@ const es: Messages = {
             status: 'Moviste de {{from}} a {{to}}',
             favorite: 'Marcaste como favorito',
             unfavorite: 'Quitaste de favoritos',
+            closed: 'Marcaste el anuncio como inactivo',
+            reopened: 'Marcaste el anuncio como activo de nuevo',
             wrote: 'Mandaste escribir: {{text}}',
             researched: 'Investigaste la empresa',
             practice: 'Mandaste armar la práctica para SayK',

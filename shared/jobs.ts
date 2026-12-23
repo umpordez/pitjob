@@ -37,6 +37,10 @@ export const HEATS = ['hot', 'warm', 'undated', 'cold', 'ghost'] as const;
 
 export type Heat = typeof HEATS[number];
 
+export const POSTINGS = ['open', 'closed'] as const;
+
+export type Posting = typeof POSTINGS[number];
+
 export const SORTS = ['score', 'newest'] as const;
 
 export type Sort = typeof SORTS[number];
@@ -135,6 +139,7 @@ export interface JobFilters {
     skill?: string;
     area?: string;
     heat?: Heat;
+    posting?: Posting;
     region?: Region;
     seniority?: Seniority;
     contract?: Contract;

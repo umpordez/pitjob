@@ -717,6 +717,46 @@ test('links: a job worth a click is checked a day after it was seen',
         assert.ok(!await waiting());
     });
 
+test('closed by hand: stays closed while the board still lists it',
+    async () => {
+        const jobs = new JobModel(db);
+        const source = 'greenhouse:dead';
+        const found = {
+            ...FOUND, external_id: 'dead-1', url: 'https://dead.example/1',
+            title: 'Dead Engineer', company: 'Dead Inc',
+            posted_on: '2026-12-01'
+        };
+        await jobs.addFound(source, [found]);
+        const { id } = await db('jobs').where({ source }).first();
+        const mark = (body: object) => call('POST', `jobs/${id}/closed`, body);
+        const isClosed = async () => !!(await jobs.get(id)).utc_closed_on;
+
+        const { data } = await mark({ closed: true });
+        assert.ok(data.job.utc_closed_on);
+        assert.equal(data.job.status, 'new');
+        const listed = async (posting: string) => (await call(
+            'GET', `jobs?search=Dead+Inc&posting=${posting}`
+        )).data.total;
+        assert.equal(await listed('closed'), 1);
+        assert.equal(await listed('open'), 0);
+        await mark({ closed: true });
+        const { data: past } = await call('GET', 'history?group=closed');
+        assert.equal(past.total, 1);
+        assert.deepEqual(past.rows[0].detail, { on: true });
+        await jobs.seen(source, [{ ...found, posted_on: '2026-12-20' }], true);
+        assert.ok(await isClosed());
+
+        await mark({ closed: false });
+        assert.ok(!await isClosed());
+
+        await mark({ closed: true });
+        await jobs.seen(source, [{ ...found, external_id: 'dead-2' }], true);
+        assert.ok(!await isClosed());
+
+        assert.equal((await mark({})).status, 400);
+        await db('jobs').where({ source }).delete();
+    });
+
 test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
     async () => {
         const { id: database } = await new SettingsModel(db).get();

@@ -119,7 +119,11 @@ export default {
         undated: 'No date',
         cold: 'Over a month',
         ghost: 'Doubtful',
-        closed: 'Closed'
+        closed: 'Inactive'
+    },
+    postings: {
+        open: 'Active',
+        closed: 'Inactive'
     },
     heatWhy: {
         first_week: 'In its first week: most people apply in the first days',
@@ -275,7 +279,7 @@ export default {
         aboutMine: 'You have worked in this area'
     },
     fit: {
-        closed: 'No longer on the company\'s board',
+        closed: 'No longer taking applications',
         howToApply: 'How to apply',
         requires: 'What it requires',
         close: 'close',
@@ -293,6 +297,7 @@ export default {
         favorites: 'Favorites',
         scoreFrom: 'Score {{score}} or more',
         groups: {
+            posting: 'Posting',
             heat: 'Posted',
             score: 'Score',
             skill: 'Skill',
@@ -498,6 +503,8 @@ export default {
         linkBoard: 'This link is a job board\'s copy. Look for the company\'s own link there.',
         linkAgency: 'Posted by a staffing firm. The client may be another company.',
         markApplied: 'I applied',
+        markClosed: 'Mark as inactive',
+        markOpen: 'Mark as active',
         appliedHere: 'You applied here on {{date}}: {{title}}',
         tracking: 'Tracking',
         notScoredHint: 'The AI reads the posting against your profile. About half a minute.',
@@ -703,6 +710,7 @@ export default {
             all: 'Everything',
             clicks: 'Opened',
             moves: 'Moved',
+            closed: 'Inactive',
             work: 'Written and looked up'
         },
         kinds: {
@@ -711,6 +719,8 @@ export default {
             status: 'Moved from {{from}} to {{to}}',
             favorite: 'Made a favorite',
             unfavorite: 'No longer a favorite',
+            closed: 'Marked the posting as inactive',
+            reopened: 'Marked the posting as active again',
             wrote: 'Had it written: {{text}}',
             researched: 'Looked the company up',
             practice: 'Had the practice for SayK made',

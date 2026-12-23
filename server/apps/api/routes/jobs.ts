@@ -10,6 +10,7 @@ import {
     HEATS,
     KIT_TEXTS,
     PILES,
+    POSTINGS,
     REMOTE,
     SORTS,
     STATUSES
@@ -53,6 +54,7 @@ const filters = z.object({
     skill: z.string().max(40).optional(),
     area: z.string().max(40).optional(),
     heat: z.enum(HEATS).optional(),
+    posting: z.enum(POSTINGS).optional(),
     region: z.enum(REGIONS).optional(),
     seniority: z.enum(SENIORITIES).optional(),
     contract: z.enum(CONTRACTS).optional(),
@@ -83,6 +85,8 @@ function csvCell(value: unknown): string {
 }
 
 const fromUrl = z.object({ url: z.url({ protocol: /^https?$/ }) });
+
+const closedInput = z.object({ closed: z.boolean() });
 
 const draftInput = z.object({
     kind: z.enum(DRAFTS),
@@ -152,6 +156,12 @@ export function jobRoutes(db: Knex): Router {
     router.delete('/:id', async (req, res) => {
         await jobs.remove(params.parse(req.params).id);
         res.json({ ok: true });
+    });
+
+    router.post('/:id/closed', async (req, res) => {
+        const { id } = params.parse(req.params);
+        const { closed } = closedInput.parse(req.body);
+        res.json({ ok: true, job: await work.setClosed(id, closed) });
     });
 
     router.post('/:id/score', async (req, res) => {

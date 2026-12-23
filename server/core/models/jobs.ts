@@ -232,6 +232,12 @@ export class JobModel {
                     query.where(column, value);
                 }
             }
+            if (filters.posting === 'open') {
+                query.whereNull('utc_closed_on');
+            }
+            if (filters.posting === 'closed') {
+                query.whereNotNull('utc_closed_on');
+            }
             if (minScore) {
                 query.where('score', '>=', minScore);
             }
@@ -588,10 +594,12 @@ export class JobModel {
         if (!found.length) {
             return;
         }
-        const saved = await this.db<Job & { board: string }>('jobs')
+        const saved = await this.db<Job & {
+            board: string; closed_by_hand: boolean;
+        }>('jobs')
             .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
-                'reposts', 'utc_closed_on', 'utc_missing_on',
+                'reposts', 'utc_closed_on', 'closed_by_hand', 'utc_missing_on',
                 'first_posted_on', 'pool', 'board', 'company_site', 'via');
         const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
@@ -616,6 +624,10 @@ export class JobModel {
                 }
                 continue;
             }
+            if (same && job.closed_by_hand) {
+                unchanged.push(job.id);
+                continue;
+            }
             const newer = !!now.posted_on && !!job.posted_on
                 && daysBetween(job.posted_on, now.posted_on) >= REPOST_DAYS;
             const unnamed = job.company !== now.company
@@ -637,6 +649,7 @@ export class JobModel {
             await this.db('jobs').where({ id: job.id }).update({
                 utc_last_seen_on: this.db.fn.now(),
                 utc_closed_on: null,
+                closed_by_hand: false,
                 utc_missing_on: null,
                 pool: !!now.pool,
                 company_site: site,
@@ -898,6 +911,19 @@ export class JobModel {
             utc_link_checked_on: this.db.fn.now(),
             ...isGone && { utc_closed_on: this.db.fn.now() }
         });
+    }
+
+    async setClosed(id: string, closed: boolean): Promise<Job> {
+        const [job] = await this.db('jobs').where({ id }).update({
+            utc_closed_on: closed ? this.db.fn.now() : null,
+            closed_by_hand: closed,
+            utc_missing_on: null,
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
     }
 
     async saveResearch(id: string, { hirer, client, angles }: {

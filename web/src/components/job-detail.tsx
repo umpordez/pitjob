@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { ArrowLeft, Check, ExternalLink, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, Ban, Check, ExternalLink, RotateCcw, Sparkles, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ApplyTab, MESSAGE_ID } from '@/components/job-apply';
 import { isDue } from '@/components/job-facts';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant } from '@/hooks/use-assistant';
 import { clicked } from '@/hooks/use-history';
-import { useJob, useSaveJob } from '@/hooks/use-jobs';
+import { useCloseJob, useJob, useSaveJob } from '@/hooks/use-jobs';
 import { useNow } from '@/hooks/use-now';
 import {
     cn,
@@ -93,6 +93,8 @@ function Detail({
     const now = useNow();
     const opened = history.find(({ kind }) => kind === 'opened');
     const save = useSaveJob();
+    const close = useCloseJob();
+    const closed = !!job.utc_closed_on;
     const { setOpen, leaveOut } = useAssistant();
     const link = linkTo(job.url);
 
@@ -128,6 +130,11 @@ function Detail({
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl font-semibold leading-tight md:text-2xl">
                             {job.title}
+                            {closed && (
+                                <span className="ml-2 inline-block rounded bg-destructive/10 px-2 py-0.5 align-middle text-sm font-medium text-destructive">
+                                    {t('heats.closed')}
+                                </span>
+                            )}
                         </h2>
                         <p className="mt-1">
                             {employerOf(job).name}
@@ -235,6 +242,16 @@ function Detail({
                             {t('jobs.markApplied')}
                         </Button>
                     )}
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-muted-foreground"
+                        disabled={close.isPending}
+                        onClick={() => close.mutate({ id: job.id, closed: !closed })}
+                    >
+                        {closed ? <RotateCcw /> : <Ban />}
+                        {t(closed ? 'jobs.markOpen' : 'jobs.markClosed')}
+                    </Button>
                 </div>
 
                 <FollowUp job={job} onWrite={writeFollowUp} />
