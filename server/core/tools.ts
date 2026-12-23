@@ -60,7 +60,8 @@ const NEXT: Partial<Record<ErrorCode, string>> = {
     notFound: 'Ids come from find_jobs, never from memory: call it first',
     invalid: 'The input does not have the shape this tool takes',
     noAi: 'pitjob has no AI set up: the person picks one in its Settings. '
-        + 'A text you write yourself can be kept with save_draft',
+        + 'A text you write yourself can be kept with save_draft, '
+        + 'and practice_request is for a practice you write',
     aiFailed: 'The AI of pitjob did not answer well. Try once more, or do '
         + 'without it',
     busy: 'A search is already running: last_hunts says how it goes',
@@ -430,7 +431,8 @@ export function makeTools(
                 + 'practice went, null until practice_report reads one. '
                 + '`refresh` makes another pack, and the report goes. '
                 + 'The person takes the file to the phone from the '
-                + 'Apply tab of the job.',
+                + 'Apply tab of the job, or you give them the `pack` as '
+                + 'it is, whole, as a file ending in .sayk.',
             changes: true,
             input: z.object({ id, refresh: z.boolean().default(false) }),
             run: ({ id: one, refresh }, signal) =>
@@ -453,6 +455,20 @@ export function makeTools(
             detail: ({ want }) => want.slice(0, 80),
             run: async (input, signal) =>
                 ({ set: await work.practiceSet(input, signal) })
+        }),
+        tool({
+            name: 'practice_request',
+            about: 'The same things to train in SayK as practice_set, for '
+                + 'you to write instead of the AI of pitjob: free, and it '
+                + 'works when pitjob has no AI. Gives the `request`: who '
+                + 'the person is, their saved answers, the job or the text, '
+                + 'the rules and the JSON shape. Follow it, and give the '
+                + 'person the JSON as a file ending in .sayk or as a text '
+                + 'to copy: they import it in SayK.',
+            input: practiceSetInput,
+            detail: ({ want }) => want.slice(0, 80),
+            run: async input =>
+                ({ request: await work.practiceRequest(input) })
         }),
         tool({
             name: 'practice_report',

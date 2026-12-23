@@ -3,6 +3,19 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## Unreleased
+
+- Train in SayK with any assistant: copy a request filled with the job
+  or the text, your resume and your saved answers, paste it in ChatGPT,
+  Claude or another, and SayK imports what it answers. It works with no
+  AI set up in pitjob, and your AI app over MCP can write it too.
+- Before you download or copy a practice, open each part and leave out
+  what you do not want. The practice of a whole interview can now be
+  copied too, and each saved answer has its own button in Answers.
+- An interview made for SayK could have a sample answer too short for
+  it, and then SayK refused the whole file. Those are left out. A file
+  you already have that SayK refuses needs "Make another".
+
 ## 0.11.0 (2026-12-23)
 
 - `pitjob tunnel`: use your pitjob from ChatGPT and claude.ai in the

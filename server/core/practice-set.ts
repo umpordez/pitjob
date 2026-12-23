@@ -10,7 +10,9 @@ import {
 import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
-import { cut, kebab, keyPhrasesOf, words } from './practice.js';
+import {
+    cut, isSpeakable, kebab, keyPhrasesOf, words
+} from './practice.js';
 import { practiceSetAnswer, practiceSetPrompt } from './prompts.js';
 
 const LONG = 1600;
@@ -34,7 +36,8 @@ export function toSet(
             const { key_phrases, seconds, ...question } = asked;
             const sample = cut(question.sample, LONG);
             const keyPhrases = keyPhrasesOf(key_phrases, sample);
-            return keyPhrases.length < 2 || words(sample).length < 30
+            return keyPhrases.length < 2 || !isSpeakable(sample)
+                || !question.text.trim()
                 ? []
                 : [{
                     ...question, sample, keyPhrases,
@@ -52,12 +55,14 @@ export function toSet(
                 ? [{ frames, slots }] : [];
         }),
         mistakes: only('mistakes', made.mistakes)
-            .filter(({ wrong, right }) => {
+            .filter(({ wrong, right, why }) => {
                 const size = words(wrong).length;
-                return size > 1 && size < 9
+                return size > 1 && size < 9 && right.trim() && why.trim()
                     && !right.toLowerCase().includes(wrong.toLowerCase());
             }),
         sounds: only('sounds', made.sounds)
+            .filter(({ word, say_like, tip }) =>
+                word.trim() && say_like.trim() && tip.trim())
             .map(({ say_like, ...sound }) => ({ ...sound, sayLike: say_like }))
     });
     if (!set.success) {

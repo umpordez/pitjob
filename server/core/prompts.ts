@@ -13,7 +13,9 @@ import type { About } from '../../shared/company.js';
 import {
     SET_CATEGORIES,
     SET_LEVELS,
+    SET_PARTS,
     TRACKS,
+    type PracticeSet,
     type PracticeSetInput
 } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
@@ -1001,7 +1003,8 @@ export const practiceSetAnswer = z.object({
 
 export function practiceSetPrompt(
     profile: Profile, answers: Answer[], job: Job | null,
-    { want, text, parts }: PracticeSetInput, locale: Locale
+    { want, text, parts }: PracticeSetInput, locale: Locale,
+    names = { keyPhrases: 'key_phrases', sayLike: 'say_like' }
 ): string {
     const theirs = LANGUAGES[locale].inEnglish;
     return `A person practices tech interviews in English, out loud, with
@@ -1023,7 +1026,7 @@ Make only these parts, and [] for the others: ${parts.join(', ')}.
   - hint: what a good answer of theirs covers, in ${theirs}.
   - sample: their answer in English, first person, 60 to 150 words, as
     someone speaks: short sentences, plain words, contractions.
-  - key_phrases: 3 to 5 expressions of 1 to 3 words, copied letter by
+  - ${names.keyPhrases}: 3 to 5 expressions of 1 to 3 words, copied letter by
     letter from the sample. A program drops the ones that are not there.
   - seconds: from 45 to 180.
 - phrases: 15 to 25 English sentences of 12 words at most, ready to use,
@@ -1035,11 +1038,79 @@ Make only these parts, and [] for the others: ${parts.join(', ')}.
   subjects. wrong: 2 to 8 English words that are always wrong. right:
   how to say it, without the wrong words in it. why: in ${theirs}.
 - sounds: 6 to 12 English words of these subjects that a speaker of
-  ${theirs} says wrong. say_like: how it sounds, spelled for them, with
+  ${theirs} says wrong. ${names.sayLike}: how it sounds, spelled for them, with
   the strong part in capitals. tip: in ${theirs}.
 
 Never invent experience. A sample tells only what is above: no
 employer, number, tool or result that is not there.`;
+}
+
+export const SET_EXAMPLE: PracticeSet = {
+    kind: 'sayk-set',
+    version: 1,
+    id: 'payments-interview',
+    title: 'Payments interview',
+    about: 'Questions and lines for a payments team.',
+    questions: [{
+        track: 'technical',
+        level: 'senior',
+        text: 'How do you avoid charging a customer twice?',
+        hint: 'The key first, then what happens on a timeout.',
+        keyPhrases: ['idempotency key', 'retry', 'unique constraint'],
+        sample: 'Every request carries an idempotency key that the client '
+            + 'creates once. I save it with a unique constraint, so a retry '
+            + 'finds the first result instead of charging again. If the '
+            + 'provider times out, I ask for the status before I do '
+            + 'anything else.',
+        seconds: 90
+    }],
+    phrases: [{
+        category: 'backend',
+        text: 'Let me check the payment status first.',
+        meaning: 'I look before I act.'
+    }],
+    sprint: [{
+        frames: ['We need to handle {x}.', 'I worked on {x} last year.'],
+        slots: ['refunds', 'chargebacks', 'failed payments']
+    }],
+    mistakes: [{
+        wrong: 'do a payment',
+        right: 'make a payment',
+        why: 'In English a payment is made.'
+    }],
+    sounds: [{
+        word: 'receipt',
+        sayLike: 'ri-SEET',
+        ipa: '/rɪˈsiːt/',
+        tip: 'The p is silent.'
+    }]
+};
+
+export function practiceRequest(
+    profile: Profile, answers: Answer[], job: Job | null,
+    input: PracticeSetInput, locale: Locale
+): string {
+    const left = SET_PARTS.filter(part => !input.parts.includes(part));
+    const example = {
+        ...SET_EXAMPLE, ...Object.fromEntries(left.map(part => [part, []]))
+    };
+    return `Make a practice set for SayK, an app where I practice tech
+interviews in English, out loud. I am the person described below.
+
+${practiceSetPrompt(profile, answers, job, input, locale, {
+    keyPhrases: 'keyPhrases', sayLike: 'sayLike'
+})}
+
+Answer with one JSON object in a code block and nothing else, whole,
+with no comments in it. This is the shape, about another subject:
+
+${JSON.stringify(example, null, 2)}
+
+- id: up to 6 lowercase words with hyphens, for this subject. SayK
+  replaces a set it has with the same id.
+- track: ${TRACKS.join(', ')}.
+- category: ${SET_CATEGORIES.join(', ')}.
+- level: ${SET_LEVELS.join(', ')}.`;
 }
 
 export function draftPrompt(
@@ -1338,7 +1409,8 @@ itself. You work on it through these tools.
 - practice_pack makes the interview of a job to practice out loud in
   SayK, an app on the phone; practice_report reads how that went.
   practice_set makes words, sentences, sounds or questions to train
-  there, about anything, also from a text you wrote.
+  there, about anything, also from a text you wrote. To write them
+  yourself, or when pitjob has no AI, practice_request.
 - No jobs at all and an empty profile: pitjob was not set up yet with
   this database. The person runs "pitjob" and gives it their resume.
 - Change something only when the person asked for it, and say what you

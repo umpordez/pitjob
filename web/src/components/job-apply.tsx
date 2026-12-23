@@ -73,7 +73,7 @@ export function ApplyTab({ job, onApplied }: {
                 <QuestionBlock jobId={job.id} hasAi={hasAi} />
             </Section>
 
-            {!!answers?.length && <SavedAnswers answers={answers} hasAi={hasAi} />}
+            {!!answers?.length && <SavedAnswers answers={answers} />}
             {!talking && prep}
 
             {['new', 'saved', 'archived'].includes(job.status) && (
@@ -158,7 +158,7 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
                     <p className="text-sm text-muted-foreground">{t(`kit.hints.${kind}`)}</p>
                 </div>
                 {text && <CopyButton text={text} about={title} />}
-                {text && hasAi && kind !== 'resume' && (
+                {text && kind !== 'resume' && (
                     <TrainButton about={title} text={text} jobId={job.id} />
                 )}
                 {kind === 'message' && job.status === 'applied' && job.applied_on && (
@@ -281,7 +281,7 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
     );
 }
 
-function SavedAnswers({ answers, hasAi }: { answers: Answer[]; hasAi: boolean }) {
+function SavedAnswers({ answers }: { answers: Answer[] }) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
     const wanted = search.trim().toLowerCase();
@@ -313,13 +313,7 @@ function SavedAnswers({ answers, hasAi }: { answers: Answer[]; hasAi: boolean })
                             <p className="whitespace-pre-wrap break-words">{answer.answer}</p>
                         </div>
                         <CopyButton text={answer.answer} about={answer.question} quiet />
-                        {hasAi && (
-                            <TrainButton
-                                about={answer.question}
-                                text={answer.answer}
-                                quiet
-                            />
-                        )}
+                        <TrainButton about={answer.question} text={answer.answer} quiet />
                     </li>
                 ))}
             </ul>

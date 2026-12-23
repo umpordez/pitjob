@@ -21,7 +21,10 @@ import {
 } from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
 import { makeSet, toSet } from '../server/core/practice-set.js';
-import { PACK_CHARS, practicePack, SET_PARTS } from '../shared/practice.js';
+import { SET_EXAMPLE } from '../server/core/prompts.js';
+import {
+    PACK_CHARS, practicePack, practiceSet, SET_PARTS
+} from '../shared/practice.js';
 import { connected, told } from './mcp-client.js';
 
 const DATABASE = process.env.TEST_DATABASE_URL
@@ -777,7 +780,9 @@ function practiceAnswered(good: number) {
         hint: 'Conte o caso dos pagamentos.',
         key_phrases: ['rolled back', 'Idempotent', 'not in there', ''],
         sample: 'We rolled back the release twice. Then I made the '
-            + 'consumer idempotent, and it held.',
+            + 'consumer idempotent, and it held. The team wrote down '
+            + 'what we had learned, and we have not seen the same '
+            + 'problem since that week.',
         seconds: 400
     });
     return {
@@ -790,11 +795,18 @@ function practiceAnswered(good: number) {
             ...Array.from({ length: good }, (_, n) => question(n)),
             { ...question(99), key_phrases: ['rolled back', 'kubernetes'] },
             question(0),
-            { ...question(98), text: 'Ask 0' }
+            { ...question(98), text: 'Ask 0' },
+            {
+                ...question(97),
+                sample: 'We rolled back. Then it was idempotent.'
+            }
         ],
         ask: ['How is the team split?', 'What is on call like?',
             'What does the first month look like?'],
-        press: [{ gap: 'Kubernetes', answer: 'I have not run it myself.' }],
+        press: [
+            { gap: 'Kubernetes', answer: 'I have not run it myself.' },
+            { gap: 'Go', answer: ' ' }
+        ],
         terms: ['PostgreSQL', 'PostgreSQL', 'idempotency'],
         phrases: [
             { text: 'Let me think out loud.', meaning: 'Vou pensar alto.' },
@@ -881,7 +893,10 @@ const setAnswered = {
         { wrong: 'do a payment', right: 'make a payment', why: 'x' },
         { wrong: 'a payment', right: 'make a payment', why: 'x' }
     ],
-    sounds: [{ word: 'invoice', say_like: 'ÍN-vois', ipa: '', tip: 'x' }]
+    sounds: [
+        { word: 'invoice', say_like: 'ÍN-vois', ipa: '', tip: 'x' },
+        { word: 'fee', say_like: 'fii', ipa: '', tip: '' }
+    ]
 };
 
 test('practice: a set from a text, with only what SayK can use', async () => {
@@ -910,6 +925,7 @@ test('practice: a set from a text, with only what SayK can use', async () => {
         [{ frames: ['We handle {x}.'], slots: ['refunds', 'fees'] }]);
     assert.equal(set.mistakes.length, 1);
     assert.equal(set.sounds[0].sayLike, 'ÍN-vois');
+    assert.equal(set.sounds.length, 1);
 
     const some = toSet(setAnswered, { parts: ['phrases'] });
     assert.deepEqual(some.questions, []);
@@ -921,6 +937,40 @@ test('practice: a set from a text, with only what SayK can use', async () => {
     const empty = await call('POST', 'practice/set', {});
     assert.equal(empty.data.code, 'invalid');
 });
+
+test('practice: a request any assistant can answer, with no AI here',
+    async () => {
+        assert.equal(practiceSet.safeParse(SET_EXAMPLE).success, true);
+        const { data: { job } } = await call('POST', 'jobs', {
+            title: 'Billing Engineer', company: 'Omega',
+            description: 'We run invoices.'
+        });
+        await call('PATCH', 'settings', { provider: 'none' });
+        const input = {
+            want: 'refunds', job_id: job.id, parts: ['questions', 'sounds']
+        };
+        const { data } = await call('POST', 'practice/request', input);
+        assert.ok(data.text.startsWith(
+            'Make a practice set for SayK, an app where I practice tech\n'
+        ));
+        assert.match(data.text, /We run invoices\./);
+        assert.match(data.text, /want to practice: refunds/);
+        assert.match(data.text, /"sayLike": "ri-SEET"/);
+        assert.match(data.text, /"phrases": \[\]/);
+        assert.doesNotMatch(data.text, /key_phrases|say_like/);
+
+        const client = await connected(
+            makeMcp(makeTools(db, new Jobhunter(1, '')))
+        );
+        const { text } = told(await client.callTool({
+            name: 'practice_request', arguments: input
+        }));
+        assert.equal(JSON.parse(text).request, data.text);
+        await client.close();
+
+        const empty = await call('POST', 'practice/request', {});
+        assert.equal(empty.data.code, 'invalid');
+    });
 
 test('practice: the file for the phone, and what comes back from it',
     async () => {

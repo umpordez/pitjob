@@ -110,6 +110,13 @@ export function usePracticeSet() {
     });
 }
 
+export function usePracticeRequest() {
+    return useMutation({
+        mutationFn: (input: PracticeSetInput) =>
+            fetchApi<{ text: string }>('practice/request', input, 'POST')
+    });
+}
+
 export function usePracticed() {
     return useMutation({
         mutationFn: ({ id, ...input }: { id: string; export: string }) =>

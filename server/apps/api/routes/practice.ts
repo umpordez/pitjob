@@ -12,5 +12,12 @@ export function practiceRoutes(db: Knex): Router {
         res.json({ ok: true, set });
     });
 
+    router.post('/request', async (req, res) => {
+        const text = await work.practiceRequest(
+            practiceSetInput.parse(req.body)
+        );
+        res.json({ ok: true, text });
+    });
+
     return router;
 }

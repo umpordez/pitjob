@@ -22,12 +22,18 @@ import { first } from './util.js';
 
 const PHRASE_WORDS = 3;
 const SENTENCE_WORDS = 12;
-const LONG = 2000;
+const LONG = 1600;
 const SHORT = 400;
+const SAMPLE_WORDS = [30, 260] as const;
 
 export const cut = (text: string, most: number) => text.trim().slice(0, most);
 
 export const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+
+export function isSpeakable(sample: string): boolean {
+    const size = words(sample).length;
+    return size >= SAMPLE_WORDS[0] && size <= SAMPLE_WORDS[1];
+}
 
 export function kebab(text: string, most = 6): string {
     return words(text.normalize('NFD').toLowerCase()
@@ -68,7 +74,9 @@ export function toPack(
         const keyPhrases = keyPhrasesOf(
             question.key_phrases, question.sample
         );
-        return keyPhrases.length < 2 ? [] : [{ ...question, keyPhrases }];
+        return keyPhrases.length < 2 || !isSpeakable(question.sample)
+            ? []
+            : [{ ...question, keyPhrases }];
     }).slice(0, 20);
     const ids = named(kept, question => kebab(question.text));
 
@@ -98,14 +106,18 @@ export function toPack(
             sample: question.sample,
             seconds: Math.max(45, Math.min(180, Math.round(question.seconds)))
         })),
-        ask: answer.ask.map(one => cut(one, SHORT)).filter(Boolean)
-            .slice(0, 6),
-        press: answer.press.slice(0, 3).map(({ gap, answer: said }) =>
-            ({ gap: cut(gap, SHORT), answer: cut(said, LONG) })),
+        ask: [...new Set(answer.ask.map(one => cut(one, SHORT)))]
+            .filter(Boolean).slice(0, 6),
+        press: answer.press
+            .map(({ gap, answer: said }) =>
+                ({ gap: cut(gap, SHORT), answer: cut(said, LONG) }))
+            .filter(({ gap, answer: said }) => gap && said)
+            .slice(0, 3),
         terms: [...new Set(answer.terms.map(term => cut(term, 80)))]
             .filter(Boolean).slice(0, 20),
         phrases: answer.phrases
-            .filter(({ text }) => words(text).length <= SENTENCE_WORDS)
+            .filter(({ text }) =>
+                text.trim() && words(text).length <= SENTENCE_WORDS)
             .slice(0, 20)
     });
     if (!pack.success) {

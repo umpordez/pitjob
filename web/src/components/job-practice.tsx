@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { ClipboardPaste, Download, RefreshCw, Sparkles, Upload } from 'lucide-react';
+import { ClipboardPaste, Copy, Download, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useCopy } from '@/hooks/use-copy';
 import { usePractice, usePracticed } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { formatCalendarDate, formatDate } from '@/lib/utils';
@@ -39,6 +40,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     const { t } = useTranslation();
     const make = usePractice();
     const read = usePracticed();
+    const copy = useCopy();
     const seconds = useSeconds(make.isPending);
     const fileInput = useRef<HTMLInputElement>(null);
     const [pasted, setPasted] = useState('');
@@ -64,20 +66,30 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
 
     return (
         <section className="space-y-3 rounded-lg border bg-card px-5 py-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <div className="min-w-48 flex-1">
-                    <h3 className="font-semibold">{t('practice.title')}</h3>
-                    <p className="text-sm text-muted-foreground">{t('practice.hint')}</p>
-                </div>
+            <div>
+                <h3 className="font-semibold">{t('practice.title')}</h3>
+                <p className="text-sm text-muted-foreground">{t('practice.hint')}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
                 {pack && (
-                    <Button asChild size="sm" variant="outline">
-                        <a href={fileOf(job.id)} download>
-                            <Download />
-                            {t('practice.download')}
-                        </a>
-                    </Button>
+                    <>
+                        <Button asChild size="sm">
+                            <a href={fileOf(job.id)} download>
+                                <Download />
+                                {t('practice.download')}
+                            </a>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void copy(JSON.stringify(pack, null, 4))}
+                        >
+                            <Copy />
+                            {t('train.copy')}
+                        </Button>
+                    </>
                 )}
-                {hasAi && <TrainButton about={job.title} jobId={job.id} />}
                 <Button
                     type="button"
                     size="sm"
@@ -92,6 +104,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                         ? t('kit.writing', { seconds })
                         : t(pack ? 'practice.again' : 'practice.make')}
                 </Button>
+                <TrainButton about={job.title} jobId={job.id} label={t('train.part')} />
             </div>
             {pack && (
                 <>

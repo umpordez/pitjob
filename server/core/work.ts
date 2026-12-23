@@ -36,6 +36,7 @@ import {
     draftPrompt,
     pageAnswer,
     pagePrompt,
+    practiceRequest,
     replyAnswer,
     replyPrompt,
     tldrAnswer,
@@ -266,6 +267,16 @@ export class Work {
             answers: await this.answers.list(),
             locale: settings.locale
         }, signal);
+    }
+
+    async practiceRequest(input: PracticeSetInput): Promise<string> {
+        return practiceRequest(
+            await this.profiles.get(),
+            await this.answers.list(),
+            input.job_id ? await this.jobs.get(input.job_id) : null,
+            input,
+            (await this.settings.get()).locale
+        );
     }
 
     async practiced(id: string, exported: string): Promise<Practice> {
