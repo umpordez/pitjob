@@ -9,6 +9,8 @@ export interface Stats {
     counts: Record<Status, number>;
     applied: number;
     answered: number;
+    replied: number;
+    days_to_reply: number | null;
     weeks: Week[];
     follow_ups: {
         id: string;

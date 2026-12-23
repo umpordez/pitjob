@@ -1,8 +1,9 @@
 import type { KitText, Status } from './jobs.js';
+import type { ReplyKind } from './replies.js';
 
 export const HISTORY_KINDS = [
     'opened', 'site', 'status', 'favorite', 'wrote', 'researched', 'added',
-    'practice', 'practiced'
+    'practice', 'practiced', 'replied'
 ] as const;
 
 export type HistoryKind = typeof HISTORY_KINDS[number];
@@ -11,7 +12,7 @@ export const CLICKS = ['opened', 'site'] as const;
 
 export const HISTORY_GROUPS = {
     clicks: CLICKS,
-    moves: ['status', 'favorite', 'added'],
+    moves: ['status', 'favorite', 'added', 'replied'],
     work: ['wrote', 'researched', 'practice', 'practiced']
 } as const satisfies Record<string, readonly HistoryKind[]>;
 
@@ -26,6 +27,17 @@ export interface HistoryDetail {
     to?: Status;
     on?: boolean;
     text?: KitText;
+    reply?: ReplyKind;
+    said?: string;
+    message?: string;
+    received_on?: string | null;
+}
+
+export interface ReplyDetail {
+    reply: ReplyKind;
+    said: string;
+    message: string;
+    received_on: string | null;
 }
 
 type What =
@@ -33,6 +45,7 @@ type What =
     | { kind: 'status'; detail: { from: Status; to: Status } }
     | { kind: 'favorite'; detail: { on: boolean } }
     | { kind: 'wrote'; detail: { text: KitText } }
+    | { kind: 'replied'; detail: ReplyDetail }
     | {
         kind: 'researched' | 'added' | 'practice' | 'practiced';
         detail: Record<string, never>;

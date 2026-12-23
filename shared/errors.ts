@@ -9,6 +9,7 @@ export const ERROR_CODES = [
     'busy',
     'unreachable',
     'noText',
+    'notReply',
     'linkedIn',
     'hunterDown'
 ] as const;

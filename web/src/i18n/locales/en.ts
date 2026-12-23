@@ -83,6 +83,7 @@ export default {
             research: 'Searching the web'
         },
         did: {
+            save_reply: 'Kept what a company answered',
             find_jobs: 'Looked for jobs',
             read_jobs: 'Read postings',
             change_jobs: 'Changed jobs',
@@ -396,6 +397,7 @@ export default {
         reads: 'Reads',
         changes: 'Changes',
         tools: {
+            save_reply: 'Keep what a company answered and move the job',
             find_jobs: 'Look in your jobs, with any filter',
             read_jobs: 'Read a posting and all that is kept with it',
             change_jobs: 'Move a job, star it, add a note or a reminder',
@@ -710,6 +712,7 @@ export default {
             researched: 'Looked the company up',
             practice: 'Had the practice for SayK made',
             practiced: 'Loaded what was practiced in SayK',
+            replied: 'They answered: {{kind}}',
             added: 'Added by hand'
         }
     },
@@ -719,6 +722,11 @@ export default {
         applied: 'Applied {{date}}',
         sent: 'Applications sent',
         rate: 'Response rate',
+        wait: 'Wait for an answer',
+        waitDays: '{{count}} days',
+        waitDays_one: '{{count}} day',
+        waitNote: 'median of {{count}} answers',
+        waitNote_one: 'median of {{count}} answer',
         answered: '{{count}} got to an interview',
         weeks: 'Sent per week, last 8',
         week: 'Week of {{date}}: {{count}}',
@@ -737,6 +745,41 @@ export default {
         prepare: 'Prepare for the interview',
         drop: 'Drop a card here',
         followUpHint: 'Dates you set on a job, in its notes.'
+    },
+    reply: {
+        title: 'What did they answer?',
+        got: 'I got a reply',
+        hint: 'Paste the email or message. pitjob finds the job, moves it and tells you what comes next.',
+        paste: 'Paste the whole message here, with its date',
+        read: 'Read it',
+        reading: 'Reading...',
+        byHand: 'Fill in by hand',
+        job: 'Which job',
+        otherJob: 'Another one, not in pitjob',
+        notHere: 'This job is not in pitjob yet. It is added when you save.',
+        kind: 'What it is',
+        goesTo: 'The job goes to: {{status}}',
+        summary: 'In short',
+        appliedOn: 'When did you apply?',
+        remind: 'Remind me on',
+        saved: 'Saved',
+        moved: '{{title}} is now in: {{status}}',
+        template: 'This was an automatic message, so it says nothing about the reason. Nothing to answer here.',
+        draft: 'A reply to send',
+        copy: 'Copy',
+        next: 'Good ones still in your Inbox',
+        section: 'Replies',
+        none: 'What the company writes back goes here.',
+        message: 'The whole message',
+        kinds: {
+            rejection: 'Rejection',
+            interview: 'Interview',
+            test: 'Test',
+            question: 'A question',
+            offer: 'Offer',
+            received: 'Application received',
+            other: 'Something else'
+        }
     },
     hunt: {
         off: 'The jobhunter, the app that searches, is not answering. It starts along with pitjob in a few seconds; on its own, with "pitjob jobhunter".',
@@ -1031,6 +1074,7 @@ export default {
         custom: 'Ollama on this computer, OpenRouter, Groq. Searches the web with a free key.'
     },
     errors: {
+        notReply: 'That does not look like an answer to an application. Paste the whole message, or fill it in by hand.',
         hunterDown: 'The jobhunter is not running, and it is the one that searches. Start it with: pitjob jobhunter',
         invalid: 'Check the fields and try again.',
         notFound: 'This no longer exists.',

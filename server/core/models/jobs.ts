@@ -34,8 +34,10 @@ import { heatOf, type HeatReason } from '../../../shared/heat.js';
 import type {
     PracticePack, PracticeReport
 } from '../../../shared/practice.js';
+import type { ReplyNext } from '../../../shared/replies.js';
 import type { Stats, Week } from '../../../shared/stats.js';
 import { HttpError } from '../errors.js';
+import type { Matchable } from '../replies.js';
 import {
     employerOf,
     plainName,
@@ -374,6 +376,24 @@ export class JobModel {
             GROUP BY week ORDER BY week
         `, [WEEKS]);
 
+        const replies = first((await this.db.raw<{
+            rows: { replied: number; days: number | null }[];
+        }>(`
+            SELECT count(*)::int AS replied,
+                round(percentile_cont(0.5) WITHIN GROUP (
+                    ORDER BY came_on - applied_on
+                ))::int AS days
+            FROM (
+                SELECT jobs.applied_on,
+                    min((detail->>'received_on')::date) AS came_on
+                FROM history JOIN jobs ON jobs.id = history.job_id
+                WHERE history.kind = 'replied'
+                    AND detail->>'reply' <> 'received'
+                GROUP BY jobs.id
+            ) AS firsts
+            WHERE came_on >= applied_on
+        `)).rows);
+
         const followUps = await this.db('jobs')
             .select('id', 'title', 'company', 'status', 'follow_up_on')
             .whereIn('status', WAITING)
@@ -384,9 +404,31 @@ export class JobModel {
             counts,
             applied: Number(sent.applied),
             answered: Number(sent.answered),
+            replied: replies.replied,
+            days_to_reply: replies.days,
             weeks: weeks.rows,
             follow_ups: followUps
         };
+    }
+
+    async toMatch(): Promise<Matchable[]> {
+        return this.db<Job>('jobs').select(
+            'id', 'title', 'company', 'company_site', 'client', 'status',
+            'applied_on', 'follow_up_on'
+        ).orderBy('utc_updated_on', 'desc');
+    }
+
+    async bestNew(company: string, limit: number): Promise<ReplyNext[]> {
+        const jobs = await this.db<Job>('jobs')
+            .select('id', 'title', 'company', 'score', 'verdict')
+            .where({ status: 'new', verdict: 'go' }).whereNull('utc_closed_on')
+            .orderByRaw(ORDER.score);
+        const name = plainName(company);
+        const isThere = (job: ReplyNext) =>
+            !!name && plainName(job.company) === name;
+        return [
+            ...jobs.filter(isThere), ...jobs.filter(job => !isThere(job))
+        ].slice(0, limit);
     }
 
     async get(id: string): Promise<Job> {

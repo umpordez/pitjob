@@ -969,3 +969,55 @@ test('practice: the file for the phone, and what comes back from it',
         });
         assert.equal(again.never.length, pack.questions.length);
     });
+
+test('a reply moves the job, and is kept in its history', async () => {
+    const jobs = new JobModel(db);
+    const { data: { job } } = await call('POST', 'jobs', {
+        title: 'Senior Backend Engineer, NodeJS | LATAM + Canada',
+        company: 'Replyco', applied_on: '2026-12-12', status: 'applied'
+    });
+    const other = await call('POST', 'jobs', {
+        title: 'Data Analyst', company: 'Replyco'
+    });
+    const sent = await call('POST', 'replies', {
+        job_id: job.id, kind: 'rejection', summary: 'They said no.',
+        message: 'We regret to inform you', received_on: '2026-12-22'
+    });
+    assert.equal(sent.status, 201);
+    assert.equal(sent.data.job.status, 'rejected');
+    assert.equal(sent.data.job.applied_on, '2026-12-12');
+    assert.ok(sent.data.next.every((one: { id: string }) =>
+        one.id !== job.id));
+
+    const { data: { history } } = await call('GET', `jobs/${job.id}`);
+    const kept = history.find((one: { kind: string }) =>
+        one.kind === 'replied');
+    assert.deepEqual(kept.detail, {
+        reply: 'rejection', said: 'They said no.',
+        message: 'We regret to inform you', received_on: '2026-12-22'
+    });
+    const { data: { stats } } = await call('GET', 'stats');
+    assert.equal(stats.replied, 1);
+    assert.equal(stats.days_to_reply, 10);
+
+    const added = await call('POST', 'replies', {
+        title: 'Platform Engineer', company: 'Elsewhere', kind: 'interview',
+        follow_up_on: '2027-01-05'
+    });
+    assert.equal(added.data.job.status, 'interview');
+    assert.equal(added.data.job.follow_up_on, '2027-01-05');
+    assert.deepEqual(added.data.next, []);
+
+    const arrived = await call('POST', 'replies', {
+        job_id: other.data.job.id, kind: 'received', received_on: '2026-12-20'
+    });
+    assert.equal(arrived.data.job.status, 'applied');
+    assert.equal(arrived.data.job.applied_on, '2026-12-20');
+
+    for (const bad of [{ kind: 'rejection' }, { kind: 'x', title: 'a' }]) {
+        assert.equal((await call('POST', 'replies', bad)).status, 400);
+    }
+    for (const id of [job.id, other.data.job.id, added.data.job.id]) {
+        await jobs.remove(id);
+    }
+});

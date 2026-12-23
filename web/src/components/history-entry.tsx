@@ -4,6 +4,7 @@ import {
     ExternalLink,
     Globe,
     ListChecks,
+    Mail,
     Mic,
     Plus,
     Search,
@@ -24,7 +25,8 @@ const ICONS: Record<HistoryKind, LucideIcon> = {
     researched: Search,
     added: Plus,
     practice: Mic,
-    practiced: ListChecks
+    practiced: ListChecks,
+    replied: Mail
 };
 
 function entryText(t: TFunction, entry: HistoryEntry): string {
@@ -44,6 +46,10 @@ function entryText(t: TFunction, entry: HistoryEntry): string {
         case 'wrote':
             return t('history.kinds.wrote', {
                 text: t(`kit.texts.${entry.detail.text}`)
+            });
+        case 'replied':
+            return t('history.kinds.replied', {
+                kind: t(`reply.kinds.${entry.detail.reply}`)
             });
         default:
             return t(`history.kinds.${entry.kind}`);

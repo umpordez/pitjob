@@ -78,6 +78,8 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/practice` | `refresh` | `practice`: the `pack` to practice the interview in SayK, made by the AI once and kept, and its `report` |
 | `GET /api/jobs/:id/practice.sayk` | | the pack, as the file the phone opens |
 | `POST /api/jobs/:id/practice/report` | `export`, the text of an export of SayK | `practice`, with the `report`: tries, best score and last time per question |
+| `POST /api/replies/read` | `text`, what a company wrote back | `reply`, read by the AI, the `matches` among the jobs and the `best` one. Saves nothing |
+| `POST /api/replies` | `kind`, `summary`, `message`, dates, and `job_id`, or the `title` and `company` of a job that is not here | `job`, moved, with the reply in its history, and after a rejection the `next` ones to apply to |
 | `GET /api/profile` | | `profile` |
 | `PATCH /api/profile` | any field of `ProfileInput` | `profile` |
 | `POST /api/profile/from-url` | `url` | `site`: its `text`, or a `pdf` in base64 |

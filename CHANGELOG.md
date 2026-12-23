@@ -5,6 +5,13 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## [Unreleased]
 
+- "I got a reply", in Applications and in the notes of each job: paste
+  what the company wrote and the AI says what it is, finds the job, also
+  one you never marked as sent, and proposes where it goes. You check
+  it and save. An interview brings a reminder and an answer to send, a
+  rejection brings the best jobs still in your Inbox. The message stays
+  with the job. The assistant and your AI app can do it too, and
+  Applications shows how long companies take to answer.
 - Guides, a new page in the menu: where to start in pitjob, how to
   practice the interview (SayK included), guides on working for a
   company abroad, where else to look and communities. It shows what

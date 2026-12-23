@@ -12,6 +12,7 @@ import { huntRoutes } from './routes/hunts.js';
 import { jobRoutes } from './routes/jobs.js';
 import { mcpRoutes } from './routes/mcp.js';
 import { profileRoutes } from './routes/profile.js';
+import { replyRoutes } from './routes/replies.js';
 import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
 import { statsRoutes } from './routes/stats.js';
@@ -27,6 +28,7 @@ export function makeApi(
     app.use('/api/hunts', huntRoutes(db, jobhunter));
     app.use('/api/setup', setupRoutes(db));
     app.use('/api/answers', answerRoutes(db));
+    app.use('/api/replies', replyRoutes(db));
     app.use('/api/stats', statsRoutes(db));
     app.use('/api/history', historyRoutes(db));
     app.use('/api/chats', chatRoutes(db, jobhunter));

@@ -6,6 +6,7 @@ import {
     CircleX,
     Clock,
     Ellipsis,
+    Mail,
     MessagesSquare,
     Send,
     Star,
@@ -17,8 +18,10 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
+import { ReplyDialog } from '@/components/reply-dialog';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -61,6 +64,7 @@ export default function PipelinePage() {
     const { data: stats } = useStats();
     const [dragging, setDragging] = useState<Job | null>(null);
     const [wanted, setWanted] = useState(false);
+    const [replying, setReplying] = useState(false);
 
     function move(job: Job, to: Status) {
         if (job.status === to) {
@@ -92,16 +96,25 @@ export default function PipelinePage() {
     return (
         <div className="space-y-4">
             <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')}>
-                <Button
-                    size="sm"
-                    variant={wanted ? 'secondary' : 'outline'}
-                    aria-pressed={wanted}
-                    onClick={() => setWanted(!wanted)}
-                >
-                    <Star className={cn(wanted && 'fill-maybe text-maybe')} />
-                    {t('pipeline.wanted')}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        size="sm"
+                        variant={wanted ? 'secondary' : 'outline'}
+                        aria-pressed={wanted}
+                        onClick={() => setWanted(!wanted)}
+                    >
+                        <Star className={cn(wanted && 'fill-maybe text-maybe')} />
+                        {t('pipeline.wanted')}
+                    </Button>
+                    <Button size="sm" onClick={() => setReplying(true)}>
+                        <Mail />
+                        {t('reply.got')}
+                    </Button>
+                </div>
             </PageHeader>
+            <Dialog open={replying} onOpenChange={setReplying}>
+                {replying && <ReplyDialog onClose={() => setReplying(false)} />}
+            </Dialog>
             {stats ? (
                 <>
                     {stats.follow_ups.length > 0 && <FollowUps jobs={stats.follow_ups} />}
@@ -431,7 +444,7 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
 
 function Numbers({ stats }: { stats: Stats }) {
     const { t } = useTranslation();
-    const { applied, answered, weeks } = stats;
+    const { applied, answered, weeks, replied, days_to_reply: days } = stats;
     const most = Math.max(1, ...weeks.map(week => week.applied));
     return (
         <div className="flex flex-wrap gap-x-12 gap-y-4 rounded-lg border bg-card p-5">
@@ -441,6 +454,13 @@ function Numbers({ stats }: { stats: Stats }) {
                 value={applied ? `${Math.round(answered / applied * 100)}%` : '-'}
                 note={t('pipeline.answered', { count: answered })}
             />
+            {days !== null && (
+                <Stat
+                    label={t('pipeline.wait')}
+                    value={t('pipeline.waitDays', { count: days })}
+                    note={t('pipeline.waitNote', { count: replied })}
+                />
+            )}
             <div>
                 <p className="text-sm text-muted-foreground">{t('pipeline.weeks')}</p>
                 <div className="mt-1 flex gap-1.5">

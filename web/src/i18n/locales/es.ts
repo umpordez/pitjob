@@ -85,6 +85,7 @@ const es: Messages = {
             research: 'Buscando en la web'
         },
         did: {
+            save_reply: 'Guardó lo que respondió una empresa',
             find_jobs: 'Buscó empleos',
             read_jobs: 'Leyó anuncios',
             change_jobs: 'Cambió empleos',
@@ -398,6 +399,7 @@ const es: Messages = {
         reads: 'Lee',
         changes: 'Cambia',
         tools: {
+            save_reply: 'Guardar lo que respondió una empresa y mover el empleo',
             find_jobs: 'Buscar en tus empleos, con cualquier filtro',
             read_jobs: 'Leer un anuncio y todo lo guardado con él',
             change_jobs: 'Mover un empleo, marcarlo, anotar o poner un recordatorio',
@@ -712,6 +714,7 @@ const es: Messages = {
             researched: 'Investigaste la empresa',
             practice: 'Mandaste armar la práctica para SayK',
             practiced: 'Cargaste lo que practicaste en SayK',
+            replied: 'Respondieron: {{kind}}',
             added: 'Agregaste a mano'
         }
     },
@@ -721,6 +724,11 @@ const es: Messages = {
         applied: 'Enviado el {{date}}',
         sent: 'Postulaciones enviadas',
         rate: 'Tasa de respuesta',
+        wait: 'Espera de respuesta',
+        waitDays: '{{count}} días',
+        waitDays_one: '{{count}} día',
+        waitNote: 'mediana de {{count}} respuestas',
+        waitNote_one: 'mediana de {{count}} respuesta',
         answered: '{{count}} llegaron a entrevista',
         weeks: 'Enviadas por semana, últimas 8',
         week: 'Semana del {{date}}: {{count}}',
@@ -739,6 +747,41 @@ const es: Messages = {
         prepare: 'Preparar la entrevista',
         drop: 'Suelta una tarjeta aquí',
         followUpHint: 'Fechas que marcaste en un empleo, en sus notas.'
+    },
+    reply: {
+        title: '¿Qué respondieron?',
+        got: 'Recibí una respuesta',
+        hint: 'Pega el correo o el mensaje. pitjob encuentra el empleo, lo mueve y te dice qué sigue.',
+        paste: 'Pega aquí el mensaje completo, con su fecha',
+        read: 'Leer',
+        reading: 'Leyendo...',
+        byHand: 'Llenar a mano',
+        job: 'Qué empleo',
+        otherJob: 'Otro, que no está en pitjob',
+        notHere: 'Este empleo todavía no está en pitjob. Se agrega al guardar.',
+        kind: 'Qué es',
+        goesTo: 'El empleo pasa a: {{status}}',
+        summary: 'En resumen',
+        appliedOn: '¿Cuándo te postulaste?',
+        remind: 'Recordarme el',
+        saved: 'Guardado',
+        moved: '{{title}} ahora está en: {{status}}',
+        template: 'Fue un mensaje automático, así que no dice nada del motivo. No hace falta responder.',
+        draft: 'Una respuesta para enviar',
+        copy: 'Copiar',
+        next: 'Buenos que siguen en tu Entrada',
+        section: 'Respuestas',
+        none: 'Lo que la empresa responda queda aquí.',
+        message: 'El mensaje completo',
+        kinds: {
+            rejection: 'Rechazo',
+            interview: 'Entrevista',
+            test: 'Prueba',
+            question: 'Una pregunta',
+            offer: 'Oferta',
+            received: 'Postulación recibida',
+            other: 'Otra cosa'
+        }
     },
     hunt: {
         off: 'El jobhunter, la app que busca, no responde. Arranca junto con pitjob en unos segundos; por su cuenta, con "pitjob jobhunter".',
@@ -1033,6 +1076,7 @@ const es: Messages = {
         custom: 'Ollama en esta computadora, OpenRouter, Groq. Busca en la web con una clave gratis.'
     },
     errors: {
+        notReply: 'Eso no parece la respuesta a una postulación. Pega el mensaje completo o llénalo a mano.',
         hunterDown: 'El jobhunter está parado, y es el que busca. Enciéndelo con: pitjob jobhunter',
         invalid: 'Revisa los campos e inténtalo de nuevo.',
         notFound: 'Esto ya no existe.',

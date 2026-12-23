@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { z } from 'zod';
 import type { About } from '../../shared/company.js';
 import type {
     Draft,
@@ -9,6 +10,12 @@ import type {
 } from '../../shared/jobs.js';
 import type { Practice } from '../../shared/practice.js';
 import type { Profile, ProfileInput } from '../../shared/profile.js';
+import {
+    statusAfter,
+    type ReplyFound,
+    type ReplyInput,
+    type ReplySaved
+} from '../../shared/replies.js';
 import { aiFor } from './ai/index.js';
 import { Companies } from './companies.js';
 import { HttpError } from './errors.js';
@@ -24,13 +31,19 @@ import {
     draftPrompt,
     pageAnswer,
     pagePrompt,
+    replyAnswer,
+    replyPrompt,
     tldrAnswer,
     tldrPrompt
 } from './prompts.js';
+import { matchReply } from './replies.js';
 import { scoreJobs } from './scoring.js';
 import { inParallel } from './util.js';
 
 const LINKS_AT_ONCE = 4;
+const NEXT_JOBS = 3;
+
+const dayIn = (text: string) => z.iso.date().safeParse(text).data ?? null;
 
 export class Work {
     private readonly jobs: JobModel;
@@ -164,6 +177,57 @@ export class Work {
     ): Promise<void> {
         await this.jobs.update(id, { kit: { [kind]: text } });
         await this.history.add(id, 'wrote', { text: kind });
+    }
+
+    async readReply(text: string, signal?: AbortSignal): Promise<ReplyFound> {
+        const settings = await this.settings.get();
+        const { is_reply, ...read } = await aiFor(settings, 'score').ask({
+            prompt: replyPrompt(
+                await this.profiles.get(), text, settings.locale
+            ),
+            schema: replyAnswer,
+            effort: 'low',
+            signal
+        });
+        if (!is_reply) {
+            throw new HttpError(
+                'notReply', 422, 'Not an answer to an application'
+            );
+        }
+        return {
+            reply: {
+                ...read,
+                received_on: dayIn(read.received_on),
+                next_on: dayIn(read.next_on)
+            },
+            ...matchReply(read, await this.jobs.toMatch())
+        };
+    }
+
+    async saveReply(input: ReplyInput): Promise<ReplySaved> {
+        const { job_id, title, company, kind, received_on } = input;
+        const found = job_id
+            ? await this.jobs.get(job_id)
+            : await this.jobs.create({ title, company, status: 'applied' });
+        if (!job_id) {
+            await this.history.add(found.id, 'added');
+        }
+        const { after: job } = await this.change(found.id, {
+            status: statusAfter(kind, found.status),
+            applied_on: input.applied_on ?? found.applied_on
+                ?? (kind === 'received' ? received_on : null),
+            follow_up_on: input.follow_up_on
+        });
+        await this.history.add(job.id, 'replied', {
+            reply: kind, said: input.summary, message: input.message,
+            received_on
+        });
+        return {
+            job,
+            next: kind === 'rejection'
+                ? await this.jobs.bestNew(job.company, NEXT_JOBS)
+                : []
+        };
     }
 
     async practice(
