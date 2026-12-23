@@ -3,6 +3,15 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.17.0 (2026-12-23)
+
+- The notes to prepare for an interview start with how it goes, when
+  the steps of the company are known: what to have ready for each one,
+  and the questions they make likely. The practice for SayK follows the
+  same steps. What the posting says comes first.
+- The steps of a company show also when it changed its address since it
+  joined the list.
+
 ## 0.16.0 (2026-12-23)
 
 - A job shows how its company interviews, when it is one of the over
