@@ -16,7 +16,7 @@ What changed for whoever uses pitjob, newest first. Releases before
   is shown as a "maybe", with what to confirm, below the ones that say
   they hire where you are. The same kind of posting used to come out as
   a "go" or as a "no". It is a "no" only when the posting rules you
-  out. Jobs that already have a score keep it until you score them
+  out, which includes a list of countries or states without yours. Jobs that already have a score keep it until you score them
   again.
 - What to paste in your AI app now comes with the whole paths of your
   computer, in `pitjob mcp --help` and in Settings. The short

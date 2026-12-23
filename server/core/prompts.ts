@@ -293,6 +293,11 @@ For each posting, by its n, work in this order.
    - "no": the posting limits the job to a country, region, time zone,
      work authorization or clearance they do not have, or it is on site
      somewhere else, or it matches "What rules a job out".
+     A list of the countries, states or residents it takes that leaves
+     out where they live is a "no", also when the title or the location
+     says LATAM or worldwide: "for Peru residents, for Colombia
+     residents", "only for people established in Mexico". The resume may
+     say their state or city.
      A remote job that only has another country as its location, with no
      sentence that limits who can apply, is not a "no": see "unclear".
    - "yes": it names their country or region, or says anywhere, or the
