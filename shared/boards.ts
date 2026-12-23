@@ -118,7 +118,13 @@ breezy:hatch-innovations-canada
 breezy:cardahealth
 breezy:inallmedia-llc
 breezy:gamebreaking-studios-inc
-breezy:jibble-group`;
+breezy:jibble-group
+teamtailor:cc-jobs-jobsity.na
+teamtailor:ioet.na
+manatal:zarego
+manatal:idelsoft
+manatal:darwoft
+manatal:loveyourdevteam`;
 
 export const BOARD_PAGES = {
     greenhouse: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
@@ -127,7 +133,9 @@ export const BOARD_PAGES = {
     workable: (slug: string) => `https://apply.workable.com/${slug}`,
     recruitee: (slug: string) => `https://${slug}.recruitee.com`,
     gem: (slug: string) => `https://jobs.gem.com/${slug}`,
-    breezy: (slug: string) => `https://${slug}.breezy.hr`
+    breezy: (slug: string) => `https://${slug}.breezy.hr`,
+    teamtailor: (slug: string) => `https://${slug}.teamtailor.com/jobs`,
+    manatal: (slug: string) => `https://${slug}.careers-page.com`
 };
 
 export type BoardKind = keyof typeof BOARD_PAGES;
@@ -173,7 +181,11 @@ const LINKS: [BoardKind, RegExp][] = [
     ['workable', /^apply\.workable\.com\/(?!j\/|api\/)([\w.-]+)/i],
     ['recruitee', /^(?!www\.)([\w-]+)\.recruitee\.com/i],
     ['gem', /^jobs\.gem\.com\/([\w.-]+)/i],
-    ['breezy', /^(?!(?:www|app)\.)([\w-]+)\.breezy\.hr/i]
+    ['breezy', /^(?!(?:www|app)\.)([\w-]+)\.breezy\.hr/i],
+    ['teamtailor',
+        /^(?!(?:www|app|support)\.)([\w-]+(?:\.\w\w)?)\.teamtailor\.com/i],
+    ['manatal', /^(?!www\.)([\w-]+)\.careers-page\.com/i],
+    ['manatal', /^careers-page\.com\/([\w-]+)/i]
 ];
 
 export function boardOfLink(url: string): Board | null {

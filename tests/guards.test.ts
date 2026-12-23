@@ -243,6 +243,16 @@ test('boards: read from a link or a line, and taken out', async () => {
     );
     assert.equal(boardOfLink('acme.breezy.hr/p/1-dev')?.id, 'breezy:acme');
     assert.equal(boardOfLink('app.breezy.hr/signin'), null);
+    assert.equal(
+        boardOfLink('https://ioet.na.teamtailor.com/jobs/1-dev')?.id,
+        'teamtailor:ioet.na'
+    );
+    for (const link of [
+        'https://acme.careers-page.com/jobs/8de1',
+        'https://www.careers-page.com/acme/job/RY9'
+    ]) {
+        assert.equal(boardOfLink(link)?.id, 'manatal:acme');
+    }
     assert.equal(boardOfLink('https://acme.com/careers'), null);
 
     const text = '# Mine\nlever:RyzLabs\nashby:acme\nother:acme';

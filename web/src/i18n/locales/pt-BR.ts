@@ -952,7 +952,7 @@ const ptBR: Messages = {
         boardAdd: 'Nome da empresa ou link das vagas dela',
         boardFind: 'Procurar',
         boardFinding: 'Procurando...',
-        boardNone: 'Nenhuma vaga aberta pra "{{text}}". Tente o link da página de vagas. Funciona com Greenhouse, Lever, Ashby, Workable, Recruitee, Gem e Breezy.',
+        boardNone: 'Nenhuma vaga aberta pra "{{text}}". Tente o link da página de vagas. Funciona com Greenhouse, Lever, Ashby, Workable, Recruitee, Gem, Breezy, Teamtailor e Manatal.',
         boardOpen_one: '{{count}} vaga aberta',
         boardOpen_other: '{{count}} vagas abertas',
         boardFollow: 'Seguir',

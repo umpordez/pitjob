@@ -87,10 +87,11 @@ that is running goes on if you close the site.
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, ProgramaThor, six
   Vagas BR repositories on GitHub and a few smaller feeds.
-- Company pages: it starts with 117 that hire remotely, and you can
-  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem
-  or Breezy in Settings, by its name or by a link. When a company has
-  a good job on another site, pitjob looks for its page and follows it.
+- Company pages: it starts with 123 that hire remotely, and you can
+  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem,
+  Breezy, Teamtailor or Manatal in Settings, by its name or by a link.
+  When a company has a good job on another site, pitjob looks for its
+  page and follows it.
 - LinkedIn: it does not let programs read its pages, so pitjob does
   not. A deep search uses what search engines show, and Find jobs has
   links that open LinkedIn's own search in your browser, already

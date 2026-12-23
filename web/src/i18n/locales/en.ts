@@ -950,7 +950,7 @@ export default {
         boardAdd: 'Company name, or a link to its jobs',
         boardFind: 'Find',
         boardFinding: 'Looking...',
-        boardNone: 'No open jobs found for "{{text}}". Try the link of its jobs page. It works with Greenhouse, Lever, Ashby, Workable, Recruitee, Gem and Breezy.',
+        boardNone: 'No open jobs found for "{{text}}". Try the link of its jobs page. It works with Greenhouse, Lever, Ashby, Workable, Recruitee, Gem, Breezy, Teamtailor and Manatal.',
         boardOpen_one: '{{count}} open job',
         boardOpen_other: '{{count}} open jobs',
         boardFollow: 'Follow',

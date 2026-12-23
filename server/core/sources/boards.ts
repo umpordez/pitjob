@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import {
-    BOARD_KINDS, boardOfLink, readBoard, readBoards
+    BOARD_KINDS, boardOfLink, readBoard, readBoards, type BoardKind
 } from '../../../shared/boards.js';
 import type { Profile } from '../../../shared/profile.js';
 import type { BoardFound } from '../../../shared/settings.js';
 import { getJson, valid } from './http.js';
-import { toDate, toText } from './text.js';
+import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
 const greenhouseJob = z.object({
@@ -285,7 +285,124 @@ export function parseBreezy(data: unknown, slug: string): FoundJob[] {
     });
 }
 
-const KINDS = {
+const teamtailorJob = z.object({
+    id: z.string(),
+    title: z.string(),
+    url: z.string(),
+    date_published: z.string().nullish(),
+    content_html: z.string().nullish(),
+    _jobposting: z.object({
+        jobLocationType: z.string().nullish(),
+        employmentType: z.string().nullish(),
+        hiringOrganization: z.object({ name: z.string().nullish() }).nullish(),
+        jobLocation: z.array(z.object({
+            address: z.object({
+                addressLocality: z.string().nullish(),
+                addressCountry: z.string().nullish()
+            }).nullish()
+        })).nullish()
+    }).nullish()
+});
+
+export function parseTeamtailor(data: unknown, slug: string): FoundJob[] {
+    const { title: company, items } = z.object({
+        title: z.string().nullish(), items: z.unknown()
+    }).parse(data);
+    return valid(teamtailorJob, items).map(found => {
+        const { _jobposting: posting } = found;
+        return {
+            external_id: found.id,
+            url: found.url,
+            title: found.title.trim(),
+            company: posting?.hiringOrganization?.name?.trim()
+                || company?.trim() || slug,
+            location: [...new Set([
+                posting?.jobLocationType === 'TELECOMMUTE' && 'Remote',
+                ...(posting?.jobLocation ?? []).flatMap(({ address }) =>
+                    [address?.addressLocality, address?.addressCountry])
+            ])].filter(Boolean).join(', '),
+            salary: '',
+            description: toText(found.content_html ?? ''),
+            posted_on: toDate(found.date_published)
+        };
+    });
+}
+
+const manatalJob = z.object({
+    id: z.string(),
+    is_hide_salary: z.boolean().nullish(),
+    payment_frequency: z.string().nullish(),
+    currency: z.string().nullish(),
+    minimum_salary: z.coerce.number().nullish(),
+    maximum_salary: z.coerce.number().nullish(),
+    location: z.object({
+        country: z.string().nullish(), city: z.string().nullish()
+    }).nullish(),
+    translations: z.tuple([z.object({
+        name: z.string(), description: z.string().nullish()
+    })], z.unknown())
+});
+
+const oldManatalJob = z.object({
+    hash: z.string(),
+    position_name: z.string(),
+    description: z.string().nullish(),
+    country: z.string().nullish(),
+    city: z.string().nullish(),
+    is_remote: z.boolean().nullish()
+});
+
+export function parseManatal(data: unknown, slug: string): FoundJob[] {
+    const { items, results } = z.object({
+        items: z.unknown().optional(), results: z.unknown().optional()
+    }).parse(data);
+    const same = { company: slug, posted_on: null };
+    return [
+        ...valid(manatalJob, items).map(found => ({
+            ...same,
+            external_id: found.id,
+            url: `https://${slug}.careers-page.com/jobs/${found.id}`,
+            title: found.translations[0].name.trim(),
+            location: [found.location?.city, found.location?.country]
+                .filter(Boolean).join(', '),
+            salary: found.is_hide_salary ? '' : toSalary(
+                found.minimum_salary, found.maximum_salary,
+                found.currency, found.payment_frequency
+            ),
+            description: toText(found.translations[0].description ?? '')
+        })),
+        ...valid(oldManatalJob, results).map(found => ({
+            ...same,
+            external_id: found.hash,
+            url: `https://www.careers-page.com/${slug}/job/${found.hash}`,
+            title: found.position_name.trim(),
+            location: [found.is_remote && 'Remote', found.city, found.country]
+                .filter(Boolean).join(', '),
+            salary: '',
+            description: toText(found.description ?? '')
+        }))
+    ];
+}
+
+interface Kind {
+    api: (slug: string) => string;
+    spare?: (slug: string) => string;
+    parse: (data: unknown, slug: string) => FoundJob[];
+}
+
+const KINDS: Record<BoardKind, Kind> = {
+    teamtailor: {
+        api: (slug: string) =>
+            `https://${slug}.teamtailor.com/jobs.json?per_page=100`,
+        parse: parseTeamtailor
+    },
+    manatal: {
+        api: (slug: string) => 'https://api.careers-page.com/open/v1/'
+            + `career-pages/${slug}/job-posts?size=250`,
+        spare: (slug: string) => 'https://api.manatal.com/open/v3/'
+            + `career-page/${slug}/jobs/?page_size=100`,
+        parse: parseManatal
+    },
     breezy: {
         api: (slug: string) => `https://${slug}.breezy.hr/json?verbose=true`,
         parse: parseBreezy
@@ -321,16 +438,30 @@ const KINDS = {
     }
 };
 
+async function readKind(
+    kind: BoardKind, slug: string, signal: AbortSignal
+): Promise<FoundJob[]> {
+    const { api, spare, parse } = KINDS[kind];
+    const name = encodeURIComponent(slug);
+    let data: unknown;
+    try {
+        data = await getJson(api(name), signal);
+    } catch (err) {
+        if (!spare || signal.aborted) {
+            throw err;
+        }
+        data = await getJson(spare(name), signal);
+    }
+    return parse(data, slug);
+}
+
 export function boardSources(boards: string): Source[] {
     return readBoards(boards).map(({ id, kind, slug, url }) => ({
         id,
         label: `${slug} (${kind})`,
         url,
         complete: true,
-        find: async (_profile, signal) => KINDS[kind].parse(
-            await getJson(KINDS[kind].api(encodeURIComponent(slug)), signal),
-            slug
-        )
+        find: (_profile, signal) => readKind(kind, slug, signal)
     }));
 }
 

@@ -952,7 +952,7 @@ const es: Messages = {
         boardAdd: 'Nombre de la empresa o enlace a sus empleos',
         boardFind: 'Buscar',
         boardFinding: 'Buscando...',
-        boardNone: 'No hay empleos abiertos para "{{text}}". Prueba el enlace de su página de empleos. Funciona con Greenhouse, Lever, Ashby, Workable, Recruitee, Gem y Breezy.',
+        boardNone: 'No hay empleos abiertos para "{{text}}". Prueba el enlace de su página de empleos. Funciona con Greenhouse, Lever, Ashby, Workable, Recruitee, Gem, Breezy, Teamtailor y Manatal.',
         boardOpen_one: '{{count}} empleo abierto',
         boardOpen_other: '{{count}} empleos abiertos',
         boardFollow: 'Seguir',

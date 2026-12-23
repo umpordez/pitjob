@@ -237,7 +237,8 @@ const APPLY_HOSTS = hosts([
     'recruitee.com', 'smartrecruiters.com', 'bamboohr.com',
     'teamtailor.com', 'breezy.hr', 'jobvite.com', 'icims.com',
     'myworkdayjobs.com', 'gupy.io', 'inhire.app', 'rippling.com',
-    'pinpointhq.com', 'gem.com', 'zohorecruit.com', 'solides.com.br'
+    'pinpointhq.com', 'gem.com', 'zohorecruit.com', 'solides.com.br',
+    'careers-page.com'
 ]);
 const BOARD_HOSTS = hosts([
     'remoteok.com', 'weworkremotely.com', 'himalayas.app', 'jobicy.com',

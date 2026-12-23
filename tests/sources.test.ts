@@ -10,6 +10,8 @@ import {
     parseLever,
     parseBreezy,
     parseGem,
+    parseManatal,
+    parseTeamtailor,
     parseWorkable
 } from '../server/core/sources/boards.js';
 import * as freehire from '../server/core/sources/freehire.js';
@@ -621,6 +623,43 @@ test('gem and workable boards', () => {
     }] }, 'lawnstarter');
     assert.equal(workableJob.location, 'Remote, Brazil');
     assert.equal(workableJob.description, 'Employment: Contract\n\nHi');
+});
+
+test('teamtailor and manatal boards', () => {
+    const [team] = parseTeamtailor({ title: 'Jobsity', items: [{
+        id: '7e53', title: 'Node Engineer ', content_html: '<p>Build.</p>',
+        url: 'https://jobsity.na.teamtailor.com/jobs/7-node',
+        date_published: '2026-12-07T16:43:36-06:00',
+        _jobposting: {
+            jobLocationType: 'TELECOMMUTE',
+            applicantLocationRequirements: { name: 'United States' },
+            jobLocation: [{ address: {
+                addressLocality: 'LATAM', addressCountry: 'CO'
+            } }]
+        }
+    }] }, 'jobsity.na');
+    assert.equal(team.location, 'Remote, LATAM, CO');
+    assert.equal(team.company, 'Jobsity');
+    assert.equal(team.posted_on, '2026-12-07');
+
+    const item = {
+        id: '8de1', is_hide_salary: false, payment_frequency: 'month',
+        currency: 'USD', minimum_salary: '5500.00', maximum_salary: '7000.00',
+        location: { country: 'Argentina', city: '' },
+        translations: [{ name: 'Engineer', description: '<p>Hi</p>' }]
+    };
+    const [open, hidden] = parseManatal({ items: [
+        item, { ...item, is_hide_salary: true, minimum_salary: null }
+    ] }, 'acme');
+    assert.equal(open.url, 'https://acme.careers-page.com/jobs/8de1');
+    assert.equal(open.salary, 'USD 5,500 - 7,000 / month');
+    assert.equal(hidden.salary, '');
+    const [old] = parseManatal({ results: [{
+        hash: 'RY9', position_name: 'Engineer', description: '<p>Hi</p>',
+        country: '', city: '', is_remote: true
+    }] }, 'acme');
+    assert.equal(old.url, 'https://www.careers-page.com/acme/job/RY9');
+    assert.equal(old.location, 'Remote');
 });
 
 test('breezy: every country, and the pay', () => {
