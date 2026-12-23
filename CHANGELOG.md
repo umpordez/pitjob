@@ -3,6 +3,15 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.15.0 (2026-12-23)
+
+- Mark a job as inactive when its posting is gone and pitjob did not
+  notice. It is not the same as dismissing it: the job stays where it
+  is, and the AI does not take it as one you did not like. If it opens
+  again, mark it as active.
+- Filter the jobs by active and inactive. What you marked is also in
+  History, with a filter of its own.
+
 ## 0.14.0 (2026-12-23)
 
 - A closed job is seen in more cases: when its page still opens but
