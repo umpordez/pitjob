@@ -3,6 +3,17 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.13.0 (2026-12-23)
+
+- `pitjob` starts its two apps, the site and the jobhunter, side by
+  side, and the terminal shows what both do. The site used to start the
+  jobhunter hidden, with its log in a file.
+- Ctrl+C now stops both, and the search that is running with them. What
+  it found is kept. To close the site and let a search go on, run
+  `pitjob site` and `pitjob jobhunter` apart, as before.
+- The jobhunter logs each step of a search: every site it reads, how
+  many jobs came, what failed.
+
 ## 0.12.1 (2026-12-23)
 
 - The terminal now shows one line for each request to the site, the
