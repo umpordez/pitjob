@@ -21,8 +21,8 @@ type Ratings = Record<keyof typeof WEIGHTS, number>;
 
 export function grade(
     ratings: Ratings,
-    { eligible, salary, hirer }: {
-        eligible: Eligible; salary: string; hirer: Hirer;
+    { eligible, elsewhere, salary, hirer }: {
+        eligible: Eligible; elsewhere: boolean; salary: string; hirer: Hirer;
     }
 ): { score: number; verdict: Verdict } {
     const fit = Math.round(Object.entries(WEIGHTS).reduce(
@@ -39,6 +39,12 @@ export function grade(
     }
     const less = (/\d/.test(salary) ? 0 : NO_PAY)
         + (hirer === 'agency' ? AGENCY : 0);
+    if (elsewhere && eligible === 'unclear') {
+        return {
+            score: Math.max(MAYBE, Math.min(GO - 1, fit - less)),
+            verdict: 'maybe'
+        };
+    }
     return {
         score: Math.max(fit >= GO ? GO : MAYBE, fit - less),
         verdict: fit >= GO ? 'go' : 'maybe'

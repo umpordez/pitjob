@@ -12,10 +12,12 @@ What changed for whoever uses pitjob, newest first. Releases before
   there.
 - A new job site, ProgramaThor, for who lives in Brazil, and three more
   Vagas BR repositories on GitHub: DevOps, data science and Python.
-- A job whose location names only another country, with nothing wider in
-  its text, is now always scored as one you cannot be hired for. The
-  same kind of posting used to come out as a "go" or as a "no". Jobs
-  that already have a score keep it until you score them again.
+- A good remote job whose only place is a country where you do not live
+  is shown as a "maybe", with what to confirm, below the ones that say
+  they hire where you are. The same kind of posting used to come out as
+  a "go" or as a "no". It is a "no" only when the posting rules you
+  out. Jobs that already have a score keep it until you score them
+  again.
 - What to paste in your AI app now comes with the whole paths of your
   computer, in `pitjob mcp --help` and in Settings. The short
   `"command": "pitjob"` was not found by an app opened from the Dock,

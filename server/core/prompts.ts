@@ -211,6 +211,7 @@ export const scoreAnswer = z.object({
         how_to_apply: z.string(),
         eligible: z.enum(ELIGIBLE),
         eligible_quote: z.string(),
+        elsewhere: z.boolean(),
         stack: rating,
         role: rating,
         level: rating,
@@ -291,17 +292,20 @@ For each posting, by its n, work in this order.
 2. eligible: can this person be hired from where they live?
    - "no": the posting limits the job to a country, region, time zone,
      work authorization or clearance they do not have, or it is on site
-     somewhere else, or it matches "What rules a job out". The location
-     counts as the posting's own words: when it names only other
-     countries, or cities in them, and nothing in the text is wider,
-     the job is for people who live there, also when it says "remote".
+     somewhere else, or it matches "What rules a job out".
+     A remote job that only has another country as its location, with no
+     sentence that limits who can apply, is not a "no": see "unclear".
    - "yes": it names their country or region, or says anywhere, or the
      time zone it asks for covers theirs. A text that hires in their
      region wins over a location that names one other country in it.
-   - "unclear": it names no place, or the location and the text do not
-     agree. Most remote postings name none, and many of them hire
-     abroad, so this is not a mark against the job.
+   - "unclear": it does not say. Most remote postings do not, and many
+     of them hire abroad, so this is not a mark against the job. Also
+     when the only sign is a location in another country: companies
+     often list one place and hire in others.
    eligible_quote: the words of the posting this rests on, or "".
+   elsewhere: true when eligible is "unclear" and every place the
+   posting names for the job is in countries where they do not live;
+   false in all other cases, also when it names no place.
 
 3. Four ratings from 0 to 4, as if eligibility were settled:
    - stack: 4 their main stack is its main stack; 3 most of it, the gap

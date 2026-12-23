@@ -59,7 +59,8 @@ test('guard: a quote is found across line breaks and curly quotes', () => {
 test('grade: the score comes from the ratings', () => {
     const top = { stack: 4, role: 4, level: 4, terms: 4 };
     const facts = {
-        eligible: 'yes', salary: 'USD 100,000', hirer: 'company'
+        eligible: 'yes', elsewhere: false, salary: 'USD 100,000',
+        hirer: 'company'
     } as const;
     assert.deepEqual(grade(top, facts), { score: 100, verdict: 'go' });
     assert.deepEqual(
@@ -78,6 +79,11 @@ test('grade: the score comes from the ratings', () => {
     );
     assert.equal(
         grade({ stack: 1, role: 2, level: 2, terms: 2 }, facts).verdict, 'no'
+    );
+    const abroad = { ...facts, eligible: 'unclear', elsewhere: true } as const;
+    assert.deepEqual(grade(top, abroad), { score: 77, verdict: 'maybe' });
+    assert.equal(
+        grade({ stack: 1, role: 2, level: 2, terms: 2 }, abroad).verdict, 'no'
     );
     const quiet = { ...facts, salary: 'Competitive' };
     const agency = { ...facts, hirer: 'agency' } as const;
