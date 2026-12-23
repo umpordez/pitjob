@@ -14,6 +14,11 @@ import type {
 } from '@shared/jobs';
 import type { Practice, PracticeSet, PracticeSetInput } from '@shared/practice';
 
+interface Saved {
+    job: Job;
+    versions?: string[];
+}
+
 const KEY = ['jobs'];
 const refresh = () => invalidate(KEY);
 
@@ -51,8 +56,8 @@ export function useSaveJob() {
     return useMutation({
         mutationFn: ({ id, ...data }: Partial<JobInput> & { id?: string }) =>
             id
-                ? fetchApi<{ job: Job }>(`jobs/${id}`, data, 'PATCH')
-                : fetchApi<{ job: Job }>('jobs', data, 'POST'),
+                ? fetchApi<Saved>(`jobs/${id}`, data, 'PATCH')
+                : fetchApi<Saved>('jobs', data, 'POST'),
         onSuccess: refresh
     });
 }

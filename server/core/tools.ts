@@ -273,7 +273,9 @@ export function makeTools(
                 + 'archived), `favorite`, a note (`add_note` goes at the '
                 + 'end of what is there), or the day to be reminded of it '
                 + '(`follow_up_on`, YYYY-MM-DD). Give only what changes. '
-                + 'Gives each job with the status it had and has. Say '
+                + 'Gives each job with the status it had and has. Once '
+                + 'they applied, other postings of that same job leave '
+                + 'the inbox: `versions_archived` says how many. Say '
                 + 'what you changed.',
             changes: true,
             input: z.object({
@@ -288,7 +290,7 @@ export function makeTools(
                 const changed = [];
                 for (const one of which) {
                     const { notes } = await jobs.get(one);
-                    const { before, after } = await work.change(one, {
+                    const { before, after, versions } = await work.change(one, {
                         ...changes,
                         ...add_note && {
                             notes: [notes, add_note]
@@ -297,7 +299,8 @@ export function makeTools(
                     });
                     changed.push({
                         id: one, title: after.title, was: before.status,
-                        status: after.status
+                        status: after.status,
+                        versions_archived: versions.length
                     });
                 }
                 return changed;

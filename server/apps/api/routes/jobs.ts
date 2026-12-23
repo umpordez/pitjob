@@ -155,8 +155,8 @@ export function jobRoutes(db: Knex): Router {
     router.patch('/:id', async (req, res) => {
         const { id } = params.parse(req.params);
         const changes = jobInput.partial().parse(req.body);
-        const { after: job } = await work.change(id, changes);
-        res.json({ ok: true, job });
+        const { after: job, versions } = await work.change(id, changes);
+        res.json({ ok: true, job, versions });
     });
 
     router.delete('/:id', async (req, res) => {

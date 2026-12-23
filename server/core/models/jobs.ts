@@ -36,6 +36,7 @@ import type {
 } from '../../../shared/practice.js';
 import type { ReplyNext } from '../../../shared/replies.js';
 import type { Stats, Week } from '../../../shared/stats.js';
+import { isVersion } from '../../../shared/versions.js';
 import { HttpError } from '../errors.js';
 import type { Matchable } from '../replies.js';
 import {
@@ -580,6 +581,31 @@ export class JobModel {
                 .where({ kind: 'status' }));
     }
 
+    async dropVersions(id?: string): Promise<string[]> {
+        const sent = this.db<Job>('jobs').whereIn('status', [...APPLIED])
+            .select('title', 'company', 'client');
+        const waiting = this.db<Job>('jobs').where({ status: 'new' })
+            .select('id', 'title', 'company', 'client');
+        if (id) {
+            sent.where({ id });
+        } else {
+            waiting.whereNotExists(this.db('history')
+                .whereRaw('history.job_id = jobs.id')
+                .where({ kind: 'status' }).select('id'));
+        }
+        const applied = await sent;
+        const versions = (await waiting)
+            .filter(job => applied.some(other => isVersion(other, job)))
+            .map(job => job.id);
+        const dropped = await this.db('jobs').whereIn('id', versions)
+            .where({ status: 'new' }).update({
+                status: 'archived',
+                utc_status_on: this.db.fn.now(),
+                utc_updated_on: this.db.fn.now()
+            }).returning('id');
+        return dropped.map(job => job.id);
+    }
+
     async archiveOld(): Promise<number> {
         return this.leftOverAge().where({ status: 'new' }).update({
             status: 'archived',
@@ -779,11 +805,14 @@ export class JobModel {
         const pick = (statuses: string[]) => this.db<Job>('jobs')
             .whereIn('status', statuses)
             .orderBy('utc_updated_on', 'desc').limit(limit);
+        const liked = await pick([...WAITING]);
+        const dismissed = await pick(['archived']).where('score', '>=', 55)
+            .whereNotIn('id', this.leftOverAge().select('id'));
         return {
-            liked: (await pick(['saved', 'applied', 'interview', 'offer']))
-                .map(line),
-            dismissed: (await pick(['archived']).where('score', '>=', 55)
-                .whereNotIn('id', this.leftOverAge().select('id'))).map(line)
+            liked: liked.map(line),
+            dismissed: dismissed
+                .filter(job => !liked.some(other => isVersion(other, job)))
+                .map(line)
         };
     }
 

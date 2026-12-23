@@ -219,6 +219,12 @@ export class Hunter {
         if (old) {
             await say(`Archived ${old} jobs posted over a year ago`);
         }
+        const versions = await this.work.dropVersions();
+        if (versions.length) {
+            await say(
+                `Archived ${versions.length} versions of jobs you applied to`
+            );
+        }
         await this.jobs.fillFacts(profile.known);
         if (input.score) {
             await this.score(

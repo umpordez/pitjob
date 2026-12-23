@@ -36,6 +36,7 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { recordClick } from '@/hooks/use-history';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
+import { useMoveJob } from '@/hooks/use-move-job';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
 import { cn } from '@/lib/utils';
@@ -77,6 +78,7 @@ export default function JobsPage() {
     const [adding, setAdding] = useState(false);
     const [helping, setHelping] = useState(false);
     const save = useSaveJob();
+    const moveJob = useMoveJob();
     const sweep = useSweep();
     const startHunt = useStartHunt();
     const { data: hunts } = useHunts();
@@ -162,25 +164,11 @@ export default function JobsPage() {
     }
 
     function move(job: Job, to: Status) {
-        if (job.status === to) {
-            return;
-        }
         const index = rows.findIndex(row => row.id === job.id);
         const next = rows[index + 1] ?? rows[index - 1];
-        const { id, status: from, applied_on, follow_up_on } = job;
-        save.mutate({ id, status: to }, {
-            onSuccess: () => {
-                if (index >= 0) {
-                    select(next?.id ?? null);
-                }
-                toast(t('jobs.moved', { title: job.title, status: t(`status.${to}`) }), {
-                    action: {
-                        label: t('common.undo'),
-                        onClick: () => save.mutate({
-                            id, status: from, applied_on, follow_up_on
-                        })
-                    }
-                });
+        moveJob(job, to, () => {
+            if (index >= 0) {
+                select(next?.id ?? null);
             }
         });
     }

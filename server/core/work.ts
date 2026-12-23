@@ -1,12 +1,14 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import type { About } from '../../shared/company.js';
-import type {
-    Draft,
-    DraftInput,
-    Job,
-    JobInput,
-    KitText
+import {
+    APPLIED,
+    type Draft,
+    type DraftInput,
+    type Job,
+    type JobInput,
+    type KitText,
+    type Status
 } from '../../shared/jobs.js';
 import type {
     Practice,
@@ -49,6 +51,8 @@ import { inParallel } from './util.js';
 
 const LINKS_AT_ONCE = 4;
 const NEXT_JOBS = 3;
+
+const isSent = (status: Status) => APPLIED.some(one => one === status);
 
 const dayIn = (text: string) => z.iso.date().safeParse(text).data ?? null;
 
@@ -97,11 +101,24 @@ export class Work {
 
     async change(
         id: string, changes: Partial<JobInput>
-    ): Promise<{ before: Job; after: Job }> {
+    ): Promise<{ before: Job; after: Job; versions: string[] }> {
         const before = await this.jobs.get(id);
         const after = await this.jobs.update(id, changes);
         await this.history.changed(before, after);
-        return { before, after };
+        const versions = isSent(after.status) && !isSent(before.status)
+            ? await this.dropVersions(id)
+            : [];
+        return { before, after, versions };
+    }
+
+    async dropVersions(id?: string): Promise<string[]> {
+        const dropped = await this.jobs.dropVersions(id);
+        for (const one of dropped) {
+            await this.history.add(one, 'status', {
+                from: 'new', to: 'archived'
+            });
+        }
+        return dropped;
     }
 
     async setClosed(id: string, closed: boolean): Promise<Job> {

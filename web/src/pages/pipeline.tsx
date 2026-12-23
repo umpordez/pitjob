@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
 import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
@@ -32,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJobs, useSaveJob } from '@/hooks/use-jobs';
+import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
 import {
     cn, daysUntil, formatCalendarDate, formatDate, formatDay
@@ -60,31 +60,11 @@ type Move = (job: Job, to: Status) => void;
 
 export default function PipelinePage() {
     const { t } = useTranslation();
-    const save = useSaveJob();
+    const move = useMoveJob();
     const { data: stats } = useStats();
     const [dragging, setDragging] = useState<Job | null>(null);
     const [wanted, setWanted] = useState(false);
     const [replying, setReplying] = useState(false);
-
-    function move(job: Job, to: Status) {
-        if (job.status === to) {
-            return;
-        }
-        const { id, status: from, applied_on, follow_up_on } = job;
-        save.mutate({ id, status: to }, {
-            onSuccess: () => toast(
-                t('jobs.moved', { title: job.title, status: t(`status.${to}`) }),
-                {
-                    action: {
-                        label: t('common.undo'),
-                        onClick: () => save.mutate({
-                            id, status: from, applied_on, follow_up_on
-                        })
-                    }
-                }
-            )
-        });
-    }
 
     function handleDrop(status: Status) {
         if (dragging) {

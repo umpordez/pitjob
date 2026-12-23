@@ -665,6 +665,46 @@ test('history: what was opened, moved and written about, newest first',
         assert.equal((await call('POST', 'history', gone)).status, 404);
     });
 
+test('applying takes the other postings of the job out of the inbox',
+    async () => {
+        const jobs = new JobModel(db);
+        const made = await db('jobs').insert([
+            ['v1', 'Senior Backend Engineer'],
+            ['v2', 'Senior Backend Engineer - LATAM'],
+            ['v3', 'Senior Frontend Engineer'],
+            ['v4', 'Senior Backend Engineer (Brazil)']
+        ].map(([external_id, title]) => ({
+            external_id, title, source: 'remotive', company: 'Trashy',
+            score: 90, status: external_id === 'v4' ? 'saved' : 'new'
+        }))).returning('id');
+        const [first, version] = made.map(({ id }) => id);
+        const statuses = async () => (await db('jobs')
+            .where({ company: 'Trashy' }).orderBy('external_id'))
+            .map(({ status }) => status);
+
+        const { data } = await call(
+            'PATCH', `jobs/${first}`, { status: 'applied' });
+        assert.deepEqual(data.versions, [version]);
+        assert.deepEqual(
+            await statuses(), ['applied', 'archived', 'new', 'saved']);
+        const { dismissed } = await jobs.taste(500);
+        assert.ok(!dismissed.some(line => line.includes('Trashy')));
+        const { data: again } = await call(
+            'PATCH', `jobs/${first}`, { status: 'interview' });
+        assert.deepEqual(again.versions, []);
+
+        await call('PATCH', `jobs/${version}`, { status: 'new' });
+        assert.deepEqual(await jobs.dropVersions(), []);
+        await db('jobs').insert({
+            external_id: 'v5', title: 'Senior Backend Engineer, Mexico',
+            source: 'lever', company: 'Trashy'
+        });
+        assert.equal((await jobs.dropVersions()).length, 1);
+        assert.deepEqual(await statuses(),
+            ['interview', 'new', 'new', 'saved', 'archived']);
+        await db('jobs').where({ company: 'Trashy' }).delete();
+    });
+
 test('old: a job of over a year does not come in, or leaves the inbox',
     async () => {
         const jobs = new JobModel(db);

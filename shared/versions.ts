@@ -1,4 +1,7 @@
+import { plainName } from './company.js';
 import type { Job } from './jobs.js';
+
+type Posted = Pick<Job, 'title' | 'company' | 'client'>;
 
 const PLACES = new RegExp(`\\b(?:${[
     'remote', 'hybrid', 'only', 'latam', 'latin america', 'americas',
@@ -23,6 +26,15 @@ function sameCompany(a: string, b: string): boolean {
     return !!short && (long === short || long.startsWith(`${short} `));
 }
 
+function sameClient({ client: a }: Posted, { client: b }: Posted): boolean {
+    return !a || !b || plainName(a.name) === plainName(b.name);
+}
+
+export function isVersion(a: Posted, b: Posted): boolean {
+    return sameCompany(a.company, b.company) && sameClient(a, b)
+        && !!roleOf(a.title) && roleOf(a.title) === roleOf(b.title);
+}
+
 const ELIGIBLE_ORDER = { yes: 0, unclear: 1, no: 3 };
 
 function rank(job: Job): number {
@@ -30,17 +42,15 @@ function rank(job: Job): number {
 }
 
 export function groupVersions<T extends Job>(jobs: T[]): T[][] {
-    const groups: { role: string; jobs: T[] }[] = [];
+    const groups: T[][] = [];
     for (const job of jobs) {
-        const role = roleOf(job.title);
-        const group = role && groups.find(other => other.role === role
-            && sameCompany(other.jobs[0]?.company ?? '', job.company));
+        const group = groups.find(([head]) => head && isVersion(head, job));
         if (group) {
-            group.jobs.push(job);
+            group.push(job);
         } else {
-            groups.push({ role, jobs: [job] });
+            groups.push([job]);
         }
     }
     return groups.map(group =>
-        [...group.jobs].sort((a, b) => rank(a) - rank(b)));
+        [...group].sort((a, b) => rank(a) - rank(b)));
 }

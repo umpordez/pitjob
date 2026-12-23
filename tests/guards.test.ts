@@ -323,6 +323,14 @@ test('versions: one job posted per country is one line', async () => {
     ]);
     assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
     assert.match(groups[0][0].title, /Brazil/);
+
+    const { isVersion } = await import('../shared/versions.js');
+    const hired = (name: string) => ({
+        ...job('Agency', 'Founding Engineer'),
+        client: { name, site: '', why: '' }
+    });
+    assert.ok(isVersion(hired('Acme'), hired('acme')));
+    assert.ok(!isVersion(hired('Acme'), hired('Globex')));
 });
 
 test('first: the one row a query must give, or an error', async () => {

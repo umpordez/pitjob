@@ -70,7 +70,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
 | `GET /api/jobs/:id/interview` | | `interview`: the `steps` of the company, from Hiring Without Whiteboards, or `null` |
-| `PATCH /api/jobs/:id` | any field of `JobInput` | `job` |
+| `PATCH /api/jobs/:id` | any field of `JobInput` | `job`, and the ids of its `versions`: other postings of the same job, which leave the inbox once it is applied to |
 | `DELETE /api/jobs/:id` | | |
 | `GET /api/jobs/export.csv` | | every job, as a file |
 | `POST /api/jobs/:id/closed` | `closed` | `job`, marked by hand as closed or open, and kept in its history. A search does not open it again, only a new posting of it |
