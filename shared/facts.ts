@@ -277,6 +277,8 @@ const TITLE_NOISE =
     /\b(?:senior|sr|staff|lead|principal|junior|mid|the|of|and)\b/g;
 
 const words = (title: string) => title.toLowerCase()
+    .replace(/\bfull-?stack\b/g, 'full stack')
+    .replace(/\bnode\s?js\b/g, 'node.js')
     .replace(/[^a-z0-9.#+ ]+/g, ' ').replace(TITLE_NOISE, ' ')
     .split(/\s+/).filter(word => word.length > 2);
 
@@ -286,6 +288,7 @@ const REGION_POINTS = 20;
 const AREA_POINTS = 10;
 const LEVEL_POINTS = 5;
 const A_STACK = 3;
+const UNSAID = 0.4;
 
 const BACKENDS = [
     'Node.js', 'NestJS', 'Express', 'Python', 'Django', 'Ruby on Rails',
@@ -316,10 +319,12 @@ export function matchOf(
     known: Known
 ): number {
     const have = job.skills.filter(skill => known.skills.includes(skill));
-    const skills = job.skills.length
-        ? have.length / job.skills.length
-            * Math.min(1, have.length / A_STACK)
-        : 0.4;
+    const said = Math.min(1, job.skills.length / A_STACK);
+    const skills = said * have.length / (job.skills.length || 1)
+        * (job.skills.length < A_STACK
+            ? 1
+            : Math.min(1, have.length / A_STACK))
+        + (1 - said) * UNSAID;
     const area = !job.areas.length
         ? 0.5
         : job.areas.some(one => known.areas.includes(one)) ? 1 : 0;

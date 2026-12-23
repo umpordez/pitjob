@@ -210,6 +210,18 @@ test('match: how much a posting looks like the profile', async () => {
     assert.ok(office < 60, String(office));
     assert.ok(rails < 70, String(rails));
     assert.ok(both > 85, String(both));
+    const silent = of('Senior Backend Engineer', 'Remote, LATAM', '');
+    const short = of('Senior Backend Engineer', 'Remote, LATAM', 'Node.js');
+    assert.ok(short > silent, `${short} ${silent}`);
+    const wanted = {
+        ...known, regions: [...known.regions],
+        titles: ['Full Stack Engineer', 'Node.js Developer']
+    };
+    const titled = (title: string) => matchOf({
+        title, location: '', skills: [], areas: [], regions: [], seniority: ''
+    }, wanted);
+    assert.equal(titled('Fullstack Engineer'), titled('Full Stack Engineer'));
+    assert.equal(titled('NodeJS Developer'), titled('Node.js Developer'));
     assert.equal(close, 100);
     assert.ok(far < 20, String(far));
     assert.deepEqual(readFacts({
