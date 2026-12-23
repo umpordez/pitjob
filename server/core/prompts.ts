@@ -291,11 +291,16 @@ For each posting, by its n, work in this order.
 2. eligible: can this person be hired from where they live?
    - "no": the posting limits the job to a country, region, time zone,
      work authorization or clearance they do not have, or it is on site
-     somewhere else, or it matches "What rules a job out".
+     somewhere else, or it matches "What rules a job out". The location
+     counts as the posting's own words: when it names only other
+     countries, or cities in them, and nothing in the text is wider,
+     the job is for people who live there, also when it says "remote".
    - "yes": it names their country or region, or says anywhere, or the
-     time zone it asks for covers theirs.
-   - "unclear": it does not say. Most remote postings do not, and many
-     of them hire abroad, so this is not a mark against the job.
+     time zone it asks for covers theirs. A text that hires in their
+     region wins over a location that names one other country in it.
+   - "unclear": it names no place, or the location and the text do not
+     agree. Most remote postings name none, and many of them hire
+     abroad, so this is not a mark against the job.
    eligible_quote: the words of the posting this rests on, or "".
 
 3. Four ratings from 0 to 4, as if eligibility were settled:
