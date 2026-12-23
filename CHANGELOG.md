@@ -3,6 +3,18 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.11.0 (2026-12-23)
+
+- `pitjob tunnel`: use your pitjob from ChatGPT and claude.ai in the
+  browser, on macOS and Linux, with nothing to install and no port open
+  at home. It asks which way the first time. For ChatGPT, the tunnel of
+  OpenAI, with no public address. For any app, your own server over
+  `ssh`, or Pinggy and localhost.run to try it now. Where there is a
+  public address there is always a login: the app gets in only with the
+  code your terminal shows, and only reads unless you check the box to
+  let it change things. `--forget` disconnects every app.
+- `pitjob mcp --read-only`: your AI app only reads what is saved.
+
 ## 0.10.1 (2026-12-23)
 
 - A search was leaving good jobs unread. A posting that names only one
