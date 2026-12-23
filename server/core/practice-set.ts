@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import type { Answer } from '../../shared/answers.js';
+import type { Job } from '../../shared/jobs.js';
+import type { Locale } from '../../shared/locales.js';
+import {
+    practiceSet,
+    type PracticeSet,
+    type PracticeSetInput
+} from '../../shared/practice.js';
+import type { Profile } from '../../shared/profile.js';
+import type { Ai } from './ai/index.js';
+import { HttpError } from './errors.js';
+import { cut, kebab, keyPhrasesOf, words } from './practice.js';
+import { practiceSetAnswer, practiceSetPrompt } from './prompts.js';
+
+const LONG = 1600;
+const SHORT = 160;
+const NOTE = 400;
+const SLOT = '{x}';
+
+export function toSet(
+    { title, about, ...made }: z.infer<typeof practiceSetAnswer>,
+    { parts }: Pick<PracticeSetInput, 'parts'>
+): PracticeSet {
+    const only = <T>(part: PracticeSetInput['parts'][number], items: T[]) =>
+        parts.includes(part) ? items : [];
+    const set = practiceSet.safeParse({
+        kind: 'sayk-set',
+        version: 1,
+        id: kebab(title) || 'practice',
+        title: cut(title, 100),
+        about: cut(about, NOTE),
+        questions: only('questions', made.questions).flatMap(asked => {
+            const { key_phrases, seconds, ...question } = asked;
+            const sample = cut(question.sample, LONG);
+            const keyPhrases = keyPhrasesOf(key_phrases, sample);
+            return keyPhrases.length < 2 || words(sample).length < 30
+                ? []
+                : [{
+                    ...question, sample, keyPhrases,
+                    hint: cut(question.hint, NOTE),
+                    seconds: Math.max(45, Math.min(180, Math.round(seconds)))
+                }];
+        }),
+        phrases: only('phrases', made.phrases)
+            .filter(({ text }) => text.trim() && text.length <= SHORT),
+        sprint: only('sprint', made.sprint).flatMap(family => {
+            const frames = family.frames
+                .filter(frame => frame.split(SLOT).length === 2);
+            const slots = family.slots.filter(slot => slot.trim());
+            return frames.length && slots.length > 1
+                ? [{ frames, slots }] : [];
+        }),
+        mistakes: only('mistakes', made.mistakes)
+            .filter(({ wrong, right }) => {
+                const size = words(wrong).length;
+                return size > 1 && size < 9
+                    && !right.toLowerCase().includes(wrong.toLowerCase());
+            }),
+        sounds: only('sounds', made.sounds)
+            .map(({ say_like, ...sound }) => ({ ...sound, sayLike: say_like }))
+    });
+    if (!set.success) {
+        console.error('[practice] unusable set', z.prettifyError(set.error));
+        throw new HttpError(
+            'aiFailed', 502, 'The AI made a practice that cannot be used'
+        );
+    }
+    return set.data;
+}
+
+export async function makeSet(
+    ai: Ai,
+    { profile, answers, job, input, locale }: {
+        profile: Profile;
+        answers: Answer[];
+        job: Job | null;
+        input: PracticeSetInput;
+        locale: Locale;
+    },
+    signal?: AbortSignal
+): Promise<PracticeSet> {
+    return toSet(await ai.ask({
+        prompt: practiceSetPrompt(profile, answers, job, input, locale),
+        schema: practiceSetAnswer,
+        signal
+    }), input);
+}

@@ -7,6 +7,7 @@ import {
 import {
     DRAFTS, ELIGIBLE, HEATS, KIT_TEXTS, REMOTE, SORTS, STATUSES, type Job
 } from '../../shared/jobs.js';
+import { SET_PARTS } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import { REPLY_KINDS } from '../../shared/replies.js';
 import { aiFor } from './ai/index.js';
@@ -107,6 +108,18 @@ function tool<T>(
 
 const id = z.uuid().describe('of a job, as find_jobs gives it');
 const ids = z.array(id).min(1).max(50);
+
+export const practiceSetInput = z.object({
+    want: z.string().trim().max(2000).default('')
+        .describe('what to practice, in the words of the person'),
+    text: z.string().trim().max(30_000).default('')
+        .describe('a text to turn into practice: an answer, a letter'),
+    job_id: z.uuid().nullable().default(null)
+        .describe('of a job, when the practice is for it'),
+    parts: z.array(z.enum(SET_PARTS)).min(1).default([...SET_PARTS])
+}).refine(({ want, text, job_id }) => want || text || job_id, {
+    path: ['want'], message: 'Say what to practice, or give a text or a job'
+});
 
 function brief(job: Job) {
     return {
@@ -422,6 +435,24 @@ export function makeTools(
             input: z.object({ id, refresh: z.boolean().default(false) }),
             run: ({ id: one, refresh }, signal) =>
                 work.practice(one, refresh, signal)
+        }),
+        tool({
+            name: 'practice_set',
+            about: 'Things to train out loud in English in SayK, an app '
+                + 'on the phone, about anything: `questions` with sample '
+                + 'answers, `phrases`, `sprint` lines, `mistakes` to '
+                + 'stop making and `sounds`. Made by the AI of pitjob '
+                + '(about a minute) from what the person wants, from a '
+                + 'text such as an answer you wrote together, or from a '
+                + 'job. Gives the `set`, which pitjob does not keep: '
+                + 'give it to the person as it is, as a file ending in '
+                + '.sayk or as a text to copy, and they import it in '
+                + 'SayK. For the whole interview of one job, '
+                + 'practice_pack.',
+            input: practiceSetInput,
+            detail: ({ want }) => want.slice(0, 80),
+            run: async (input, signal) =>
+                ({ set: await work.practiceSet(input, signal) })
         }),
         tool({
             name: 'practice_report',

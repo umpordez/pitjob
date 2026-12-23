@@ -100,6 +100,7 @@ export default {
             read_profile: 'Read your profile',
             change_profile: 'Changed your profile',
             practice_pack: 'Made the practice for the interview',
+            practice_set: 'Made something to train in SayK',
             practice_report: 'Read how the practice went',
             add_case: 'Added to your profile'
         }
@@ -378,6 +379,24 @@ export default {
         best: 'Best',
         last: 'Last'
     },
+    train: {
+        open: 'Train in SayK',
+        title: 'Train this out loud',
+        hint: 'The AI turns "{{about}}" into practice in English for SayK, on your phone.',
+        ready: 'Open the file with SayK on your phone, or copy the text and paste it there, in Import practice.',
+        want: 'Anything in particular?',
+        wantHint: 'The payments part, short answers, words I say wrong…',
+        include: 'What to make',
+        make: 'Make it',
+        copy: 'Copy for SayK',
+        parts: {
+            questions: 'Questions',
+            phrases: 'Sentences',
+            sprint: 'Sprint',
+            mistakes: 'Mistakes',
+            sounds: 'Sounds'
+        }
+    },
     mcp: {
         title: 'Your AI app',
         hint: 'Claude, Cursor, Codex or any other AI app that speaks MCP can work on your pitjob. You ask, it reads your jobs and your profile, and what it writes is kept here. It deletes nothing, sends nothing to a company and never sees your keys.',
@@ -406,6 +425,7 @@ export default {
             write_draft: 'Have a text of the application written',
             save_draft: 'Keep in a job a text it wrote itself',
             practice_pack: 'Make the practice of an interview for SayK',
+            practice_set: 'Make words, sentences and questions to train in SayK',
             practice_report: 'Read how your practice in SayK went',
             add_job: 'Save a job from the link of its posting',
             research: 'Look something up on the web, without your name',

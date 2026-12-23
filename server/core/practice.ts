@@ -25,14 +25,23 @@ const SENTENCE_WORDS = 12;
 const LONG = 2000;
 const SHORT = 400;
 
-const cut = (text: string, most: number) => text.trim().slice(0, most);
+export const cut = (text: string, most: number) => text.trim().slice(0, most);
 
-const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+export const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 
-function kebab(text: string, most = 6): string {
+export function kebab(text: string, most = 6): string {
     return words(text.normalize('NFD').toLowerCase()
         .replace(/[^a-z0-9\s-]/g, '').replace(/-/g, ' '))
         .slice(0, most).join('-').slice(0, 50).replace(/-$/, '');
+}
+
+export function keyPhrasesOf(phrases: string[], sample: string): string[] {
+    const said = sample.toLowerCase();
+    return [...new Set(phrases.map(phrase => phrase.trim()))]
+        .filter(phrase => phrase
+            && words(phrase).length <= PHRASE_WORDS
+            && said.includes(phrase.toLowerCase()))
+        .slice(0, 5);
 }
 
 function named<T>(items: T[], nameOf: (item: T) => string): string[] {
@@ -56,13 +65,9 @@ export function toPack(
     const stageIds = named(stages, stage => kebab(stage.name));
     const kept = answer.questions.flatMap(asked => {
         const question = { ...asked, sample: cut(asked.sample, LONG) };
-        const sample = question.sample.toLowerCase();
-        const keyPhrases = [...new Set(question.key_phrases
-            .map(phrase => phrase.trim()))]
-            .filter(phrase => phrase
-                && words(phrase).length <= PHRASE_WORDS
-                && sample.includes(phrase.toLowerCase()))
-            .slice(0, 5);
+        const keyPhrases = keyPhrasesOf(
+            question.key_phrases, question.sample
+        );
         return keyPhrases.length < 2 ? [] : [{ ...question, keyPhrases }];
     }).slice(0, 20);
     const ids = named(kept, question => kebab(question.text));

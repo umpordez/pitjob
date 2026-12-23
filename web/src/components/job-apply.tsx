@@ -8,6 +8,7 @@ import { PracticeBlock } from '@/components/job-practice';
 import { Angles, HowToApply, ResearchButton } from '@/components/job-read';
 import { Section } from '@/components/page';
 import { TellSummary } from '@/components/tells';
+import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -72,7 +73,7 @@ export function ApplyTab({ job, onApplied }: {
                 <QuestionBlock jobId={job.id} hasAi={hasAi} />
             </Section>
 
-            {!!answers?.length && <SavedAnswers answers={answers} />}
+            {!!answers?.length && <SavedAnswers answers={answers} hasAi={hasAi} />}
             {!talking && prep}
 
             {['new', 'saved', 'archived'].includes(job.status) && (
@@ -159,6 +160,9 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
                     <p className="text-sm text-muted-foreground">{t(`kit.hints.${kind}`)}</p>
                 </div>
                 {text && <CopyButton text={text} about={title} />}
+                {text && hasAi && kind !== 'resume' && (
+                    <TrainButton about={title} text={text} jobId={job.id} />
+                )}
                 {kind === 'message' && job.status === 'applied' && job.applied_on && (
                     <WriteButton
                         label={t('follow.write')}
@@ -245,6 +249,7 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
                     disabled={!hasAi || !question.trim()}
                 />
                 {text && <CopyButton text={text} about={t('jobs.draft')} />}
+                {text && <TrainButton about={question} text={text} jobId={jobId} />}
                 {text && (
                     <Button
                         type="button"
@@ -278,7 +283,7 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
     );
 }
 
-function SavedAnswers({ answers }: { answers: Answer[] }) {
+function SavedAnswers({ answers, hasAi }: { answers: Answer[]; hasAi: boolean }) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
     const wanted = search.trim().toLowerCase();
@@ -310,6 +315,13 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
                             <p className="whitespace-pre-wrap break-words">{answer.answer}</p>
                         </div>
                         <CopyButton text={answer.answer} about={answer.question} quiet />
+                        {hasAi && (
+                            <TrainButton
+                                about={answer.question}
+                                text={answer.answer}
+                                quiet
+                            />
+                        )}
                     </li>
                 ))}
             </ul>

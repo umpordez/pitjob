@@ -102,6 +102,7 @@ const ptBR: Messages = {
             read_profile: 'Leu seu perfil',
             change_profile: 'Mudou seu perfil',
             practice_pack: 'Montou o treino para a entrevista',
+            practice_set: 'Fez um treino para o SayK',
             practice_report: 'Leu como foi o treino',
             add_case: 'Adicionou ao seu perfil'
         }
@@ -380,6 +381,24 @@ const ptBR: Messages = {
         best: 'Melhor',
         last: 'Última'
     },
+    train: {
+        open: 'Treinar no SayK',
+        title: 'Treine isto em voz alta',
+        hint: 'A IA transforma "{{about}}" em treino em inglês para o SayK, no seu celular.',
+        ready: 'Abra o arquivo com o SayK no celular, ou copie o texto e cole lá, em Importar treino.',
+        want: 'Algo em especial?',
+        wantHint: 'A parte de pagamentos, respostas curtas, palavras que eu falo errado…',
+        include: 'O que fazer',
+        make: 'Fazer o treino',
+        copy: 'Copiar para o SayK',
+        parts: {
+            questions: 'Perguntas',
+            phrases: 'Frases',
+            sprint: 'Sprint',
+            mistakes: 'Erros',
+            sounds: 'Sons'
+        }
+    },
     mcp: {
         title: 'Seu app de IA',
         hint: 'O Claude, o Cursor, o Codex ou qualquer outro app de IA que fale MCP pode trabalhar no seu pitjob. Você pede, ele lê suas vagas e seu perfil, e o que ele escreve fica guardado aqui. Não apaga nada, não envia nada a empresa nenhuma e nunca vê suas chaves.',
@@ -408,6 +427,7 @@ const ptBR: Messages = {
             write_draft: 'Mandar escrever um texto da candidatura',
             save_draft: 'Guardar em uma vaga um texto que ele mesmo escreveu',
             practice_pack: 'Montar o treino de uma entrevista para o SayK',
+            practice_set: 'Fazer palavras, frases e perguntas para treinar no SayK',
             practice_report: 'Ler como foi o seu treino no SayK',
             add_job: 'Salvar uma vaga pelo link do anúncio',
             research: 'Pesquisar algo na web, sem o seu nome',

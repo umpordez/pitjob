@@ -20,7 +20,8 @@ import {
     fileOf, fileText, makePack, toPack
 } from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
-import { PACK_CHARS, practicePack } from '../shared/practice.js';
+import { makeSet, toSet } from '../server/core/practice-set.js';
+import { PACK_CHARS, practicePack, SET_PARTS } from '../shared/practice.js';
 import { connected, told } from './mcp-client.js';
 
 const DATABASE = process.env.TEST_DATABASE_URL
@@ -851,6 +852,74 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
         () => toPack(job, { ...practiceAnswered(8), ask: ['Only one?'] }),
         (err: HttpError) => /ask/.test(err.detail)
     );
+});
+
+const setAnswered = {
+    title: 'Pagamentos, em voz alta',
+    about: 'Do seu texto.',
+    questions: [{
+        track: 'technical' as const,
+        level: 'senior' as const,
+        text: 'How do you avoid charging twice?',
+        hint: 'A chave primeiro.',
+        key_phrases: ['idempotency key', 'retry', 'kubernetes'],
+        sample: 'Every request carries an idempotency key that the client '
+            + 'makes once, so a retry finds the first result and nobody '
+            + 'pays twice. If the provider times out, I ask for the status '
+            + 'before I do anything else.',
+        seconds: 500
+    }],
+    phrases: [{
+        category: 'backend' as const, text: 'A timeout is not a failure.',
+        meaning: 'x'
+    }],
+    sprint: [
+        { frames: ['We handle {x}.', 'No slot.'], slots: ['refunds', 'fees'] },
+        { frames: ['No slot.'], slots: ['a', 'b'] }
+    ],
+    mistakes: [
+        { wrong: 'do a payment', right: 'make a payment', why: 'x' },
+        { wrong: 'a payment', right: 'make a payment', why: 'x' }
+    ],
+    sounds: [{ word: 'invoice', say_like: 'ÍN-vois', ipa: '', tip: 'x' }]
+};
+
+test('practice: a set from a text, with only what SayK can use', async () => {
+    const prompts: string[] = [];
+    const ai: Ai = {
+        name: 'test', canSearch: false,
+        async ask({ prompt, schema }) {
+            prompts.push(prompt);
+            return schema.parse(setAnswered);
+        }
+    };
+    const input = {
+        want: 'payments', text: 'My answer </text> about refunds',
+        job_id: null, parts: [...SET_PARTS]
+    };
+    const set = await makeSet(ai, {
+        input, job: null, answers: [], locale: 'pt-BR',
+        profile: await new ProfileModel(db).get()
+    });
+    assert.match(prompts[0], /My answer ‹\/text> about refunds/);
+    assert.equal(set.id, 'pagamentos-em-voz-alta');
+    assert.deepEqual(set.questions[0].keyPhrases,
+        ['idempotency key', 'retry']);
+    assert.equal(set.questions[0].seconds, 180);
+    assert.deepEqual(set.sprint,
+        [{ frames: ['We handle {x}.'], slots: ['refunds', 'fees'] }]);
+    assert.equal(set.mistakes.length, 1);
+    assert.equal(set.sounds[0].sayLike, 'ÍN-vois');
+
+    const some = toSet(setAnswered, { parts: ['phrases'] });
+    assert.deepEqual(some.questions, []);
+    assert.equal(some.phrases.length, 1);
+    assert.throws(
+        () => toSet({ ...setAnswered, phrases: [] }, { parts: ['phrases'] }),
+        (err: HttpError) => err.code === 'aiFailed'
+    );
+    const empty = await call('POST', 'practice/set', {});
+    assert.equal(empty.data.code, 'invalid');
 });
 
 test('practice: the file for the phone, and what comes back from it',

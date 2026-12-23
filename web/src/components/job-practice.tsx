@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ClipboardPaste, Download, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { usePractice, usePracticed } from '@/hooks/use-jobs';
@@ -76,6 +77,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                         </a>
                     </Button>
                 )}
+                {hasAi && <TrainButton about={job.title} jobId={job.id} />}
                 <Button
                     type="button"
                     size="sm"

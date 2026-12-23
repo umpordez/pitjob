@@ -88,3 +88,61 @@ export interface Practice {
     pack: PracticePack;
     report: PracticeReport | null;
 }
+
+export const SET_PARTS = [
+    'questions', 'phrases', 'sprint', 'mistakes', 'sounds'
+] as const;
+
+export type SetPart = typeof SET_PARTS[number];
+
+export const SET_LEVELS = ['junior', 'mid', 'senior', 'staff'] as const;
+
+export const SET_CATEGORIES = [
+    'daily', 'meetings', 'technical', 'system-design', 'backend',
+    'frontend', 'database', 'devops', 'architecture', 'problem-solving',
+    'behavioral', 'interview-glue'
+] as const;
+
+export interface PracticeSetInput {
+    want: string;
+    text: string;
+    job_id: string | null;
+    parts: SetPart[];
+}
+
+export const practiceSet = z.object({
+    kind: z.literal('sayk-set'),
+    version: z.literal(1),
+    id: kebab,
+    title: line,
+    about: z.string(),
+    questions: z.array(z.object({
+        track: z.enum(TRACKS),
+        level: z.enum(SET_LEVELS),
+        text: line,
+        hint: z.string(),
+        keyPhrases: z.array(line).min(2).max(5),
+        sample: line,
+        seconds: z.number().int().min(45).max(180)
+    })).max(60),
+    phrases: z.array(z.object({
+        category: z.enum(SET_CATEGORIES),
+        text: line,
+        meaning: z.string()
+    })).max(200),
+    sprint: z.array(z.object({
+        frames: z.array(line).min(1).max(20),
+        slots: z.array(line).min(2).max(20)
+    })).max(20),
+    mistakes: z.array(z.object({
+        wrong: line, right: line, why: line
+    })).max(60),
+    sounds: z.array(z.object({
+        word: line, sayLike: line, ipa: z.string(), tip: line
+    })).max(60)
+}).refine(
+    set => SET_PARTS.some(part => set[part].length),
+    'A set has something to practice'
+);
+
+export type PracticeSet = z.infer<typeof practiceSet>;

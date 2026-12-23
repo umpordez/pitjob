@@ -3,12 +3,14 @@ import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '@/components/field';
 import { PageHeader } from '@/components/page';
+import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAnswers, useDeleteAnswer, useSaveAnswer } from '@/hooks/use-answers';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useCopy } from '@/hooks/use-copy';
+import { useSettings } from '@/hooks/use-settings';
 import type { Answer } from '@shared/answers';
 
 const COMMON = ['authorized', 'sponsorship', 'salary', 'notice', 'location', 'why'] as const;
@@ -16,6 +18,7 @@ const COMMON = ['authorized', 'sponsorship', 'salary', 'notice', 'location', 'wh
 export default function AnswersPage() {
     const { t } = useTranslation();
     const { data: answers } = useAnswers();
+    const { data: settings } = useSettings();
     const [editing, setEditing] = useState<string | null>(null);
     const [question, setQuestion] = useState('');
 
@@ -27,6 +30,9 @@ export default function AnswersPage() {
     return (
         <div className="space-y-4">
             <PageHeader title={t('answers.title')} subtitle={t('answers.subtitle')}>
+                {!!answers?.length && settings && settings.provider !== 'none' && (
+                    <TrainButton about={t('answers.title')} />
+                )}
                 <Button size="sm" onClick={() => handleAdd()}>
                     <Plus />
                     {t('answers.add')}

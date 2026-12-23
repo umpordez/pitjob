@@ -8,7 +8,11 @@ import type {
     JobInput,
     KitText
 } from '../../shared/jobs.js';
-import type { Practice } from '../../shared/practice.js';
+import type {
+    Practice,
+    PracticeSet,
+    PracticeSetInput
+} from '../../shared/practice.js';
 import type { Profile, ProfileInput } from '../../shared/profile.js';
 import {
     statusAfter,
@@ -26,6 +30,7 @@ import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { isGone, readPage } from './page.js';
 import { makePack, reportOf } from './practice.js';
+import { makeSet } from './practice-set.js';
 import {
     draftAnswer,
     draftPrompt,
@@ -248,6 +253,19 @@ export class Work {
         const saved = await this.jobs.savePack(id, pack);
         await this.history.add(id, 'practice');
         return saved.practice as Practice;
+    }
+
+    async practiceSet(
+        input: PracticeSetInput, signal?: AbortSignal
+    ): Promise<PracticeSet> {
+        const settings = await this.settings.get();
+        return makeSet(aiFor(settings), {
+            input,
+            job: input.job_id ? await this.jobs.get(input.job_id) : null,
+            profile: await this.profiles.get(),
+            answers: await this.answers.list(),
+            locale: settings.locale
+        }, signal);
     }
 
     async practiced(id: string, exported: string): Promise<Practice> {

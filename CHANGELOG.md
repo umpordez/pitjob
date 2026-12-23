@@ -3,6 +3,14 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## Unreleased
+
+- "Train in SayK", next to every text pitjob writes and your saved
+  answers: the AI turns it into questions, sentences, Sprint lines,
+  mistakes and sounds to practice out loud on your phone. Pick only the
+  parts you want, then download the file or copy it. The assistant and
+  your AI app can do it too. It needs SayK 0.1.2.
+
 ## 0.9.0 (2026-12-23)
 
 - "I got a reply", in Applications and in the notes of each job: paste

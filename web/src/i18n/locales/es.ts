@@ -102,6 +102,7 @@ const es: Messages = {
             read_profile: 'Leyó tu perfil',
             change_profile: 'Cambió tu perfil',
             practice_pack: 'Armó la práctica para la entrevista',
+            practice_set: 'Hizo una práctica para SayK',
             practice_report: 'Leyó cómo fue la práctica',
             add_case: 'Agregó a tu perfil'
         }
@@ -380,6 +381,24 @@ const es: Messages = {
         best: 'Mejor',
         last: 'Último'
     },
+    train: {
+        open: 'Practicar en SayK',
+        title: 'Practica esto en voz alta',
+        hint: 'La IA convierte "{{about}}" en práctica en inglés para SayK, en tu teléfono.',
+        ready: 'Abre el archivo con SayK en tu teléfono, o copia el texto y pégalo ahí, en Importar práctica.',
+        want: '¿Algo en particular?',
+        wantHint: 'La parte de pagos, respuestas cortas, palabras que digo mal…',
+        include: 'Qué hacer',
+        make: 'Hacer la práctica',
+        copy: 'Copiar para SayK',
+        parts: {
+            questions: 'Preguntas',
+            phrases: 'Frases',
+            sprint: 'Sprint',
+            mistakes: 'Errores',
+            sounds: 'Sonidos'
+        }
+    },
     mcp: {
         title: 'Tu app de IA',
         hint: 'Claude, Cursor, Codex o cualquier otra app de IA que hable MCP puede trabajar en tu pitjob. Tú pides, ella lee tus empleos y tu perfil, y lo que escribe queda guardado aquí. No borra nada, no envía nada a ninguna empresa y nunca ve tus claves.',
@@ -408,6 +427,7 @@ const es: Messages = {
             write_draft: 'Mandar escribir un texto de la postulación',
             save_draft: 'Guardar en un empleo un texto que escribió ella misma',
             practice_pack: 'Armar la práctica de una entrevista para SayK',
+            practice_set: 'Hacer palabras, frases y preguntas para practicar en SayK',
             practice_report: 'Leer cómo fue tu práctica en SayK',
             add_job: 'Guardar un empleo desde el enlace del anuncio',
             research: 'Buscar algo en la web, sin tu nombre',

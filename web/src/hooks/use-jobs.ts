@@ -12,7 +12,7 @@ import type {
     JobInput,
     JobPage
 } from '@shared/jobs';
-import type { Practice } from '@shared/practice';
+import type { Practice, PracticeSet, PracticeSetInput } from '@shared/practice';
 
 const KEY = ['jobs'];
 const refresh = () => invalidate(KEY);
@@ -100,6 +100,13 @@ export function usePractice() {
         mutationFn: ({ id, refresh }: { id: string; refresh: boolean }) =>
             fetchApi<{ practice: Practice }>(`jobs/${id}/practice`, { refresh }, 'POST'),
         onSuccess: refresh
+    });
+}
+
+export function usePracticeSet() {
+    return useMutation({
+        mutationFn: (input: PracticeSetInput) =>
+            fetchApi<{ set: PracticeSet }>('practice/set', input, 'POST')
     });
 }
 
