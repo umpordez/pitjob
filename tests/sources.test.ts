@@ -28,6 +28,7 @@ import type { FoundJob } from '../server/core/sources/types.js';
 import { readFacts } from '../shared/facts.js';
 import * as braintrust from '../server/core/sources/braintrust.js';
 import * as remotejobs from '../server/core/sources/remotejobs.js';
+import * as programathor from '../server/core/sources/programathor.js';
 import * as remotar from '../server/core/sources/remotar.js';
 import * as workable from '../server/core/sources/workable.js';
 import * as workingnomads from '../server/core/sources/workingnomads.js';
@@ -414,6 +415,47 @@ test('hacker news: the thread and its top-level comments', () => {
         posted_on: '2026-12-15'
     });
     assert.match(jobs[0].description, /\n\nWe use AI on procurement data\.$/);
+});
+
+test('github: "[Role] Company - Place"', () => {
+    const [found, other] = github.parse([
+        '[Senior DevOps & Platform Engineer] Inventeer - Remoto, Brasil',
+        '[Remoto] Desenvolvedor Python - Dados @ hsnlabs'
+    ].map((title, at) => ({
+        html_url: `https://github.com/DevOps-Brasil/Vagas/issues/${at}`,
+        title,
+        created_at: '2026-12-02T10:00:00Z'
+    })));
+    assert.equal(found?.title, 'Senior DevOps & Platform Engineer');
+    assert.equal(found?.company, 'Inventeer');
+    assert.equal(found?.location, 'Remoto, Brasil');
+    assert.equal(other?.title, 'Desenvolvedor Python - Dados');
+    assert.equal(other?.company, 'hsnlabs');
+    assert.equal(other?.location, 'Remoto');
+});
+
+test('programathor: the labels leave the title', () => {
+    const [found, sharp] = programathor.parse(`<rss><channel><item>
+      <title>Vaga: Senior React &amp; Node Developer #Sênior #Full Stack</title>
+      <description>We work with **funded startups**.</description>
+      <pubDate>Wed, 25 Nov 2026 12:46:00 -0300</pubDate>
+      <link>http://programathor.com.br/jobs/33946-senior-react-node?utm_source=social&amp;utm_campaign=flux-rss</link>
+    </item><item>
+      <title>Vaga: Desenvolvedor(a) .NET, C# #Pleno #Full Stack</title>
+      <link>http://programathor.com.br/jobs/33992-net</link>
+    </item></channel></rss>`);
+    assert.deepEqual(found, {
+        external_id: '33946',
+        url: 'https://programathor.com.br/jobs/33946-senior-react-node',
+        title: 'Senior React & Node Developer',
+        company: '',
+        location: 'Brazil',
+        salary: '',
+        description: 'Labels: Sênior, Full Stack\n\n'
+            + 'We work with **funded startups**.',
+        posted_on: '2026-11-25'
+    });
+    assert.equal(sharp?.title, 'Desenvolvedor(a) .NET, C#');
 });
 
 test('github: "[Place] Role na Company"', () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { livesInBrazil } from './fits.js';
 import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
@@ -63,7 +64,7 @@ export const remotar: Source = {
     label: 'Remotar (Brazil)',
     url: 'https://remotar.com.br',
     async find(profile, signal) {
-        if (!/bra[sz]il/i.test(profile.location)) {
+        if (!livesInBrazil(profile)) {
             return [];
         }
         const jobs: FoundJob[] = [];

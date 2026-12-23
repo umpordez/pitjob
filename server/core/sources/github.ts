@@ -3,9 +3,16 @@ import { getJson, pause, unique, valid } from './http.js';
 import { toDate } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
-const REPOS = ['backend-br/vagas', 'frontendbr/vagas', 'react-brasil/vagas'];
+const REPOS = [
+    'backend-br/vagas', 'frontendbr/vagas', 'react-brasil/vagas',
+    'DevOps-Brasil/Vagas', 'datascience-br/vagas', 'pydevbr/vagas'
+];
 
 const TITLE = /^(?:\[(?<place>[^\]]+)\]\s*)?(?<rest>.+)$/s;
+const ROLE = new RegExp('\\b(?:dev|devops|sre|engineer|developer|tech lead|'
+    + 'engenheir[oa]|desenvolvedora?|especialista|analista|arquitet[oa])\\b',
+'i');
+const EMPLOYER = /^(?<company>.+?)\s+-\s+(?<place>.+)$/s;
 
 const issue = z.object({
     html_url: z.string(),
@@ -16,22 +23,33 @@ const issue = z.object({
     pull_request: z.unknown().optional()
 });
 
+function readTitle(
+    text: string
+): Pick<FoundJob, 'title' | 'company' | 'location'> {
+    const { place = '', rest = text } = TITLE.exec(text)?.groups ?? {};
+    const employer = ROLE.test(place) && EMPLOYER.exec(rest)?.groups;
+    if (employer) {
+        return {
+            title: place.trim(),
+            company: (employer.company ?? '').trim(),
+            location: (employer.place ?? '').trim()
+        };
+    }
+    const [head = ''] = rest.split('|');
+    const [title = text, company = ''] = head
+        .split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
+    return { title: title.trim(), company: company.trim(), location: place };
+}
+
 export function parse(data: unknown): FoundJob[] {
     return valid(issue, data)
         .filter(found => !found.pull_request)
         .map(found => {
-            const { place, rest } = TITLE.exec(found.title.trim())?.groups
-                ?? {};
-            const [head = ''] = (rest ?? found.title).split('|');
-            const [title, company] = head
-                .split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
             const labels = found.labels.map(label => label.name).join(', ');
             return {
                 external_id: found.html_url,
                 url: found.html_url,
-                title: (title ?? found.title).trim(),
-                company: (company ?? '').trim(),
-                location: place ?? '',
+                ...readTitle(found.title.trim()),
                 salary: '',
                 description: [labels && `Labels: ${labels}`, found.body]
                     .filter(Boolean).join('\n\n').slice(0, 12_000),

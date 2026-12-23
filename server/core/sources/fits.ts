@@ -34,6 +34,10 @@ export function isRecent(postedOn: string | null): boolean {
     return age <= MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 }
 
+export function livesInBrazil(profile: Pick<Profile, 'location'>): boolean {
+    return /bra[sz]il/i.test(profile.location);
+}
+
 const TITLE_POINTS = 3;
 const SKILL_IN_TITLE_POINTS = 2;
 const ENOUGH = 2;

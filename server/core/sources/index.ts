@@ -5,6 +5,7 @@ import { github } from './github.js';
 import { hackernews, ycombinator } from './hackernews.js';
 import { himalayas } from './himalayas.js';
 import { jobicy } from './jobicy.js';
+import { programathor } from './programathor.js';
 import { remotar } from './remotar.js';
 import { remotefirstjobs } from './remotefirstjobs.js';
 import { remotejobs } from './remotejobs.js';
@@ -33,6 +34,7 @@ export const SOURCES: Source[] = [
     braintrust,
     ycombinator,
     remotar,
+    programathor,
     jobicy,
     weworkremotely,
     remoteok,

@@ -5,6 +5,8 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## [Unreleased]
 
+- A new job site, ProgramaThor, for who lives in Brazil, and three more
+  Vagas BR repositories on GitHub: DevOps, data science and Python.
 - What to paste in your AI app now comes with the whole paths of your
   computer, in `pitjob mcp --help` and in Settings. The short
   `"command": "pitjob"` was not found by an app opened from the Dock,

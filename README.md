@@ -82,8 +82,8 @@ that is running goes on if you close the site.
 - Job sites: Himalayas, Get on Board, freehire, Workable,
   RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
-  Real Work From Anywhere, Working Nomads, Remotive, Vagas BR on GitHub
-  and a few smaller feeds.
+  Real Work From Anywhere, Working Nomads, Remotive, ProgramaThor, six
+  Vagas BR repositories on GitHub and a few smaller feeds.
 - Company pages: it starts with 117 that hire remotely, and you can
   add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem
   or Breezy in Settings, by its name or by a link. When a company has
