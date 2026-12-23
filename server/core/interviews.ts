@@ -3,6 +3,7 @@ import {
 } from '../../shared/company.js';
 import { linkTo } from '../../shared/facts.js';
 import type { Job } from '../../shared/jobs.js';
+import { readHtml } from './page.js';
 import { getText } from './sources/http.js';
 
 const LIST = 'https://raw.githubusercontent.com/poteto/'
@@ -28,21 +29,21 @@ export function parseInterviews(text: string): Interview[] {
 const isWithin = (host: string, site: string) =>
     host === site || host.endsWith(`.${site}`);
 
-function isOther(listed: string, known: string): boolean {
-    const [one, other] = [linkTo(listed), linkTo(known)];
-    return one?.kind === 'site' && other?.kind === 'site'
-        && !isWithin(one.host, other.host) && !isWithin(other.host, one.host);
+export function isSameSite(one: string, other: string): boolean {
+    const [a, b] = [linkTo(one)?.host, linkTo(other)?.host];
+    return !!a && !!b && (isWithin(a, b) || isWithin(b, a));
 }
 
-export function interviewIn(
-    interviews: Interview[],
-    job: Pick<Job, 'company' | 'company_site' | 'client'>
+export const mayBeOther = (listed: string, known: string): boolean =>
+    linkTo(listed)?.kind === 'site' && linkTo(known)?.kind === 'site'
+    && !isSameSite(listed, known);
+
+export function interviewNamed(
+    interviews: Interview[], name: string
 ): Interview | null {
-    const { name, site } = employerOf(job);
     const wanted = plainName(name);
-    return interviews.find(({ company, url }) =>
-        !!wanted && plainName(company) === wanted && !isOther(url, site)
-    ) ?? null;
+    return interviews.find(({ company }) =>
+        !!wanted && plainName(company) === wanted) ?? null;
 }
 
 async function readList(): Promise<Interview[]> {
@@ -65,5 +66,11 @@ export async function interviewAt(job: Job): Promise<Interview | null> {
         });
         await reading;
     }
-    return interviewIn(list, job);
+    const { name, site } = employerOf(job);
+    const interview = interviewNamed(list, name);
+    if (!interview || !mayBeOther(interview.url, site)) {
+        return interview;
+    }
+    const page = await readHtml(new URL(interview.url).origin);
+    return page && isSameSite(page.url, site) ? interview : null;
 }

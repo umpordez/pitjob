@@ -28,6 +28,7 @@ import { HistoryModel } from './models/history.js';
 import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
+import { interviewAt } from './interviews.js';
 import { isGone, readPage } from './page.js';
 import { makePack, reportOf } from './practice.js';
 import { makeSet } from './practice-set.js';
@@ -175,6 +176,7 @@ export class Work {
             prompt: draftPrompt(
                 await this.profiles.get(), job, input,
                 await this.answers.list(), await this.companies.about(job),
+                input.kind === 'prep' ? await interviewAt(job) : null,
                 settings.locale
             ),
             schema: draftAnswer,
@@ -258,6 +260,7 @@ export class Work {
             profile: await this.profiles.get(),
             answers: await this.answers.list(),
             about: await this.companies.about(job),
+            interview: await interviewAt(job),
             locale: settings.locale
         }, signal);
         const saved = await this.jobs.savePack(id, pack);

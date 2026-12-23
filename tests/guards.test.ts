@@ -4,7 +4,9 @@ import { findTells, tellLevel } from '../shared/tells.js';
 import { addedFacts, locate } from '../server/core/guard.js';
 import { grade } from '../server/core/scoring.js';
 import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
-import { interviewIn, parseInterviews } from '../server/core/interviews.js';
+import {
+    interviewNamed, isSameSite, mayBeOther, parseInterviews
+} from '../server/core/interviews.js';
 import { inhireJob, saysMissing } from '../server/core/inhire.js';
 import { ledBack } from '../server/core/page.js';
 
@@ -169,14 +171,16 @@ test('interviews: the steps of a company, and not of another of its name', () =>
         '- [Hosted](https://hosted.workable.com) | Remote | A talk'
     ].join('\n'));
     assert.deepEqual(list.map(({ company }) => company), ['Acme Inc', 'Hosted']);
-    const steps = (company: string, company_site = '') =>
-        interviewIn(list, { company, company_site, client: null })?.steps;
-    assert.equal(steps('ACME'), 'Take home, then a talk');
-    assert.equal(steps('Acme', 'https://www.acme.com'), 'Take home, then a talk');
-    assert.equal(steps('Acme', 'https://acme.co'), undefined);
-    assert.equal(steps('Hosted', 'https://hosted.example'), 'A talk');
-    assert.equal(steps(''), undefined);
-    assert.equal(steps('Acme', 'https://notacme.com'), undefined);
+    assert.equal(interviewNamed(list, 'ACME')?.steps, 'Take home, then a talk');
+    assert.equal(interviewNamed(list, ''), null);
+    const listed = 'https://careers.acme.com/jobs';
+    assert.ok(!mayBeOther(listed, ''));
+    assert.ok(!mayBeOther(listed, 'https://www.acme.com'));
+    assert.ok(mayBeOther(listed, 'https://acme.co'));
+    assert.ok(mayBeOther(listed, 'https://notacme.com'));
+    assert.ok(!mayBeOther('https://hosted.workable.com', 'https://hosted.example'));
+    assert.ok(isSameSite('https://acme.co/jobs', 'https://www.acme.co'));
+    assert.ok(!isSameSite('https://acme.recruitee.com', 'https://acme.co'));
 });
 
 test('facts: what a posting says, read by words', async () => {

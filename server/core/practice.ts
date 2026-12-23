@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Answer } from '../../shared/answers.js';
-import type { About } from '../../shared/company.js';
+import type { About, Interview } from '../../shared/company.js';
 import type { Job } from '../../shared/jobs.js';
 import type { Locale } from '../../shared/locales.js';
 import {
@@ -140,17 +140,20 @@ export function fileText(pack: PracticePack): string {
 
 export async function makePack(
     ai: Ai,
-    { profile, job, answers, about, locale }: {
+    { profile, job, answers, about, interview, locale }: {
         profile: Profile;
         job: Job;
         answers: Answer[];
         about: About | null;
+        interview: Interview | null;
         locale: Locale;
     },
     signal?: AbortSignal
 ): Promise<PracticePack> {
     return toPack(job, await ai.ask({
-        prompt: practicePrompt(profile, job, answers, about, locale),
+        prompt: practicePrompt(
+            profile, job, answers, about, interview, locale
+        ),
         schema: practiceAnswer,
         signal
     }));
