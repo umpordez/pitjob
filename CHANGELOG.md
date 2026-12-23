@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.17.2 (2026-12-23)
+
+- Applications has one line per job, grouped by stage, so many of them
+  fit on the screen. The bar with the stages stays in sight: click one
+  to go to it, or drop a job there to move it.
+
 ## 0.17.1 (2026-12-23)
 
 - When you apply to a job, the same job posted elsewhere leaves the
