@@ -755,10 +755,9 @@ const ptBR: Messages = {
         quietHint: 'Depois de três semanas é raro responderem. Arquive, ou marque como recusada.',
         moveTo: 'Mover pra',
         actions: 'Ações',
-        archive: 'Solte aqui pra arquivar',
         savedEmpty: 'O que você quer e ainda não enviou. Salve na Entrada com a tecla S.',
         prepare: 'Preparar a entrevista',
-        drop: 'Solte um cartão aqui'
+        all: 'Ver todas as {{count}}'
     },
     reply: {
         title: 'O que responderam?',

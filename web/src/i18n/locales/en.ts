@@ -753,10 +753,9 @@ export default {
         quietHint: 'After three weeks an answer is rare. Archive it, or mark it as rejected.',
         moveTo: 'Move to',
         actions: 'Actions',
-        archive: 'Drop here to archive',
         savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
         prepare: 'Prepare for the interview',
-        drop: 'Drop a card here'
+        all: 'See all {{count}}'
     },
     reply: {
         title: 'What did they answer?',

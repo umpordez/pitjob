@@ -755,10 +755,9 @@ const es: Messages = {
         quietHint: 'Después de tres semanas es raro que respondan. Archívalo, o márcalo como rechazado.',
         moveTo: 'Mover a',
         actions: 'Acciones',
-        archive: 'Suelta aquí para archivar',
         savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
         prepare: 'Preparar la entrevista',
-        drop: 'Suelta una tarjeta aquí'
+        all: 'Ver las {{count}}'
     },
     reply: {
         title: '¿Qué respondieron?',
