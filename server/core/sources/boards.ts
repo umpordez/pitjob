@@ -241,7 +241,7 @@ export function parseWorkable(data: unknown, slug: string): FoundJob[] {
             found.employment_type && `Employment: ${found.employment_type}`,
             toText(found.description ?? '')
         ].filter(Boolean).join('\n\n').slice(0, 12_000),
-        posted_on: toDate(found.created_at ?? found.published_on)
+        posted_on: toDate(found.published_on ?? found.created_at)
     }));
 }
 

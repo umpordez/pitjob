@@ -618,10 +618,12 @@ test('gem and workable boards', () => {
     const [workableJob] = parseWorkable({ name: 'LawnStarter', jobs: [{
         shortcode: '086A', title: 'Engineer', telecommuting: true,
         url: 'https://apply.workable.com/j/086A', employment_type: 'Contract',
-        created_at: '2026-12-10', description: '<p>Hi</p>',
+        created_at: '2026-04-17', published_on: '2026-12-10',
+        description: '<p>Hi</p>',
         locations: [{ country: 'Brazil', city: '' }]
     }] }, 'lawnstarter');
     assert.equal(workableJob.location, 'Remote, Brazil');
+    assert.equal(workableJob.posted_on, '2026-12-10');
     assert.equal(workableJob.description, 'Employment: Contract\n\nHi');
 });
 
