@@ -29,7 +29,7 @@ export default function AnswersPage() {
 
     return (
         <div className="space-y-4">
-            <PageHeader title={t('answers.title')} subtitle={t('answers.subtitle')}>
+            <PageHeader title={t('answers.title')}>
                 {!!answers?.length && settings && settings.provider !== 'none' && (
                     <TrainButton about={t('answers.title')} />
                 )}

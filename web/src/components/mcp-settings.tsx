@@ -47,7 +47,6 @@ export function McpSettings() {
 
             <div className="space-y-2">
                 <h3 className="font-semibold">{t('mcp.can', { count: mcp.tools.length })}</h3>
-                <p className="text-sm text-muted-foreground">{t('mcp.canHint')}</p>
                 <ul className="divide-y text-sm">
                     {mcp.tools.map(({ name, changes }) => (
                         <li key={name} className="flex items-baseline gap-3 py-1.5">

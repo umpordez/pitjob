@@ -255,7 +255,6 @@ const ptBR: Messages = {
         stack: 'Com',
         ask: 'Resumir a vaga',
         asking: 'Lendo...',
-        hint: 'O que a empresa faz e no que você ia trabalhar. Leva uns segundos.',
         unsaid: 'O anúncio não diz.'
     },
     facts: {
@@ -315,7 +314,6 @@ const ptBR: Messages = {
         fromAngles: 'Os textos partem de {{count}} pontos achados na web sobre essa empresa',
         fromAngles_one: 'Os textos partem de {{count}} ponto achado na web sobre essa empresa',
         researchFirst: 'Pesquise a empresa antes.',
-        researchFirstHint: 'Aí a carta fala do que eles fazem, não só de você.',
         keep: 'Salvar nas minhas respostas',
         kept: 'Salva nas suas respostas',
         keepHint: 'Aparece aqui em toda vaga, e a IA usa quando a pergunta voltar.',
@@ -324,9 +322,7 @@ const ptBR: Messages = {
         points: 'No que o texto se apoia:',
         missingFix: 'Colocar no perfil',
         sent: 'Enviou?',
-        sentHint: 'Marque e ela vai pras Candidaturas.',
         title: 'Textos pro formulário',
-        hint: 'Cada formulário pede uma coisa. Escreva só o que este pede e copie.',
         write: 'Escrever',
         again: 'Escrever de novo',
         writing: 'Escrevendo... {{seconds}}s',
@@ -414,7 +410,6 @@ const ptBR: Messages = {
         downHint: 'Deixe isto rodando em um terminal, e o endereço aparece aqui:',
         onlyHere: 'Só este computador chega lá. O que roda nos servidores de outra empresa, como o ChatGPT ou o claude.ai no navegador, não alcança.',
         can: 'O que ele pode fazer: {{count}} ferramentas',
-        canHint: 'As mesmas que o assistente do Perguntar tem.',
         reads: 'Lê',
         changes: 'Muda',
         tools: {
@@ -567,12 +562,6 @@ const ptBR: Messages = {
         unread: 'Sem nota',
         no: 'Não combinam'
     },
-    pileHints: {
-        go: 'A IA comparou com o seu perfil e disse: pode se candidatar.',
-        maybe: 'Boas em parte. Cada uma tem algo pra conferir antes.',
-        unread: 'A busca achou, a IA ainda não leu. As mais parecidas com você primeiro.',
-        no: 'A IA leu e disse: pode pular.'
-    },
     read: {
         posting: 'O anúncio',
         versions: 'A mesma vaga também foi publicada pra:',
@@ -588,11 +577,6 @@ const ptBR: Messages = {
         no: 'Não aceita você'
     },
     blockers: 'O que o anúncio diz pode deixar você de fora',
-    eligibleHints: {
-        yes: 'O anúncio diz que contrata onde você mora.',
-        unclear: 'O anúncio não diz de onde contrata. Confirme antes de gastar tempo com ele.',
-        no: 'O anúncio exclui onde você mora, qualquer que seja a nota.'
-    },
     remote: {
         remote: 'Remoto',
         hybrid: 'Híbrido',
@@ -615,7 +599,6 @@ const ptBR: Messages = {
         noSearch: 'Ela avalia e escreve. Pra pesquisar na web, precisa de uma chave de busca.',
         change: 'trocar',
         pickAi: 'Escolha uma IA',
-        pickAiHint: 'Ela dá nota às vagas e escreve rascunhos.',
         useThis: 'Usar esta',
         noAi: 'Sem IA, o pitjob ainda lê os sites de vagas, só que sem notas.',
         resume: 'Seu currículo',
@@ -624,7 +607,6 @@ const ptBR: Messages = {
         paste: 'Ou cole aqui',
         resumePlaceholder: 'Cole o seu currículo aqui...',
         answers: 'Respostas pra formulários',
-        answersHint: 'Os formulários perguntam isso sempre. Ficam em Respostas, pra copiar ou mudar depois.',
         next: 'Continuar',
         noResume: 'Não tenho um currículo à mão',
         back: 'Voltar ao currículo',
@@ -634,7 +616,6 @@ const ptBR: Messages = {
         reviewHint: 'Preenchido a partir do seu currículo. Corrija o que estiver errado: a busca e as notas usam tudo isso.',
         byHand: 'Cargos e tecnologias são o que a busca mais usa.',
         wantsHint: 'Salário, contrato, remoto ou não. A IA não chutou o salário: coloque você.',
-        avoidHint: 'O que faz você pular uma vaga sem ler o resto.',
         webHint: 'A IA também procura vagas na web. Pode levar uma hora e gasta mais do seu plano ou crédito. Dá pra fazer depois, em Buscar vagas.',
         start: 'Salvar e buscar vagas',
         hunting: 'Procurando vagas...',
@@ -693,7 +674,6 @@ const ptBR: Messages = {
     },
     answers: {
         title: 'Respostas',
-        subtitle: 'O que os formulários sempre perguntam. A IA usa isso quando escreve uma resposta pra você.',
         add: 'Adicionar resposta',
         question: 'Pergunta',
         answer: 'Resposta',
@@ -712,7 +692,6 @@ const ptBR: Messages = {
     },
     history: {
         title: 'Histórico',
-        subtitle: 'O que você abriu, moveu e mandou escrever, do mais novo pro mais antigo.',
         empty: 'Nada por aqui ainda',
         emptyBody: 'Abra uma vaga, salve uma ou peça uma carta, e aparece aqui.',
         more: 'Mostrar mais',
@@ -740,7 +719,6 @@ const ptBR: Messages = {
     },
     pipeline: {
         title: 'Candidaturas',
-        subtitle: 'Toda vaga que você salvou ou em que se candidatou. Arraste o cartão, ou use o menu dele, quando algo mudar. A estrela marca as que você mais quer.',
         applied: 'Enviada em {{date}}',
         sent: 'Candidaturas enviadas',
         rate: 'Taxa de resposta',
@@ -765,8 +743,7 @@ const ptBR: Messages = {
         archive: 'Solte aqui pra arquivar',
         savedEmpty: 'O que você quer e ainda não enviou. Salve na Entrada com a tecla S.',
         prepare: 'Preparar a entrevista',
-        drop: 'Solte um cartão aqui',
-        followUpHint: 'Datas que você marcou numa vaga, nas notas dela.'
+        drop: 'Solte um cartão aqui'
     },
     reply: {
         title: 'O que responderam?',
@@ -806,7 +783,6 @@ const ptBR: Messages = {
     hunt: {
         off: 'O jobhunter, o app que busca, não está respondendo. Ele liga junto com o pitjob em alguns segundos; sozinho, com "pitjob jobhunter".',
         title: 'Buscar vagas',
-        subtitle: 'Procura vagas novas, compara cada uma com o seu perfil, dá uma nota e coloca na Entrada.',
         quick: 'Atualização rápida',
         updated: 'Atualizado {{when}}',
         updateNow: 'Atualizar agora',
@@ -862,12 +838,9 @@ const ptBR: Messages = {
     },
     profile: {
         title: 'Perfil',
-        subtitle: 'A IA lê tudo isso pra buscar, dar nota e escrever.',
         resume: 'Currículo',
-        resumeHint: 'O texto que a IA usa. Importe ou escreva aqui.',
         about: 'Quem é você',
         looking: 'O que você procura',
-        lookingHint: 'A busca usa principalmente os cargos, junto com as suas tecnologias.',
         guess: 'Preencher pelo currículo',
         guessing: 'Lendo...',
         guessed: 'Preenchido pelo currículo. Confira e salve.',
@@ -905,15 +878,12 @@ const ptBR: Messages = {
         title: 'Ajustes',
         saved: 'Ajustes salvos',
         appearance: 'Aparência',
-        appearanceHint: 'Fica salva neste navegador.',
         mode: 'Claro ou escuro',
         modes: { light: 'Claro', dark: 'Escuro', system: 'Igual ao computador' },
         theme: 'Tema',
         contrast: 'Alto contraste',
         language: 'Idioma',
-        languageHint: 'Muda o app e o que a IA escrever sobre as vagas daqui pra frente. Os anúncios ficam no idioma deles, e a busca funciona em todos.',
         ai: 'IA',
-        aiHint: 'Pesquisa na web, dá nota às vagas e escreve rascunhos.',
         keySaved: 'Salva. Digite pra trocar.',
         keyPaste: 'Cole a chave',
         keyOptional: 'Opcional: um servidor seu pode não pedir',
@@ -958,7 +928,6 @@ const ptBR: Messages = {
         test: 'Testar',
         testing: 'Perguntando...',
         sources: 'Sites de vagas',
-        sourcesHint: 'Lidos em toda busca.',
         sourcesOn: '{{on}} de {{all}} ligados',
         allOn: 'Ligar todos',
         lastOne: 'Pelo menos um site fica ligado',

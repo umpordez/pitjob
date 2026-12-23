@@ -181,7 +181,6 @@ function TlDr({ job, mine, readable }: {
                         <Sparkles />
                         {t(ask.isPending ? 'tldr.asking' : 'tldr.ask')}
                     </Button>
-                    <p className="text-sm text-muted-foreground">{t('tldr.hint')}</p>
                 </div>
             )}
             <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[6rem_1fr] sm:gap-y-2">

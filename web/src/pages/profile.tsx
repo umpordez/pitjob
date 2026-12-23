@@ -19,7 +19,7 @@ export default function ProfilePage() {
     const { data: profile } = useProfile();
     return (
         <div className="space-y-4">
-            <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
+            <PageHeader title={t('profile.title')} />
             {profile ? <ProfileForm profile={profile} /> : <Skeleton className="h-96" />}
         </div>
     );
@@ -56,7 +56,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
     const resumeSection = (
         <Section
             title={t('profile.resume')}
-            subtitle={t('profile.resumeHint')}
             action={(
                 <Button
                     type="button"
@@ -134,7 +133,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                     </div>
                 </Section>
 
-                <Section title={t('profile.looking')} subtitle={t('profile.lookingHint')}>
+                <Section title={t('profile.looking')}>
                     <div className="space-y-4">
                         <Chips
                             label={t('profile.titles')}

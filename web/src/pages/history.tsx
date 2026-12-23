@@ -40,7 +40,7 @@ export default function HistoryPage() {
 
     return (
         <div className="max-w-4xl space-y-4">
-            <PageHeader title={t('history.title')} subtitle={t('history.subtitle')} />
+            <PageHeader title={t('history.title')} />
             <div className="flex flex-wrap gap-1">
                 {[undefined, ...HISTORY_GROUP_NAMES].map(option => (
                     <Button

@@ -289,7 +289,7 @@ function Wizard({ setup, profile, settings }: {
                             </div>
                         </div>
                     </Section>
-                    <Section title={t('profile.avoid')} subtitle={t('welcome.avoidHint')}>
+                    <Section title={t('profile.avoid')}>
                         <Textarea
                             rows={3}
                             aria-label={t('profile.avoid')}
@@ -299,7 +299,7 @@ function Wizard({ setup, profile, settings }: {
                     </Section>
                     <Cases value={values.cases} onChange={cases => change({ cases })} />
                     {answers.length > 0 && (
-                        <Section title={t('welcome.answers')} subtitle={t('welcome.answersHint')}>
+                        <Section title={t('welcome.answers')}>
                             <div className="space-y-2">
                                 {answers.map((one, index) => (
                                     <div key={one.question} className="flex items-center gap-2">
@@ -426,7 +426,7 @@ function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {
         ? !url.trim() || !model.trim()
         : isKeyed(provider) && !settings.has_key[provider] && !typed;
     return (
-        <Section title={t('welcome.pickAi')} subtitle={t('welcome.pickAiHint')}>
+        <Section title={t('welcome.pickAi')}>
             <div className="space-y-3">
                 {PROVIDERS.filter(option => option !== 'none').map(option => {
                     const missing = option === 'claudeCode' && !setup.found.claude_code;

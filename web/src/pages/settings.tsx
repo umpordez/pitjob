@@ -53,18 +53,12 @@ export default function SettingsPage() {
                         )}
                     >
                         <Part id="appearance">
-                            <Section
-                                title={t('settings.appearance')}
-                                subtitle={t('settings.appearanceHint')}
-                            >
+                            <Section title={t('settings.appearance')}>
                                 <ThemeSettings />
                             </Section>
                         </Part>
                         <Part id="language">
-                            <Section
-                                title={t('settings.language')}
-                                subtitle={t('settings.languageHint')}
-                            >
+                            <Section title={t('settings.language')}>
                                 <Choices
                                     label={t('settings.language')}
                                     options={LOCALES.map(value => ({
@@ -76,7 +70,7 @@ export default function SettingsPage() {
                             </Section>
                         </Part>
                         <Part id="ai">
-                            <Section title={t('settings.ai')} subtitle={t('settings.aiHint')}>
+                            <Section title={t('settings.ai')}>
                                 <AiSettings settings={settings} />
                             </Section>
                         </Part>
@@ -156,7 +150,6 @@ function SiteSettings({ settings }: { settings: Settings }) {
     return (
         <Section
             title={t('settings.sources')}
-            subtitle={t('settings.sourcesHint')}
             action={(
                 <div className="flex gap-3 text-sm">
                     {on.length < sites.length && (

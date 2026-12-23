@@ -255,7 +255,6 @@ const es: Messages = {
         stack: 'Con',
         ask: 'Resumir el empleo',
         asking: 'Leyendo...',
-        hint: 'Qué hace la empresa y en qué trabajarías. Unos segundos.',
         unsaid: 'El anuncio no lo dice.'
     },
     facts: {
@@ -315,7 +314,6 @@ const es: Messages = {
         fromAngles: 'Los textos parten de {{count}} puntos encontrados en la web sobre esta empresa',
         fromAngles_one: 'Los textos parten de {{count}} punto encontrado en la web sobre esta empresa',
         researchFirst: 'Investiga la empresa antes.',
-        researchFirstHint: 'Así la carta habla de lo que hacen, no solo de ti.',
         keep: 'Guardar en mis respuestas',
         kept: 'Guardada en tus respuestas',
         keepHint: 'Aparece aquí en cada empleo, y la IA la usa cuando la pregunta vuelva.',
@@ -324,9 +322,7 @@ const es: Messages = {
         points: 'En qué se apoya el texto:',
         missingFix: 'Añadirlo al perfil',
         sent: '¿Lo enviaste?',
-        sentHint: 'Márcalo y pasa a Postulaciones.',
         title: 'Textos para el formulario',
-        hint: 'Cada formulario pide algo distinto. Escribe solo lo que pide este y cópialo.',
         write: 'Escribir',
         again: 'Escribir de nuevo',
         writing: 'Escribiendo... {{seconds}}s',
@@ -414,7 +410,6 @@ const es: Messages = {
         downHint: 'Deja esto corriendo en una terminal, y la dirección aparece aquí:',
         onlyHere: 'Solo esta computadora llega ahí. Lo que corre en los servidores de otra empresa, como ChatGPT o claude.ai en el navegador, no lo alcanza.',
         can: 'Lo que puede hacer: {{count}} herramientas',
-        canHint: 'Las mismas que tiene el asistente de Preguntar.',
         reads: 'Lee',
         changes: 'Cambia',
         tools: {
@@ -567,12 +562,6 @@ const es: Messages = {
         unread: 'Sin puntaje',
         no: 'No encajan'
     },
-    pileHints: {
-        go: 'La IA los comparó con tu perfil y dice que te postules.',
-        maybe: 'Buenos en parte. Cada uno tiene algo que verificar primero.',
-        unread: 'Los encontró la búsqueda, la IA aún no los leyó. Primero los más cercanos a tu perfil.',
-        no: 'La IA los leyó y dice que los saltes.'
-    },
     read: {
         posting: 'El anuncio',
         versions: 'El mismo empleo también está publicado para:',
@@ -588,11 +577,6 @@ const es: Messages = {
         no: 'No te acepta'
     },
     blockers: 'Lo que dice el anuncio puede dejarte fuera',
-    eligibleHints: {
-        yes: 'El anuncio dice que contrata donde vives.',
-        unclear: 'El anuncio no dice de dónde contrata. Confírmalo antes de dedicarle tiempo.',
-        no: 'El anuncio excluye donde vives, sea cual sea el puntaje.'
-    },
     remote: {
         remote: 'Remoto',
         hybrid: 'Híbrido',
@@ -615,7 +599,6 @@ const es: Messages = {
         noSearch: 'Puntúa y escribe. Para buscar en la web necesita una clave de búsqueda.',
         change: 'cambiar',
         pickAi: 'Elige una IA',
-        pickAiHint: 'Puntúa los empleos y escribe borradores.',
         useThis: 'Usar esta',
         noAi: 'Sin una IA, pitjob igual lee los sitios de empleo, pero sin puntajes.',
         resume: 'Tu currículum',
@@ -624,7 +607,6 @@ const es: Messages = {
         paste: 'O pégalo',
         resumePlaceholder: 'Pega tu currículum aquí...',
         answers: 'Respuestas para formularios',
-        answersHint: 'Los formularios preguntan esto una y otra vez. Quedan en Respuestas, para copiar o cambiar después.',
         next: 'Continuar',
         noResume: 'No tengo un currículum a mano',
         back: 'Volver al currículum',
@@ -634,7 +616,6 @@ const es: Messages = {
         reviewHint: 'Completado desde tu currículum. Corrige lo que esté mal: la búsqueda y los puntajes usan todo esto.',
         byHand: 'Los cargos y las tecnologías son lo que más usa la búsqueda.',
         wantsHint: 'Salario, contrato, remoto o no. La IA no adivinó el salario: agrégalo.',
-        avoidHint: 'Lo que te hace saltar un empleo sin leer el resto.',
         webHint: 'La IA también busca empleos en la web. Puede tardar una hora y gasta más de tu plan o crédito. Puedes hacerlo después, en Buscar empleos.',
         start: 'Guardar y buscar empleos',
         hunting: 'Buscando empleos...',
@@ -693,7 +674,6 @@ const es: Messages = {
     },
     answers: {
         title: 'Respuestas',
-        subtitle: 'Lo que los formularios siempre preguntan. La IA las usa cuando escribe una respuesta por ti.',
         add: 'Agregar respuesta',
         question: 'Pregunta',
         answer: 'Respuesta',
@@ -712,7 +692,6 @@ const es: Messages = {
     },
     history: {
         title: 'Historial',
-        subtitle: 'Lo que abriste, moviste y mandaste escribir, de lo más nuevo a lo más viejo.',
         empty: 'Nada por aquí todavía',
         emptyBody: 'Abre un empleo, guarda uno o pide una carta, y aparece aquí.',
         more: 'Mostrar más',
@@ -740,7 +719,6 @@ const es: Messages = {
     },
     pipeline: {
         title: 'Postulaciones',
-        subtitle: 'Todos los empleos que guardaste o a los que te postulaste. Arrastra una tarjeta, o usa su menú, cuando algo cambie. La estrella marca los que más quieres.',
         applied: 'Enviado el {{date}}',
         sent: 'Postulaciones enviadas',
         rate: 'Tasa de respuesta',
@@ -765,8 +743,7 @@ const es: Messages = {
         archive: 'Suelta aquí para archivar',
         savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
         prepare: 'Preparar la entrevista',
-        drop: 'Suelta una tarjeta aquí',
-        followUpHint: 'Fechas que marcaste en un empleo, en sus notas.'
+        drop: 'Suelta una tarjeta aquí'
     },
     reply: {
         title: '¿Qué respondieron?',
@@ -806,7 +783,6 @@ const es: Messages = {
     hunt: {
         off: 'El jobhunter, la app que busca, no responde. Arranca junto con pitjob en unos segundos; por su cuenta, con "pitjob jobhunter".',
         title: 'Buscar empleos',
-        subtitle: 'Busca empleos nuevos, puntúa cada uno según tu perfil y los pone en tu Entrada.',
         quick: 'Actualización rápida',
         updated: 'Actualizado {{when}}',
         updateNow: 'Actualizar ahora',
@@ -862,12 +838,9 @@ const es: Messages = {
     },
     profile: {
         title: 'Perfil',
-        subtitle: 'La IA lee todo esto para buscar, puntuar y escribir.',
         resume: 'Currículum',
-        resumeHint: 'El texto con el que trabaja la IA. Impórtalo o escríbelo aquí.',
         about: 'Quién eres',
         looking: 'Qué buscas',
-        lookingHint: 'La búsqueda usa sobre todo los cargos, junto con tus tecnologías.',
         guess: 'Completar desde el currículum',
         guessing: 'Leyendo...',
         guessed: 'Completado desde el currículum. Revisa y guarda.',
@@ -905,15 +878,12 @@ const es: Messages = {
         title: 'Ajustes',
         saved: 'Ajustes guardados',
         appearance: 'Apariencia',
-        appearanceHint: 'Se guarda en este navegador.',
         mode: 'Claro u oscuro',
         modes: { light: 'Claro', dark: 'Oscuro', system: 'Igual que la computadora' },
         theme: 'Tema',
         contrast: 'Alto contraste',
         language: 'Idioma',
-        languageHint: 'Cambia la app y lo que la IA escriba de los empleos desde ahora. Los anuncios quedan en su idioma, y la búsqueda funciona en todos.',
         ai: 'IA',
-        aiHint: 'Busca en la web, puntúa empleos y escribe borradores.',
         keySaved: 'Guardada. Escribe para reemplazarla.',
         keyPaste: 'Pega la clave',
         keyOptional: 'Opcional: un servidor propio puede no pedirla',
@@ -958,7 +928,6 @@ const es: Messages = {
         test: 'Probar',
         testing: 'Preguntando...',
         sources: 'Sitios de empleo',
-        sourcesHint: 'Se leen en cada búsqueda.',
         sourcesOn: '{{on}} de {{all}} activos',
         allOn: 'Activar todos',
         lastOne: 'Al menos un sitio queda activo',

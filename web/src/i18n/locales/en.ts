@@ -253,7 +253,6 @@ export default {
         stack: 'With',
         ask: 'Sum it up',
         asking: 'Reading...',
-        hint: 'What the company does and what you would work on. A few seconds.',
         unsaid: 'The posting does not say.'
     },
     facts: {
@@ -313,7 +312,6 @@ export default {
         fromAngles: 'The texts start from {{count}} points found on the web about this company',
         fromAngles_one: 'The texts start from {{count}} point found on the web about this company',
         researchFirst: 'Look the company up first.',
-        researchFirstHint: 'Then the letter talks about what they do, not only about you.',
         keep: 'Save to my answers',
         kept: 'Saved to your answers',
         keepHint: 'It shows here in every job, and the AI uses it when the question comes back.',
@@ -322,9 +320,7 @@ export default {
         points: 'What the text rests on:',
         missingFix: 'Add it to your profile',
         sent: 'Sent it?',
-        sentHint: 'Mark it and it moves to Applications.',
         title: 'Texts for the form',
-        hint: 'Forms ask for different things. Write only what this one asks, then copy it.',
         write: 'Write',
         again: 'Write again',
         writing: 'Writing... {{seconds}}s',
@@ -412,7 +408,6 @@ export default {
         downHint: 'Leave this running in a terminal, and the address shows here:',
         onlyHere: 'Only this computer gets there. What runs on the servers of someone else, like ChatGPT or claude.ai in the browser, cannot reach it.',
         can: 'What it can do: {{count}} tools',
-        canHint: 'The same ones the assistant in Ask has.',
         reads: 'Reads',
         changes: 'Changes',
         tools: {
@@ -565,12 +560,6 @@ export default {
         unread: 'Not scored',
         no: 'Poor fit'
     },
-    pileHints: {
-        go: 'The AI read these against your profile and says to apply.',
-        maybe: 'Good in part. Each one has something to check first.',
-        unread: 'Found by the search, not read by the AI yet. Closest to your profile first.',
-        no: 'The AI read these and says to skip.'
-    },
     read: {
         posting: 'The posting',
         versions: 'The same job is also posted for:',
@@ -586,11 +575,6 @@ export default {
         no: 'Not open to you'
     },
     blockers: 'What the posting says can rule you out',
-    eligibleHints: {
-        yes: 'The posting says it hires where you live.',
-        unclear: 'The posting does not say who it hires. Confirm before you spend time on it.',
-        no: 'The posting rules out where you live, whatever the score.'
-    },
     remote: {
         remote: 'Remote',
         hybrid: 'Hybrid',
@@ -613,7 +597,6 @@ export default {
         noSearch: 'It scores and writes. To search the web it needs a search key.',
         change: 'change',
         pickAi: 'Pick an AI',
-        pickAiHint: 'It scores the jobs and writes drafts.',
         useThis: 'Use this',
         noAi: 'Without one, pitjob still reads the job sites, with no scores.',
         resume: 'Your resume',
@@ -622,7 +605,6 @@ export default {
         paste: 'Or paste it',
         resumePlaceholder: 'Paste your resume here...',
         answers: 'Answers for application forms',
-        answersHint: 'Forms ask these over and over. They stay in Answers, to copy or change later.',
         next: 'Continue',
         noResume: 'I have no resume at hand',
         back: 'Back to the resume',
@@ -632,7 +614,6 @@ export default {
         reviewHint: 'Filled from your resume. Fix what is off: the search and the scores use all of it.',
         byHand: 'Job titles and skills are what the search uses most.',
         wantsHint: 'Pay, contract, remote or not. The AI did not guess the pay: add it.',
-        avoidHint: 'What makes you skip a job without reading the rest.',
         webHint: 'The AI also searches the web for postings. It can take an hour and uses more of your plan or credits. You can run it later, in Find jobs.',
         start: 'Save and find jobs',
         hunting: 'Looking for jobs...',
@@ -691,7 +672,6 @@ export default {
     },
     answers: {
         title: 'Answers',
-        subtitle: 'What forms always ask. The AI uses these when it drafts an answer for you.',
         add: 'Add answer',
         question: 'Question',
         answer: 'Answer',
@@ -710,7 +690,6 @@ export default {
     },
     history: {
         title: 'History',
-        subtitle: 'What you opened, moved and had written, the newest first.',
         empty: 'Nothing here yet',
         emptyBody: 'Open a posting, save a job or have a letter written, and it shows here.',
         more: 'Show more',
@@ -738,7 +717,6 @@ export default {
     },
     pipeline: {
         title: 'Applications',
-        subtitle: 'Every job you saved or applied to. Drag a card, or use its menu, when something changes. The star marks the ones you want the most.',
         applied: 'Applied {{date}}',
         sent: 'Applications sent',
         rate: 'Response rate',
@@ -763,8 +741,7 @@ export default {
         archive: 'Drop here to archive',
         savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
         prepare: 'Prepare for the interview',
-        drop: 'Drop a card here',
-        followUpHint: 'Dates you set on a job, in its notes.'
+        drop: 'Drop a card here'
     },
     reply: {
         title: 'What did they answer?',
@@ -804,7 +781,6 @@ export default {
     hunt: {
         off: 'The jobhunter, the app that searches, is not answering. It starts along with pitjob in a few seconds; on its own, with "pitjob jobhunter".',
         title: 'Find jobs',
-        subtitle: 'Looks for new jobs, scores each one against your profile and puts them in your Inbox.',
         quick: 'Quick update',
         updated: 'Updated {{when}}',
         updateNow: 'Update now',
@@ -860,12 +836,9 @@ export default {
     },
     profile: {
         title: 'Profile',
-        subtitle: 'The AI reads all of this to search, score and write.',
         resume: 'Resume',
-        resumeHint: 'The text the AI works from. Import it, or write it here.',
         about: 'Who you are',
         looking: 'What you look for',
-        lookingHint: 'The search uses the job titles most, together with your skills.',
         guess: 'Fill from resume',
         guessing: 'Reading...',
         guessed: 'Filled from the resume. Review and save.',
@@ -903,15 +876,12 @@ export default {
         title: 'Settings',
         saved: 'Settings saved',
         appearance: 'Appearance',
-        appearanceHint: 'Saved in this browser.',
         mode: 'Light or dark',
         modes: { light: 'Light', dark: 'Dark', system: 'Same as the computer' },
         theme: 'Theme',
         contrast: 'High contrast',
         language: 'Language',
-        languageHint: 'Changes the app and what the AI writes about a job from now on. The postings stay in their own language, and the search works in every one.',
         ai: 'AI',
-        aiHint: 'Searches the web, scores jobs and writes drafts.',
         keySaved: 'Saved. Type to replace it.',
         keyPaste: 'Paste the key',
         keyOptional: 'Optional: a server of your own may take none',
@@ -956,7 +926,6 @@ export default {
         test: 'Test it',
         testing: 'Asking...',
         sources: 'Job sites',
-        sourcesHint: 'Read on every search.',
         sourcesOn: '{{on}} of {{all}} on',
         allOn: 'Turn all on',
         lastOne: 'At least one site stays on',

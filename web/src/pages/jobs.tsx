@@ -391,22 +391,17 @@ export default function JobsPage() {
                 </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                    {inbox && rows.length > 0 && (
-                        <p className="px-4 pt-3 text-xs text-muted-foreground">
-                            {t(`pileHints.${pile}`)}
-                            {pile === 'unread' && !hunting && (
-                                <button
-                                    type="button"
-                                    disabled={startHunt.isPending}
-                                    onClick={() => startHunt.mutate({
-                                        sources: false, web: false, score: true
-                                    })}
-                                    className="ml-1 text-primary hover:underline"
-                                >
-                                    {t('jobs.unreadScore')}
-                                </button>
-                            )}
-                        </p>
+                    {inbox && rows.length > 0 && pile === 'unread' && !hunting && (
+                        <button
+                            type="button"
+                            disabled={startHunt.isPending}
+                            onClick={() => startHunt.mutate({
+                                sources: false, web: false, score: true
+                            })}
+                            className="px-4 pt-3 text-xs text-primary hover:underline"
+                        >
+                            {t('jobs.unreadScore')}
+                        </button>
                     )}
                     {!data && error && (
                         <div className="space-y-3 p-8 text-center">
@@ -537,7 +532,6 @@ function Piles({ counts, pile, onPick }: {
                     key={option}
                     type="button"
                     aria-pressed={option === pile}
-                    title={t(`pileHints.${option}`)}
                     onClick={() => onPick(option)}
                     className={cn(
                         'whitespace-nowrap rounded-md px-1.5 py-1 text-sm',

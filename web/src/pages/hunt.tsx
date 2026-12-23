@@ -76,7 +76,7 @@ export default function HuntPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title={t('hunt.title')} subtitle={t('hunt.subtitle')} />
+            <PageHeader title={t('hunt.title')} />
 
             <Columns
                 side={(

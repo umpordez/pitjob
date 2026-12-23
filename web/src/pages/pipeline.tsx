@@ -95,7 +95,7 @@ export default function PipelinePage() {
 
     return (
         <div className="space-y-4">
-            <PageHeader title={t('pipeline.title')} subtitle={t('pipeline.subtitle')}>
+            <PageHeader title={t('pipeline.title')}>
                 <div className="flex flex-wrap gap-2">
                     <Button
                         size="sm"
@@ -400,7 +400,6 @@ function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
     return (
         <Section
             title={t('pipeline.followUp')}
-            subtitle={t('pipeline.followUpHint')}
             action={<Tag tone="maybe">{t('pipeline.dueCount', { count: jobs.length })}</Tag>}
         >
             <ul className="-mx-2">

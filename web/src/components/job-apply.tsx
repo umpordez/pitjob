@@ -61,7 +61,7 @@ export function ApplyTab({ job, onApplied }: {
             )}
             {hasAi && <Basis job={job} canSearch={!!settings?.can_search} />}
 
-            <Section title={t('kit.title')} subtitle={t('kit.hint')}>
+            <Section title={t('kit.title')}>
                 <div className="-mb-3 divide-y">
                     {FORM_TEXTS.map(kind => (
                         <TextBlock key={kind} job={job} kind={kind} hasAi={hasAi} />
@@ -80,7 +80,6 @@ export function ApplyTab({ job, onApplied }: {
                 <div className="flex flex-wrap items-center gap-3 rounded-lg bg-primary/10 p-4">
                     <p className="min-w-48 flex-1">
                         <span className="font-semibold">{t('kit.sent')}</span>
-                        {` ${t('kit.sentHint')}`}
                     </p>
                     <Button size="sm" onClick={onApplied}>
                         <Check />
@@ -117,7 +116,6 @@ function Basis({ job, canSearch }: { job: Job; canSearch: boolean }) {
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
             <p className="min-w-48 flex-1 text-sm">
                 <span className="font-semibold">{t('kit.researchFirst')}</span>
-                {` ${t('kit.researchFirstHint')}`}
             </p>
             <ResearchButton job={job} />
         </div>
