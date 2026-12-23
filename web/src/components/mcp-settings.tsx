@@ -6,12 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCopy } from '@/hooks/use-copy';
 import { useMcp } from '@/hooks/use-mcp';
 import type { Messages } from '@/i18n';
+import { asConfig, asLine } from '@shared/mcp';
 
-const COMMAND = 'pitjob mcp';
 const HTTP_COMMAND = 'pitjob mcp --http';
-const CONFIG = JSON.stringify({
-    mcpServers: { pitjob: { command: 'pitjob', args: ['mcp'] } }
-}, null, 2);
 
 export function McpSettings() {
     const { t } = useTranslation();
@@ -20,15 +17,17 @@ export function McpSettings() {
         return <Skeleton className="h-64" />;
     }
     const address = `http://127.0.0.1:${mcp.port}/mcp`;
+    const line = asLine([mcp.command, ...mcp.args]);
 
     return (
         <div className="space-y-5">
             <div className="space-y-2">
                 <h3 className="font-semibold">{t('mcp.command')}</h3>
                 <p className="text-sm text-muted-foreground">{t('mcp.commandHint')}</p>
-                <Code text={CONFIG} about={t('mcp.command')} />
+                <Code text={asConfig(mcp.command, mcp.args)} about={t('mcp.command')} />
                 <p className="text-sm text-muted-foreground">{t('mcp.commandOnly')}</p>
-                <Code text={COMMAND} about={COMMAND} />
+                <Code text={line} about={t('mcp.commandOnly')} />
+                <p className="text-sm text-muted-foreground">{t('mcp.ask')}</p>
             </div>
 
             <div className="space-y-2">

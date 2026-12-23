@@ -60,8 +60,11 @@ const NEXT: Partial<Record<ErrorCode, string>> = {
     aiFailed: 'The AI of pitjob did not answer well. Try once more, or do '
         + 'without it',
     busy: 'A search is already running: last_hunts says how it goes',
-    hunterDown: 'The app that searches is not running: the person starts '
-        + 'it by running "pitjob"',
+    hunterDown: 'The app that searches is not up. The person runs "pitjob '
+        + 'doctor" to see what is in the way',
+    noProfile: 'pitjob does not know who is looking yet: the person opens '
+        + 'pitjob and gives it their resume, or tells you their job titles '
+        + 'and skills for change_profile',
     unreachable: 'The page could not be read. Ask the person for the text '
         + 'of the posting'
 };
@@ -71,7 +74,8 @@ export function failure(err: unknown): string {
         return `invalid: ${prettifyError(err)}\n${NEXT.invalid}`;
     }
     if (err instanceof HttpError) {
-        return [`${err.code}:`, err.detail && `${err.detail}.`, NEXT[err.code]]
+        const detail = err.detail.replace(/\.$/, '');
+        return [`${err.code}:`, detail && `${detail}.`, NEXT[err.code]]
             .filter(Boolean).join(' ');
     }
     return `internal: ${errorText(err)}`;

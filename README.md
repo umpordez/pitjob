@@ -57,10 +57,11 @@ Next time, run the same command and it opens where you left off.
 | PostgreSQL is not answering | Run it in a terminal, not from a script, and pick one of the options |
 | Port 5858 is in use | It is probably already open. If not, use `--port 6000` |
 | pitjob does not know you yet | Open it once and give it your resume, then `hunt` works |
-| pitjob has not run with this database yet | Run `npx pitjob` once: it creates the tables |
+| pitjob has not run with this database yet | Run `npx pitjob` once, with the same `--db` if you use one: it creates the tables |
 | PostgreSQL did not allow it | Your user has to own the database: `createdb pitjob`, or another one with `--db` |
 | The jobhunter is not answering | `npx pitjob doctor` says what is in the way |
-| Your AI app does not see pitjob | Run `pitjob mcp --help`: it has what to paste, and `pitjob` has to have run once |
+| Your AI app does not find pitjob | Paste what `pitjob mcp --help` prints, with the whole paths, and restart the app |
+| Your AI app sees no jobs | It is reading another database: give `pitjob mcp` the `--db` you open pitjob with |
 | A job site failed | Nothing to do: the others go on, and it tries again next time |
 
 ## What it does for you
@@ -144,44 +145,53 @@ Only public feeds and APIs: no login to other sites, no scraping.
 
 ## Use it from your AI app
 
-pitjob speaks [MCP](https://modelcontextprotocol.io), so the AI app you
-already use (Claude, ChatGPT, Cursor, Gemini CLI and others) can work
-on it: "what should I apply to today?", "mark the Acme one as applied
-and remind me on Friday", "go over my resume", "write the cover letter
-and keep it in the job". It finds and reads your jobs, moves them,
-writes and keeps the texts of an application, improves your profile and
+Claude, Cursor, Codex and other AI apps that speak
+[MCP](https://modelcontextprotocol.io) can work on your pitjob. You
+ask in the app you already use: "what should I apply to today?",
+"write the cover letter for the second one and keep it in the job",
+"I applied to the Acme one, remind me on Friday", "go over my resume".
+It reads your jobs and your profile, moves a job, keeps the texts and
 starts a search. It deletes nothing, sends nothing to a company and
 never sees your keys.
 
-Most apps run a command. In the MCP settings of yours:
-
-```json
-{
-    "mcpServers": {
-        "pitjob": { "command": "pitjob", "args": ["mcp"] }
-    }
-}
-```
-
-Without `npm install -g pitjob`, the command is `npx` and the args are
-`["-y", "pitjob", "mcp"]`. Some apps have a command for it, like
-`claude mcp add pitjob -- pitjob mcp`.
-
-For an app that connects to an address, leave this running and give it
-`http://127.0.0.1:5860/mcp`:
+Run `pitjob` once and give it your resume. Then ask for what to paste
+(`npx pitjob mcp --help` if you did not install it):
 
 ```bash
-pitjob mcp --http
+pitjob mcp --help
 ```
 
-Only your computer gets there. An AI app that runs on someone else's
-servers cannot reach `127.0.0.1` without a tunnel of your own.
+It comes with the paths of your computer, and Settings has the same
+with a copy button. **Claude Code**, after `npm install -g pitjob`:
 
-Settings, under "Your AI app", has the same to copy, says if the
-address is on, and lists what the AI app can do.
+```bash
+claude mcp add pitjob -- pitjob mcp
+```
 
-Run `pitjob` once before: `pitjob mcp` creates nothing. What your AI
-app reads of your jobs and profile goes to whoever makes that app.
+**Claude Desktop, Cursor** and most others keep a list of MCP servers
+(in Claude Desktop: Settings, Developer, Edit Config):
+
+```json
+{ "mcpServers": { "pitjob": {
+    "command": "/usr/local/bin/node",
+    "args": ["/usr/local/bin/pitjob", "mcp"]
+} } }
+```
+
+These two paths are an example: yours are in `pitjob mcp --help`. The
+short `"command": "pitjob"` only works when the app looks where your
+terminal looks, and an app opened from the Dock does not: with nvm it
+finds neither `pitjob` nor `npx`. Restart the app after pasting.
+
+**An app that connects to an address:** leave `pitjob mcp --http`
+running and give it `http://127.0.0.1:5860/mcp`. In Claude Code:
+`claude mcp add --transport http pitjob http://127.0.0.1:5860/mcp`.
+Only your computer gets there, so ChatGPT or claude.ai in the browser,
+which run on someone else's servers, do not.
+
+If you open pitjob with `--db`, give `pitjob mcp` the same one, or it
+reads another database. What your AI app reads of your jobs and
+profile goes to whoever makes that app.
 
 ## Pick your AI
 
@@ -200,7 +210,6 @@ to look up and which pages to open, and pitjob does that for it.
 Choose the model in Settings. With a DeepSeek key, DeepSeek can do the
 scoring, which costs less, while another AI searches and writes.
 Without an AI, pitjob still reads the job sites and keeps the board.
-
 Settings also has twelve themes, each one light and dark.
 
 ## Languages
@@ -219,12 +228,8 @@ except for the web searches, which go to Tavily without your name.
 
 ## Commands
 
-These also go after the `npx` command, like
-`npx pitjob hunt`. To type just `pitjob`, install it:
-
-```bash
-npm install -g pitjob
-```
+These also go after `npx`, like `npx pitjob hunt`. To type just
+`pitjob`, install it with `npm install -g pitjob`.
 
 ```
 pitjob                open the app
@@ -233,7 +238,8 @@ pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
 pitjob status         the inbox, the applications, who to follow up with
 pitjob doctor         checks all that it needs, and changes nothing
-pitjob mcp            for your AI app to run: see "Use it from your AI app"
+pitjob mcp            for your AI app to run
+pitjob mcp --help     what to paste in the AI app
 pitjob mcp --http     the same at an address, port 5860
 pitjob --port 6000    use another port
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
@@ -288,9 +294,9 @@ and short recipes to add a job site, an AI, a field or a page.
 ### How it is made
 
 One npm package: the command creates the database if needed, migrates,
-serves the API and the UI on the same port, keeps the app that searches
-up and opens the browser. One person uses it, on their own computer, so
-there is no login and no accounts.
+serves the API and the UI on one port, keeps the app that searches up
+and opens the browser. One person uses it, on their own computer, so
+there is no login.
 
 ```
 browser ──> site (5858) ──HTTP──> jobhunter (5859) ──> job sites, AI
@@ -301,11 +307,11 @@ AI app ──stdio, or HTTP (5860)──> mcp ──┘
 Each app is a process, and they share only `server/core/` and the
 database. The site asks the jobhunter over HTTP to start or stop a
 search and reads how it goes from the table `hunts`, so the site can
-restart, update or break and the search goes on. `pitjob` keeps a
-jobhunter up, replaces one it started when its code is older (only
-between searches), and lets it go two minutes after the site closes. A
-database has one jobhunter at a time. `pitjob mcp` creates and migrates
-nothing; its protocol is written by hand in `server/apps/mcp/server.ts`.
+restart or break and the search goes on. `pitjob` keeps a jobhunter
+up, replaces one it started when its code is older (only between
+searches), and lets it go two minutes after the site closes. A
+database has one jobhunter at a time. `pitjob mcp` migrates nothing;
+its protocol is written by hand in `server/apps/mcp/server.ts`.
 
 ```
 bin/pitjob.cjs          what npm runs: checks Node, opens cli.ts
@@ -326,9 +332,9 @@ web/src/i18n/locales/   every text of the UI
 tests/                  node:test, with PostgreSQL
 ```
 
-The log of the jobhunter that `pitjob` starts is in
+The jobhunter that `pitjob` starts logs to
 `~/.config/pitjob/jobhunter.log`. `npm run dev:site` and
-`npm run dev:jobhunter` run each app apart, to read one log at a time.
+`npm run dev:jobhunter` run each app apart, one log at a time.
 
 ### Releasing
 
@@ -336,7 +342,6 @@ A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
 `npm version <number> --no-git-tag-version` and a commit that is only
 the number. `npm publish` runs typecheck, lint and the tests first, and
 builds `dist/`; the package carries `bin`, `dist` and `migrations`.
-
 Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
 

@@ -76,7 +76,8 @@ export class Jobhunter {
 
     private taken(by: string): HttpError {
         return new HttpError('hunterDown', 503, `Port ${this.port} is taken `
-            + `by ${by}. Set JOBHUNTER_HTTP_PORT to a free one.`);
+            + `by ${by}. Two databases at once need a JOBHUNTER_HTTP_PORT `
+            + 'each; for the same one, give this the same --db.');
     }
 
     async health(): Promise<Health | null> {

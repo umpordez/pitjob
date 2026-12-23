@@ -4,6 +4,18 @@ const health = z.object({ database: z.string() });
 
 const TIMEOUT = 1500;
 
+export function mcpCommand(
+    database?: string
+): { command: string; args: string[] } {
+    return {
+        command: process.execPath,
+        args: [
+            ...process.execArgv, ...process.argv.slice(1, 2), 'mcp',
+            ...database ? ['--db', database] : []
+        ]
+    };
+}
+
 export async function isMcpUp(
     port: number, database: string
 ): Promise<boolean> {

@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
+import path from 'node:path';
 import { z } from 'zod';
 import { HttpError } from '../errors.js';
 import { readJson, schemaText, type Ai, type Question } from './types.js';
@@ -12,9 +13,29 @@ const result = z.object({
     structured_output: z.unknown().optional()
 });
 
+export function withUsualPlaces(
+    env: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv {
+    const usual = [
+        path.dirname(process.execPath),
+        path.join(os.homedir(), '.local/bin'),
+        path.join(os.homedir(), '.claude/local'),
+        '/opt/homebrew/bin',
+        '/usr/local/bin'
+    ];
+    const has = (env.PATH ?? '').split(path.delimiter).filter(Boolean);
+    return {
+        ...env,
+        PATH: [...has, ...usual.filter(place => !has.includes(place))]
+            .join(path.delimiter)
+    };
+}
+
 export function hasClaudeCode(): Promise<boolean> {
     return new Promise(resolve => {
-        execFile('claude', ['--version'], { timeout: 10_000 }, err => {
+        execFile('claude', ['--version'], {
+            timeout: 10_000, env: withUsualPlaces()
+        }, err => {
             resolve(!err);
         });
     });
@@ -26,6 +47,7 @@ function run(
     return new Promise((resolve, reject) => {
         const child = spawn('claude', args, {
             cwd: os.tmpdir(),
+            env: withUsualPlaces(),
             signal: AbortSignal.any([
                 AbortSignal.timeout(TIMEOUT),
                 ...signal ? [signal] : []

@@ -5,6 +5,22 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## [Unreleased]
 
+- What to paste in your AI app now comes with the whole paths of your
+  computer, in `pitjob mcp --help` and in Settings. The short
+  `"command": "pitjob"` was not found by an app opened from the Dock,
+  like Claude Desktop with Node from nvm, and neither was `npx`.
+- Settings puts the `--db` of the site in what you copy, so the AI app
+  reads the same database you see. Before, it could open another one
+  and find no jobs.
+- `pitjob mcp --http` says what is wrong with the database and stops,
+  where it used to start and fail on every request. A `--db` that is
+  not an address is said to be that, not "PostgreSQL is not answering".
+- An AI app that asks for a search with no resume in pitjob is told
+  what to do next. Claude Code as the AI of pitjob is found also when
+  the AI app that runs `pitjob mcp` has a short PATH.
+- The README and Settings say which apps work (Claude, Cursor, Codex
+  and others on your computer) and which cannot reach it (ChatGPT and
+  claude.ai in the browser), with things to ask.
 - A page of another site, open in your browser, can no longer ask
   pitjob for anything: every request says where it comes from, and a
   body is taken only as JSON. Before, it could stop a search, start a

@@ -1189,6 +1189,8 @@ itself. You work on it through these tools.
   it went.
 - practice_pack makes the interview of a job to practice out loud in
   SayK, an app on the phone; practice_report reads how that went.
+- No jobs at all and an empty profile: pitjob was not set up yet with
+  this database. The person runs "pitjob" and gives it their resume.
 - Change something only when the person asked for it, and say what you
   changed. Nothing here deletes, and nothing is sent to a company: the
   person does that.

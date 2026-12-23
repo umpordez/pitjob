@@ -20,11 +20,13 @@ import {
 import { updateNotice } from './server/apps/console/update.js';
 import { openDatabase } from './server/core/db.js';
 import { VERSION } from './server/core/root.js';
+import { asConfig, asLine } from './shared/mcp.js';
 import { startApi } from './server/apps/api/app.js';
 import { startJobhunter } from './server/apps/jobhunter/app.js';
 import { startMcp } from './server/apps/mcp/app.js';
 import { Keeper } from './server/apps/shared/keeper.js';
 import { env } from './server/core/env.js';
+import { mcpCommand } from './server/core/mcp.js';
 import { Jobhunter } from './server/core/jobhunter.js';
 import { HuntModel } from './server/core/models/hunts.js';
 import { ProfileModel } from './server/core/models/profile.js';
@@ -59,7 +61,7 @@ ${bold('Always on')}, the two apps it is made of, each one on its own
   pitjob site         the site and its API, port 5858 or API_HTTP_PORT
   pitjob jobhunter    the searches, port 5859 or JOBHUNTER_HTTP_PORT
 
-${bold('With your AI app')}, over MCP: Claude, ChatGPT, Cursor, Gemini...
+${bold('With your AI app')}, over MCP: Claude, Cursor, Codex, Gemini CLI...
   pitjob mcp          the AI app runs it, and works on your jobs
   pitjob mcp --http   for the ones that connect to an address, port
                       5860 or MCP_HTTP_PORT
@@ -78,33 +80,44 @@ ${bold('Options')}
 https://github.com/umpordez/pitjob
 `;
 
-const MCP_CONFIG = `  { "mcpServers": {
-      "pitjob": { "command": "pitjob", "args": ["mcp"] }
-  } }`;
+function mcpHelp(database?: string): string {
+    const { command, args } = mcpCommand(database);
+    const short = ['pitjob', 'mcp', ...database ? ['--db', database] : []];
+    const address = `http://127.0.0.1:${env.mcpPort}/mcp`;
+    const config = asConfig(command, args).replace(/^/gm, '  ');
+    return `${bold('pitjob mcp')}
+The AI app you already use works on your pitjob: ask it "what should I
+apply to today?" or "write the cover letter for the second one, and
+keep it in the job". Run "pitjob" once first and give it your resume.
 
-const mcpHelp = (): string => `${bold('pitjob mcp')}
-The AI app you already use works on your pitjob: it finds and reads
-your jobs, moves them, writes and keeps the texts of an application,
-improves your profile and your resume. Any app that speaks MCP.
+${bold('Claude Desktop, Cursor and most others')}: paste in its MCP settings
+${config}
 
-${bold('An app that runs a command')}: most of them. In its MCP settings
-${MCP_CONFIG}
-  Not installed with "npm install -g pitjob"? Then the command is
-  "npx", and the args are ["-y", "pitjob", "mcp"].
-  Some have a command for it, like: claude mcp add pitjob -- pitjob mcp
+  Those are the paths of this computer. They are spelled out because an
+  app opened from the Dock does not look where your terminal looks, and
+  then "pitjob" and "npx" are not found. Restart the app after pasting.
+
+${bold('Claude Code')}, and any app started from a terminal
+  claude mcp add pitjob -- ${asLine(short)}
+  With no "npm install -g pitjob", the long one works anywhere:
+  claude mcp add pitjob -- ${asLine([command, ...args])}
 
 ${bold('An app that connects to an address')}
-  pitjob mcp --http   and give it http://127.0.0.1:${env.mcpPort}/mcp
-  Only this computer gets there. An AI app that runs on someone else's
-  servers needs a tunnel of your own to reach it.
+  pitjob mcp --http   leave it running, and give the app
+                      ${address}
+  In Claude Code: claude mcp add --transport http pitjob ${address}
+  Only this computer gets there. What runs on the servers of someone
+  else, like ChatGPT or claude.ai in the browser, does not.
 
 ${bold('Options')}
-  --db <url>      PostgreSQL to use, also read from ${DB_ENV}
+  --db <url>      PostgreSQL to use, also read from ${DB_ENV}.
+                  It has to be the one the site uses. Give it to this
+                  help too, and the lines above come with it
   --http          listen on port ${env.mcpPort}, or MCP_HTTP_PORT
 
-It creates nothing: run "pitjob" once first. Nothing is deleted through
-it, and nothing is sent to a company.
+It creates nothing, deletes nothing and sends nothing to a company.
 `;
+}
 
 function readFlags() {
     return parseArgs({
@@ -158,7 +171,8 @@ function explain(err: unknown, port?: string): string {
                 + 'your resume first.';
         case 'notSetUp':
             return 'pitjob has not run with this database yet, or an '
-                + 'update is waiting. Run "pitjob" once.';
+                + 'update is waiting. Run "pitjob" once, with the same '
+                + '--db if you gave one.';
         case 'hunterDown':
             return `The jobhunter is not answering. ${message}\n`
                 + 'Run "pitjob doctor" to see what is in the way.';
@@ -216,6 +230,12 @@ async function peek<T>(
     }
 }
 
+function reached(url: string | undefined, err: unknown): unknown {
+    return !url || URL.canParse(url)
+        ? unready(err)
+        : Object.assign(new Error(url), { code: 'ERR_INVALID_URL' });
+}
+
 async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
     const url = flags.db || readConfig().db;
     const port = flags.http ? Number(env.mcpPort) : undefined;
@@ -223,11 +243,19 @@ async function mcp(flags: { db?: string; http: boolean }): Promise<void> {
         console.log = console.error;
     }
     const db = look(url);
+    if (port !== undefined) {
+        try {
+            await db('settings').first('id');
+        } catch (err) {
+            await db.destroy();
+            throw reached(url, err);
+        }
+    }
     await startMcp({
         db, url, port,
         jobhunterPort: Number(env.jobhunterPort),
         explain(err) {
-            const known = unready(err) as { code?: string };
+            const known = reached(url, err) as { code?: string };
             return `${known.code ?? 'internal'}: ${explain(known)}`;
         }
     });
@@ -379,7 +407,7 @@ async function main(): Promise<void> {
     }
     const { values: flags, positionals: [command] } = parsed;
     if (flags.help || command === 'help') {
-        console.log(command === 'mcp' ? mcpHelp() : help());
+        console.log(command === 'mcp' ? mcpHelp(flags.db) : help());
         return;
     }
     if (flags.version) {
@@ -433,7 +461,7 @@ async function main(): Promise<void> {
         }
 
         const { port } = await startApi({
-            db, jobhunter, port: Number(flags.port), dev: flags.dev
+            db, url, jobhunter, port: Number(flags.port), dev: flags.dev
         });
         if (command !== 'site') {
             void keeper.watch();

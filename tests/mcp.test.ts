@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
@@ -13,7 +14,9 @@ import { serveStdio } from '../server/apps/mcp/stdio.js';
 import { listen } from '../server/apps/shared/http.js';
 import { HttpError } from '../server/core/errors.js';
 import { ROOT, VERSION } from '../server/core/root.js';
-import { makeTools, type Tool } from '../server/core/tools.js';
+import { withUsualPlaces } from '../server/core/ai/claude-code.js';
+import { failure, makeTools, type Tool } from '../server/core/tools.js';
+import { asConfig, asLine } from '../shared/mcp.js';
 import { resources } from '../web/src/i18n/locales/index.js';
 
 const double: Tool = {
@@ -284,4 +287,89 @@ test('pitjob mcp: starts with no database, and prints only the protocol',
         const failed = told(replies.find(reply => reply.id === 3) ?? null);
         assert.ok(failed.isError);
         assert.match(failed.text, /PostgreSQL is not answering/);
+    });
+
+function pitjob(args: string[], input = ''): Promise<{
+    out: string; err: string; code: number | null;
+}> {
+    const child = spawn(
+        process.execPath, ['--import', 'tsx', 'cli.ts', ...args],
+        { cwd: ROOT, env: { ...process.env, MCP_HTTP_PORT: '0' } }
+    );
+    child.stdin.end(input);
+    return Promise.all([
+        text(child.stdout), text(child.stderr),
+        new Promise<number | null>(done => child.on('close', done))
+    ]).then(([out, err, code]) => ({ out, err, code }));
+}
+
+test('pitjob mcp --help: what to paste runs from anywhere', async () => {
+    const database = 'postgres://localhost/of the site';
+    const { out, code } = await pitjob(['mcp', '--help', '--db', database]);
+    assert.equal(code, 0);
+    const from = out.indexOf('{');
+    const config = JSON.parse(out.slice(from, out.indexOf('\n\n', from)));
+    const { command, args } = config.mcpServers.pitjob;
+    assert.equal(command, process.execPath);
+    assert.deepEqual(args.slice(-3), ['mcp', '--db', database]);
+    assert.ok(args.some((one: string) => one.endsWith('cli.ts')));
+    assert.ok(out.includes(
+        `claude mcp add pitjob -- pitjob mcp --db '${database}'`
+    ));
+    assert.match(out, /claude mcp add --transport http pitjob http:/);
+});
+
+test('pitjob mcp --http: does not start on a database it cannot use',
+    async () => {
+        const none = await pitjob([
+            'mcp', '--http', '--db', 'postgres://127.0.0.1:1/none'
+        ]);
+        assert.equal(none.code, 1);
+        assert.match(none.err, /PostgreSQL is not answering/);
+        assert.equal(none.out, '');
+
+        const wrong = await pitjob(['mcp', '--http', '--db', 'banana']);
+        assert.equal(wrong.code, 1);
+        assert.match(wrong.err, /not the address of a database/);
+    });
+
+test('pitjob mcp: a --db that is no address is said so, in the answer',
+    async () => {
+        const { out, code } = await pitjob(
+            ['mcp', '--db', 'banana'], JSON.stringify(ask(1, 'tools/call', {
+                name: 'find_jobs', arguments: {}
+            }))
+        );
+        assert.equal(code, 0);
+        const failed = told(JSON.parse(out) as Reply);
+        assert.ok(failed.isError);
+        assert.match(failed.text, /not the address of a database/);
+    });
+
+test('mcp: what failed ends with what to do, once', () => {
+    const empty = failure(new HttpError('noProfile', 409, 'It is empty'));
+    assert.match(empty, /^noProfile: It is empty\. .*resume/);
+    const down = failure(new HttpError('hunterDown', 503, 'Port 1 is taken.'));
+    assert.match(down, /^hunterDown: Port 1 is taken\. .*pitjob doctor/);
+    assert.ok(!down.includes('..'));
+});
+
+test('mcp: the line and the config to paste', () => {
+    assert.equal(
+        asLine(['/usr/bin/node', '/My Apps/pitjob', 'mcp', "it's"]),
+        "/usr/bin/node '/My Apps/pitjob' mcp 'it'\\''s'"
+    );
+    assert.deepEqual(JSON.parse(asConfig('node', ['mcp'])), {
+        mcpServers: { pitjob: { command: 'node', args: ['mcp'] } }
+    });
+});
+
+test('claude is looked for where an app with a short PATH does not look',
+    () => {
+        const { PATH = '' } = withUsualPlaces({ PATH: '/usr/bin' });
+        const places = PATH.split(path.delimiter);
+        assert.equal(places[0], '/usr/bin');
+        assert.ok(places.includes(path.dirname(process.execPath)));
+        assert.ok(places.some(place => place.endsWith('.local/bin')));
+        assert.equal(new Set(places).size, places.length);
     });

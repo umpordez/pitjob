@@ -16,7 +16,9 @@ import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
 import { statsRoutes } from './routes/stats.js';
 
-export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
+export function makeApi(
+    db: Knex, jobhunter: Jobhunter, url?: string
+): Express {
     const app = makeApp();
 
     app.use('/api/jobs', jobRoutes(db));
@@ -28,7 +30,7 @@ export function makeApi(db: Knex, jobhunter: Jobhunter): Express {
     app.use('/api/stats', statsRoutes(db));
     app.use('/api/history', historyRoutes(db));
     app.use('/api/chats', chatRoutes(db, jobhunter));
-    app.use('/api/mcp', mcpRoutes(db, jobhunter));
+    app.use('/api/mcp', mcpRoutes(db, jobhunter, url));
 
     app.use('/api', notFound);
     app.use('/api', handleError('api'));
@@ -59,13 +61,14 @@ export function servePages(app: Express, root: string): void {
     });
 }
 
-export async function startApi({ db, port, jobhunter, dev = false }: {
+export async function startApi({ db, url, port, jobhunter, dev = false }: {
     db: Knex;
+    url?: string;
     port: number;
     jobhunter: Jobhunter;
     dev?: boolean;
 }): Promise<{ port: number }> {
-    const app = makeApi(db, jobhunter);
+    const app = makeApi(db, jobhunter, url);
     const server = http.createServer(app);
 
     if (dev) {

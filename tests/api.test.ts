@@ -446,6 +446,22 @@ test('the site works with the jobhunter off, and says so', async () => {
     }
 });
 
+test('what an AI app is told to run opens the database of the site',
+    async () => {
+        const { id } = await new SettingsModel(db).get();
+        const other = http.createServer(
+            makeApi(db, new Jobhunter(1, id), DATABASE)
+        );
+        const url = `http://127.0.0.1:${await listen(other, 0)}/api/mcp`;
+        try {
+            const { mcp } = await (await fetch(url)).json();
+            assert.deepEqual(mcp.args.slice(-3), ['mcp', '--db', DATABASE]);
+        } finally {
+            other.close();
+            other.closeAllConnections();
+        }
+    });
+
 test('a search never goes to the jobhunter of another database', async () => {
     const { port } = hunterServer.address() as AddressInfo;
     const other = new Jobhunter(port, crypto.randomUUID());
@@ -920,6 +936,8 @@ test('practice: the file for the phone, and what comes back from it',
         assert.ok(shown.tools.some((tool: { name: string }) =>
             tool.name === 'practice_pack'));
         assert.deepEqual(Object.keys(shown.tools[0]), ['name', 'changes']);
+        assert.equal(shown.command, process.execPath);
+        assert.equal(shown.args.at(-1), 'mcp');
 
         for (const bad of ['not json', '{"tries":[]}']) {
             const refused = await call('POST', `${path}/report`, {

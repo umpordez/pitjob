@@ -89,7 +89,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/hunts` | `sources`, `web`, `score` | `hunt`, running in the background |
 | `GET /api/hunts/:id` | | `hunt`, with its log |
 | `POST /api/hunts/:id/stop` | | `hunt` |
-| `GET /api/mcp` | | `mcp`: the `tools` an AI app gets over MCP, the `port` of `pitjob mcp --http` and whether it is `up`. Not MCP itself |
+| `GET /api/mcp` | | `mcp`: the `command` and `args` an AI app runs, with the paths of this computer and the `--db` of the site, the `tools` it gets over MCP, the `port` of `pitjob mcp --http` and whether it is `up`. Not MCP itself |
 | `GET /api/setup` | | `setup`: what the first run still needs |
 | `GET /api/stats` | | `stats`: counts, weeks, who to follow up |
 | `GET /api/history` | `group`, `limit` | `rows`, the newest first, each with the title of its job, and `total` |
