@@ -3,6 +3,29 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.14.0 (2026-12-23)
+
+- A closed job is seen in more cases: when its page still opens but
+  says the job is closed, in English, Portuguese or Spanish, and when
+  the site itself is gone. What a web search finds is checked before it
+  comes in, and links are now checked while pitjob is open, not only at
+  the end of a search. Sites that refuse programs, like LinkedIn, still
+  cannot be checked.
+- A job posted over a year ago stays out of the inbox. The next search
+  archives the ones you have there. What you saved or applied to stays
+  where it is.
+- Follow companies on Teamtailor and Manatal, by name or by link. Six
+  that hire in Latin America join the starting list.
+- Get on Board now brings the remote jobs open only to some countries,
+  when yours is one of them, and Himalayas is searched for your
+  country.
+- Jobs from Workable show the day they were published. They showed the
+  day they were created, which can be months before.
+- Guides has only links that are current: out went the old ones, and in
+  came the coding interview with an AI, taxes in Brazil for who works
+  for a company abroad, and the fake recruiters whose coding test
+  steals passwords.
+
 ## 0.13.0 (2026-12-23)
 
 - `pitjob` starts its two apps, the site and the jobhunter, side by
