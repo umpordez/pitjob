@@ -3,7 +3,7 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
-## [Unreleased]
+## 0.9.0 (2026-12-23)
 
 - "I got a reply", in Applications and in the notes of each job: paste
   what the company wrote and the AI says what it is, finds the job, also
@@ -31,8 +31,8 @@ What changed for whoever uses pitjob, newest first. Releases before
   is shown as a "maybe", with what to confirm, below the ones that say
   they hire where you are. The same kind of posting used to come out as
   a "go" or as a "no". It is a "no" only when the posting rules you
-  out, which includes a list of countries or states without yours. Jobs that already have a score keep it until you score them
-  again.
+  out, which includes a list of countries or states without yours. Jobs
+  that already have a score keep it until you score them again.
 - What to paste in your AI app now comes with the whole paths of your
   computer, in `pitjob mcp --help` and in Settings. The short
   `"command": "pitjob"` was not found by an app opened from the Dock,
@@ -64,7 +64,8 @@ What changed for whoever uses pitjob, newest first. Releases before
 - A job site that answers without end is given up on at 30 MB.
 - An empty score, an empty cell and a range of pay are written with a
   plain hyphen. The README is a third shorter: what `--help`, `doctor`
-  and the app already say is no longer repeated there.
+  and the app already say is no longer repeated there, and its pictures
+  show the app as it is now.
 
 ## 0.8.1 (2026-12-22)
 

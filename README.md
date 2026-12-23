@@ -55,6 +55,9 @@ to fix it.
   you have done.
 - It writes what the form asks, one text at a time, from your resume,
   and tells you what is missing.
+- It reads what they answer. Paste the email: the AI says if it is a
+  no, an interview or an offer, finds the job, and moves it when you
+  save. An interview brings a reminder and an answer to send.
 - It gets you ready for the interview: notes on what they will
   likely ask, and the same interview as a file for
   [SayK](https://sayk.umpordez.com), to practice out loud in English
@@ -95,7 +98,7 @@ that is running goes on if you close the site.
 
 Only public feeds and APIs: no login to other sites, no scraping.
 
-![Applications: a board from saved to offer](doc/img/applications.jpg)
+![Applications: how many were sent and answered, and a board from saved to offer](doc/img/applications.jpg)
 
 ## Use it from your AI app
 
