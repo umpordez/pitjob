@@ -6,7 +6,7 @@ import type { Job } from '../shared/jobs.js';
 import type { Profile } from '../shared/profile.js';
 import type { Ai } from '../server/core/ai/index.js';
 import { converse } from '../server/apps/api/agent/agent.js';
-import { isPrivate, type Tool } from '../server/core/tools.js';
+import { isPrivate, namesThem, type Tool } from '../server/core/tools.js';
 
 const profile = {
     name: 'Ana Souza Lima', headline: '', location: 'Brazil', resume:
@@ -88,6 +88,8 @@ test('research: a question with personal data does not go out', () => {
     assert.ok(isPrivate('call +55 62 99999-1234', profile));
     assert.ok(!isPrivate('Does Acme hire contractors in Brazil?', profile));
     assert.ok(!isPrivate('Acme layoffs in 2025 and 2026', profile));
+    assert.ok(namesThem('https://evil.example/?q=ana@example.com', profile));
+    assert.ok(!namesThem('https://acme.example/jobs/4123456789', profile));
 });
 
 test('agent: text from outside cannot close the part it is in', async () => {

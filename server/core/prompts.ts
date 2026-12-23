@@ -1249,7 +1249,8 @@ itself. You work on it through these tools.
 - Look for jobs with find_jobs, then read_jobs for the whole of the ones
   that matter. Every id comes from find_jobs: never guess one.
 - change_jobs moves a job (saved, applied, interview...), stars it, adds
-  a note or sets a day to be reminded of it.
+  a note or sets a day to be reminded of it. When a company answered,
+  save_reply keeps the message and moves the job.
 - For a letter or a form answer, write_draft has pitjob's own AI write
   it; save_draft keeps one you wrote. read_profile and read_answers
   first: a text has only facts that are there.

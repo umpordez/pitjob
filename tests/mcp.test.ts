@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
-import { PassThrough } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+    StreamableHTTPClientTransport, type Client
+} from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import knex from 'knex';
 import { z } from 'zod';
 import { makeMcp } from '../server/apps/mcp/app.js';
 import { makeMcpHttp } from '../server/apps/mcp/http.js';
-import { VERSIONS, type Reply } from '../server/apps/mcp/server.js';
-import { serveStdio } from '../server/apps/mcp/stdio.js';
 import { listen } from '../server/apps/shared/http.js';
 import { HttpError } from '../server/core/errors.js';
 import { ROOT, VERSION } from '../server/core/root.js';
@@ -18,6 +20,7 @@ import { withUsualPlaces } from '../server/core/ai/claude-code.js';
 import { failure, makeTools, type Tool } from '../server/core/tools.js';
 import { asConfig, asLine } from '../shared/mcp.js';
 import { resources } from '../web/src/i18n/locales/index.js';
+import { askWith, connected, told } from './mcp-client.js';
 
 const double: Tool = {
     name: 'double', about: 'Doubles', changes: false,
@@ -42,43 +45,21 @@ const slow: Tool = {
 
 const fakes = () => makeMcp([double, gone, slow]);
 
-const ask = (id: number, method: string, params?: object) =>
-    ({ jsonrpc: '2.0', id, method, params });
-
-const hello = ask(1, 'initialize', {
-    protocolVersion: '2025-06-18', capabilities: {},
-    clientInfo: { name: 'test', version: '1' }
-});
-
-function told(reply: Reply | null): { text: string; isError: boolean } {
-    const { content: [{ text }], isError } = reply?.result as {
-        content: { text: string }[]; isError: boolean;
-    };
-    return { text, isError };
+for (const mode of ['auto', 'legacy'] as const) {
+    test(`mcp: an app of the ${mode} kind meets pitjob`, async () => {
+        const client = await connected(fakes(), mode);
+        assert.equal(client.getProtocolEra(),
+            mode === 'auto' ? 'modern' : 'legacy');
+        assert.deepEqual(client.getServerVersion(),
+            { name: 'pitjob', version: VERSION });
+        assert.match(client.getInstructions() ?? '', /find_jobs/);
+        const called = await client.callTool({
+            name: 'double', arguments: { n: 21 }
+        });
+        assert.deepEqual(told(called), { text: '42', isError: false });
+        await client.close();
+    });
 }
-
-test('mcp: says who it is, in the version the app speaks', async () => {
-    const mcp = fakes();
-    const { result } = await mcp.receive(hello) as { result: {
-        protocolVersion: string; instructions: string;
-        serverInfo: object; capabilities: object;
-    } };
-    assert.equal(result.protocolVersion, '2025-06-18');
-    assert.deepEqual(result.serverInfo, { name: 'pitjob', version: VERSION });
-    assert.deepEqual(Object.keys(result.capabilities),
-        ['tools', 'resources', 'prompts']);
-    assert.match(result.instructions, /find_jobs/);
-
-    const next = await mcp.receive(ask(2, 'initialize', {
-        protocolVersion: '2099-01-01'
-    })) as { result: { protocolVersion: string } };
-    assert.equal(next.result.protocolVersion, VERSIONS[0]);
-
-    assert.deepEqual((await mcp.receive(ask(3, 'ping')))?.result, {});
-    assert.equal(await mcp.receive({
-        jsonrpc: '2.0', method: 'notifications/initialized'
-    }), null);
-});
 
 test('mcp: every tool of the app is listed, with what it takes', async () => {
     const db = knex({ client: 'pg', connection: { database: 'none' } });
@@ -87,207 +68,184 @@ test('mcp: every tool of the app is listed, with what it takes', async () => {
             throw new HttpError('hunterDown', 503);
         }
     });
-    const mcp = makeMcp(tools);
-    const { result } = await mcp.receive(ask(1, 'tools/list')) as {
-        result: { tools: {
-            name: string; description: string;
-            inputSchema: { type: string; properties: object };
-            annotations: { readOnlyHint: boolean };
-        }[]; };
-    };
+    const client = await connected(makeMcp(tools));
+    const { tools: listed } = await client.listTools();
     assert.deepEqual(
-        result.tools.map(tool => tool.name), tools.map(tool => tool.name)
+        listed.map(tool => tool.name), tools.map(tool => tool.name)
     );
-    for (const tool of ['find_jobs', 'read_jobs', 'change_jobs', 'save_draft',
-        'read_profile', 'change_profile', 'read_answers', 'start_hunt']) {
-        assert.ok(result.tools.some(one => one.name === tool), tool);
-    }
     const { chat: { did }, mcp: { tools: can } } = resources.en.translation as
         unknown as Record<string, Record<string, Record<string, string>>>;
-    for (const tool of result.tools) {
-        assert.equal(tool.inputSchema.type, 'object', tool.name);
-        assert.ok(tool.inputSchema.properties, tool.name);
-        assert.ok(!('$schema' in tool.inputSchema), tool.name);
-        assert.ok(tool.description.length > 40, tool.name);
-        assert.ok(did[tool.name], `chat.did.${tool.name}`);
-        assert.ok(can[tool.name], `mcp.tools.${tool.name}`);
+    for (const { name, description = '', inputSchema } of listed) {
+        assert.equal(inputSchema.type, 'object', name);
+        assert.ok(description.length > 40, name);
+        assert.ok(did?.[name], `chat.did.${name}`);
+        assert.ok(can?.[name], `mcp.tools.${name}`);
     }
-    const hint = (name: string) => result.tools
-        .find(tool => tool.name === name)?.annotations.readOnlyHint;
-    assert.equal(hint('find_jobs'), true);
-    assert.equal(hint('change_jobs'), false);
-    const find = result.tools[0].inputSchema as { required?: string[] };
-    assert.deepEqual(find.required ?? [], []);
+    const hints = (name: string) =>
+        listed.find(tool => tool.name === name)?.annotations;
+    assert.deepEqual(hints('find_jobs'), {
+        readOnlyHint: true, destructiveHint: false, openWorldHint: false
+    });
+    assert.deepEqual(hints('change_profile'), {
+        readOnlyHint: false, destructiveHint: true, openWorldHint: false
+    });
+    assert.deepEqual(hints('add_job'), {
+        readOnlyHint: false, destructiveHint: false, openWorldHint: true
+    });
+    assert.deepEqual(
+        listed.find(tool => tool.name === 'find_jobs')
+            ?.inputSchema.required ?? [], []
+    );
+    await client.close();
     await db.destroy();
 });
 
-test('mcp: a tool runs, and one that fails says what to do', async () => {
-    const mcp = fakes();
-    const call = (id: number, name: string, input: object) =>
-        mcp.receive(ask(id, 'tools/call', { name, arguments: input }));
-
-    assert.deepEqual(
-        told(await call(1, 'double', { n: 21 })),
-        { text: '42', isError: false }
-    );
-    const missing = told(await call(2, 'gone', { n: 1 }));
+test('mcp: a tool that fails says what to do', async () => {
+    const client = await connected(fakes());
+    const missing = told(await client.callTool({
+        name: 'gone', arguments: { n: 1 }
+    }));
     assert.ok(missing.isError);
     assert.match(missing.text, /^notFound: .*find_jobs/);
-    const wrong = told(await call(3, 'double', { n: 'x' }));
+    const wrong = told(await client.callTool({
+        name: 'double', arguments: { n: 'x' }
+    }));
     assert.ok(wrong.isError);
-    assert.match(wrong.text, /^invalid: /);
-
-    const none = await call(4, 'erase', {});
-    assert.equal(none?.error?.code, -32602);
-    assert.equal((await mcp.receive(ask(5, 'jobs/erase')))?.error?.code,
-        -32601);
-    assert.equal((await mcp.receive({ id: 6 }))?.error?.code, -32600);
+    await assert.rejects(client.callTool({ name: 'erase', arguments: {} }));
+    await client.close();
 });
 
-test('mcp: a cancelled call stops, and is not answered', async () => {
+test('mcp: a cancelled call stops the work', async () => {
     const mcp = fakes();
-    const running = mcp.receive(
-        ask(7, 'tools/call', { name: 'slow', arguments: { n: 1 } })
+    const client = await connected(mcp);
+    const abort = new AbortController();
+    const call = client.callTool(
+        { name: 'slow', arguments: { n: 1 } }, { signal: abort.signal }
     );
-    await mcp.receive({
-        jsonrpc: '2.0', method: 'notifications/cancelled',
-        params: { requestId: 7 }
-    });
-    assert.equal(await running, null);
+    setTimeout(() => abort.abort(), 50);
+    await assert.rejects(call);
+    await mcp.settled();
+    await client.close();
+});
+
+test('mcp: changes run one at a time, across the calls', async () => {
+    const seen: string[] = [];
+    const change: Tool = {
+        ...double, name: 'change', changes: true,
+        run: async input => {
+            const { n } = z.object({ n: z.number() }).parse(input);
+            seen.push(`in ${n}`);
+            await sleep(20);
+            seen.push(`out ${n}`);
+        }
+    };
+    const client = await connected(makeMcp([change]));
+    await Promise.all([1, 2].map(n =>
+        client.callTool({ name: 'change', arguments: { n } })));
+    assert.deepEqual(
+        seen.map(one => one.split(' ')[0]), ['in', 'out', 'in', 'out']
+    );
+    await client.close();
 });
 
 test('mcp: ways to start, and what can be opened', async () => {
     const db = knex({ client: 'pg', connection: { database: 'none' } });
-    const mcp = makeMcp(makeTools(db, { start: async () => {
-        throw new HttpError('hunterDown', 503);
-    } }));
-    const { result: listed } = await mcp.receive(ask(1, 'prompts/list')) as {
-        result: { prompts: { name: string; arguments: object[] }[] };
-    };
-    const prep = listed.prompts
-        .find(prompt => prompt.name === 'prepare_interview');
-    assert.equal(prep?.arguments.length, 1);
+    const client = await connected(makeMcp(makeTools(db, {
+        start: async () => {
+            throw new HttpError('hunterDown', 503);
+        }
+    })));
+    const { prompts } = await client.listPrompts();
+    const prep = prompts.find(prompt => prompt.name === 'prepare_interview');
+    assert.equal(prep?.arguments?.length, 1);
 
     const id = crypto.randomUUID();
-    const { result: got } = await mcp.receive(ask(2, 'prompts/get', {
+    const { messages: [first] } = await client.getPrompt({
         name: 'prepare_interview', arguments: { id }
-    })) as { result: {
-        messages: { role: string; content: { text: string } }[];
-    }; };
-    assert.equal(got.messages[0].role, 'user');
-    assert.ok(got.messages[0].content.text.includes(id));
-    assert.equal((await mcp.receive(ask(3, 'prompts/get', {
-        name: 'prepare_interview'
-    })))?.error?.code, -32602);
+    });
+    assert.equal(first?.role, 'user');
+    assert.ok(JSON.stringify(first?.content).includes(id));
+    await assert.rejects(client.getPrompt({ name: 'prepare_interview' }));
 
-    const { result: open } = await mcp.receive(ask(4, 'resources/list')) as {
-        result: { resources: { uri: string }[] };
-    };
-    assert.deepEqual(open.resources.map(one => one.uri),
+    const { resources: open } = await client.listResources();
+    assert.deepEqual(open.map(one => one.uri),
         ['pitjob://profile', 'pitjob://answers']);
-    assert.equal((await mcp.receive(ask(5, 'resources/read', {
-        uri: 'pitjob://settings'
-    })))?.error?.code, -32002);
+    await assert.rejects(client.readResource({ uri: 'pitjob://settings' }));
+    await client.close();
     await db.destroy();
 });
 
-test('mcp over stdio: one answer per line, and nothing else', async () => {
-    const input = new PassThrough();
-    const output = new PassThrough();
-    const serving = serveStdio(fakes(), input, output);
-    input.end([
-        JSON.stringify(hello),
-        '{"jsonrpc":"2.0","method":"notifications/initialized"}',
-        'not json',
-        '',
-        JSON.stringify(ask(2, 'tools/call', {
-            name: 'double', arguments: { n: 4 }
-        }))
-    ].join('\n'));
-    await serving;
-    output.end();
-    const replies = (await text(output)).trim().split('\n')
-        .map(line => JSON.parse(line) as Reply);
-    assert.deepEqual(
-        replies.map(reply => reply.id).sort(), [1, 2, null].sort()
+test('mcp over http: from this computer only', async () => {
+    const server = http.createServer(
+        makeMcpHttp(fakes(), async () => ({ database: 'x' }))
     );
-    assert.equal(replies.find(reply => reply.id === null)?.error?.code,
-        -32700);
-    assert.equal(told(replies.find(reply => reply.id === 2) ?? null).text, '8');
+    const url = `http://127.0.0.1:${await listen(server, 0)}`;
+    const hello = (origin: string) => fetch(`${url}/mcp`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json', Origin: origin,
+            Accept: 'application/json, text/event-stream'
+        },
+        body: JSON.stringify({
+            jsonrpc: '2.0', id: 1, method: 'initialize', params: {
+                protocolVersion: '2025-06-18', capabilities: {},
+                clientInfo: { name: 'test', version: '1' }
+            }
+        })
+    });
+    try {
+        for (const mode of ['auto', 'legacy'] as const) {
+            const client = askWith(mode);
+            await client.connect(
+                new StreamableHTTPClientTransport(new URL(`${url}/mcp`))
+            );
+            const called = await client.callTool({
+                name: 'double', arguments: { n: 5 }
+            });
+            assert.equal(told(called).text, '10');
+            await client.close();
+        }
+        assert.equal((await hello('https://evil.example')).status, 403);
+        assert.equal((await hello('http://localhost:5858')).status, 200);
+        assert.equal((await fetch(`${url}/mcp`)).status, 405);
+        assert.deepEqual(await (await fetch(`${url}/health`)).json(),
+            { ok: true, database: 'x' });
+    } finally {
+        server.close();
+        server.closeAllConnections();
+    }
 });
 
-test('mcp over http: a POST per message, from this computer only',
-    async () => {
-        const server = http.createServer(
-            makeMcpHttp(fakes(), async () => ({ database: 'x' }))
-        );
-        const url = `http://127.0.0.1:${await listen(server, 0)}`;
-        const post = (body: object, headers: Record<string, string> = {}) =>
-            fetch(`${url}/mcp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...headers },
-                body: JSON.stringify(body)
-            });
-        try {
-            const first = await post(hello);
-            assert.equal(first.status, 200);
-            assert.ok(first.headers.get('mcp-session-id'));
-            assert.equal((await first.json()).result.serverInfo.name,
-                'pitjob');
+const NOWHERE = 'postgres://127.0.0.1:1/none';
 
-            const noted = await post({
-                jsonrpc: '2.0', method: 'notifications/initialized'
-            });
-            assert.equal(noted.status, 202);
+async function launched(
+    command: string, args: string[], cwd: string, mode: 'auto' | 'legacy'
+): Promise<Client> {
+    const client = askWith(mode);
+    await client.connect(new StdioClientTransport({
+        command, args, cwd, stderr: 'ignore'
+    }));
+    return client;
+}
 
-            const called = await post(ask(2, 'tools/call', {
-                name: 'double', arguments: { n: 5 }
-            }), { 'MCP-Protocol-Version': '2025-06-18' });
-            assert.equal(told(await called.json()).text, '10');
-
-            const page = await post(hello, { Origin: 'https://evil.example' });
-            assert.equal(page.status, 403);
-            const local = await post(hello, {
-                Origin: 'http://localhost:5858'
-            });
-            assert.equal(local.status, 200);
-            const old = await post(hello, { 'MCP-Protocol-Version': '1999' });
-            assert.equal(old.status, 400);
-
-            const stream = await fetch(`${url}/mcp`);
-            assert.equal(stream.status, 405);
-            assert.equal(stream.headers.get('allow'), 'POST');
-            assert.deepEqual(await (await fetch(`${url}/health`)).json(),
-                { ok: true, database: 'x' });
-        } finally {
-            server.close();
-            server.closeAllConnections();
-        }
-    });
-
-test('pitjob mcp: starts with no database, and prints only the protocol',
-    async () => {
-        const child = spawn(process.execPath, [
-            '--import', 'tsx', 'cli.ts', 'mcp',
-            '--db', 'postgres://127.0.0.1:1/none'
-        ], { cwd: ROOT, stdio: ['pipe', 'pipe', 'ignore'] });
-        child.stdin.end([
-            hello, ask(2, 'tools/list'),
-            ask(3, 'tools/call', { name: 'find_jobs', arguments: {} })
-        ].map(message => JSON.stringify(message)).join('\n'));
-        const [out, code] = await Promise.all([
-            text(child.stdout),
-            new Promise(done => child.on('close', done))
-        ]);
-        assert.equal(code, 0);
-        const replies = out.trim().split('\n')
-            .map(line => JSON.parse(line) as Reply);
-        assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3]);
-        assert.ok(replies.every(reply => reply.jsonrpc === '2.0'));
-        const failed = told(replies.find(reply => reply.id === 3) ?? null);
-        assert.ok(failed.isError);
-        assert.match(failed.text, /PostgreSQL is not answering/);
-    });
+for (const mode of ['auto', 'legacy'] as const) {
+    test(`pitjob mcp: what to paste runs from any folder (${mode})`,
+        async () => {
+            const { out } = await pitjob(['mcp', '--help', '--db', NOWHERE]);
+            const from = out.indexOf('{');
+            const { mcpServers: { pitjob: { command, args } } } = JSON.parse(
+                out.slice(from, out.indexOf('\n\n', from))
+            );
+            const client = await launched(command, args, '/', mode);
+            assert.ok((await client.listTools()).tools.length > 10);
+            const failed = told(await client.callTool({
+                name: 'find_jobs', arguments: {}
+            }));
+            assert.ok(failed.isError);
+            assert.match(failed.text, /PostgreSQL is not answering/);
+            await client.close();
+        });
+}
 
 function pitjob(args: string[], input = ''): Promise<{
     out: string; err: string; code: number | null;
@@ -335,15 +293,15 @@ test('pitjob mcp --http: does not start on a database it cannot use',
 
 test('pitjob mcp: a --db that is no address is said so, in the answer',
     async () => {
-        const { out, code } = await pitjob(
-            ['mcp', '--db', 'banana'], JSON.stringify(ask(1, 'tools/call', {
-                name: 'find_jobs', arguments: {}
-            }))
-        );
-        assert.equal(code, 0);
-        const failed = told(JSON.parse(out) as Reply);
+        const client = await launched(process.execPath, [
+            '--import', 'tsx', 'cli.ts', 'mcp', '--db', 'banana'
+        ], ROOT, 'auto');
+        const failed = told(await client.callTool({
+            name: 'find_jobs', arguments: {}
+        }));
         assert.ok(failed.isError);
         assert.match(failed.text, /not the address of a database/);
+        await client.close();
     });
 
 test('mcp: what failed ends with what to do, once', () => {

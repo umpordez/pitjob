@@ -12,6 +12,14 @@ What changed for whoever uses pitjob, newest first. Releases before
   rejection brings the best jobs still in your Inbox. The message stays
   with the job. The assistant and your AI app can do it too, and
   Applications shows how long companies take to answer.
+- `pitjob mcp` now runs on the official MCP SDK, and speaks the version
+  of July 2026 and the ones before it, so new and old AI apps connect.
+  It tells the app which tools only read, which write over something
+  and which go out to the web, so it knows when to ask you first.
+- What `pitjob mcp --help` gives to paste also works when pitjob runs
+  from its source code: it failed in an app opened from another folder.
+- An AI app cannot save a job from a link that carries your name or
+  your email.
 - Guides, a new page in the menu: where to start in pitjob, how to
   practice the interview (SayK included), guides on working for a
   company abroad, where else to look and communities. It shows what

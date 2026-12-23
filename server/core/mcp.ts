@@ -4,13 +4,18 @@ const health = z.object({ database: z.string() });
 
 const TIMEOUT = 1500;
 
+const whole = (arg: string, at: number, all: string[]) =>
+    all[at - 1] === '--import' && /^\w/.test(arg)
+        ? import.meta.resolve(arg)
+        : arg;
+
 export function mcpCommand(
     database?: string
 ): { command: string; args: string[] } {
     return {
         command: process.execPath,
         args: [
-            ...process.execArgv, ...process.argv.slice(1, 2), 'mcp',
+            ...process.execArgv.map(whole), ...process.argv.slice(1, 2), 'mcp',
             ...database ? ['--db', database] : []
         ]
     };

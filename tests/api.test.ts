@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
+import { z } from 'zod';
 import { makeApi } from '../server/apps/api/app.js';
 import { Hunter } from '../server/apps/jobhunter/hunter.js';
 import { makeJobhunter } from '../server/apps/jobhunter/app.js';
@@ -20,6 +21,7 @@ import {
 } from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
 import { PACK_CHARS, practicePack } from '../shared/practice.js';
+import { connected, told } from './mcp-client.js';
 
 const DATABASE = process.env.TEST_DATABASE_URL
     ?? 'postgres://localhost/pitjob_test';
@@ -683,16 +685,13 @@ test('links: a job worth a click is checked a day after it was seen',
 test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
     async () => {
         const { id: database } = await new SettingsModel(db).get();
-        const mcp = makeMcp(makeTools(db, new Jobhunter(1, database)));
-        let asked = 0;
+        const client = await connected(
+            makeMcp(makeTools(db, new Jobhunter(1, database)))
+        );
         const use = async (name: string, input: object = {}) => {
-            const reply = await mcp.receive({
-                jsonrpc: '2.0', id: ++asked, method: 'tools/call',
-                params: { name, arguments: input }
-            });
-            const { content: [{ text }], isError } = reply?.result as {
-                content: { text: string }[]; isError: boolean;
-            };
+            const { text, isError } = told(await client.callTool({
+                name, arguments: { ...input }
+            }));
             return { isError, text, data: isError ? null : JSON.parse(text) };
         };
         await call('POST', 'jobs', {
@@ -750,11 +749,12 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         assert.ok(answers.some((one: { answer: string }) =>
             one.answer === 'None'));
 
-        const { result } = await mcp.receive({
-            jsonrpc: '2.0', id: ++asked, method: 'resources/read',
-            params: { uri: 'pitjob://profile' }
-        }) as { result: { contents: { text: string }[] } };
-        assert.equal(JSON.parse(result.contents[0].text).resume, after.resume);
+        const { contents } = z.object({
+            contents: z.array(z.object({ text: z.string() })).length(1)
+        }).parse(await client.readResource({ uri: 'pitjob://profile' }));
+        assert.equal(
+            JSON.parse(contents[0]?.text ?? '').resume, after.resume
+        );
 
         const none = await use('read_jobs', { ids: [crypto.randomUUID()] });
         assert.match(none.text, /^notFound: .*find_jobs/);
@@ -763,9 +763,9 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         await call('PATCH', 'settings', { provider: 'none' });
         const draft = await use('write_draft', { id, kind: 'why' });
         assert.match(draft.text, /^noAi: .*save_draft/);
-        assert.ok(!JSON.stringify(await mcp.receive({
-            jsonrpc: '2.0', id: ++asked, method: 'tools/list'
-        })).includes('settings'));
+        const { tools } = await client.listTools();
+        assert.ok(!JSON.stringify(tools).includes('settings'));
+        await client.close();
     });
 
 function practiceAnswered(good: number) {
@@ -947,15 +947,13 @@ test('practice: the file for the phone, and what comes back from it',
         }
         const list = await call('GET', 'jobs?search=Zeta');
         assert.equal(list.data.rows[0].practice, undefined);
-        const mcp = makeMcp(makeTools(db, new Jobhunter(1, '')));
+        const client = await connected(
+            makeMcp(makeTools(db, new Jobhunter(1, '')))
+        );
         const call2 = async (name: string, input: object) => {
-            const reply = await mcp.receive({
-                jsonrpc: '2.0', id: 1, method: 'tools/call',
-                params: { name, arguments: input }
-            });
-            const { content: [{ text }] } = reply?.result as {
-                content: { text: string }[];
-            };
+            const { text } = told(await client.callTool({
+                name, arguments: { ...input }
+            }));
             return JSON.parse(text);
         };
         const [read] = await call2('read_jobs', { ids: [job.id] });
@@ -968,6 +966,7 @@ test('practice: the file for the phone, and what comes back from it',
             id: job.id, export: '{"attempts":[]}'
         });
         assert.equal(again.never.length, pack.questions.length);
+        await client.close();
     });
 
 test('a reply moves the job, and is kept in its history', async () => {

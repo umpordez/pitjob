@@ -27,6 +27,8 @@ export interface Tool {
     input: z.ZodType;
     detail(input: unknown): string;
     changes: boolean;
+    adds?: boolean;
+    goesOut?: boolean;
     run(input: unknown, signal: AbortSignal): Promise<unknown>;
 }
 
@@ -142,13 +144,17 @@ function shown(profile: Profile) {
     };
 }
 
-export function isPrivate(text: string, profile: Profile): boolean {
+export function namesThem(text: string, profile: Profile): boolean {
     const lower = text.toLowerCase();
     const name = profile.name.toLowerCase().replace(/[^\p{L} ]/gu, '')
         .split(/\s+/).filter(word => word.length > 2);
     const emails = profile.resume.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [];
     return name.filter(word => lower.includes(word)).length > 1
-        || emails.some(email => lower.includes(email.toLowerCase()))
+        || emails.some(email => lower.includes(email.toLowerCase()));
+}
+
+export function isPrivate(text: string, profile: Profile): boolean {
+    return namesThem(text, profile)
         || /[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d/.test(text);
 }
 
@@ -443,9 +449,18 @@ export function makeTools(
                 + 'pitjob opens the page and reads it. Gives the job in '
                 + 'short, with its id, in the status "saved".',
             changes: true,
+            adds: true,
+            goesOut: true,
             input: z.object({ url: z.url({ protocol: /^https?$/ }) }),
-            run: async (input, signal) =>
-                brief(await work.addFromUrl(input.url, signal))
+            async run({ url }, signal) {
+                const { searchParams, href } = new URL(url);
+                const said = [href, ...searchParams.values()].join(' ');
+                if (namesThem(said, await profiles.get())) {
+                    throw new HttpError('invalid', 400,
+                        'The link carries personal data: ask for a clean one');
+                }
+                return brief(await work.addFromUrl(url, signal));
+            }
         }),
         tool({
             name: 'research',
@@ -457,6 +472,7 @@ export function makeTools(
                 + 'the answer is not in the posting. The question goes to '
                 + 'outside services: it never carries the name, email, '
                 + 'phone or employers of the person.',
+            goesOut: true,
             input: z.object({ question: z.string().min(5).max(1000) }),
             detail: input => input.question.slice(0, 80),
             async run({ question }, signal) {
@@ -507,6 +523,8 @@ ${question}`,
                 + 'says how it goes, and find_jobs with the status "new" '
                 + 'has what it brought.',
             changes: true,
+            adds: true,
+            goesOut: true,
             input: z.object({ web: z.boolean().default(false) }),
             async run({ web }) {
                 const hunt = await hunter.start({
@@ -551,6 +569,7 @@ ${question}`,
                 + 'answers, in the words of the person, for the next '
                 + 'forms. Gives the answer as kept.',
             changes: true,
+            adds: true,
             input: z.object({
                 question: z.string().min(3).max(1000),
                 answer: z.string().min(1).max(5000)
@@ -608,6 +627,7 @@ ${question}`,
                 + 'what, and what came of it. Only what they said. Gives '
                 + 'how many cases there are now.',
             changes: true,
+            adds: true,
             input: z.object({
                 area: z.string().max(60),
                 title: z.string().min(1).max(200),

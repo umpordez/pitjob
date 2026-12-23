@@ -1,5 +1,6 @@
 import http from 'node:http';
-import type { Readable, Writable } from 'node:stream';
+import { finished } from 'node:stream/promises';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { Knex } from 'knex';
 import { ZodError } from 'zod';
 import type { HuntInput } from '../../../shared/hunts.js';
@@ -12,8 +13,7 @@ import { errorText } from '../../core/util.js';
 import { listen } from '../shared/http.js';
 import { Keeper } from '../shared/keeper.js';
 import { makeMcpHttp } from './http.js';
-import { Mcp, type Resource } from './server.js';
-import { serveStdio } from './stdio.js';
+import { mcpOf, type Mcp, type Resource } from './server.js';
 
 const RESOURCES = [
     { name: 'profile', tool: 'read_profile' },
@@ -35,7 +35,7 @@ function resourcesOf(tools: Tool[]): Resource[] {
 export function makeMcp(
     tools: Tool[], explain: (err: unknown) => string = errorText
 ): Mcp {
-    return new Mcp({
+    return mcpOf({
         tools,
         resources: resourcesOf(tools),
         starters: STARTERS,
@@ -72,22 +72,25 @@ function hunterFor(
 }
 
 export async function startMcp({
-    db, url, jobhunterPort, port, explain,
-    input = process.stdin, output = process.stdout
+    db, url, jobhunterPort, port, explain
 }: {
     db: Knex;
     url: string | undefined;
     jobhunterPort: number;
     port?: number;
     explain(err: unknown): string;
-    input?: Readable;
-    output?: Writable;
 }): Promise<void> {
     const mcp = makeMcp(
         makeTools(db, hunterFor(db, url, jobhunterPort)), explain
     );
     if (port === undefined) {
-        await serveStdio(mcp, input, output);
+        const serving = serveStdio(() => mcp.server(), {
+            onerror: err => console.error('[mcp]', err)
+        });
+        await finished(process.stdin, { writable: false }).catch(err =>
+            console.error('[mcp] the input broke', err));
+        await serving.close();
+        await mcp.settled();
         return;
     }
     const server = http.createServer(makeMcpHttp(mcp, async () => ({

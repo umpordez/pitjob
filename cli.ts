@@ -115,7 +115,7 @@ ${bold('Options')}
                   help too, and the lines above come with it
   --http          listen on port ${env.mcpPort}, or MCP_HTTP_PORT
 
-It creates nothing, deletes nothing and sends nothing to a company.
+It deletes nothing and sends nothing to a company.
 `;
 }
 
