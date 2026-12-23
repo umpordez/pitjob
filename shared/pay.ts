@@ -6,7 +6,7 @@ export interface MonthlyPay {
 
 const AMOUNT = String.raw`(\d[\d.,]*\d|\d)\s*(k\b)?`;
 const RANGE = new RegExp(
-    String.raw`${AMOUNT}(?:\s*(?:-|–|—|to)\s*(?:[a-z]{0,3}[$€£]|[a-z]{3})?\s*${AMOUNT})?`,
+    String.raw`${AMOUNT}(?:\s*(?:-|\u2013|\u2014|to)\s*(?:[a-z]{0,3}[$€£]|[a-z]{3})?\s*${AMOUNT})?`,
     'i'
 );
 const HOURS = 160;

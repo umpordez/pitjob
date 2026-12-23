@@ -164,7 +164,7 @@ function Detail({
                         )}
                     >
                         <span className="block text-2xl font-semibold tabular-nums">
-                            {job.score ?? '–'}
+                            {job.score ?? '-'}
                         </span>
                         <span className="text-sm font-medium">
                             {job.verdict ? t(`verdict.${job.verdict}`) : t('jobs.notScored')}

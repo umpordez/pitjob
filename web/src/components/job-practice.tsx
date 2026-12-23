@@ -196,10 +196,10 @@ function Report({ report }: { report: PracticeReport }) {
                             <td className={tries ? 'py-1.5 pr-2' : 'py-1.5 pr-2 font-medium'}>
                                 {text}
                             </td>
-                            <td className="py-1.5 text-right">{tries || '–'}</td>
-                            <td className="py-1.5 text-right">{best ?? '–'}</td>
+                            <td className="py-1.5 text-right">{tries || '-'}</td>
+                            <td className="py-1.5 text-right">{best ?? '-'}</td>
                             <td className="py-1.5 text-right text-muted-foreground">
-                                {last ? formatDate(last) : '–'}
+                                {last ? formatDate(last) : '-'}
                             </td>
                         </tr>
                     ))}

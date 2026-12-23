@@ -90,7 +90,7 @@ const whole = (words: string[], flags: string) => new RegExp(
 );
 
 const PATTERNS: [TellKind, RegExp][] = [
-    ['dash', /(?<=[^\s\d]) ?[—–] ?(?=[^\s\d])| -- /g],
+    ['dash', /(?<=[^\s\d]) ?[\u2014\u2013] ?(?=[^\s\d])| -- /g],
     ['word', whole(WORDS, 'giu')],
     ['phrase', whole(PHRASES, 'gimu')],
     ['structure', new RegExp(STRUCTURES.join('|'), 'giu')],

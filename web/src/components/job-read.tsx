@@ -408,7 +408,7 @@ function Terms({ job }: { job: Job }) {
             note: monthly
                 ? t('facts.aMonth', {
                     pay: `${monthly.currency} ${[...new Set([monthly.min, monthly.max])]
-                        .map(formatNumber).join(' – ')}`
+                        .map(formatNumber).join(' - ')}`
                 })
                 : undefined,
             tone: 'quiet'

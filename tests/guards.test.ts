@@ -9,8 +9,8 @@ import { ledBack } from '../server/core/page.js';
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
 test('tells: a dash between words, not between years', () => {
-    assert.deepEqual(kinds('Built the API — it serves 2M users'), ['dash']);
-    assert.deepEqual(kinds('Acme, 2012 – 2027'), []);
+    assert.deepEqual(kinds('Built the API \u2014 it serves 2M users'), ['dash']);
+    assert.deepEqual(kinds('Acme, 2012 \u2013 2027'), []);
     assert.deepEqual(kinds('Acme - Senior Engineer'), []);
     assert.deepEqual(
         kinds('Built the billing API for it - it now serves many users'),
@@ -33,7 +33,7 @@ test('tells: one weak word in a long text is clean', () => {
     const plain = 'Moved the billing service to PostgreSQL. '.repeat(30);
     assert.equal(tellLevel(`${plain} A robust queue.`), 'clean');
     assert.equal(tellLevel(
-        'Spearheaded a seamless, robust platform — a testament to synergy'
+        'Spearheaded a seamless, robust platform \u2014 a testament to synergy'
     ), 'heavy');
 });
 

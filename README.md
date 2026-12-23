@@ -2,7 +2,7 @@
 
 # pitjob
 
-**Looking for a job is boring. Let the computer read the postings.**
+Looking for a job is boring. Let the computer read the postings.
 
 You give it your resume. It reads around 140 job sites and company pages, an AI
 scores each job and tells you why, and you keep track of everything in
@@ -23,16 +23,17 @@ npx pitjob
 
 That's it. The first time it helps you set things up:
 
-1. **Database.** Your jobs live in PostgreSQL. Don't have it? The terminal
-   can start it, install it (Homebrew or apt) or run it in Docker, and
-   shows you the command first. On Windows it tells you where to get it.
-2. **AI.** Your browser opens at http://localhost:5858. If you have
-   Claude Code, or a key like `ANTHROPIC_API_KEY`, it finds it. If not,
-   you pick one. No AI works too, you just get no scores.
-3. **Resume.** Drop a PDF or Word file, type the address of your site, or
-   paste the text. The AI fills your profile, you fix what is wrong.
-4. **First search.** About ten minutes, go get a coffee. Or click "See
-   the jobs now" and start reading while it works.
+1. Your jobs live in PostgreSQL. Don't have it? The terminal can start
+   it, install it (Homebrew or apt) or run it in Docker, and shows you
+   the command first. On Windows it tells you where to get it.
+2. Your browser opens at http://localhost:5858 and asks for an AI. If
+   you have Claude Code, or a key like `ANTHROPIC_API_KEY`, it finds
+   it. If not, you pick one. No AI works too, you just get no scores.
+3. Then your resume: drop a PDF or Word file, type the address of your
+   site, or paste the text. The AI fills your profile, you fix what is
+   wrong.
+4. The first search takes about ten minutes, go get a coffee. Or click
+   "See the jobs now" and start reading while it works.
 
 Next time, run the same command and it opens where you left off.
 
@@ -66,20 +67,20 @@ Next time, run the same command and it opens where you left off.
 
 ## What it does for you
 
-- **It tells you why, not just a number.** What fits, what to watch out
+- It tells you why, not just a number: what fits, what to watch out
   for, and each requirement checked against your resume.
-- **It knows what is still worth your time.** A job from yesterday is hot.
+- It knows what is still worth your time. A job from yesterday is hot.
   One that has been coming back for months is probably a ghost.
-- **It checks if they can hire you.** "Remote" a lot of times means remote
+- It checks if they can hire you. "Remote" a lot of times means remote
   in one country. If yours is out, it tells you.
-- **It tells you who they are.** What the company does, its site, its size
-  and what people say about it. When an agency posts the job, it looks for
-  the real client, and only names one with proof.
-- **It tells you what to talk about**: where that company meets something
+- It tells you who they are: what the company does, its site, its size
+  and what people say about it. When an agency posts the job, it looks
+  for the real client, and only names one with proof.
+- It tells you what to talk about: where that company meets something
   you have done.
-- **It writes what the form asks**, one text at a time, from your resume,
+- It writes what the form asks, one text at a time, from your resume,
   and tells you what is missing.
-- **It gets you ready for the interview.** Notes on what they will
+- It gets you ready for the interview: notes on what they will
   likely ask, and the same interview as a file for
   [SayK](https://sayk.umpordez.com), to practice out loud in English
   on your phone: each question with a sample answer from what you have
@@ -90,11 +91,11 @@ Next time, run the same command and it opens where you left off.
 
 ![Find jobs: a quick update, a deep search, and the best of the last one](doc/img/find-jobs.jpg)
 
-1. **Read the job sites** and the pages of the companies you follow. What
-   is clearly not for you is dropped here, for free.
-2. **Search the web.** Only in the deep search. The AI looks for jobs
+1. It reads the job sites and the pages of the companies you follow.
+   What is clearly not for you is dropped here, for free.
+2. It searches the web, only in the deep search. The AI looks for jobs
    that are not on those sites, and opens each one before adding it.
-3. **Score.** The AI reads the new jobs against your profile and gives
+3. It scores. The AI reads the new jobs against your profile and gives
    them 0 to 100. Between two that fit the same, the one straight from
    the company goes before a staffing firm, and the one that says what it
    pays before the one that does not.
@@ -112,16 +113,16 @@ you, and a search that is running goes on if you close or update the site.
 
 ### Where it looks
 
-- **Job sites:** Himalayas, Get on Board, freehire, Workable,
+- Job sites: Himalayas, Get on Board, freehire, Workable,
   RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, Vagas BR on GitHub
   and a few smaller feeds.
-- **Company pages:** it starts with 117 that hire remotely, and you can
+- Company pages: it starts with 117 that hire remotely, and you can
   add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem
   or Breezy in Settings, by its name or by a link. When a company has a good job on
   another site, pitjob looks for its page and follows it.
-- **LinkedIn:** it does not let programs read its pages, so pitjob does
+- LinkedIn: it does not let programs read its pages, so pitjob does
   not. A deep search uses what search engines show, and Find jobs has
   links that open LinkedIn's own search in your browser, already
   filtered.

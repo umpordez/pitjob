@@ -35,7 +35,7 @@ export function ScoreBadge({ job, className }: {
                 className
             )}
         >
-            {job.score ?? '–'}
+            {job.score ?? '-'}
         </span>
     );
 }

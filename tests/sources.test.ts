@@ -105,7 +105,7 @@ test('toText keeps the lines and drops the tags', () => {
     assert.equal(
         toText('<p>Hi&nbsp;<b>there</b> &amp; all</p><ul><li>One</li>'
             + '<li>Two &#8211; 2</li></ul><script>x()</script>a<br/>b'),
-        'Hi there & all\n\n- One\n- Two – 2\n\na\nb'
+        'Hi there & all\n\n- One\n- Two \u2013 2\n\na\nb'
     );
     assert.equal(toText('x'.repeat(13_000)).length, 12_000);
 });
@@ -213,7 +213,7 @@ test('ashby', () => {
             employmentType: 'FullTime',
             jobUrl: 'https://jobs.ashbyhq.com/infisical/01227d50',
             descriptionPlain: 'Infisical is open source.',
-            compensation: { compensationTierSummary: '$120K – $180K' }
+            compensation: { compensationTierSummary: '$120K \u2013 $180K' }
         }, {
             id: 'hidden', title: 'Secret', isListed: false,
             jobUrl: 'https://jobs.ashbyhq.com/infisical/hidden'
@@ -223,7 +223,7 @@ test('ashby', () => {
     assert.equal(jobs[0].title, 'Backend Engineer');
     assert.equal(jobs[0].location, 'Remote, Brazil, FullTime');
     assert.equal(jobs[0].posted_on, '2026-09-15');
-    assert.equal(jobs[0].salary, '$120K – $180K');
+    assert.equal(jobs[0].salary, '$120K \u2013 $180K');
 });
 
 test('remotive', () => {
@@ -317,7 +317,7 @@ test('jobicy', () => {
             salaryPeriod: 'yearly'
         }]
     });
-    assert.equal(found.title, 'Senior Software Engineer, Product–AI');
+    assert.equal(found.title, 'Senior Software Engineer, Product\u2013AI');
     assert.equal(found.location, 'LATAM, Canada, USA');
     assert.equal(found.salary, 'USD 184,000 - 318,000 / yearly');
 });
@@ -390,7 +390,7 @@ test('hacker news: the thread and its top-level comments', () => {
         hits: [{
             objectID: '50899456',
             comment_text: 'SpendAi | Senior Backend Engineer | REMOTE (Americas)'
-                + ' | Full-time | $110k–$200k<p>We use AI on procurement data.',
+                + ' | Full-time | $110k\u2013$200k<p>We use AI on procurement data.',
             parent_id: 50716606,
             story_id: 50716606,
             created_at: '2026-12-15T00:46:45Z'
@@ -409,7 +409,7 @@ test('hacker news: the thread and its top-level comments', () => {
         title: 'Senior Backend Engineer',
         company: 'SpendAi',
         location: 'REMOTE (Americas)',
-        salary: '$110k–$200k',
+        salary: '$110k\u2013$200k',
         description: '',
         posted_on: '2026-12-15'
     });
@@ -569,7 +569,7 @@ test('breezy: every country, and the pay', () => {
     const [found] = parseBreezy([{
         id: '6afe', name: ' Engineer ', url: 'https://acme.breezy.hr/p/6afe',
         published_date: '2026-10-06T14:33:51.958Z', type: { name: 'Contract' },
-        salary: '$6,000 – $9,000 / month', company: { name: 'Acme' },
+        salary: '$6,000 \u2013 $9,000 / month', company: { name: 'Acme' },
         location: { name: 'Colombia', is_remote: true },
         locations: [
             { name: 'Colombia', is_remote: true },
@@ -579,7 +579,7 @@ test('breezy: every country, and the pay', () => {
     }], 'acme');
     assert.equal(found.title, 'Engineer');
     assert.equal(found.location, 'Remote, Colombia, Brazil, Contract');
-    assert.equal(found.salary, '$6,000 – $9,000 / month');
+    assert.equal(found.salary, '$6,000 \u2013 $9,000 / month');
     assert.equal(found.description, 'Build.');
     assert.equal(found.posted_on, '2026-10-06');
 });

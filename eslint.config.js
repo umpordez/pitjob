@@ -30,6 +30,30 @@ const noComments = {
                     }
                 };
             }
+        },
+        'no-dashes': {
+            meta: {
+                type: 'suggestion',
+                schema: [],
+                messages: {
+                    found: 'No em dash or en dash. Say it with a comma, '
+                        + 'a colon or a new sentence.'
+                }
+            },
+            create(context) {
+                return {
+                    Program() {
+                        const { sourceCode } = context;
+                        const dashes = /[\u2014\u2013]/g;
+                        for (const dash of sourceCode.text.matchAll(dashes)) {
+                            context.report({
+                                loc: sourceCode.getLocFromIndex(dash.index),
+                                messageId: 'found'
+                            });
+                        }
+                    }
+                };
+            }
         }
     }
 };
@@ -40,7 +64,10 @@ export default [
     {
         files: ['**/*.{ts,tsx,js,cjs,mjs}'],
         plugins: { local: noComments },
-        rules: { 'local/no-comments': 'error' }
+        rules: {
+            'local/no-comments': 'error',
+            'local/no-dashes': 'error'
+        }
     },
     {
         files: ['**/*.{ts,tsx}'],

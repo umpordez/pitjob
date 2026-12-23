@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-const BULLET = /^\s*(?:[-*•·▪◦–]|\d{1,2}[.)])\s+/;
+const BULLET = /^\s*(?:[-*•·▪◦\u2013]|\d{1,2}[.)])\s+/;
 const MAX_HEADING = 60;
 const URL = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/;
 

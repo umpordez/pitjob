@@ -2,7 +2,7 @@ const MAX_DESCRIPTION = 12_000;
 
 const ENTITIES: Record<string, string> = {
     amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ',
-    ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘',
+    ndash: '\u2013', mdash: '\u2014', hellip: '…', rsquo: '’', lsquo: '‘',
     rdquo: '”', ldquo: '“', bull: '•', middot: '·', copy: '©'
 };
 

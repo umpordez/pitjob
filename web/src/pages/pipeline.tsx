@@ -438,7 +438,7 @@ function Numbers({ stats }: { stats: Stats }) {
             <Stat label={t('pipeline.sent')} value={applied} />
             <Stat
                 label={t('pipeline.rate')}
-                value={applied ? `${Math.round(answered / applied * 100)}%` : '–'}
+                value={applied ? `${Math.round(answered / applied * 100)}%` : '-'}
                 note={t('pipeline.answered', { count: answered })}
             />
             <div>

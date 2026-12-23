@@ -1,6 +1,8 @@
 # pitjob
 
-Job search cockpit: your profile, an AI that hunts the web, one board for every lead
+A job search that runs on your own computer. It reads the job sites,
+an AI scores each job against your resume, and the code checks what
+it said.
 
 Rules for coding agents. `CLAUDE.md` only imports this file. What
 pitjob is, how it is made, the map of the folders and how to run and
@@ -34,6 +36,10 @@ code it started with; the next one uses the new code.
   query must return with `first()` (`core/util.ts`), which throws. An
   item read by index may be missing, and `tsc` says so. A promise is
   awaited, caught or marked `void`; lint refuses the rest.
+- No em dash or en dash anywhere, and no hyphen joining two parts of
+  a sentence: a comma, a colon or a new sentence. Lint refuses the two
+  characters (`local/no-dashes`); a regex or a test that needs one
+  writes `\u2014` or `\u2013`.
 - Never ignore an error: log it with
   `console.error('[area] what failed', err)`, or don't catch it.
 - Files in kebab-case, database columns in snake_case, variables and

@@ -85,7 +85,7 @@ export function SourceTable({ title, rows, stats, before, after }: {
                                         ? 'font-medium text-go'
                                         : 'text-muted-foreground'}
                                 >
-                                    {stats && (found?.scored ? found.good : '–')}
+                                    {stats && (found?.scored ? found.good : '-')}
                                 </span>
                             </td>
                             {after && (
