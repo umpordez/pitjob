@@ -4,24 +4,31 @@ import type { About, Interview } from '../../shared/company.js';
 import type { Job } from '../../shared/jobs.js';
 import type { Locale } from '../../shared/locales.js';
 import {
+    INTERVIEW_PHRASES,
+    INTERVIEW_WORDS,
     itemOf,
     PACK_CHARS,
-    PACK_FILE,
     PARTS,
+    PHRASE_CHARS,
     practicePack,
+    SAYK_FILE,
     TAKEN,
+    WORD_CHARS,
     type Part,
     type PracticePack,
-    type PracticeReport
+    type PracticeReport,
+    type PracticeWord
 } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
-import { practiceAnswer, practicePrompt } from './prompts.js';
+import {
+    practiceAnswer, practicePrompt, type wordAnswer
+} from './prompts.js';
 import { first } from './util.js';
 
 const PHRASE_WORDS = 3;
-const SENTENCE_WORDS = 12;
+const SENTENCE_WORDS = 16;
 const LONG = 1600;
 const SHORT = 400;
 const SAMPLE_WORDS = [30, 260] as const;
@@ -48,6 +55,26 @@ export function keyPhrasesOf(phrases: string[], sample: string): string[] {
             && words(phrase).length <= PHRASE_WORDS
             && said.includes(phrase.toLowerCase()))
         .slice(0, 5);
+}
+
+export function wordsOf(
+    made: z.infer<typeof wordAnswer>[], most: number
+): PracticeWord[] {
+    const taken = new Set<string>();
+    return made.flatMap(({ text, meaning, example, say_like }) => {
+        const name = text.trim();
+        const key = name.toLowerCase();
+        if (!name || name.length > WORD_CHARS.text || taken.has(key)) {
+            return [];
+        }
+        taken.add(key);
+        return [{
+            text: name,
+            meaning: cut(meaning, WORD_CHARS.meaning),
+            example: cut(example, WORD_CHARS.example),
+            sayLike: cut(say_like, WORD_CHARS.sayLike)
+        }];
+    }).slice(0, most);
 }
 
 function named<T>(items: T[], nameOf: (item: T) => string): string[] {
@@ -81,44 +108,49 @@ export function toPack(
     const ids = named(kept, question => kebab(question.text));
 
     const pack = practicePack.safeParse({
-        kind: 'sayk-pack',
-        version: 1,
+        kind: 'sayk',
+        version: 2,
+        id: job.id,
+        title: job.title,
         made_on: now.toISOString().slice(0, 10),
-        job: {
+        interviews: [{
             id: job.id,
             title: job.title,
             company: job.client?.name || job.company,
             url: job.url,
             summary: (answer.summary || job.summary).slice(0, 600),
-            skills: job.skills
-        },
-        stages: stages.map(({ name, minutes, about }, at) => ({
-            id: stageIds[at], name, about,
-            minutes: minutes > 0 ? Math.round(minutes) : null
-        })),
-        questions: kept.map((question, at) => ({
-            id: ids[at],
-            stage: stageIds[Math.round(question.stage) - 1] ?? stageIds[0],
-            track: question.track,
-            text: cut(question.text, SHORT),
-            hint: cut(question.hint, SHORT),
-            keyPhrases: question.keyPhrases,
-            sample: question.sample,
-            seconds: Math.max(45, Math.min(180, Math.round(question.seconds)))
-        })),
-        ask: [...new Set(answer.ask.map(one => cut(one, SHORT)))]
-            .filter(Boolean).slice(0, 6),
-        press: answer.press
-            .map(({ gap, answer: said }) =>
-                ({ gap: cut(gap, SHORT), answer: cut(said, LONG) }))
-            .filter(({ gap, answer: said }) => gap && said)
-            .slice(0, 3),
-        terms: [...new Set(answer.terms.map(term => cut(term, 80)))]
-            .filter(Boolean).slice(0, 20),
-        phrases: answer.phrases
-            .filter(({ text }) =>
-                text.trim() && words(text).length <= SENTENCE_WORDS)
-            .slice(0, 20)
+            skills: job.skills,
+            stages: stages.map(({ name, minutes, about }, at) => ({
+                id: stageIds[at], name, about,
+                minutes: minutes > 0 ? Math.round(minutes) : null
+            })),
+            questions: kept.map((question, at) => ({
+                id: ids[at],
+                stage: stageIds[Math.round(question.stage) - 1]
+                    ?? stageIds[0],
+                track: question.track,
+                text: cut(question.text, SHORT),
+                hint: cut(question.hint, SHORT),
+                keyPhrases: question.keyPhrases,
+                sample: question.sample,
+                seconds: Math.max(
+                    45, Math.min(180, Math.round(question.seconds))
+                )
+            })),
+            ask: [...new Set(answer.ask.map(one => cut(one, SHORT)))]
+                .filter(Boolean).slice(0, 6),
+            press: answer.press
+                .map(({ gap, answer: said }) =>
+                    ({ gap: cut(gap, SHORT), answer: cut(said, LONG) }))
+                .filter(({ gap, answer: said }) => gap && said)
+                .slice(0, 3),
+            words: wordsOf(answer.words, INTERVIEW_WORDS),
+            phrases: answer.phrases
+                .filter(({ text }) => text.trim()
+                    && text.trim().length <= PHRASE_CHARS
+                    && words(text).length <= SENTENCE_WORDS)
+                .slice(0, INTERVIEW_PHRASES)
+        }]
     });
     if (!pack.success) {
         const { path, message } = first(pack.error.issues, 'issue');
@@ -159,9 +191,9 @@ export async function makePack(
     }));
 }
 
-export function fileOf({ job }: PracticePack): string {
+export function fileOf({ interviews: [job] }: PracticePack): string {
     const name = kebab(`${job.company} ${job.title}`, 12);
-    return `${name || 'practice'}${PACK_FILE}`;
+    return `${name || 'practice'}${SAYK_FILE}`;
 }
 
 const exported = z.looseObject({ attempts: z.array(z.unknown()) });
@@ -188,7 +220,8 @@ function timeOf(value: string | number | null | undefined): string | null {
 }
 
 export function reportOf(
-    pack: PracticePack, text: string, now = new Date()
+    { interviews: [interview] }: PracticePack, text: string,
+    now = new Date()
 ): PracticeReport {
     let data: unknown;
     try {
@@ -206,7 +239,7 @@ export function reportOf(
             'invalid', 400, 'Not an export of SayK: it has no "attempts"'
         );
     }
-    const mine = itemOf(pack.job.id);
+    const mine = itemOf(interview.id);
     const tries = new Map<string, Tried>();
     for (const row of file.attempts) {
         const one = attempt.safeParse(row);
@@ -228,7 +261,7 @@ export function reportOf(
         }
         tries.set(id, tried);
     }
-    const questions = pack.questions.map(({ id, text: asked }) => {
+    const questions = interview.questions.map(({ id, text: asked }) => {
         const tried = tries.get(id);
         return {
             id,
@@ -238,7 +271,7 @@ export function reportOf(
             last: tried?.times.sort().at(-1) ?? null
         };
     });
-    const tried = (part: Part) => pack[part]
+    const tried = (part: Part) => interview[part]
         .map((_one, at) => tries.has(`${PARTS[part]}-${at}`));
     return {
         utc_read_on: now.toISOString(),

@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
@@ -883,6 +884,8 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         await client.close();
     });
 
+const LONG_WORD = 'word '.repeat(20);
+
 function practiceAnswered(good: number) {
     const question = (n: number) => ({
         stage: n % 2 + 1,
@@ -918,7 +921,12 @@ function practiceAnswered(good: number) {
             { gap: 'Kubernetes', answer: 'I have not run it myself.' },
             { gap: 'Go', answer: ' ' }
         ],
-        terms: ['PostgreSQL', 'PostgreSQL', 'idempotency'],
+        words: ['PostgreSQL', ' postgresql ', 'idempotency', '', LONG_WORD]
+            .map(text => ({
+                text, meaning: 'Repetir sem mudar o resultado.',
+                example: 'I made the consumer idempotent.',
+                say_like: 'ai-DEM-po-ten-see'
+            })),
         phrases: [
             { text: 'Let me think out loud.', meaning: 'Vou pensar alto.' },
             {
@@ -956,20 +964,30 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.match(prompts[0], /then a talk about it/);
     assert.equal(prompts[0].split('</interview_steps>').length, 2);
     assert.equal(practicePack.safeParse(pack).success, true);
-    assert.equal(pack.job.id, job.id);
-    assert.equal(pack.questions.length, 10);
-    const [first] = pack.questions;
+    assert.match(prompts[0], /how they introduce\s+themselves/);
+    assert.deepEqual([pack.kind, pack.version, pack.id, pack.title],
+        ['sayk', 2, job.id, 'Senior Engineer']);
+    const [interview] = pack.interviews;
+    assert.equal(interview.id, job.id);
+    assert.equal(interview.questions.length, 10);
+    const [first] = interview.questions;
     assert.deepEqual(first.keyPhrases, ['rolled back', 'Idempotent']);
     assert.equal(first.id, 'tell-me-about-project-0');
-    assert.equal(pack.questions.at(-2)?.id, 'tell-me-about-project-0-2');
-    assert.equal(pack.questions.at(-1)?.id, 'q-ask-0');
+    assert.equal(interview.questions.at(-2)?.id, 'tell-me-about-project-0-2');
+    assert.equal(interview.questions.at(-1)?.id, 'q-ask-0');
     assert.ok(fileText(pack).length < PACK_CHARS);
     assert.equal(first.stage, 'recruiter-call');
-    assert.equal(pack.questions[1].stage, 'technical-interview');
+    assert.equal(interview.questions[1].stage, 'technical-interview');
     assert.equal(first.seconds, 180);
-    assert.deepEqual(pack.stages.map(stage => stage.minutes), [30, null]);
-    assert.deepEqual(pack.terms, ['PostgreSQL', 'idempotency']);
-    assert.equal(pack.phrases.length, 1);
+    assert.deepEqual(interview.stages.map(stage => stage.minutes), [30, null]);
+    assert.deepEqual(interview.words.map(word => word.text),
+        ['PostgreSQL', 'idempotency']);
+    assert.deepEqual(interview.words[1], {
+        text: 'idempotency', meaning: 'Repetir sem mudar o resultado.',
+        example: 'I made the consumer idempotent.',
+        sayLike: 'ai-DEM-po-ten-see'
+    });
+    assert.equal(interview.phrases.length, 1);
     assert.equal(fileOf(pack), 'acme-inc-senior-engineer.sayk');
 
     assert.throws(
@@ -998,6 +1016,10 @@ const setAnswered = {
             + 'before I do anything else.',
         seconds: 500
     }],
+    words: [
+        { text: 'refund', meaning: 'x', example: '', say_like: 'RI-fund' },
+        { text: 'Refund', meaning: 'x', example: '', say_like: '' }
+    ],
     phrases: [{
         category: 'backend' as const, text: 'A timeout is not a failure.',
         meaning: 'x'
@@ -1044,8 +1066,12 @@ test('practice: a set from a text, with only what SayK can use', async () => {
     assert.equal(set.sounds[0].sayLike, 'ÍN-vois');
     assert.equal(set.sounds.length, 1);
 
+    assert.deepEqual(set.words, [
+        { text: 'refund', meaning: 'x', example: '', sayLike: 'RI-fund' }
+    ]);
+
     const some = toSet(setAnswered, { parts: ['phrases'] });
-    assert.deepEqual(some.questions, []);
+    assert.deepEqual([some.questions, some.words], [[], []]);
     assert.equal(some.phrases.length, 1);
     assert.throws(
         () => toSet({ ...setAnswered, phrases: [] }, { parts: ['phrases'] }),
@@ -1074,6 +1100,8 @@ test('practice: a request any assistant can answer, with no AI here',
         assert.match(data.text, /want to practice: refunds/);
         assert.match(data.text, /"sayLike": "ri-SEET"/);
         assert.match(data.text, /"phrases": \[\]/);
+        assert.match(data.text, /"words": \[\]/);
+        assert.match(data.text, /"kind": "sayk",\n\s+"version": 2/);
         assert.doesNotMatch(data.text, /key_phrases|say_like/);
 
         const client = await connected(
@@ -1119,7 +1147,8 @@ test('practice: the file for the phone, and what comes back from it',
             /^application\/json/);
         assert.deepEqual(practicePack.parse(await got.json()), pack);
 
-        const [first, second] = pack.questions;
+        const [{ questions: asked }] = pack.interviews;
+        const [first, second] = asked;
         const mine = `pack:${job.id}:`;
         const exported = 'My SayK data\n' + JSON.stringify({
             version: 3,
@@ -1158,7 +1187,7 @@ test('practice: the file for the phone, and what comes back from it',
             { ...questions[1], text: '' },
             { id: second.id, text: '', tries: 2, best: null, last: null }
         );
-        assert.equal(never.length, pack.questions.length - 2);
+        assert.equal(never.length, asked.length - 2);
         assert.equal((await jobs.get(job.id)).practice?.report?.never.length,
             never.length);
         const { data: one } = await call('GET', `jobs/${job.id}`);
@@ -1193,16 +1222,71 @@ test('practice: the file for the phone, and what comes back from it',
             return JSON.parse(text);
         };
         const [read] = await call2('read_jobs', { ids: [job.id] });
-        assert.equal(read.practice.questions, pack.questions.length);
+        assert.equal(read.practice.questions, asked.length);
         assert.equal(read.practice.report.never.length, never.length);
         assert.equal(read.practice.pack, undefined);
         const whole = await call2('practice_pack', { id: job.id });
-        assert.equal(whole.pack.questions.length, pack.questions.length);
+        assert.equal(whole.pack.interviews[0].questions.length,
+            asked.length);
         const again = await call2('practice_report', {
             id: job.id, export: '{"attempts":[]}'
         });
-        assert.equal(again.never.length, pack.questions.length);
+        assert.equal(again.never.length, asked.length);
         await client.close();
+    });
+
+test('practice: a pack of the first format is converted, report and all',
+    async () => {
+        const { data: { job } } = await call('POST', 'jobs', {
+            title: 'Data Engineer', company: 'Iota'
+        });
+        const pack = toPack(job, practiceAnswered(8));
+        const [{ stages, questions, ask, press, words, phrases, ...about }]
+            = pack.interviews;
+        const report = {
+            utc_read_on: '2026-12-21T10:00:00.000Z', questions: [],
+            never: [questions[0].id], press: [true], ask: [], phrases: []
+        };
+        const before = (terms: string[]) => JSON.stringify({
+            pack: {
+                kind: 'sayk-pack', version: 1, made_on: pack.made_on,
+                job: about, stages, questions, ask, press, terms, phrases
+            },
+            report
+        });
+        const sql = fs.readFileSync(new URL(
+            '../migrations/0028-job-practice-file.sql', import.meta.url
+        ), 'utf8');
+        const convert = async () => {
+            await db.raw(sql);
+            return (await new JobModel(db).get(job.id)).practice;
+        };
+        const bare = (text: string) =>
+            ({ text, meaning: '', example: '', sayLike: '' });
+        const save = (terms: string[]) => db('jobs')
+            .where({ id: job.id }).update({ practice: before(terms) });
+
+        await save([...words.map(word => word.text), LONG_WORD]);
+        const converted = await convert();
+        assert.deepEqual(converted, {
+            pack: {
+                ...pack,
+                interviews: [{
+                    ...pack.interviews[0],
+                    words: [
+                        ...words.map(word => bare(word.text)),
+                        bare(LONG_WORD.slice(0, 60).trim())
+                    ]
+                }]
+            },
+            report
+        });
+        assert.deepEqual(practicePack.parse(converted?.pack),
+            converted?.pack);
+        assert.deepEqual(await convert(), converted);
+
+        await save([]);
+        assert.deepEqual((await convert())?.pack.interviews[0].words, []);
     });
 
 test('a reply moves the job, and is kept in its history', async () => {

@@ -17,7 +17,7 @@ import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/lib/utils';
 import {
-    PACK_FILE,
+    SAYK_FILE,
     SET_PARTS,
     type PracticeSet,
     type SetPart
@@ -27,6 +27,8 @@ const fileText = (set: PracticeSet) => JSON.stringify(set, null, 4);
 
 const LINES: { [part in SetPart]: (set: PracticeSet) => string[] } = {
     questions: set => set.questions.map(one => one.text),
+    words: set => set.words.map(({ text, meaning }) =>
+        meaning ? `${text}: ${meaning}` : text),
     phrases: set => set.phrases.map(one => one.text),
     sprint: set => set.sprint.map(({ frames, slots: [slot = ''] }) =>
         frames.map(frame => frame.replace('{x}', slot)).join(' ')),
@@ -42,6 +44,7 @@ function without(set: PracticeSet, out: string[]): PracticeSet {
     return {
         ...set,
         questions: set.questions.filter(kept('questions')),
+        words: set.words.filter(kept('words')),
         phrases: set.phrases.filter(kept('phrases')),
         sprint: set.sprint.filter(kept('sprint')),
         mistakes: set.mistakes.filter(kept('mistakes')),
@@ -55,7 +58,7 @@ function download(set: PracticeSet) {
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${set.id}${PACK_FILE}`;
+    link.download = `${set.id}${SAYK_FILE}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

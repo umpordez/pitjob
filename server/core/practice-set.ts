@@ -3,7 +3,9 @@ import type { Answer } from '../../shared/answers.js';
 import type { Job } from '../../shared/jobs.js';
 import type { Locale } from '../../shared/locales.js';
 import {
+    PHRASE_CHARS,
     practiceSet,
+    SET_WORDS,
     type PracticeSet,
     type PracticeSetInput
 } from '../../shared/practice.js';
@@ -11,27 +13,27 @@ import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {
-    cut, isSpeakable, kebab, keyPhrasesOf, words
+    cut, isSpeakable, kebab, keyPhrasesOf, words, wordsOf
 } from './practice.js';
 import { practiceSetAnswer, practiceSetPrompt } from './prompts.js';
 
 const LONG = 1600;
-const SHORT = 160;
 const NOTE = 400;
 const SLOT = '{x}';
 
 export function toSet(
     { title, about, ...made }: z.infer<typeof practiceSetAnswer>,
-    { parts }: Pick<PracticeSetInput, 'parts'>
+    { parts }: Pick<PracticeSetInput, 'parts'>, now = new Date()
 ): PracticeSet {
     const only = <T>(part: PracticeSetInput['parts'][number], items: T[]) =>
         parts.includes(part) ? items : [];
     const set = practiceSet.safeParse({
-        kind: 'sayk-set',
-        version: 1,
+        kind: 'sayk',
+        version: 2,
         id: kebab(title) || 'practice',
         title: cut(title, 100),
         about: cut(about, NOTE),
+        made_on: now.toISOString().slice(0, 10),
         questions: only('questions', made.questions).flatMap(asked => {
             const { key_phrases, seconds, ...question } = asked;
             const sample = cut(question.sample, LONG);
@@ -45,8 +47,10 @@ export function toSet(
                     seconds: Math.max(45, Math.min(180, Math.round(seconds)))
                 }];
         }),
+        words: wordsOf(only('words', made.words), SET_WORDS),
         phrases: only('phrases', made.phrases)
-            .filter(({ text }) => text.trim() && text.length <= SHORT),
+            .filter(({ text }) =>
+                text.trim() && text.trim().length <= PHRASE_CHARS),
         sprint: only('sprint', made.sprint).flatMap(family => {
             const frames = family.frames
                 .filter(frame => frame.split(SLOT).length === 2);

@@ -81,7 +81,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/practice` | `refresh` | `practice`: the `pack` to practice the interview in SayK, made by the AI once and kept, and its `report` |
 | `GET /api/jobs/:id/practice.sayk` | | the pack, as the file the phone opens |
 | `POST /api/jobs/:id/practice/report` | `export`, the text of an export of SayK | `practice`, with the `report`: tries, best score and last time per question |
-| `POST /api/practice/set` | `want`, `text`, `job_id`, `parts` | `set`: questions, phrases, sprint lines, mistakes and sounds to train in SayK, made by the AI. Saves nothing |
+| `POST /api/practice/set` | `want`, `text`, `job_id`, `parts` | `set`: questions, words, phrases, sprint lines, mistakes and sounds to train in SayK, made by the AI. Saves nothing |
 | `POST /api/practice/request` | the same | `text`: a request to paste in any assistant, whose answer SayK imports. Calls no AI |
 | `POST /api/replies/read` | `text`, what a company wrote back | `reply`, read by the AI, the `matches` among the jobs and the `best` one. Saves nothing |
 | `POST /api/replies` | `kind`, `summary`, `message`, dates, and `job_id`, or the `title` and `company` of a job that is not here | `job`, moved, with the reply in its history, and after a rejection the `next` ones to apply to |

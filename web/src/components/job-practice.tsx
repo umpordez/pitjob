@@ -48,6 +48,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
         return null;
     }
     const { pack, report } = job.practice ?? {};
+    const [interview] = pack?.interviews ?? [];
 
     function handleMake(refresh: boolean) {
         make.mutate({ id: job.id, refresh }, {
@@ -106,15 +107,15 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                 </Button>
                 <TrainButton about={job.title} jobId={job.id} label={t('train.part')} />
             </div>
-            {pack && (
+            {pack && interview && (
                 <>
                     <p className="text-sm">
                         {t('practice.made', {
                             date: formatCalendarDate(pack.made_on),
-                            count: pack.questions.length
+                            count: interview.questions.length
                         })}
                         <span className="text-muted-foreground">
-                            {` · ${pack.stages.map(stage => stage.name).join(' → ')}`}
+                            {` · ${interview.stages.map(stage => stage.name).join(' → ')}`}
                         </span>
                     </p>
                     {report && <Report report={report} />}

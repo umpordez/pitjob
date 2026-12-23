@@ -895,6 +895,24 @@ words. Lines they can say out loud: the plain words of someone
 describing their own work.`;
 }
 
+export const wordAnswer = z.object({
+    text: z.string(),
+    meaning: z.string(),
+    example: z.string(),
+    say_like: z.string()
+});
+
+const wordRules = (theirs: string, sayLike = 'say_like') =>
+    `  - text: the word or the term as it is written, 60 characters at
+    most, never a whole sentence.
+  - meaning: what it means in this work, in ${theirs}, in under 20
+    words.
+  - example: one natural English sentence with the word in it, as they
+    would say it, taken from one of the samples when one has it. It
+    says nothing of them that is not above.
+  - ${sayLike}: how it sounds, in plain letters, with the strong part in
+    capitals ("ri-SEET"). An empty string when it is said as written.`;
+
 export const practiceAnswer = z.object({
     summary: z.string(),
     stages: z.array(z.object({
@@ -913,7 +931,7 @@ export const practiceAnswer = z.object({
     })),
     ask: z.array(z.string()),
     press: z.array(z.object({ gap: z.string(), answer: z.string() })),
-    terms: z.array(z.string()),
+    words: z.array(wordAnswer),
     phrases: z.array(z.object({ text: z.string(), meaning: z.string() }))
 });
 
@@ -982,13 +1000,18 @@ ${gaps.join('\n')}
   missing, in ${theirs}. answer: the honest answer, in English, as they
   would say it, in under 60 words. Never a way to hide it. [] when
   there is no gap.
-- terms: up to 20 words and names from the posting that are hard to
-  say right in English ("Kubernetes", "PostgreSQL", "idempotency"),
-  as they are written.
-- phrases: up to 20 English sentences of 12 words at most that are
-  useful in this interview ("Could you repeat the question, please?",
-  "Let me think out loud for a moment."), each with its meaning in
-  ${theirs}.
+- words: 15 to 30 English words, terms and names they need in this
+  interview, from the posting and from the samples: the ones that are
+  hard to say right or easy to forget ("Kubernetes", "idempotency",
+  "trade-off"). Each one:
+${wordRules(theirs)}
+- phrases: 15 to 25 English sentences of 16 words at most, each with
+  its meaning in ${theirs}. The first 4 to 6 are how they introduce
+  themselves, one thing in each: their name ("Hi, I'm ..."), their
+  role, what they build, what they are proud of. All of it is in the
+  profile: what is not there has no sentence. No contacts. The rest
+  are useful in any part of this interview ("Could you repeat the
+  question, please?", "Let me think out loud for a moment.").
 
 Never invent experience. A sample tells only what the profile, the
 cases and their answers have: no employer, number, tool or result that
@@ -1008,6 +1031,7 @@ export const practiceSetAnswer = z.object({
         sample: z.string(),
         seconds: z.number()
     })),
+    words: z.array(wordAnswer),
     phrases: z.array(z.object({
         category: z.enum(SET_CATEGORIES),
         text: z.string(),
@@ -1053,8 +1077,14 @@ Make only these parts, and [] for the others: ${parts.join(', ')}.
   - ${names.keyPhrases}: 3 to 5 expressions of 1 to 3 words, copied letter by
     letter from the sample. A program drops the ones that are not there.
   - seconds: from 45 to 180.
-- phrases: 15 to 25 English sentences of 12 words at most, ready to use,
-  each with its meaning in ${theirs}.
+- words: 10 to 25 English words and terms of these subjects that they
+  need to know and say. Each one:
+${wordRules(theirs, names.sayLike)}
+- phrases: 15 to 25 English sentences of 16 words at most, ready to use,
+  each with its meaning in ${theirs}. When they ask to introduce
+  themselves, or to talk about themselves, some say who they are:
+  their name ("Hi, I'm ..."), their role and what they build, only as
+  the profile has it, and no contacts.
 - sprint: 2 to 4 families of short lines. Each frame is an English
   sentence with {x} in it once ("I worked on {x}."), and every slot
   ("the billing page") fits every frame of its family. 4 to 6 of each.
@@ -1070,11 +1100,12 @@ employer, number, tool or result that is not there.`;
 }
 
 export const SET_EXAMPLE: PracticeSet = {
-    kind: 'sayk-set',
-    version: 1,
+    kind: 'sayk',
+    version: 2,
     id: 'payments-interview',
     title: 'Payments interview',
     about: 'Questions and lines for a payments team.',
+    made_on: '2026-01-31',
     questions: [{
         track: 'technical',
         level: 'senior',
@@ -1087,6 +1118,12 @@ export const SET_EXAMPLE: PracticeSet = {
             + 'provider times out, I ask for the status before I do '
             + 'anything else.',
         seconds: 90
+    }],
+    words: [{
+        text: 'chargeback',
+        meaning: 'When the bank takes a payment back for the customer.',
+        example: 'We answer every chargeback within a week.',
+        sayLike: 'CHARJ-bak'
     }],
     phrases: [{
         category: 'backend',
@@ -1116,7 +1153,9 @@ export function practiceRequest(
 ): string {
     const left = SET_PARTS.filter(part => !input.parts.includes(part));
     const example = {
-        ...SET_EXAMPLE, ...Object.fromEntries(left.map(part => [part, []]))
+        ...SET_EXAMPLE,
+        made_on: today(),
+        ...Object.fromEntries(left.map(part => [part, []]))
     };
     return `Make a practice set for SayK, an app where I practice tech
 interviews in English, out loud. I am the person described below.
@@ -1132,6 +1171,7 @@ ${JSON.stringify(example, null, 2)}
 
 - id: up to 6 lowercase words with hyphens, for this subject. SayK
   replaces a set it has with the same id.
+- made_on: the day you make it.
 - track: ${TRACKS.join(', ')}.
 - category: ${SET_CATEGORIES.join(', ')}.
 - level: ${SET_LEVELS.join(', ')}.`;

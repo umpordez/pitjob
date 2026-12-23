@@ -3,6 +3,19 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## Unreleased
+
+- The words for SayK come with their meaning, an example you could say
+  and how they sound, in the practice of an interview and as a part of
+  their own in "Train in SayK".
+- Some of the sentences are about you: your name, your role and what
+  you build, from your profile.
+- The file for SayK has a new format, the same for an interview and
+  for anything else you train, and it needs a SayK that reads it. The
+  practices you have were converted, with what you practiced. Their
+  words have no meaning yet: "Make another" writes it, and starts the
+  count again.
+
 ## 0.17.2 (2026-12-23)
 
 - Applications has one line per job, grouped by stage, so many of them

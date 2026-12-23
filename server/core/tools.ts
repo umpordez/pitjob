@@ -46,7 +46,7 @@ export function whole(job: Job, full = false): object {
         ...rest,
         practice: practice && {
             made_on: practice.pack.made_on,
-            questions: practice.pack.questions.length,
+            questions: practice.pack.interviews[0].questions.length,
             report: practice.report
         },
         description: full || left <= 0
@@ -428,7 +428,8 @@ export function makeTools(
                 + 'posting makes likely, each with a hint, a sample '
                 + 'answer from the cases of the person and its key '
                 + 'phrases, what to ask them, where they will press, '
-                + 'and words and sentences to train. Gives the `pack`, '
+                + 'and words and sentences to train, how they introduce '
+                + 'themselves included. Gives the `pack`, '
                 + 'made by the AI of pitjob the first time (about a '
                 + 'minute) and kept, and the `report` of how the '
                 + 'practice went, null until practice_report reads one. '
@@ -445,8 +446,9 @@ export function makeTools(
             name: 'practice_set',
             about: 'Things to train out loud in English in SayK, an app '
                 + 'on the phone, about anything: `questions` with sample '
-                + 'answers, `phrases`, `sprint` lines, `mistakes` to '
-                + 'stop making and `sounds`. Made by the AI of pitjob '
+                + 'answers, `words` with meaning and example, `phrases` '
+                + '(also how the person introduces themselves), `sprint` '
+                + 'lines, `mistakes` to stop making and `sounds`. Made by the AI of pitjob '
                 + '(about a minute) from what the person wants, from a '
                 + 'text such as an answer you wrote together, or from a '
                 + 'job. Gives the `set`, which pitjob does not keep: '
