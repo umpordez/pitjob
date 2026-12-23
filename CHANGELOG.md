@@ -3,7 +3,7 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
-## Unreleased
+## 0.12.0 (2026-12-23)
 
 - Train in SayK with any assistant: copy a request filled with the job
   or the text, your resume and your saved answers, paste it in ChatGPT,
