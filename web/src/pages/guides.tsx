@@ -25,14 +25,16 @@ const TOPICS = [
         links: [
             { id: 'sayk', name: 'SayK', urls: SAYK },
             {
+                id: 'aiCoding',
+                name: 'Hello Interview',
+                urls: {
+                    en: 'https://www.hellointerview.com/learn/ai-coding/overview/introduction'
+                }
+            },
+            {
                 id: 'handbook',
                 name: 'Tech Interview Handbook',
                 urls: { en: 'https://www.techinterviewhandbook.org' }
-            },
-            {
-                id: 'whiteboards',
-                name: 'Hiring Without Whiteboards',
-                urls: { en: 'https://github.com/poteto/hiring-without-whiteboards' }
             }
         ]
     },
@@ -40,28 +42,32 @@ const TOPICS = [
         id: 'abroad',
         links: [
             {
-                id: 'dolar',
+                id: 'paid',
                 name: 'Dev em Dólar',
                 urls: {
-                    en: 'https://devemdolar.kyomei02.workers.dev/en/',
-                    'pt-BR': 'https://devemdolar.kyomei02.workers.dev/pt/',
-                    es: 'https://devemdolar.kyomei02.workers.dev/es/'
+                    en: 'https://devemdolar.kyomei02.workers.dev/en/on-the-job/',
+                    'pt-BR': 'https://devemdolar.kyomei02.workers.dev/pt/on-the-job/',
+                    es: 'https://devemdolar.kyomei02.workers.dev/es/on-the-job/'
                 }
             },
             {
-                id: 'gringa',
-                name: 'Trabalhe na Gringa',
-                urls: { 'pt-BR': 'https://devremoto.com.br' }
-            },
-            {
-                id: 'product',
-                name: 'PM na Gringa',
-                urls: { 'pt-BR': 'https://github.com/isabela-valonni/pm-na-gringa' }
+                id: 'tax',
+                name: 'TabNews',
+                urls: {
+                    'pt-BR': 'https://www.tabnews.com.br/andreektem/quanto-paga-de-imposto-quem-trabalha-do-brasil-para-empresa-de-fora-pf-pj-ou-llc'
+                }
             },
             {
                 id: 'levels',
                 name: 'Levels.fyi',
                 urls: { en: 'https://www.levels.fyi' }
+            },
+            {
+                id: 'scam',
+                name: 'Microsoft Security',
+                urls: {
+                    en: 'https://www.microsoft.com/en-us/security/blog/2026/03/11/contagious-interview-malware-delivered-through-fake-developer-job-interviews/'
+                }
             }
         ]
     },
@@ -69,24 +75,14 @@ const TOPICS = [
         id: 'companies',
         links: [
             {
+                id: 'whiteboards',
+                name: 'Hiring Without Whiteboards',
+                urls: { en: 'https://github.com/poteto/hiring-without-whiteboards' }
+            },
+            {
                 id: 'remoteInTech',
                 name: 'Remote In Tech',
                 urls: { en: 'https://remoteintech.company' }
-            },
-            {
-                id: 'awesome',
-                name: 'Awesome Remote Job',
-                urls: { en: 'https://github.com/lukasz-madon/awesome-remote-job' }
-            },
-            {
-                id: 'trampar',
-                name: 'Trampar de Casa',
-                urls: { 'pt-BR': 'https://www.trampardecasa.com.br' }
-            },
-            {
-                id: 'gringaNews',
-                name: '#gringanews',
-                urls: { 'pt-BR': 'https://gringanews.substack.com' }
             }
         ]
     },
@@ -138,7 +134,7 @@ export default function GuidesPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title={t('guides.title')} subtitle={t('guides.subtitle')} />
+            <PageHeader title={t('guides.title')} />
 
             <Section title={t('guides.start')}>
                 <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

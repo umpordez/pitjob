@@ -634,7 +634,6 @@ export default {
     },
     guides: {
         title: 'Guides',
-        subtitle: 'How to get the most out of pitjob, and what others wrote about finding work, here or abroad.',
         start: 'Start here',
         steps: {
             profile: {
@@ -651,28 +650,26 @@ export default {
             },
             follow: {
                 title: 'Follow up',
-                body: 'Move each application along and set a date to write again.'
+                body: 'Paste what the company wrote back in Applications: it moves the job and sets the dates.'
             }
         },
         topics: {
             interview: 'Practice the interview',
             abroad: 'Work for a company abroad',
-            companies: 'More jobs and companies',
+            companies: 'Companies to look at',
             people: 'Communities'
         },
         links: {
             sayk: 'Our app to practice tech interviews in English, out loud, on your phone. Free, for iPhone and Android. A job here can also become a practice there, in its Apply tab.',
-            handbook: 'Free guide to the whole interview: resume, algorithms, behavioral questions and negotiation.',
-            whiteboards: 'Companies that interview without whiteboard puzzles.',
-            dolar: 'Free and open guide for people in Latin America: English, resume, LinkedIn, where to look and the interview.',
-            gringa: 'Free guide for developers in Brazil: resume, where to look, the hiring process and the paperwork.',
-            product: 'Open guide for product managers, product owners and business analysts in Brazil.',
+            aiCoding: 'How to do the coding round where you work with an AI on a real codebase, and what they grade in it. Some of the lessons are paid.',
+            handbook: 'Free guide to the classic interview: algorithms, system design, behavioral questions and the offer.',
+            paid: 'The chapter on what comes after the yes: how to invoice and get paid from abroad, taxes in Brazil, savings. Check the taxes with an accountant.',
+            tax: 'An accountant compares what you pay in Brazil as a person, as a company and with an LLC in the US.',
             levels: 'What companies pay, by role, level and place. Look before you name a number.',
-            remoteInTech: 'Directory of tech companies that hire remotely, kept by its community.',
-            awesome: 'Long list of job sites, articles and tools for remote work.',
-            trampar: 'Remote jobs by email, with a part for jobs around the world.',
-            gringaNews: 'Newsletter with remote jobs paid in dollars and tips to get them.',
-            heart: 'Open community of developers in Brazil, with mentoring, projects and a Discord.',
+            scam: 'Fake recruiters send a coding test that steals your passwords and wallets. How it works, and why to run a test only in a machine apart.',
+            whiteboards: 'Companies that interview with real work instead of puzzles, each with its steps.',
+            remoteInTech: 'More than 800 companies that hire remotely, by region and technology.',
+            heart: 'Open community of developers in Brazil, best for who is starting: projects, mentoring and a Discord.',
             midudev: 'Web development community in Spanish, on Discord.'
         },
         outside: 'Except for SayK, which is ours, these sites belong to others and may change. pitjob earns nothing from them.'

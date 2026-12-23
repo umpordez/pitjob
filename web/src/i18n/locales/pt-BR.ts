@@ -636,7 +636,6 @@ const ptBR: Messages = {
     },
     guides: {
         title: 'Guias',
-        subtitle: 'Como tirar o melhor do pitjob, e o que outras pessoas escreveram sobre achar trabalho, aqui ou fora.',
         start: 'Comece por aqui',
         steps: {
             profile: {
@@ -653,28 +652,26 @@ const ptBR: Messages = {
             },
             follow: {
                 title: 'Acompanhe',
-                body: 'Mova cada candidatura e marque uma data para escrever de novo.'
+                body: 'Cole em Candidaturas o que a empresa respondeu: ele move a vaga e marca as datas.'
             }
         },
         topics: {
             interview: 'Treine a entrevista',
             abroad: 'Trabalhe para uma empresa de fora',
-            companies: 'Mais vagas e empresas',
+            companies: 'Empresas para olhar',
             people: 'Comunidades'
         },
         links: {
             sayk: 'Nosso app para treinar entrevista de tech em inglês, em voz alta, no celular. Grátis, para iPhone e Android. Uma vaga daqui também vira treino lá, na aba Candidatar.',
-            handbook: 'Guia gratuito da entrevista inteira: currículo, algoritmos, perguntas comportamentais e negociação.',
-            whiteboards: 'Empresas que entrevistam sem desafio de quadro branco.',
-            dolar: 'Guia gratuito e aberto para quem é da América Latina: inglês, currículo, LinkedIn, onde procurar e a entrevista.',
-            gringa: 'Guia gratuito para devs no Brasil: currículo, onde procurar, o processo seletivo e a burocracia.',
-            product: 'Guia aberto para PM, PO e BA no Brasil.',
+            aiCoding: 'Como fazer a etapa de código em que você trabalha com uma IA num projeto de verdade, e o que avaliam nela. Parte das aulas é paga.',
+            handbook: 'Guia gratuito da entrevista clássica: algoritmos, system design, perguntas comportamentais e a proposta.',
+            paid: 'O capítulo sobre o que vem depois do sim: CNPJ, nota, como receber de fora, impostos e reserva. Confirme os impostos com um contador.',
+            tax: 'Um contador compara quanto você paga como pessoa física, como PJ e com uma LLC nos Estados Unidos.',
             levels: 'Quanto as empresas pagam, por cargo, nível e lugar. Veja antes de dizer um número.',
-            remoteInTech: 'Diretório de empresas de tecnologia que contratam remoto, mantido pela comunidade.',
-            awesome: 'Lista longa de sites de vagas, artigos e ferramentas de trabalho remoto.',
-            trampar: 'Vagas remotas por e-mail, com uma parte só de vagas pelo mundo.',
-            gringaNews: 'Newsletter com vagas remotas em dólar e dicas para conseguir uma.',
-            heart: 'Comunidade aberta de devs no Brasil, com mentoria, projetos e Discord.',
+            scam: 'Recrutador falso manda um teste de código que rouba suas senhas e carteiras. Como funciona, e por que só rodar teste numa máquina separada.',
+            whiteboards: 'Empresas que entrevistam com trabalho de verdade em vez de charada, com as etapas de cada uma.',
+            remoteInTech: 'Mais de 800 empresas que contratam remoto, por região e tecnologia.',
+            heart: 'Comunidade aberta de devs no Brasil, melhor para quem está começando: projetos, mentoria e Discord.',
             midudev: 'Comunidade de desenvolvimento web em espanhol, no Discord.'
         },
         outside: 'Fora o SayK, que é nosso, estes sites são de outras pessoas e podem mudar. O pitjob não ganha nada com eles.'

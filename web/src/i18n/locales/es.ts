@@ -636,7 +636,6 @@ const es: Messages = {
     },
     guides: {
         title: 'Guías',
-        subtitle: 'Cómo sacarle el máximo a pitjob, y lo que otros escribieron sobre encontrar trabajo, aquí o afuera.',
         start: 'Empieza aquí',
         steps: {
             profile: {
@@ -653,28 +652,26 @@ const es: Messages = {
             },
             follow: {
                 title: 'Haz seguimiento',
-                body: 'Mueve cada postulación y pon una fecha para volver a escribir.'
+                body: 'Pega en Postulaciones lo que respondió la empresa: mueve el empleo y pone las fechas.'
             }
         },
         topics: {
             interview: 'Practica la entrevista',
             abroad: 'Trabaja para una empresa de afuera',
-            companies: 'Más empleos y empresas',
+            companies: 'Empresas para mirar',
             people: 'Comunidades'
         },
         links: {
             sayk: 'Nuestra app para practicar entrevistas de tecnología en inglés, en voz alta, en tu teléfono. Gratis, para iPhone y Android. Un empleo de aquí también se vuelve práctica allí, en su pestaña Postularse.',
-            handbook: 'Guía gratuita de toda la entrevista: currículum, algoritmos, preguntas de comportamiento y negociación.',
-            whiteboards: 'Empresas que entrevistan sin acertijos de pizarra.',
-            dolar: 'Guía gratuita y abierta para quienes viven en América Latina: inglés, currículum, LinkedIn, dónde buscar y la entrevista.',
-            gringa: 'Guía gratuita para desarrolladores en Brasil: currículum, dónde buscar, el proceso de selección y los trámites.',
-            product: 'Guía abierta para PM, PO y BA en Brasil.',
+            aiCoding: 'Cómo hacer la etapa de código en la que trabajas con una IA en un proyecto real, y qué evalúan en ella. Parte de las lecciones es de pago.',
+            handbook: 'Guía gratuita de la entrevista clásica: algoritmos, diseño de sistemas, preguntas de comportamiento y la oferta.',
+            paid: 'El capítulo sobre lo que viene después del sí: facturar y cobrar desde afuera, y ahorrar. Los impuestos son los de Brasil: consulta a un contador de tu país.',
+            tax: 'Un contador compara cuánto se paga en Brasil como persona, como empresa y con una LLC en Estados Unidos.',
             levels: 'Cuánto pagan las empresas, por puesto, nivel y lugar. Mira antes de decir un número.',
-            remoteInTech: 'Directorio de empresas de tecnología que contratan en remoto, mantenido por su comunidad.',
-            awesome: 'Lista larga de sitios de empleo, artículos y herramientas para el trabajo remoto.',
-            trampar: 'Empleos remotos por correo, con una parte de empleos en todo el mundo.',
-            gringaNews: 'Boletín con empleos remotos en dólares y consejos para conseguirlos.',
-            heart: 'Comunidad abierta de desarrolladores en Brasil, con mentoría, proyectos y Discord.',
+            scam: 'Reclutadores falsos mandan una prueba de código que roba tus contraseñas y billeteras. Cómo funciona, y por qué correr una prueba solo en una máquina aparte.',
+            whiteboards: 'Empresas que entrevistan con trabajo real en vez de acertijos, con las etapas de cada una.',
+            remoteInTech: 'Más de 800 empresas que contratan en remoto, por región y tecnología.',
+            heart: 'Comunidad abierta de desarrolladores en Brasil, mejor para quien empieza: proyectos, mentoría y Discord.',
             midudev: 'Comunidad de desarrollo web en español, en Discord.'
         },
         outside: 'Salvo SayK, que es nuestra, estos sitios son de otras personas y pueden cambiar. pitjob no gana nada con ellos.'
