@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { countryCode, countryName } from './country.js';
 import { queries } from './fits.js';
 import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
@@ -21,10 +22,11 @@ const job = z.object({
     pubDate: z.number().nullish()
 });
 
-export function parse(data: unknown): FoundJob[] {
+export function parse(data: unknown, home = ''): FoundJob[] {
     const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
     return valid(job, jobs).map(found => {
-        const countries = found.locationRestrictions ?? [];
+        const countries = [...found.locationRestrictions ?? []]
+            .sort((a, b) => Number(b === home) - Number(a === home));
         return {
             external_id: found.guid,
             url: found.guid,
@@ -48,12 +50,15 @@ export const himalayas: Source = {
     label: 'Himalayas',
     url: 'https://himalayas.app',
     async find(profile, signal) {
+        const country = countryCode(profile.location);
+        const where = country && `&country=${country}`;
+        const home = countryName(profile.location);
         const jobs: FoundJob[] = [];
         for (const query of queries(profile)) {
             for (let page = 1; page <= PAGES; page++) {
                 const url = `${SEARCH}?sort=recent&page=${page}`
-                    + `&q=${encodeURIComponent(query)}`;
-                jobs.push(...parse(await getJson(url, signal)));
+                    + `&q=${encodeURIComponent(query)}${where}`;
+                jobs.push(...parse(await getJson(url, signal), home));
                 await pause(signal);
             }
         }

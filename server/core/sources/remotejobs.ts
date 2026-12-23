@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { countryCode } from './country.js';
 import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
@@ -35,15 +36,6 @@ export function parse(data: unknown): FoundJob[] {
         ].filter(Boolean).join('\n\n'),
         posted_on: toDate(found.posted_at)
     }));
-}
-
-const NAMES = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
-const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-
-export function countryCode(location: string): string {
-    const name = (location.split(',')[0] ?? '').trim().toLowerCase();
-    return LETTERS.flatMap(a => LETTERS.map(b => a + b)).find(code =>
-        NAMES.of(code)?.toLowerCase() === name) ?? '';
 }
 
 export const remotejobs: Source = {

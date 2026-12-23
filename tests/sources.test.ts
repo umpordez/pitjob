@@ -14,6 +14,7 @@ import {
 } from '../server/core/sources/boards.js';
 import * as freehire from '../server/core/sources/freehire.js';
 import { fits, queries, relevance } from '../server/core/sources/fits.js';
+import { countryCode } from '../server/core/sources/country.js';
 import * as github from '../server/core/sources/github.js';
 import * as hackernews from '../server/core/sources/hackernews.js';
 import * as himalayas from '../server/core/sources/himalayas.js';
@@ -300,6 +301,11 @@ test('himalayas', () => {
         } }] })[0].location,
         'Worldwide'
     );
+    const many = [...'ABCDEFGHIJKLM', 'Brazil'];
+    assert.match(himalayas.parse({ jobs: [{
+        title: 'X', companyName: 'Y', guid: 'https://himalayas.app/x',
+        locationRestrictions: many
+    }] }, 'Brazil')[0].location, /^Brazil, A, .*…$/);
 });
 
 test('jobicy', () => {
@@ -495,11 +501,16 @@ test('github: "[Place] Role na Company"', () => {
     assert.equal(jobs[1].company, '');
 });
 
-test('get on board: only what is fully remote', async () => {
+test('get on board: remote, from where the person lives', async () => {
     const { parse } = await import('../server/core/sources/getonbrd.js');
-    const one = (id: string, remote_modality: string) => ({
+    const HOME = {
+        location: 'Brazil, UTC-3',
+        known: { regions: ['brazil', 'latam', 'worldwide'] }
+    } as Profile;
+    const one = (id: string, remote_modality: string, place?: string) => ({
         id,
         attributes: {
+            location_tenants: { data: place ? [{ id: place }] : [] },
             title: 'Node.js Engineer', description: '<p>Build APIs</p>',
             remote_modality, countries: ['Brazil'], min_salary: 4000,
             max_salary: 6000, published_at: 1797000000,
@@ -508,9 +519,14 @@ test('get on board: only what is fully remote', async () => {
         links: { public_url: `https://www.getonbrd.com/jobs/${id}` }
     });
     const jobs = parse({
-        data: [one('a', 'fully_remote'), one('b', 'remote_local')]
-    });
-    assert.equal(jobs.length, 1);
+        data: [
+            one('a', 'fully_remote'), one('b', 'remote_local', 'chile'),
+            one('c', 'remote_local', 'brasil'), one('d', 'hybrid', 'brasil'),
+            one('e', 'remote_local', 'south_america')
+        ]
+    }, HOME);
+    assert.deepEqual(jobs.map(found => found.external_id), ['a', 'c', 'e']);
+    assert.equal(jobs[2].location, 'Remote, South America, Brazil');
     assert.equal(jobs[0].company, 'Acme');
     assert.equal(jobs[0].salary, 'USD 4000 - 6000 a month');
     assert.equal(jobs[0].location, 'Remote, Brazil');
@@ -683,8 +699,9 @@ test('remotejobs: names without entities, and the country code', () => {
     assert.equal(found.location, 'Remote, Brazil');
     assert.equal(found.description, 'Employment: Full-time\n\nNode.js');
     assert.equal(found.posted_on, '2026-12-10');
-    assert.equal(remotejobs.countryCode('Brazil, UTC-3'), 'BR');
-    assert.equal(remotejobs.countryCode('Somewhere'), '');
+    assert.equal(countryCode('Brazil, UTC-3'), 'BR');
+    assert.equal(countryCode('Somewhere'), '');
+    assert.equal(countryCode('Porto, Portugal'), 'PT');
 });
 
 test('ownBoard: by name, only with one of the same jobs', async t => {
