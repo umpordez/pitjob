@@ -435,8 +435,9 @@ export function makeTools(
                 + 'practice went, null until practice_report reads one. '
                 + '`refresh` makes another pack, and the report goes. '
                 + 'The person takes the file to the phone from the '
-                + 'Apply tab of the job, or you give them the `pack` as '
-                + 'it is, whole, as a file ending in .sayk.',
+                + 'Apply tab of the job, or you make them a file ending '
+                + 'in .sayk with only the `pack` in it, whole and '
+                + 'without a change: not the `report`, nor any text.',
             changes: true,
             input: z.object({ id, refresh: z.boolean().default(false) }),
             run: ({ id: one, refresh }, signal) =>
@@ -452,9 +453,9 @@ export function makeTools(
                 + '(about a minute) from what the person wants, from a '
                 + 'text such as an answer you wrote together, or from a '
                 + 'job. Gives the `set`, which pitjob does not keep: '
-                + 'give it to the person as it is, as a file ending in '
-                + '.sayk or as a text to copy, and they import it in '
-                + 'SayK. For the whole interview of one job, '
+                + 'make them a file ending in .sayk with only what is '
+                + 'inside `set`, whole and without a change, or give it '
+                + 'as a text to copy, and they import it in SayK. For the whole interview of one job, '
                 + 'practice_pack.',
             input: practiceSetInput,
             detail: ({ want }) => want.slice(0, 80),

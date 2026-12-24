@@ -208,10 +208,10 @@ test('tunnel: reads by default, changes only if the box is checked',
         const { connect, names } = await shared(t);
         const reads = await connect();
         assert.equal(reads.scope, 'read');
-        assert.deepEqual(await names(reads.access_token), ['look']);
+        assert.deepEqual(await names(reads.access_token), ['look', 'wait_for']);
         const writes = await connect(true);
         assert.deepEqual(await names(writes.access_token),
-            ['look', 'move', 'browse']);
+            ['look', 'move', 'browse', 'wait_for']);
     });
 
 test('tunnel --read-only: the box does not count', async t => {
@@ -220,7 +220,7 @@ test('tunnel --read-only: the box does not count', async t => {
         await (await fetch(question())).text(), /type="checkbox"/
     );
     const { access_token } = await connect(true);
-    assert.deepEqual(await names(access_token), ['look']);
+    assert.deepEqual(await names(access_token), ['look', 'wait_for']);
 });
 
 test('tunnel: only with the code of the terminal, once', async t => {

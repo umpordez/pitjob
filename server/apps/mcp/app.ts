@@ -35,10 +35,13 @@ function resourcesOf(tools: Tool[]): Resource[] {
 }
 
 export function makeMcp(
-    tools: Tool[], explain: (err: unknown) => string = errorText
+    tools: Tool[],
+    explain: (err: unknown) => string = errorText,
+    patience?: number
 ): Mcp {
     return mcpOf({
         tools,
+        patience,
         resources: resourcesOf(tools),
         starters: STARTERS,
         guide: MCP_GUIDE,

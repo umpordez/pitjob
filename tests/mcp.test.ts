@@ -71,11 +71,13 @@ test('mcp: every tool of the app is listed, with what it takes', async () => {
     const client = await connected(makeMcp(tools));
     const { tools: listed } = await client.listTools();
     assert.deepEqual(
-        listed.map(tool => tool.name), tools.map(tool => tool.name)
+        listed.map(tool => tool.name),
+        [...tools.map(tool => tool.name), 'wait_for']
     );
     const { chat: { did }, mcp: { tools: can } } = resources.en.translation as
         unknown as Record<string, Record<string, Record<string, string>>>;
-    for (const { name, description = '', inputSchema } of listed) {
+    for (const { name, description = '', inputSchema } of listed
+        .filter(tool => tool.name !== 'wait_for')) {
         assert.equal(inputSchema.type, 'object', name);
         assert.ok(description.length > 40, name);
         assert.ok(did?.[name], `chat.did.${name}`);
@@ -125,6 +127,48 @@ test('mcp: a cancelled call stops the work', async () => {
     setTimeout(() => abort.abort(), 50);
     await assert.rejects(call);
     await mcp.settled();
+    await client.close();
+});
+
+test('mcp: what is slow is waited for, and made once', async () => {
+    let runs = 0;
+    const { promise, resolve } = Promise.withResolvers<string>();
+    const pack: Tool = {
+        ...double, name: 'pack', changes: true,
+        run: async (_input, signal) => {
+            runs += 1;
+            const made = await promise;
+            signal.throwIfAborted();
+            return { made };
+        }
+    };
+    const client = await connected(makeMcp([pack], undefined, 30));
+    const call = async (name: string, args: Record<string, unknown>) =>
+        told(await client.callTool({ name, arguments: args }));
+    const working = z.object({ status: z.literal('working'), id: z.uuid() });
+    const idIn = ({ text: said }: { text: string }) =>
+        working.parse(JSON.parse(said)).id;
+
+    const id = idIn(await call('pack', { n: 1 }));
+    assert.equal(idIn(await call('wait_for', { id })), id);
+    assert.equal(idIn(await call('pack', { n: 1 })), id);
+
+    const abort = new AbortController();
+    const waiting = client.callTool(
+        { name: 'wait_for', arguments: { id } }, { signal: abort.signal }
+    );
+    abort.abort();
+    await assert.rejects(waiting);
+
+    resolve('yes');
+    const done = { text: '{"made":"yes"}', isError: false };
+    assert.deepEqual(await call('wait_for', { id }), done);
+    assert.deepEqual(await call('wait_for', { id }), done);
+    assert.equal(runs, 1);
+
+    const lost = await call('wait_for', { id: crypto.randomUUID() });
+    assert.ok(lost.isError);
+    assert.match(lost.text, /^notFound: /);
     await client.close();
 });
 

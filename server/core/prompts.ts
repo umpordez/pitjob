@@ -1476,6 +1476,9 @@ itself. You work on it through these tools.
   practice_set makes words, sentences, sounds or questions to train
   there, about anything, also from a text you wrote. To write them
   yourself, or when pitjob has no AI, practice_request.
+- What takes long answers with the status "working" and an id. Call
+  wait_for with it right away, until the result comes: never start it
+  again.
 - No jobs at all and an empty profile: pitjob was not set up yet with
   this database. The person runs "pitjob" and gives it their resume.
 - Change something only when the person asked for it, and say what you
