@@ -3,6 +3,15 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.23.0 (2026-12-24)
+
+- In ChatGPT, Claude and other AI apps that show cards, a practice for
+  SayK now comes in a card with Download and Copy, so the AI does not
+  have to write the file again. If the app blocks the download, copy
+  the text and paste it in SayK, in Import practice.
+- After updating, restart pitjob and its tunnel, and refresh pitjob in
+  the settings of the AI app, so it finds the card.
+
 ## 0.22.0 (2026-12-24)
 
 - The practice for SayK is made in less than half the time: 31 seconds
