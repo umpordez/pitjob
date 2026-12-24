@@ -3,8 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
-## Unreleased
+## 0.18.0 (2026-12-23)
 
+- Find a job in Applications: a search by title, company, skill, place
+  or note, filters (favorites, with a reminder, no answer, inactive
+  posting, states the pay) and the order you want. They are still
+  there when you come back from a job.
 - The words for SayK come with their meaning, an example you could say
   and how they sound, in the practice of an interview and as a part of
   their own in "Train in SayK".
