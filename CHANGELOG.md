@@ -3,6 +3,15 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.20.0 (2026-12-24)
+
+- Jobs show until when you can apply, when the posting says it: in the
+  list, in Applications and in the page of the job. It turns yellow in
+  the last three days, and red once the day has passed. The jobs you
+  already have are read too, the first time this version opens.
+- The day is also in the spreadsheet, and the assistant and the AI apps
+  know it.
+
 ## 0.19.1 (2026-12-24)
 
 - ChatGPT, Claude and other AI apps no longer give up on what takes
