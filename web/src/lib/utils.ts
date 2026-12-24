@@ -78,3 +78,8 @@ export function formatAge(date: string | Date, now: number): string {
 export function formatNumber(value: number): string {
     return new Intl.NumberFormat(getCurrentLocale()).format(value);
 }
+
+export function isTyping(target: EventTarget | null): boolean {
+    const element = target as HTMLElement | null;
+    return !!element?.closest('input, textarea, select, [contenteditable], [role="dialog"]');
+}

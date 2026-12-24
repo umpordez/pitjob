@@ -751,14 +751,28 @@ const es: Messages = {
         dueCount: '{{count}} para hoy',
         next: 'Recordatorio el {{date}}',
         since: 'Desde el {{date}}',
-        wanted: 'Solo favoritos',
         quiet: 'Sin respuesta hace {{when}}',
         quietHint: 'Después de tres semanas es raro que respondan. Archívalo, o márcalo como rechazado.',
         moveTo: 'Mover a',
         actions: 'Acciones',
         savedEmpty: 'Lo que quieres y aún no enviaste. Guárdalo en la Entrada con la tecla S.',
         prepare: 'Preparar la entrevista',
-        all: 'Ver las {{count}}'
+        search: 'Buscar por título, empresa, skill, nota...',
+        nothing: 'No se encontró nada.',
+        clear: 'Limpiar',
+        filters: {
+            favorite: 'Favoritas',
+            reminder: 'Con recordatorio',
+            quiet: 'Sin respuesta',
+            closed: 'Anuncio inactivo',
+            pay: 'Con salario'
+        },
+        sorts: {
+            latest: 'Más recientes',
+            oldest: 'Más antiguas',
+            score: 'Mejor coincidencia',
+            company: 'Empresa, A a Z'
+        }
     },
     reply: {
         title: '¿Qué respondieron?',

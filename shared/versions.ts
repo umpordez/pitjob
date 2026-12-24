@@ -12,7 +12,7 @@ const PLACES = new RegExp(`\\b(?:${[
     'mexico city', 'cdmx', 'guadalajara', 'santiago', 'lima'
 ].sort((a, b) => b.length - a.length).join('|')})\\b`, 'g');
 
-const plain = (text: string) =>
+export const plain = (text: string): string =>
     text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function roleOf(title: string): string {

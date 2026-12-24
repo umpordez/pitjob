@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Archive,
     Bookmark,
@@ -9,13 +9,14 @@ import {
     Ellipsis,
     Mail,
     MessagesSquare,
+    Search,
     Send,
     Star,
     Trophy,
     type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
@@ -31,11 +32,20 @@ import {
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useJobs, useSaveJob } from '@/hooks/use-jobs';
+import { useAllJobs, useSaveJob } from '@/hooks/use-jobs';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
 import {
-    cn, daysUntil, formatCalendarDate, formatDate, formatDay
+    FILTER_NAMES,
+    isQuiet,
+    PIPELINE_FILTERS,
+    PIPELINE_SORTS,
+    searchJobs,
+    SORT_NAMES,
+    type PipelineFilter
+} from '@/lib/pipeline';
+import {
+    cn, formatCalendarDate, formatDate, formatDay, isTyping
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
@@ -56,8 +66,6 @@ const STAGES: Stage[] = [
 ];
 
 const READ_ORDER: Status[] = ['offer', 'interview', 'saved', 'applied', 'rejected'];
-const QUIET_DAYS = 21;
-const SHOWN = 100;
 
 type Move = (job: Job, to: Status) => void;
 
@@ -66,14 +74,43 @@ export default function PipelinePage() {
     const move = useMoveJob();
     const { data: stats } = useStats();
     const [dragging, setDragging] = useState<Job | null>(null);
-    const [wanted, setWanted] = useState(false);
     const [replying, setReplying] = useState(false);
-    const favorite = wanted || undefined;
-    const { data: page } = useJobs({
-        favorite, facets: false, sort: 'score', page: 1, limit: 1
-    });
-    const stages = READ_ORDER.flatMap(status =>
-        STAGES.filter(stage => stage.status === status && page?.counts[status]));
+    const [params, setParams] = useSearchParams();
+    const search = params.get('q') ?? '';
+    const picked = FILTER_NAMES.filter(name => params.getAll('only').includes(name));
+    const sort = SORT_NAMES.find(name => name === params.get('sort')) ?? 'latest';
+    const { data: jobs } = useAllJobs(READ_ORDER);
+    const found = searchJobs(jobs ?? [], search);
+    const shown = found
+        .filter(job => picked.every(name => PIPELINE_FILTERS[name](job)))
+        .sort(PIPELINE_SORTS[sort]);
+    const narrowed = !!search.trim() || picked.length > 0;
+    const inStage = (status: Status) => shown.filter(job => job.status === status);
+
+    function change(edit: (next: URLSearchParams) => void) {
+        setParams(current => {
+            const next = new URLSearchParams(current);
+            edit(next);
+            return next;
+        }, { replace: true });
+    }
+
+    function setSearch(text: string) {
+        change(next => text ? next.set('q', text) : next.delete('q'));
+    }
+
+    function toggle(name: PipelineFilter) {
+        change(next => picked.includes(name)
+            ? next.delete('only', name)
+            : next.append('only', name));
+    }
+
+    function clear() {
+        change(next => {
+            next.delete('q');
+            next.delete('only');
+        });
+    }
 
     function handleDrop(status: Status) {
         if (dragging) {
@@ -85,21 +122,10 @@ export default function PipelinePage() {
     return (
         <div className="space-y-4">
             <PageHeader title={t('pipeline.title')}>
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        size="sm"
-                        variant={wanted ? 'secondary' : 'outline'}
-                        aria-pressed={wanted}
-                        onClick={() => setWanted(!wanted)}
-                    >
-                        <Star className={cn(wanted && 'fill-maybe text-maybe')} />
-                        {t('pipeline.wanted')}
-                    </Button>
-                    <Button size="sm" onClick={() => setReplying(true)}>
-                        <Mail />
-                        {t('reply.got')}
-                    </Button>
-                </div>
+                <Button size="sm" onClick={() => setReplying(true)}>
+                    <Mail />
+                    {t('reply.got')}
+                </Button>
             </PageHeader>
             <Dialog open={replying} onOpenChange={setReplying}>
                 {replying && <ReplyDialog onClose={() => setReplying(false)} />}
@@ -110,23 +136,133 @@ export default function PipelinePage() {
                     <Numbers stats={stats} />
                 </>
             ) : <Skeleton className="h-28" />}
-            <StageBar counts={page?.counts} dragging={dragging} onDrop={handleDrop} />
-            {page && !stages.length && !wanted && (
+            <div className="z-20 space-y-2 bg-background py-2 md:sticky md:top-0">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SearchBox value={search} onChange={setSearch} />
+                    {FILTER_NAMES.map(name => (
+                        <FilterChip
+                            key={name}
+                            name={name}
+                            count={found.filter(PIPELINE_FILTERS[name]).length}
+                            on={picked.includes(name)}
+                            onToggle={() => toggle(name)}
+                        />
+                    ))}
+                    <select
+                        value={sort}
+                        aria-label={t('jobs.sort')}
+                        onChange={e => change(next => next.set('sort', e.target.value))}
+                        className="ml-auto h-9 rounded-md border bg-card px-2 text-sm"
+                    >
+                        {SORT_NAMES.map(name => (
+                            <option key={name} value={name}>{t(`pipeline.sorts.${name}`)}</option>
+                        ))}
+                    </select>
+                </div>
+                <StageBar
+                    countOf={status => jobs && inStage(status).length}
+                    dragging={dragging}
+                    onDrop={handleDrop}
+                />
+            </div>
+            {!jobs && <Skeleton className="h-60" />}
+            {jobs && !shown.length && (narrowed ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                    {t('pipeline.nothing')}
+                    {' '}
+                    <button
+                        type="button"
+                        onClick={clear}
+                        className="text-primary hover:underline"
+                    >
+                        {t('pipeline.clear')}
+                    </button>
+                </p>
+            ) : (
                 <Link to="/jobs" className="block text-sm text-muted-foreground hover:underline">
                     {t('pipeline.savedEmpty')}
                 </Link>
-            )}
-            {stages.map(stage => (
-                <StageList
-                    key={stage.status}
-                    stage={stage}
-                    favorite={favorite}
-                    dragging={dragging}
-                    onDrag={setDragging}
-                    onMove={move}
-                />
             ))}
+            {READ_ORDER.flatMap(status => STAGES.filter(stage => stage.status === status))
+                .map(stage => (
+                    <StageList
+                        key={stage.status}
+                        stage={stage}
+                        rows={inStage(stage.status)}
+                        open={narrowed || stage.status !== 'rejected'}
+                        dragging={dragging}
+                        onDrag={setDragging}
+                        onMove={move}
+                    />
+                ))}
         </div>
+    );
+}
+
+function SearchBox({ value, onChange }: {
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    const { t } = useTranslation();
+    const box = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        function handleKey(e: KeyboardEvent) {
+            if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
+                e.preventDefault();
+                box.current?.focus();
+            }
+        }
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, []);
+
+    return (
+        <div className="relative w-full sm:w-72">
+            <Search
+                className={cn(
+                    'absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
+                    'text-muted-foreground'
+                )}
+            />
+            <input
+                ref={box}
+                value={value}
+                onChange={e => onChange(e.target.value)}
+                onKeyDown={e => e.key === 'Escape' && onChange('')}
+                placeholder={t('pipeline.search')}
+                aria-label={t('pipeline.search')}
+                className={cn(
+                    'h-9 w-full rounded-md border bg-card pl-8 pr-2 text-sm',
+                    'placeholder:text-muted-foreground'
+                )}
+            />
+        </div>
+    );
+}
+
+function FilterChip({ name, count, on, onToggle }: {
+    name: PipelineFilter;
+    count: number;
+    on: boolean;
+    onToggle: () => void;
+}) {
+    const { t } = useTranslation();
+    if (!count && !on) {
+        return null;
+    }
+    return (
+        <Button
+            size="sm"
+            variant="outline"
+            className={cn(on && 'border-primary text-primary')}
+            aria-pressed={on}
+            title={name === 'quiet' ? t('pipeline.quietHint') : undefined}
+            onClick={onToggle}
+        >
+            {t(`pipeline.filters.${name}`)}
+            <span className="tabular-nums text-muted-foreground">{count}</span>
+        </Button>
     );
 }
 
@@ -159,18 +295,18 @@ function openList(status: Status) {
     }
 }
 
-function StageBar({ counts, dragging, onDrop }: {
-    counts?: Record<Status, number>;
+function StageBar({ countOf, dragging, onDrop }: {
+    countOf: (status: Status) => number | undefined;
     dragging: Job | null;
     onDrop: (status: Status) => void;
 }) {
     return (
-        <div className="sticky top-0 z-20 flex flex-wrap gap-2 bg-background py-2">
+        <div className="flex flex-wrap gap-2">
             {STAGES.map(stage => (
                 <StageTile
                     key={stage.status}
                     stage={stage}
-                    count={counts?.[stage.status]}
+                    count={countOf(stage.status)}
                     dragging={dragging}
                     onDrop={onDrop}
                 />
@@ -217,31 +353,25 @@ function StageTile({ stage: { status, icon: Icon }, count, dragging, onDrop }: {
     );
 }
 
-const lastMove = (job: Job): string =>
-    (job.status === 'applied' && job.applied_on) || job.utc_status_on;
-
-function StageList({ stage, favorite, dragging, onDrag, onMove }: {
+function StageList({ stage, rows, open, dragging, onDrag, onMove }: {
     stage: Stage;
-    favorite?: boolean;
+    rows: Job[];
+    open: boolean;
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
     onMove: Move;
 }) {
     const { status, icon: Icon, tone } = stage;
     const { t } = useTranslation();
-    const { data } = useJobs({
-        status, favorite, facets: false, sort: 'score', page: 1, limit: SHOWN
-    });
-    const rows = [...data?.rows ?? []].sort((a, b) =>
-        Number(isDue(b)) - Number(isDue(a))
-        || Number(b.favorite) - Number(a.favorite)
-        || Date.parse(lastMove(b)) - Date.parse(lastMove(a)));
+    if (!rows.length) {
+        return null;
+    }
 
     return (
         <details
             id={listId(status)}
-            open={status !== 'rejected'}
-            className="group scroll-mt-16"
+            open={open}
+            className="group scroll-mt-28"
         >
             <summary className="flex w-fit cursor-pointer list-none items-center gap-2 pb-2">
                 <ChevronRight
@@ -254,9 +384,8 @@ function StageList({ stage, favorite, dragging, onDrag, onMove }: {
                     <Icon className="h-3.5 w-3.5" />
                     {t(`status.${status}`)}
                 </Tag>
-                <span className="text-sm tabular-nums text-muted-foreground">{data?.total}</span>
+                <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span>
             </summary>
-            {!data && <Skeleton className="h-16" />}
             <ul className="divide-y rounded-lg border bg-card">
                 {rows.map(job => (
                     <Row
@@ -268,14 +397,6 @@ function StageList({ stage, favorite, dragging, onDrag, onMove }: {
                     />
                 ))}
             </ul>
-            {data && data.total > rows.length && (
-                <Link
-                    to={`/jobs?status=${status}`}
-                    className="mt-2 inline-block text-sm text-primary hover:underline"
-                >
-                    {t('pipeline.all', { count: data.total })}
-                </Link>
-            )}
         </details>
     );
 }
@@ -292,7 +413,6 @@ function Row({ job, faded, onDrag, onMove }: {
     const pay = payOf(job);
     const due = isDue(job);
     const sent = job.status === 'applied' ? job.applied_on : null;
-    const quiet = !!sent && daysUntil(sent) <= -QUIET_DAYS;
     return (
         <li
             draggable
@@ -337,7 +457,7 @@ function Row({ job, faded, onDrag, onMove }: {
                             {t('heats.hot')}
                         </Tag>
                     )}
-                    {quiet && (
+                    {isQuiet(job) && (
                         <Tag>
                             <span title={t('pipeline.quietHint')}>
                                 {t('pipeline.quiet', { when: ago(t, sent) })}

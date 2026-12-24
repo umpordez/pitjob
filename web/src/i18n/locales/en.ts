@@ -749,14 +749,28 @@ export default {
         dueCount: '{{count}} due',
         next: 'Reminder on {{date}}',
         since: 'Since {{date}}',
-        wanted: 'Favorites only',
         quiet: 'No answer in {{when}}',
         quietHint: 'After three weeks an answer is rare. Archive it, or mark it as rejected.',
         moveTo: 'Move to',
         actions: 'Actions',
         savedEmpty: 'What you want and have not sent yet. Save it in the Inbox with the S key.',
         prepare: 'Prepare for the interview',
-        all: 'See all {{count}}'
+        search: 'Search by title, company, skill, note...',
+        nothing: 'Nothing matches.',
+        clear: 'Clear',
+        filters: {
+            favorite: 'Favorites',
+            reminder: 'With a reminder',
+            quiet: 'No answer',
+            closed: 'Posting inactive',
+            pay: 'States the pay'
+        },
+        sorts: {
+            latest: 'Latest first',
+            oldest: 'Oldest first',
+            score: 'Best match',
+            company: 'Company, A to Z'
+        }
     },
     reply: {
         title: 'What did they answer?',

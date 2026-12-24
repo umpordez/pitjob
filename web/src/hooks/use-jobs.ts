@@ -10,7 +10,8 @@ import type {
     Job,
     JobFilters,
     JobInput,
-    JobPage
+    JobPage,
+    Status
 } from '@shared/jobs';
 import type { Practice, PracticeSet, PracticeSetInput } from '@shared/practice';
 
@@ -28,6 +29,25 @@ export function useJobs(filters: JobFilters, live = false) {
         placeholderData: keepPreviousData,
         refetchInterval: live ? 4000 : false,
         queryFn: () => fetchApi<JobPage>('jobs', filters)
+    });
+}
+
+async function allIn(status: Status): Promise<Job[]> {
+    const rows: Job[] = [];
+    for (let page = 1, pages = 1; page <= pages; page++) {
+        const got = await fetchApi<JobPage>('jobs', {
+            status, facets: false, sort: 'score', page, limit: 100
+        });
+        rows.push(...got.rows);
+        pages = got.totalPages;
+    }
+    return rows;
+}
+
+export function useAllJobs(statuses: Status[]) {
+    return useQuery({
+        queryKey: [...KEY, 'all', statuses],
+        queryFn: async () => (await Promise.all(statuses.map(allIn))).flat()
     });
 }
 

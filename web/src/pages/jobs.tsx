@@ -39,7 +39,7 @@ import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
-import { cn } from '@/lib/utils';
+import { cn, isTyping } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/versions';
 
@@ -49,11 +49,6 @@ const SHORTCUTS = [
     ['1 2 3', 'tabs'], ['/', 'slash'], ['?', 'help']
 ] as const;
 const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
-
-function isTyping(target: EventTarget | null): boolean {
-    const element = target as HTMLElement | null;
-    return !!element?.closest('input, textarea, select, [contenteditable], [role="dialog"]');
-}
 
 export default function JobsPage() {
     const { t } = useTranslation();

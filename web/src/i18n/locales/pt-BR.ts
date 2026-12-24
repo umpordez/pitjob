@@ -751,14 +751,28 @@ const ptBR: Messages = {
         dueCount: '{{count}} pra hoje',
         next: 'Lembrete em {{date}}',
         since: 'Desde {{date}}',
-        wanted: 'Só favoritas',
         quiet: 'Sem resposta há {{when}}',
         quietHint: 'Depois de três semanas é raro responderem. Arquive, ou marque como recusada.',
         moveTo: 'Mover pra',
         actions: 'Ações',
         savedEmpty: 'O que você quer e ainda não enviou. Salve na Entrada com a tecla S.',
         prepare: 'Preparar a entrevista',
-        all: 'Ver todas as {{count}}'
+        search: 'Buscar por título, empresa, skill, nota...',
+        nothing: 'Nada encontrado.',
+        clear: 'Limpar',
+        filters: {
+            favorite: 'Favoritas',
+            reminder: 'Com lembrete',
+            quiet: 'Sem resposta',
+            closed: 'Anúncio inativo',
+            pay: 'Com salário'
+        },
+        sorts: {
+            latest: 'Mais recentes',
+            oldest: 'Mais antigas',
+            score: 'Combina mais',
+            company: 'Empresa, A a Z'
+        }
     },
     reply: {
         title: 'O que responderam?',
