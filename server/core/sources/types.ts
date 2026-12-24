@@ -9,6 +9,7 @@ export interface FoundJob {
     salary: string;
     description: string;
     posted_on: string | null;
+    apply_by?: string | null;
     pool?: boolean;
     company_site?: string;
     board?: string;

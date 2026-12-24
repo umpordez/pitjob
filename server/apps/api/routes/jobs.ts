@@ -75,8 +75,8 @@ const sweepInput = z.object({ maxScore: z.number().int().min(1).max(100) });
 
 const CSV_COLUMNS = [
     'title', 'company', 'location', 'salary', 'status', 'score', 'verdict',
-    'summary', 'tags', 'applied_on', 'follow_up_on', 'posted_on', 'source',
-    'url', 'notes'
+    'summary', 'tags', 'applied_on', 'follow_up_on', 'posted_on', 'apply_by',
+    'source', 'url', 'notes'
 ] as const;
 
 function csvCell(value: unknown): string {

@@ -272,6 +272,7 @@ export default {
         hirer: 'Posted by',
         found: 'Found on',
         posted: 'Posted',
+        applyBy: 'Apply by',
         timing: 'About the posting',
         unknown: 'Not stated',
         skills: 'Skills it names',
@@ -451,6 +452,10 @@ export default {
         go: 'Apply',
         maybe: 'Look closer',
         no: 'Skip'
+    },
+    deadline: {
+        until: 'Apply by {{date}}',
+        over: 'Deadline was {{date}}'
     },
     follow: {
         sent: 'Applied {{date}} ({{when}}).',

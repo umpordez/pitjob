@@ -37,6 +37,7 @@ import type {
 import type { ReplyNext } from '../../../shared/replies.js';
 import type { Stats, Week } from '../../../shared/stats.js';
 import { isVersion } from '../../../shared/versions.js';
+import { deadlineIn } from '../deadline.js';
 import { HttpError } from '../errors.js';
 import type { Matchable } from '../replies.js';
 import {
@@ -52,8 +53,8 @@ const SAME_EMPLOYER = 12;
 
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
-    'company_site', 'client', 'location', 'salary', 'posted_on', 'status',
-    'favorite', 'tags', 'notes',
+    'company_site', 'client', 'location', 'salary', 'posted_on', 'apply_by',
+    'status', 'favorite', 'tags', 'notes',
     'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
@@ -114,6 +115,18 @@ const isTooOld = (source: string, postedOn: string | null) =>
     && daysBetween(postedOn, new Date().toISOString()) > TOO_OLD_DAYS;
 
 const today = () => new Date().toDateString();
+
+const toDay = (date: Date) => date.toISOString().slice(0, 10);
+
+function applyByOf(
+    source: string,
+    job: Pick<FoundJob, 'description' | 'posted_on' | 'apply_by'>,
+    seenOn: Date
+): string | null {
+    return job.apply_by ?? deadlineIn(
+        job.description, job.posted_on, toDay(seenOn), source === 'web'
+    );
+}
 
 const plainReasons = (why: HeatReason[]) =>
     why.map(({ code, count = '' }) => code + count).join();
@@ -466,6 +479,9 @@ export class JobModel {
                 location: input.location ?? '',
                 description: input.description ?? ''
             }),
+            apply_by: applyByOf('manual', {
+                description: input.description ?? '', posted_on: null
+            }, new Date()),
             utc_facts_on: this.db.fn.now(),
             source: 'manual',
             external_id: input.url || randomUUID(),
@@ -569,6 +585,7 @@ export class JobModel {
                     company_site: job.company_site
                         || siteIn(job.description, job.company),
                     ...factColumns(job),
+                    apply_by: applyByOf(source, job, new Date()),
                     utc_facts_on: null,
                     utc_last_seen_on: this.db.fn.now(),
                     first_posted_on: job.posted_on,
@@ -682,7 +699,8 @@ export class JobModel {
             .where({ source })
             .select('id', 'external_id', 'title', 'company', 'posted_on',
                 'reposts', 'utc_closed_on', 'closed_by_hand', 'utc_missing_on',
-                'first_posted_on', 'pool', 'board', 'company_site', 'via');
+                'first_posted_on', 'pool', 'board', 'company_site', 'via',
+                'apply_by', 'utc_created_on');
         const unchanged: string[] = [];
         const byId = new Map(found.map(job => [job.external_id, job]));
         const ids = new Set(saved.map(job => job.external_id));
@@ -715,9 +733,12 @@ export class JobModel {
             const unnamed = job.company !== now.company
                 && job.company === source.split(':')[1];
             const site = job.company_site || now.company_site || '';
+            const applyBy = applyByOf(
+                source, now, new Date(job.utc_created_on)
+            );
             if (
                 same && !job.utc_closed_on && !job.utc_missing_on
-                && job.pool === !!now.pool
+                && job.pool === !!now.pool && applyBy === job.apply_by
                 && !unnamed && site === job.company_site
                 && (!now.board || now.board === job.board)
                 && (!now.via || now.via === job.via)
@@ -734,6 +755,7 @@ export class JobModel {
                 closed_by_hand: false,
                 utc_missing_on: null,
                 pool: !!now.pool,
+                apply_by: applyBy,
                 company_site: site,
                 ...unnamed && { company: now.company },
                 ...now.board && { board: now.board },
@@ -876,12 +898,16 @@ export class JobModel {
     async fillFacts(known: Known): Promise<number> {
         const waiting = await this.db<Job>('jobs').whereNull('utc_facts_on')
             .select('id', 'title', 'company', 'location', 'description',
-                'utc_scored_on');
+                'utc_scored_on', 'source', 'posted_on', 'apply_by',
+                'utc_created_on');
         for (const job of waiting) {
             const { seniority, contract, hirer, ...read } = factColumns(job);
             await this.db('jobs').where({ id: job.id }).update({
                 ...read,
                 ...!job.utc_scored_on && { seniority, contract, hirer },
+                apply_by: applyByOf(
+                    job.source, job, new Date(job.utc_created_on)
+                ),
                 utc_facts_on: this.db.fn.now()
             });
         }

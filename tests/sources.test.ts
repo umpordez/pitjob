@@ -172,7 +172,8 @@ test('greenhouse', () => {
         location: 'Remote, United Kingdom',
         salary: '',
         description: 'GitLab & you',
-        posted_on: daysAgo(3)
+        posted_on: daysAgo(3),
+        apply_by: null
     });
 });
 

@@ -12,7 +12,7 @@ import {
     type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ago, payOf, postedOn, sortSkills } from '@/components/job-facts';
+import { ago, deadlineOf, payOf, postedOn, sortSkills } from '@/components/job-facts';
 import { Section, Tag } from '@/components/page';
 import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
@@ -429,6 +429,7 @@ function Terms({ job }: { job: Job }) {
         || job.location;
     const monthly = monthlyPay(payOf(job));
     const posted = postedOn(job);
+    const deadline = deadlineOf(job);
     const terms: {
         name: string;
         value: string;
@@ -465,10 +466,21 @@ function Terms({ job }: { job: Job }) {
                 ? t('fit.closed')
                 : heatText(t, job.heat === 'ghost' ? job.heat_why : job.heat_why.slice(0, 1)),
             tone: job.utc_closed_on ? 'blocker' : job.heat ? HEAT_TONES[job.heat] : undefined
-        }
+        },
+        ...job.apply_by ? [{
+            name: t('facts.applyBy'),
+            value: formatCalendarDate(job.apply_by),
+            note: deadline?.when,
+            tone: deadline?.tone
+        }] : []
     ];
     return (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 xl:grid-cols-4">
+        <dl
+            className={cn(
+                'grid grid-cols-2 gap-x-6 gap-y-4',
+                job.apply_by ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+            )}
+        >
             {terms.map(({ name, value, note, tone }) => (
                 <div key={name} className="min-w-0">
                     <dt className="text-sm text-muted-foreground">{name}</dt>

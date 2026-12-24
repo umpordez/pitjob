@@ -141,6 +141,7 @@ function brief(job: Job) {
         hirer: job.hirer,
         eligible: job.eligible,
         posted_on: job.posted_on,
+        apply_by: job.apply_by,
         skills: job.skills.slice(0, 6),
         areas: job.areas,
         summary: job.summary

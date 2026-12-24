@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { daysUntil } from '@/lib/utils';
+import { Tag } from '@/components/page';
+import { daysUntil, formatDay, formatRelativeDay } from '@/lib/utils';
 import { WAITING, type Job } from '@shared/jobs';
 
 export function ago(t: TFunction, day: string | null): string {
@@ -65,6 +66,38 @@ export function mySkills(skills: string[] = []): Set<string> {
         }
     }
     return set;
+}
+
+const LAST_DAYS = 3;
+
+export function deadlineOf(
+    job: Pick<Job, 'status' | 'apply_by' | 'utc_closed_on'>
+): { day: string; when: string; tone: 'blocker' | 'maybe' | 'quiet'; over: boolean } | null {
+    const { status, apply_by: day } = job;
+    if (!day || job.utc_closed_on || !['new', 'saved'].includes(status)) {
+        return null;
+    }
+    const days = daysUntil(day);
+    return {
+        day,
+        when: formatRelativeDay(day),
+        over: days < 0,
+        tone: days < 0 ? 'blocker' : days <= LAST_DAYS ? 'maybe' : 'quiet'
+    };
+}
+
+export function DeadlineTag({ job }: { job: Job }) {
+    const { t } = useTranslation();
+    const deadline = deadlineOf(job);
+    return deadline && (
+        <Tag tone={deadline.tone}>
+            <span title={deadline.when}>
+                {t(deadline.over ? 'deadline.over' : 'deadline.until', {
+                    date: formatDay(deadline.day)
+                })}
+            </span>
+        </Tag>
+    );
 }
 
 export function isDue(job: Pick<Job, 'status' | 'follow_up_on'>): boolean {

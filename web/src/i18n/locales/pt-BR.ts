@@ -274,6 +274,7 @@ const ptBR: Messages = {
         hirer: 'Publicada por',
         found: 'Encontrada em',
         posted: 'Publicada',
+        applyBy: 'Candidatura até',
         timing: 'Sobre o anúncio',
         unknown: 'Não informado',
         skills: 'Tecnologias citadas',
@@ -453,6 +454,10 @@ const ptBR: Messages = {
         go: 'Candidatar',
         maybe: 'Olhar melhor',
         no: 'Pular'
+    },
+    deadline: {
+        until: 'Até {{date}}',
+        over: 'Prazo acabou em {{date}}'
     },
     follow: {
         sent: 'Enviada em {{date}} ({{when}}).',

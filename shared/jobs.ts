@@ -91,6 +91,7 @@ export interface Job extends JobInput {
     source: string;
     external_id: string;
     posted_on: string | null;
+    apply_by: string | null;
     company_site: string;
     client: Client | null;
     angles: string[];

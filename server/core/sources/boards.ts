@@ -8,6 +8,9 @@ import { getJson, valid } from './http.js';
 import { toDate, toSalary, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';
 
+const writtenDay = (date: string | null | undefined) =>
+    /^\d{4}-\d\d-\d\d/.exec(date ?? '')?.[0] ?? null;
+
 const greenhouseJob = z.object({
     id: z.number(),
     absolute_url: z.string(),
@@ -16,6 +19,7 @@ const greenhouseJob = z.object({
     location: z.object({ name: z.string().nullish() }).nullish(),
     content: z.string().nullish(),
     first_published: z.string().nullish(),
+    application_deadline: z.string().nullish(),
     internal_job_id: z.number().nullish()
 });
 
@@ -30,6 +34,7 @@ export function parseGreenhouse(data: unknown, slug: string): FoundJob[] {
         salary: '',
         description: toText(toText(found.content ?? '')),
         posted_on: toDate(found.first_published),
+        apply_by: writtenDay(found.application_deadline),
         ...found.internal_job_id === null && { pool: true }
     }));
 }
@@ -145,7 +150,8 @@ const recruiteeJob = z.object({
         currency: z.string().nullish(),
         period: z.string().nullish()
     }).nullish(),
-    published_at: z.string().nullish()
+    published_at: z.string().nullish(),
+    close_at: z.string().nullish()
 });
 
 export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
@@ -178,7 +184,8 @@ export function parseRecruitee(data: unknown, slug: string): FoundJob[] {
             description: toText(
                 `${found.description ?? ''}\n${found.requirements ?? ''}`
             ).slice(0, 12_000),
-            posted_on: toDate(found.published_at)
+            posted_on: toDate(found.published_at),
+            apply_by: writtenDay(found.close_at)
         }));
 }
 

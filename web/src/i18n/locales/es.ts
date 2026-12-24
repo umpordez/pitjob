@@ -274,6 +274,7 @@ const es: Messages = {
         hirer: 'Publicado por',
         found: 'Encontrado en',
         posted: 'Publicado',
+        applyBy: 'Postular hasta',
         timing: 'Sobre el anuncio',
         unknown: 'No indicado',
         skills: 'Tecnologías que nombra',
@@ -453,6 +454,10 @@ const es: Messages = {
         go: 'Postularse',
         maybe: 'Mirar mejor',
         no: 'Saltar'
+    },
+    deadline: {
+        until: 'Hasta el {{date}}',
+        over: 'El plazo terminó el {{date}}'
     },
     follow: {
         sent: 'Enviado el {{date}} ({{when}}).',

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ago, isDue, payOf, useFactsLine } from '@/components/job-facts';
+import { ago, DeadlineTag, isDue, payOf, useFactsLine } from '@/components/job-facts';
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { ScoreBadge } from '@/components/score-badge';
@@ -468,6 +468,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                     {!due && job.follow_up_on && (
                         <Tag>{t('pipeline.next', { date: formatDay(job.follow_up_on) })}</Tag>
                     )}
+                    <DeadlineTag job={job} />
                     {job.status === 'saved' && job.heat === 'hot' && !job.utc_closed_on && (
                         <Tag tone="action">
                             <Clock className="h-3 w-3" />

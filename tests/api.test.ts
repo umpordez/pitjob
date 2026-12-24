@@ -251,6 +251,33 @@ test('seen: what left the board is closed, what came back is a repost',
         assert.equal((await read('Backend Engineer')).utc_closed_on, null);
     });
 
+test('the deadline is read, and follows what the board says', async () => {
+    const jobs = new JobModel(db);
+    const board = 'greenhouse:deadline';
+    const make = (description: string, apply_by: string | null = null) => ({
+        external_id: 'd1', url: 'https://example.com/deadline/1',
+        title: 'Deadline Engineer', company: 'Late Inc', location: '',
+        salary: '', posted_on: '2026-12-10', description, apply_by
+    });
+    const read = async () => (await db('jobs')
+        .where({ source: board }).first()).apply_by;
+
+    await jobs.addFound(board, [make('Apply by December 20, 2026.')]);
+    assert.equal(await read(), '2026-12-20');
+    await jobs.seen(board, [make('Apply by January 9, 2027.')], true);
+    assert.equal(await read(), '2027-01-09');
+    await jobs.seen(board, [make('Apply by January 9.', '2027-02-01')], true);
+    assert.equal(await read(), '2027-02-01');
+    await jobs.seen(board, [make('Open until filled.')], true);
+    assert.equal(await read(), null);
+
+    await db('jobs').where({ source: board }).update({
+        description: 'Apply by December 28, 2026.', utc_facts_on: null
+    });
+    await jobs.fillFacts((await new ProfileModel(db).get()).known);
+    assert.equal(await read(), '2026-12-28');
+});
+
 test('a list gives new jobs their heat, and leaves facets out if asked', async () => {
     const [{ id }] = await db('jobs').insert({
         source: 'web', external_id: 'cold-1', title: 'Heatless', tags: '["x"]'
