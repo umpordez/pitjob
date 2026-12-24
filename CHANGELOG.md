@@ -3,6 +3,15 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.19.0 (2026-12-23)
+
+- Mark a job as a duplicate of another one. It leaves Applications, is
+  kept in Archived with a link to the original, and no longer counts as
+  one more application.
+- Applications shows the jobs you may have applied to twice, with a
+  filter for them. The same posting is noticed also when its title
+  changes from one site to another.
+
 ## 0.18.0 (2026-12-23)
 
 - Find a job in Applications: a search by title, company, skill, place
