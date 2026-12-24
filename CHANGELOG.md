@@ -3,6 +3,17 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.21.0 (2026-12-24)
+
+- Some sites show a job and charge for the link to apply, like Hidden
+  Jobs and FlexJobs. After a web search, pitjob looks for the original
+  posting, on the site of the company or its job board, and puts it in
+  place of the paid link. A new job whose original is not found goes to
+  Archived. The ones you already have are looked up too, in the next
+  web search.
+- When you opened a posting is now next to the name of the company, no
+  longer between the buttons.
+
 ## 0.20.0 (2026-12-24)
 
 - Jobs show until when you can apply, when the posting says it: in the
