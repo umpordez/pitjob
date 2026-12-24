@@ -3,6 +3,16 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.22.0 (2026-12-24)
+
+- The practice for SayK is made in less than half the time: 31 seconds
+  in our test, where it took 84. ChatGPT and other AI apps should get
+  it in one go, instead of stopping halfway.
+- Its questions are closer to the job and to what you have done.
+- The file for SayK is now a `.json`, no longer a `.sayk`. In SayK,
+  choose it in Import practice. An AI app that cannot attach the file
+  gives you the text to copy and paste there.
+
 ## 0.21.0 (2026-12-24)
 
 - Some sites show a job and charge for the link to apply, like Hidden
