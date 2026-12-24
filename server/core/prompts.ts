@@ -545,7 +545,10 @@ What to return:
   work and is not plainly closed to where they live. When who can be
   hired is not stated, keep it: the screener decides.
   - url: the posting itself, on the company's site or its applicant
-    system, copied from a result or a page you opened.
+    system, copied from a result or a page you opened. A site that
+    charges to show where to apply (hiddenjobs.dev, flexjobs.com) is
+    only a clue: search the company and the title, and give the
+    original. Give the link of that site only when you did not find it.
   - title, company.
   - location, salary: as shown, or "".
   - description: what you saw of the role and of who can be hired, up
@@ -564,6 +567,36 @@ Every url comes from a search result or a page you opened: a made-up
 link wastes a check and can hide a real job. Search by role, stack and
 region only, without this person's name, email, phone or employers,
 because queries are sent to outside services.`;
+}
+
+export const originalsAnswer = z.object({
+    found: z.array(z.object({ number: z.number(), url: z.string() }))
+});
+
+export function originalsPrompt(
+    jobs: Pick<Job, 'title' | 'company'>[]
+): string {
+    return `These jobs were seen on a site that charges to show where to
+apply. The company published each one somewhere anyone can open. Find
+that posting.
+
+<jobs>
+${sealed(jobs.map(({ title, company }, index) =>
+    `${index + 1}. ${company}: ${title}`).join('\n'))}
+</jobs>
+
+For each one, search the company and the title, then the careers page of
+the company and its applicant system (Greenhouse, Lever, Ashby, Workable
+and others). A hiring thread or a free job board is good too, when it is
+the only place that says how to apply. Up to 4 searches for each.
+
+- number: the one in the list.
+- url: the posting itself, copied from a result or a page you opened.
+  Never a home page, a list of jobs, or a site that charges.
+
+It has to be the same company and the same role, still open. Many
+companies share a name: when you are not sure, leave it out. A wrong
+link is worse than none.`;
 }
 
 export const pageAnswer = z.object({

@@ -251,6 +251,7 @@ const BOARD_HOSTS = hosts([
     'remotefirstjobs.com', 'cryptocurrencyjobs.co', 'usebraintrust.com',
     'freehire.me'
 ]);
+const PAID_HOSTS = hosts(['hiddenjobs.dev', 'flexjobs.com']);
 
 export function linkTo(url: string): { host: string; kind: LinkKind } | null {
     if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) {
@@ -264,6 +265,9 @@ export function linkTo(url: string): { host: string; kind: LinkKind } | null {
             : BOARD_HOSTS.test(host) ? 'board' : 'site'
     };
 }
+
+export const isPaid = (url: string): boolean =>
+    PAID_HOSTS.test(linkTo(url)?.host ?? '');
 
 export interface Known {
     skills: string[];

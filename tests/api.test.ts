@@ -537,6 +537,28 @@ test('a client counts only when the posting names it', async () => {
     await call('DELETE', `jobs/${data.job.id}`);
 });
 
+test('a job on a paid site moves to its original', async () => {
+    const jobs = new JobModel(db);
+    const url = 'https://hiddenjobs.dev/company/paidco/jobs/engineer-1/';
+    const original = 'https://jobs.lever.co/paidco/1';
+    await jobs.addFound('web', [{
+        ...FOUND, external_id: url, url, title: 'Paid Engineer',
+        company: 'Paidco'
+    }]);
+    const [paid] = await jobs.paid();
+    assert.ok(paid);
+    assert.equal(paid.url, url);
+    await jobs.moveTo(paid, {
+        ...FOUND, url: original, description: 'The whole text', location: ''
+    });
+    assert.deepEqual(await jobs.paid(), []);
+    const moved = await jobs.atUrl(original);
+    assert.equal(moved?.id, paid.id);
+    assert.equal(moved?.description, 'The whole text');
+    assert.equal(moved?.location, FOUND.location);
+    await jobs.remove(paid.id);
+});
+
 test('jobs with no company are not taken for one another', async () => {
     const jobs = new JobModel(db);
     const make = (id: string, title: string, company = '') => ({

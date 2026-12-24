@@ -515,6 +515,37 @@ async function read(
 const plain = (title: string) => title.toLowerCase()
     .replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
 
+function guessesFor(company: string): string[] {
+    const guesses = namedLike(
+        company.replace(/[,.]?\s+(?:inc|llc|ltd|corp)\.?$/i, '')
+    );
+    const usual = guesses.filter(id =>
+        id.startsWith('workable:')).at(-1);
+    return guesses.filter(id =>
+        !id.startsWith('workable:') || id === usual);
+}
+
+export function sameTitle(jobs: FoundJob[], title: string): FoundJob | null {
+    const whole = (text: string) =>
+        text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const alike = jobs.filter(job => plain(job.title) === plain(title));
+    return alike.find(job => whole(job.title) === whole(title))
+        ?? (alike.length === 1 ? alike[0] : null) ?? null;
+}
+
+export async function postingOf(
+    names: string[], title: string, signal: AbortSignal
+): Promise<FoundJob | null> {
+    const guesses = [...new Set(names.flatMap(guessesFor))];
+    for (const { jobs } of await read(guesses, signal)) {
+        const job = sameTitle(jobs, title);
+        if (job) {
+            return job;
+        }
+    }
+    return null;
+}
+
 export async function ownBoard(
     company: string, known: string, titles: string[], signal: AbortSignal
 ): Promise<string | null> {
@@ -523,13 +554,7 @@ export async function ownBoard(
         return (await read([exact.id], signal))[0]?.id ?? null;
     }
     const wanted = new Set(titles.map(plain));
-    const guesses = namedLike(
-        company.replace(/[,.]?\s+(?:inc|llc|ltd|corp)\.?$/i, '')
-    );
-    const usual = guesses.filter(id =>
-        id.startsWith('workable:')).at(-1);
-    const found = await read(guesses.filter(id =>
-        !id.startsWith('workable:') || id === usual), signal);
+    const found = await read(guessesFor(company), signal);
     return found.find(({ jobs }) =>
         jobs.some(({ title }) => wanted.has(plain(title))))?.id ?? null;
 }

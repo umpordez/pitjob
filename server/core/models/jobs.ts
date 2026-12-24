@@ -20,6 +20,7 @@ import {
     type Verdict
 } from '../../../shared/jobs.js';
 import {
+    isPaid,
     linkTo,
     matchOf,
     readFacts,
@@ -50,6 +51,9 @@ import type { FoundJob } from '../sources/types.js';
 import { chunks, first } from '../util.js';
 
 const SAME_EMPLOYER = 12;
+
+export type PaidJob =
+    Pick<Job, 'id' | 'title' | 'company' | 'url' | 'status'>;
 
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
@@ -1079,6 +1083,38 @@ export class JobModel {
     async all(): Promise<Job[]> {
         return this.db('jobs').select(LIST_COLUMNS)
             .orderByRaw(ORDER.score) as unknown as Job[];
+    }
+
+    async paid(): Promise<PaidJob[]> {
+        const jobs = await this.db<Job>('jobs')
+            .select('id', 'title', 'company', 'url', 'status')
+            .whereIn('status', ['new', 'saved']).whereNull('utc_closed_on')
+            .orderByRaw('score DESC NULLS LAST, id');
+        return jobs.filter(({ url }) => isPaid(url));
+    }
+
+    async atUrl(url: string): Promise<Job | null> {
+        const job = await this.db<Job>('jobs').where({ url }).first();
+        return job?.duplicate_of
+            ? this.get(job.duplicate_of)
+            : job ?? null;
+    }
+
+    async moveTo(job: PaidJob, found: FoundJob): Promise<void> {
+        const { url, location, salary, description, posted_on } = found;
+        await this.db('jobs').where({ id: job.id }).update({
+            url,
+            external_id: url,
+            ...location && { location },
+            ...salary && { salary },
+            ...description && { description },
+            ...posted_on && { posted_on, first_posted_on: posted_on },
+            ...job.status === 'new' && { score: null, verdict: null },
+            utc_facts_on: null,
+            utc_company_on: null,
+            utc_link_checked_on: this.db.fn.now(),
+            utc_updated_on: this.db.fn.now()
+        });
     }
 
     async known(limit: number): Promise<string[]> {

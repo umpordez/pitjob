@@ -6,7 +6,7 @@ import { aiFor, type Ai } from '../../core/ai/index.js';
 import { Companies } from '../../core/companies.js';
 import { HttpError } from '../../core/errors.js';
 import { HuntModel } from '../../core/models/hunts.js';
-import { JobModel } from '../../core/models/jobs.js';
+import { JobModel, type PaidJob } from '../../core/models/jobs.js';
 import { isFilled, ProfileModel } from '../../core/models/profile.js';
 import { SettingsModel } from '../../core/models/settings.js';
 import {
@@ -21,10 +21,11 @@ import { isPublic } from '../../core/page.js';
 import {
     boardSources, fits, ownBoard, SOURCES
 } from '../../core/sources/index.js';
-import type { Source } from '../../core/sources/types.js';
+import type { FoundJob, Source } from '../../core/sources/types.js';
 import { Work } from '../../core/work.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
 import { logStep } from '../shared/request-log.js';
+import { findOriginals } from './originals.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
 const SITES_AT_ONCE = 4;
@@ -400,7 +401,59 @@ export class Hunter {
             id: 'web', read, kept,
             error: failed ? `${failed} of ${angles.length} searches failed` : ''
         });
+        for (const board of await this.leavePaid(ai, profile, say, signal)) {
+            boards.add(board);
+        }
         return this.follow([...boards], say);
+    }
+
+    private async leavePaid(
+        ai: Ai,
+        profile: Profile,
+        say: (text: string, isError?: boolean) => Promise<void>,
+        signal: AbortSignal
+    ): Promise<Set<string>> {
+        const boards = new Set<string>();
+        const jobs = await this.jobs.paid();
+        if (!jobs.length) {
+            return boards;
+        }
+        await say(`Looking for the original of ${jobs.length} jobs on sites`
+            + ' that charge to apply');
+        let found = 0;
+        try {
+            await findOriginals(jobs, ai, profile, signal, async one => {
+                if (one.found) {
+                    found++;
+                    await this.replacePaid(one.job, one.found);
+                } else if (one.job.status === 'new') {
+                    await this.work.change(one.job.id, { status: 'archived' });
+                }
+                if (one.board) {
+                    boards.add(one.board);
+                }
+            });
+        } catch (err) {
+            signal.throwIfAborted();
+            console.error('[hunt] originals failed', err);
+            await say(`The originals: ${errorText(err)}`, true);
+        }
+        await say(`${found} of them found`);
+        return boards;
+    }
+
+    private async replacePaid(
+        job: PaidJob, found: FoundJob
+    ): Promise<void> {
+        const listed = await this.jobs.atUrl(found.url);
+        if (!listed) {
+            await this.jobs.moveTo(job, found);
+            return;
+        }
+        if (job.status === 'saved' && listed.status === 'new') {
+            await this.work.change(listed.id, { status: 'saved' });
+        }
+        await this.work.setDuplicate(job.id, listed.id);
     }
 
     private async follow(

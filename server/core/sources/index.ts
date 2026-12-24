@@ -16,7 +16,7 @@ import type { Source } from './types.js';
 import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
 
-export { boardSources, findBoards, ownBoard } from './boards.js';
+export { boardSources, findBoards, ownBoard, postingOf } from './boards.js';
 export {
     employerIn, readCompany, siteIn, type Company
 } from './company.js';

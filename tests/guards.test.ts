@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import { findTells, tellLevel } from '../shared/tells.js';
 import { addedFacts, locate } from '../server/core/guard.js';
 import { grade } from '../server/core/scoring.js';
+import { namesOf } from '../server/apps/jobhunter/originals.js';
 import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
 import {
     interviewNamed, isSameSite, mayBeOther, parseInterviews
 } from '../server/core/interviews.js';
 import { inhireJob, saysMissing } from '../server/core/inhire.js';
+import { isPaid } from '../shared/facts.js';
 import { ledBack } from '../server/core/page.js';
+import { sameTitle } from '../server/core/sources/boards.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
@@ -112,6 +115,31 @@ test('verify: boards and links', () => {
         cleanUrl('https://acme.com/jobs?gh_jid=12&utm_source=x#apply'),
         'https://acme.com/jobs?gh_jid=12'
     );
+});
+
+test('paid sites: known, and the names to look the company up by', () => {
+    const url = 'https://hiddenjobs.dev/company/acme-hq/jobs/engineer-1/';
+    assert.equal(isPaid(url), true);
+    assert.equal(isPaid('https://www.flexjobs.com/jobs/1'), true);
+    assert.equal(isPaid('https://jobs.ashbyhq.com/acme/1'), false);
+    assert.equal(isPaid(''), false);
+    assert.deepEqual(namesOf({
+        id: '1', title: 'Engineer', status: 'new', url,
+        company: 'Acme (acme.catsone.com)'
+    }), ['acme-hq', 'Acme']);
+});
+
+test('the same title on a board: whole first, never a guess of two', () => {
+    const jobs = ['Developer (Java)', 'Developer (Vue)', 'Tech Lead (Go)']
+        .map(title => ({
+            external_id: title, url: title, title, company: '', location: '',
+            salary: '', description: '', posted_on: null
+        }));
+    const find = (title: string) => sameTitle(jobs, title)?.title;
+    assert.equal(find('Developer (Vue)'), 'Developer (Vue)');
+    assert.equal(find('Developer'), undefined);
+    assert.equal(find('Tech Lead'), 'Tech Lead (Go)');
+    assert.equal(find('Designer'), undefined);
 });
 
 test('links: a closed posting sends back to the list it was on', () => {
