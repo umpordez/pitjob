@@ -12,7 +12,7 @@ import { formatCalendarDate, formatDate } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
 import type { PracticeReport } from '@shared/practice';
 
-const fileOf = (id: string) => `/api/jobs/${id}/practice.sayk`;
+const fileOf = (id: string) => `/api/jobs/${id}/practice.json`;
 
 function triesOf(text: string, jobId: string): string {
     let data: unknown;

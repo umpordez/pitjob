@@ -13,17 +13,19 @@ import {
     practicePack,
     SAYK_FILE,
     TAKEN,
+    TRACKS,
     WORD_CHARS,
     type Part,
     type PracticePack,
     type PracticeReport,
-    type PracticeWord
+    type PracticeWord,
+    type Track
 } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {
-    practiceAnswer, practicePrompt, type wordAnswer
+    PRACTICE_ANSWERS, practicePrompts, type PracticePart, type wordAnswer
 } from './prompts.js';
 import { first } from './util.js';
 
@@ -91,12 +93,31 @@ function named<T>(items: T[], nameOf: (item: T) => string): string[] {
     });
 }
 
+export type PracticeMade = z.infer<typeof PRACTICE_ANSWERS.talk>
+    & z.infer<typeof PRACTICE_ANSWERS.lines>;
+
+function placed(
+    stages: PracticeMade['stages'], ids: string[]
+): (track: Track) => string | undefined {
+    const seen = new Map<Track, number>();
+    return track => {
+        const having = ids.filter((_id, at) =>
+            stages[at]?.tracks.includes(track));
+        const turn = seen.get(track) ?? 0;
+        seen.set(track, turn + 1);
+        return having[turn % having.length] ?? ids.at(-1);
+    };
+}
+
 export function toPack(
-    job: Job, answer: z.infer<typeof practiceAnswer>, now = new Date()
+    job: Job, answer: PracticeMade, now = new Date()
 ): PracticePack {
     const stages = answer.stages.slice(0, 6);
     const stageIds = named(stages, stage => kebab(stage.name));
-    const kept = answer.questions.flatMap(asked => {
+    const stageFor = placed(stages, stageIds);
+    const inOrder = [...answer.questions].sort((a, b) =>
+        TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track));
+    const kept = inOrder.flatMap(asked => {
         const question = { ...asked, sample: cut(asked.sample, LONG) };
         const keyPhrases = keyPhrasesOf(
             question.key_phrases, question.sample
@@ -126,8 +147,7 @@ export function toPack(
             })),
             questions: kept.map((question, at) => ({
                 id: ids[at],
-                stage: stageIds[Math.round(question.stage) - 1]
-                    ?? stageIds[0],
+                stage: stageFor(question.track),
                 track: question.track,
                 text: cut(question.text, SHORT),
                 hint: cut(question.hint, SHORT),
@@ -170,6 +190,20 @@ export function fileText(pack: PracticePack): string {
     return JSON.stringify(pack, null, 4);
 }
 
+export async function together<T extends readonly unknown[]>(
+    start: (stop: AbortSignal) => T, signal?: AbortSignal
+): Promise<{ -readonly [at in keyof T]: Awaited<T[at]> }> {
+    const over = new AbortController();
+    try {
+        return await Promise.all(start(
+            signal ? AbortSignal.any([over.signal, signal]) : over.signal
+        ));
+    } catch (err) {
+        over.abort();
+        throw err;
+    }
+}
+
 export async function makePack(
     ai: Ai,
     { profile, job, answers, about, interview, locale }: {
@@ -182,18 +216,30 @@ export async function makePack(
     },
     signal?: AbortSignal
 ): Promise<PracticePack> {
-    return toPack(job, await ai.ask({
-        prompt: practicePrompt(
-            profile, job, answers, about, interview, locale
-        ),
-        schema: practiceAnswer,
-        signal
-    }));
+    const prompts = practicePrompts(
+        profile, job, answers, about, interview, locale
+    );
+    const [talk, lines, ...others] = await together(stop => {
+        const ask = <T>(part: PracticePart, schema: z.ZodType<T>) =>
+            ai.ask({ prompt: prompts[part], schema, signal: stop });
+        return [
+            ask('talk', PRACTICE_ANSWERS.talk),
+            ask('lines', PRACTICE_ANSWERS.lines),
+            ask('work', PRACTICE_ANSWERS.work),
+            ask('tech', PRACTICE_ANSWERS.tech),
+            ask('build', PRACTICE_ANSWERS.build)
+        ] as const;
+    }, signal);
+    return toPack(job, {
+        ...talk,
+        ...lines,
+        questions: [talk, ...others].flatMap(one => one.questions)
+    });
 }
 
 export function fileOf({ interviews: [job] }: PracticePack): string {
     const name = kebab(`${job.company} ${job.title}`, 12);
-    return `${name || 'practice'}${SAYK_FILE}`;
+    return `sayk-${name || 'practice'}${SAYK_FILE}`;
 }
 
 const exported = z.looseObject({ attempts: z.array(z.unknown()) });

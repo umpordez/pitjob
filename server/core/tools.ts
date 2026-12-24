@@ -19,6 +19,8 @@ import { HuntModel } from './models/hunts.js';
 import { JobModel } from './models/jobs.js';
 import { profileInput, ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
+import { fileOf } from './practice.js';
+import { setFile } from './practice-set.js';
 import { errorText } from './util.js';
 import { Work } from './work.js';
 
@@ -55,6 +57,12 @@ export function whole(job: Job, full = false): object {
                 + 'characters. read_jobs with "full": true gives them]'
     };
 }
+
+const HAND_OVER = 'It is plain JSON text, not a binary: save it whole and '
+    + 'without a change as a file ending in .json, with nothing else in it, '
+    + 'and attach it. If you cannot attach a file, write the JSON in one '
+    + 'code block: the person copies it. In SayK, on the phone, they open '
+    + 'the file or paste the text in Import practice.';
 
 const NEXT: Partial<Record<ErrorCode, string>> = {
     notFound: 'Ids come from find_jobs, never from memory: call it first',
@@ -432,17 +440,18 @@ export function makeTools(
                 + 'and words and sentences to train, how they introduce '
                 + 'themselves included. Gives the `pack`, '
                 + 'made by the AI of pitjob the first time (about a '
-                + 'minute) and kept, and the `report` of how the '
+                + 'minute) and kept, the name of its `file`, and the '
+                + '`report` of how the '
                 + 'practice went, null until practice_report reads one. '
                 + '`refresh` makes another pack, and the report goes. '
-                + 'The person takes the file to the phone from the '
-                + 'Apply tab of the job, or you make them a file ending '
-                + 'in .sayk with only the `pack` in it, whole and '
-                + 'without a change: not the `report`, nor any text.',
+                + 'Then, in this same answer, give the person the '
+                + `\`pack\`. ${HAND_OVER} The file is also in the Apply `
+                + 'tab of the job, in pitjob.',
             changes: true,
             input: z.object({ id, refresh: z.boolean().default(false) }),
             run: ({ id: one, refresh }, signal) =>
-                work.practice(one, refresh, signal)
+                work.practice(one, refresh, signal).then(practice =>
+                    ({ file: fileOf(practice.pack), ...practice }))
         }),
         tool({
             name: 'practice_set',
@@ -453,15 +462,16 @@ export function makeTools(
                 + 'lines, `mistakes` to stop making and `sounds`. Made by the AI of pitjob '
                 + '(about a minute) from what the person wants, from a '
                 + 'text such as an answer you wrote together, or from a '
-                + 'job. Gives the `set`, which pitjob does not keep: '
-                + 'make them a file ending in .sayk with only what is '
-                + 'inside `set`, whole and without a change, or give it '
-                + 'as a text to copy, and they import it in SayK. For the whole interview of one job, '
+                + 'job. Gives the name of a `file` and the `set`, which '
+                + 'pitjob does not keep: give it to the person. '
+                + `${HAND_OVER} For the whole interview of one job, `
                 + 'practice_pack.',
             input: practiceSetInput,
             detail: ({ want }) => want.slice(0, 80),
-            run: async (input, signal) =>
-                ({ set: await work.practiceSet(input, signal) })
+            async run(input, signal) {
+                const set = await work.practiceSet(input, signal);
+                return { file: setFile(set), set };
+            }
         }),
         tool({
             name: 'practice_request',
@@ -470,8 +480,7 @@ export function makeTools(
                 + 'works when pitjob has no AI. Gives the `request`: who '
                 + 'the person is, their saved answers, the job or the text, '
                 + 'the rules and the JSON shape. Follow it, and give the '
-                + 'person the JSON as a file ending in .sayk or as a text '
-                + 'to copy: they import it in SayK.',
+                + `person the JSON. ${HAND_OVER}`,
             input: practiceSetInput,
             detail: ({ want }) => want.slice(0, 80),
             run: async input =>

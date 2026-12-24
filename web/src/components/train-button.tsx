@@ -58,7 +58,7 @@ function download(set: PracticeSet) {
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${set.id}${SAYK_FILE}`;
+    link.download = `sayk-${set.id}${SAYK_FILE}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

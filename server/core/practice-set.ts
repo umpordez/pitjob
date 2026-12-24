@@ -5,21 +5,30 @@ import type { Locale } from '../../shared/locales.js';
 import {
     PHRASE_CHARS,
     practiceSet,
+    SAYK_FILE,
     SET_WORDS,
     type PracticeSet,
-    type PracticeSetInput
+    type PracticeSetInput,
+    type SetPart
 } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {
-    cut, isSpeakable, kebab, keyPhrasesOf, words, wordsOf
+    cut, isSpeakable, kebab, keyPhrasesOf, together, words, wordsOf
 } from './practice.js';
 import { practiceSetAnswer, practiceSetPrompt } from './prompts.js';
+import { first } from './util.js';
 
 const LONG = 1600;
 const NOTE = 400;
 const SLOT = '{x}';
+const AT_ONCE: SetPart[][] = [
+    ['questions'], ['words', 'phrases'], ['sprint', 'mistakes', 'sounds']
+];
+
+export const setFile = ({ id }: PracticeSet): string =>
+    `sayk-${id}${SAYK_FILE}`;
 
 export function toSet(
     { title, about, ...made }: z.infer<typeof practiceSetAnswer>,
@@ -89,9 +98,28 @@ export async function makeSet(
     },
     signal?: AbortSignal
 ): Promise<PracticeSet> {
-    return toSet(await ai.ask({
-        prompt: practiceSetPrompt(profile, answers, job, input, locale),
+    const groups = AT_ONCE
+        .map(group => group.filter(part => input.parts.includes(part)))
+        .filter(group => group.length);
+    const made = await together(stop => groups.map(parts => ai.ask({
+        prompt: practiceSetPrompt(
+            profile, answers, job, { ...input, parts }, locale
+        ),
         schema: practiceSetAnswer,
-        signal
-    }), input);
+        signal: stop
+    })), signal);
+    const { title, about } = first(made, 'part');
+    const of = <P extends SetPart>(part: P) =>
+        made.flatMap((one, at) =>
+            groups[at]?.includes(part) ? [one[part]] : []).flat();
+    return toSet({
+        title,
+        about,
+        questions: of('questions'),
+        words: of('words'),
+        phrases: of('phrases'),
+        sprint: of('sprint'),
+        mistakes: of('mistakes'),
+        sounds: of('sounds')
+    }, input);
 }

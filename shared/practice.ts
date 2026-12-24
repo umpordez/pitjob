@@ -7,7 +7,7 @@ export const TRACKS = [
 
 export type Track = typeof TRACKS[number];
 
-export const SAYK_FILE = '.sayk';
+export const SAYK_FILE = '.json';
 
 export const itemOf = (jobId: string, part = ''): string =>
     `pack:${jobId.toLowerCase()}:${part}`;

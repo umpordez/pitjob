@@ -209,7 +209,7 @@ export function jobRoutes(db: Knex): Router {
         res.json({ ok: true, practice });
     });
 
-    router.get('/:id/practice.sayk', async (req, res) => {
+    router.get('/:id/practice.json', async (req, res) => {
         const { practice } = await jobs.get(params.parse(req.params).id);
         if (!practice) {
             throw new HttpError('notFound', 404, 'No practice pack yet');

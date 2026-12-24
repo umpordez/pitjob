@@ -12,13 +12,13 @@ import { makeMcp } from '../server/apps/mcp/app.js';
 import { listen } from '../server/apps/shared/http.js';
 import type { Ai } from '../server/core/ai/index.js';
 import { openDatabase, takePlace } from '../server/core/db.js';
-import type { HttpError } from '../server/core/errors.js';
+import { HttpError } from '../server/core/errors.js';
 import { Jobhunter } from '../server/core/jobhunter.js';
 import { SettingsModel } from '../server/core/models/settings.js';
 import { JobModel } from '../server/core/models/jobs.js';
 import { ProfileModel } from '../server/core/models/profile.js';
 import {
-    fileOf, fileText, makePack, toPack
+    fileOf, fileText, makePack, toPack, together
 } from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
 import { makeSet, toSet } from '../server/core/practice-set.js';
@@ -979,8 +979,7 @@ const LONG_WORD = 'word '.repeat(20);
 
 function practiceAnswered(good: number) {
     const question = (n: number) => ({
-        stage: n % 2 + 1,
-        track: 'experience',
+        track: 'experience' as const,
         text: `Tell me about project ${n}?`,
         hint: 'Conte o caso dos pagamentos.',
         key_phrases: ['rolled back', 'Idempotent', 'not in there', ''],
@@ -993,8 +992,14 @@ function practiceAnswered(good: number) {
     return {
         summary: 'Faz mapas. O trabalho é a API.',
         stages: [
-            { name: 'Recruiter call', minutes: 30, about: 'Com o RH.' },
-            { name: 'Technical interview', minutes: 0, about: '' }
+            {
+                name: 'Recruiter call', minutes: 30, about: 'Com o RH.',
+                tracks: ['intro' as const, 'experience' as const]
+            },
+            {
+                name: 'Technical interview', minutes: 0, about: '',
+                tracks: ['experience' as const]
+            }
         ],
         questions: [
             ...Array.from({ length: good }, (_, n) => question(n)),
@@ -1039,7 +1044,9 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
         name: 'test', canSearch: false,
         async ask({ prompt, schema }) {
             prompts.push(prompt);
-            return schema.parse(practiceAnswered(8));
+            const made = practiceAnswered(8);
+            const talks = prompt.includes('- stages: ');
+            return schema.parse(talks ? made : { ...made, questions: [] });
         }
     };
     const pack = await makePack(ai, {
@@ -1055,7 +1062,8 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.match(prompts[0], /then a talk about it/);
     assert.equal(prompts[0].split('</interview_steps>').length, 2);
     assert.equal(practicePack.safeParse(pack).success, true);
-    assert.match(prompts[0], /how they introduce\s+themselves/);
+    assert.equal(prompts.length, 5);
+    assert.ok(prompts.some(one => /how they introduce\s+themselves/.test(one)));
     assert.deepEqual([pack.kind, pack.version, pack.id, pack.title],
         ['sayk', 2, job.id, 'Senior Engineer']);
     const [interview] = pack.interviews;
@@ -1079,7 +1087,7 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
         sayLike: 'ai-DEM-po-ten-see'
     });
     assert.equal(interview.phrases.length, 1);
-    assert.equal(fileOf(pack), 'acme-inc-senior-engineer.sayk');
+    assert.equal(fileOf(pack), 'sayk-acme-inc-senior-engineer.json');
 
     assert.throws(
         () => toPack(job, practiceAnswered(3)),
@@ -1128,6 +1136,21 @@ const setAnswered = {
         { word: 'fee', say_like: 'fii', ipa: '', tip: '' }
     ]
 };
+
+test('practice: when one part fails, the others stop', async () => {
+    let stopped = 0;
+    const failed = new HttpError('aiFailed', 502, 'no');
+    await assert.rejects(together(stop => [
+        Promise.reject(failed),
+        new Promise((_resolve, reject) => {
+            stop.addEventListener('abort', () => {
+                stopped++;
+                reject(new Error('stopped'));
+            });
+        })
+    ]), failed);
+    assert.equal(stopped, 1);
+});
 
 test('practice: a set from a text, with only what SayK can use', async () => {
     const prompts: string[] = [];
@@ -1217,7 +1240,7 @@ test('practice: the file for the phone, and what comes back from it',
         const path = `jobs/${job.id}/practice`;
         const { port } = server.address() as AddressInfo;
         const file = () =>
-            fetch(`http://localhost:${port}/api/${path}.sayk`);
+            fetch(`http://localhost:${port}/api/${path}.json`);
 
         assert.equal((await file()).status, 404);
         assert.equal((await call('POST', `${path}/report`, {
@@ -1233,7 +1256,7 @@ test('practice: the file for the phone, and what comes back from it',
         assert.deepEqual(kept.data.practice, { pack, report: null });
         const got = await file();
         assert.equal(got.headers.get('content-disposition'),
-            'attachment; filename="zeta-staff-engineer.sayk"');
+            'attachment; filename="sayk-zeta-staff-engineer.json"');
         assert.match(got.headers.get('content-type') ?? '',
             /^application\/json/);
         assert.deepEqual(practicePack.parse(await got.json()), pack);
