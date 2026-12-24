@@ -714,7 +714,7 @@ const es: Messages = {
         emptyBody: 'Abre un empleo, guarda uno o pide una carta, y aparece aquí.',
         more: 'Mostrar más',
         shown: '{{shown}} de {{total}}',
-        openedAgo: 'Abierto {{when}}',
+        openedAgo: 'La abriste {{when}}',
         groups: {
             all: 'Todo',
             clicks: 'Abiertos',

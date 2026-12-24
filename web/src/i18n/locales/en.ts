@@ -712,7 +712,7 @@ export default {
         emptyBody: 'Open a posting, save a job or have a letter written, and it shows here.',
         more: 'Show more',
         shown: '{{shown}} of {{total}}',
-        openedAgo: 'Opened {{when}}',
+        openedAgo: 'You opened it {{when}}',
         groups: {
             all: 'Everything',
             clicks: 'Opened',

@@ -169,6 +169,14 @@ function Detail({
                                         : ` (${t('hirers.agency').toLowerCase()})`}
                                 </span>
                             )}
+                            {link && opened && (
+                                <span className="text-sm text-muted-foreground">
+                                    {employerOf(job).name && ' · '}
+                                    {t('history.openedAgo', {
+                                        when: formatAgo(opened.utc_created_on, now)
+                                    })}
+                                </span>
+                            )}
                         </p>
                         {original && (
                             <button
@@ -225,13 +233,6 @@ function Detail({
                                 })}
                             </a>
                         </Button>
-                    )}
-                    {link && opened && (
-                        <span className="text-sm text-muted-foreground">
-                            {t('history.openedAgo', {
-                                when: formatAgo(opened.utc_created_on, now)
-                            })}
-                        </span>
                     )}
                     {job.status === 'new' ? (
                         <>

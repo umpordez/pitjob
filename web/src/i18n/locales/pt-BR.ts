@@ -714,7 +714,7 @@ const ptBR: Messages = {
         emptyBody: 'Abra uma vaga, salve uma ou peça uma carta, e aparece aqui.',
         more: 'Mostrar mais',
         shown: '{{shown}} de {{total}}',
-        openedAgo: 'Aberta {{when}}',
+        openedAgo: 'Você abriu {{when}}',
         groups: {
             all: 'Tudo',
             clicks: 'Abertas',
