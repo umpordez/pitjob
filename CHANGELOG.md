@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.19.1 (2026-12-24)
+
+- ChatGPT, Claude and other AI apps no longer give up on what takes
+  long, like a practice for SayK: pitjob answers in 40 seconds at most
+  and the app waits for the rest with the new `wait_for`.
+
 ## 0.19.0 (2026-12-23)
 
 - Mark a job as a duplicate of another one. It leaves Applications, is
