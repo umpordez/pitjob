@@ -1,7 +1,7 @@
 import { isDue, payOf } from '@/components/job-facts';
 import { daysUntil } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
-import { plain } from '@shared/versions';
+import { isVersion, plain } from '@shared/versions';
 
 const QUIET_DAYS = 21;
 
@@ -11,7 +11,7 @@ export const isQuiet = (job: Job): boolean => job.status === 'applied'
 export const lastMove = (job: Job): string =>
     (job.status === 'applied' && job.applied_on) || job.utc_status_on;
 
-export const PIPELINE_FILTERS = {
+const PIPELINE_FILTERS = {
     favorite: job => job.favorite,
     reminder: job => !!job.follow_up_on,
     quiet: isQuiet,
@@ -19,9 +19,34 @@ export const PIPELINE_FILTERS = {
     pay: job => !!payOf(job)
 } satisfies Record<string, (job: Job) => boolean>;
 
-export type PipelineFilter = keyof typeof PIPELINE_FILTERS;
+type OwnFilter = keyof typeof PIPELINE_FILTERS;
 
-export const FILTER_NAMES = Object.keys(PIPELINE_FILTERS) as PipelineFilter[];
+export type PipelineFilter = OwnFilter | 'repeated';
+
+export const FILTER_NAMES: PipelineFilter[] = [
+    'repeated', ...Object.keys(PIPELINE_FILTERS) as OwnFilter[]
+];
+
+export type Repeats = Map<string, Job>;
+
+export function repeatsIn(jobs: Job[]): Repeats {
+    const repeats: Repeats = new Map();
+    const firsts: Job[] = [];
+    const sent = jobs.filter(job => job.applied_on)
+        .sort((a, b) => (a.applied_on ?? '').localeCompare(b.applied_on ?? ''));
+    for (const job of sent) {
+        const first = firsts.find(other => isVersion(other, job));
+        if (first) {
+            repeats.set(job.id, first);
+        } else {
+            firsts.push(job);
+        }
+    }
+    return repeats;
+}
+
+export const passes = (job: Job, name: PipelineFilter, repeats: Repeats): boolean =>
+    name === 'repeated' ? repeats.has(job.id) : PIPELINE_FILTERS[name](job);
 
 const latest = (a: Job, b: Job) =>
     Date.parse(lastMove(b)) - Date.parse(lastMove(a));

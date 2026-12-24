@@ -121,6 +121,25 @@ export class Work {
         return dropped;
     }
 
+    async setDuplicate(id: string, of: string): Promise<Job> {
+        const original = await this.jobs.get(of);
+        const job = await this.jobs.get(id);
+        if (id === of || original.duplicate_of) {
+            throw new HttpError(
+                'invalid', 400, 'The original has to be another job, and '
+                    + 'not a duplicate itself'
+            );
+        }
+        if (job.applied_on && !original.applied_on) {
+            throw new HttpError(
+                'invalid', 400, 'The one applied to is the original'
+            );
+        }
+        const after = await this.jobs.setDuplicate(id, of);
+        await this.history.add(id, 'duplicate');
+        return after;
+    }
+
     async setClosed(id: string, closed: boolean): Promise<Job> {
         const before = await this.jobs.get(id);
         const after = await this.jobs.setClosed(id, closed);

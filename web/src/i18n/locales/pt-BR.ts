@@ -725,6 +725,7 @@ const ptBR: Messages = {
             unfavorite: 'Tirou das favoritas',
             closed: 'Marcou o anúncio como inativo',
             reopened: 'Marcou o anúncio como ativo de novo',
+            duplicate: 'Marcou como duplicada',
             wrote: 'Mandou escrever: {{text}}',
             researched: 'Pesquisou a empresa',
             practice: 'Mandou montar o treino para o SayK',
@@ -732,6 +733,15 @@ const ptBR: Messages = {
             replied: 'Responderam: {{kind}}',
             added: 'Adicionou à mão'
         }
+    },
+    duplicate: {
+        mark: 'Marcar como duplicada',
+        unmark: 'Não é duplicada',
+        tag: 'Duplicada',
+        maybe: 'Enviada 2x?',
+        which: 'É a mesma vaga que',
+        of: 'Duplicada de: {{title}}',
+        marked: '{{title}}: duplicada'
     },
     pipeline: {
         title: 'Candidaturas',
@@ -761,6 +771,7 @@ const ptBR: Messages = {
         nothing: 'Nada encontrado.',
         clear: 'Limpar',
         filters: {
+            repeated: 'Repetidas',
             favorite: 'Favoritas',
             reminder: 'Com lembrete',
             quiet: 'Sem resposta',

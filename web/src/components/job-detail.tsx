@@ -1,15 +1,32 @@
 import type { KeyboardEvent } from 'react';
-import { ArrowLeft, Ban, Check, ExternalLink, RotateCcw, Sparkles, Star } from 'lucide-react';
+import {
+    ArrowLeft,
+    Ban,
+    Check,
+    Copy,
+    ExternalLink,
+    RotateCcw,
+    Sparkles,
+    Star
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ApplyTab, MESSAGE_ID } from '@/components/job-apply';
 import { isDue } from '@/components/job-facts';
 import { NotesTab } from '@/components/job-notes';
 import { ReadTab, type VersionProps } from '@/components/job-read';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant } from '@/hooks/use-assistant';
 import { clicked } from '@/hooks/use-history';
 import { useCloseJob, useJob, useSaveJob } from '@/hooks/use-jobs';
+import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
 import { useNow } from '@/hooks/use-now';
 import {
     cn,
@@ -72,6 +89,8 @@ export function JobDetail({ id, row, ...rest }: {
             job={job}
             description={full?.description}
             applied={data?.applied ?? []}
+            original={data?.original ?? null}
+            same={data?.same ?? []}
             about={data?.about}
             history={data?.history ?? []}
             {...rest}
@@ -80,12 +99,14 @@ export function JobDetail({ id, row, ...rest }: {
 }
 
 function Detail({
-    job, description, applied, about, history, versions, onVersion, onDropVersions, mine, tab,
-    onTab, tagSuggestions, onMove, onClose
+    job, description, applied, original, same, about, history, versions, onVersion,
+    onDropVersions, mine, tab, onTab, tagSuggestions, onMove, onClose
 }: {
     job: Job;
     description: string | undefined;
     applied: Applied[];
+    original: Applied | null;
+    same: Applied[];
     about: About | null | undefined;
     history: HistoryEntry[];
 } & Shared) {
@@ -149,7 +170,16 @@ function Detail({
                                 </span>
                             )}
                         </p>
-                        {applied.map(other => (
+                        {original && (
+                            <button
+                                type="button"
+                                onClick={() => onVersion(original.id)}
+                                className="block text-left text-sm text-maybe hover:underline"
+                            >
+                                {t('duplicate.of', { title: jobLine(original) })}
+                            </button>
+                        )}
+                        {!original && applied.map(other => (
                             <button
                                 key={other.id}
                                 type="button"
@@ -252,6 +282,20 @@ function Detail({
                         {closed ? <RotateCcw /> : <Ban />}
                         {t(closed ? 'jobs.markOpen' : 'jobs.markClosed')}
                     </Button>
+                    {original && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-muted-foreground"
+                            onClick={() => onMove(job, job.applied_on ? 'applied' : 'new')}
+                        >
+                            <RotateCcw />
+                            {t('duplicate.unmark')}
+                        </Button>
+                    )}
+                    {same.length > 0 && (
+                        <DuplicateMenu job={job} same={same} onMarked={onVersion} />
+                    )}
                 </div>
 
                 <FollowUp job={job} onWrite={writeFollowUp} />
@@ -344,6 +388,39 @@ function Detail({
 }
 
 const keyed = (label: string, key: string) => `${label} (${key})`;
+
+const jobLine = ({ title, applied_on }: Applied): string =>
+    applied_on ? `${title}, ${formatCalendarDate(applied_on)}` : title;
+
+function DuplicateMenu({ job, same, onMarked }: {
+    job: Job;
+    same: Applied[];
+    onMarked: (id: string) => void;
+}) {
+    const { t } = useTranslation();
+    const mark = useMarkDuplicate();
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost" className="text-muted-foreground">
+                    <Copy />
+                    {t('duplicate.mark')}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-80 max-w-md overflow-y-auto">
+                <DropdownMenuLabel>{t('duplicate.which')}</DropdownMenuLabel>
+                {same.map(other => (
+                    <DropdownMenuItem
+                        key={other.id}
+                        onSelect={() => mark(job, other.id, () => onMarked(other.id))}
+                    >
+                        {jobLine(other)}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
 
 function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
     const { t } = useTranslation();

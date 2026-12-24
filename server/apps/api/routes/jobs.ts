@@ -87,6 +87,7 @@ function csvCell(value: unknown): string {
 
 const fromUrl = z.object({ url: z.url({ protocol: /^https?$/ }) });
 
+const duplicateInput = z.object({ of: z.uuid() });
 const closedInput = z.object({ closed: z.boolean() });
 
 const draftInput = z.object({
@@ -142,6 +143,8 @@ export function jobRoutes(db: Knex): Router {
         res.json({
             ok: true, job,
             applied: await jobs.appliedAt(job),
+            original: await jobs.originalOf(job),
+            same: await jobs.sameEmployer(job),
             about: await companies.about(job),
             history: await history.ofJob(id)
         });
@@ -162,6 +165,12 @@ export function jobRoutes(db: Knex): Router {
     router.delete('/:id', async (req, res) => {
         await jobs.remove(params.parse(req.params).id);
         res.json({ ok: true });
+    });
+
+    router.post('/:id/duplicate', async (req, res) => {
+        const { id } = params.parse(req.params);
+        const { of } = duplicateInput.parse(req.body);
+        res.json({ ok: true, job: await work.setDuplicate(id, of) });
     });
 
     router.post('/:id/closed', async (req, res) => {

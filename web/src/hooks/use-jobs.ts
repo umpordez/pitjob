@@ -57,7 +57,8 @@ export function useJob(id: string | null) {
         enabled: !!id,
         queryFn: () =>
             fetchApi<{
-                job: Job; applied: Applied[]; about: About | null;
+                job: Job; applied: Applied[]; original: Applied | null;
+                same: Applied[]; about: About | null;
                 history: HistoryEntry[];
             }>(`jobs/${id}`)
     });
@@ -93,6 +94,14 @@ export function useAddJobFromUrl() {
 export function useDeleteJob() {
     return useMutation({
         mutationFn: (id: string) => fetchApi(`jobs/${id}`, undefined, 'DELETE'),
+        onSuccess: refresh
+    });
+}
+
+export function useDuplicateJob() {
+    return useMutation({
+        mutationFn: ({ id, of }: { id: string; of: string }) =>
+            fetchApi<{ job: Job }>(`jobs/${id}/duplicate`, { of }, 'POST'),
         onSuccess: refresh
     });
 }

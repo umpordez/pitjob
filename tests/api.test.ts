@@ -706,6 +706,48 @@ test('applying takes the other postings of the job out of the inbox',
         await db('jobs').where({ company: 'Trashy' }).delete();
     });
 
+test('a duplicate leaves the applications, and any other status undoes it',
+    async () => {
+        const posting = '2e0dc09e-72be-4f3f-add3-769a43537ab8';
+        const [first, second, unsent] = (await db('jobs').insert([
+            ['d1', 'Engineer', `https://ashby.example/${posting}`, 'applied'],
+            ['d2', 'Developer', `https://dup.example/${posting}?a=1`,
+                'applied'],
+            ['d3', 'Designer', 'https://dup.example/3', 'new']
+        ].map(([external_id, title, url, status]) => ({
+            external_id, title, url, status, source: 'remotive',
+            company: 'Dupes', score: 90,
+            applied_on: status === 'applied' ? '2026-12-20' : null
+        }))).returning('id')).map(({ id }) => id);
+        const applied = async () =>
+            (await call('GET', 'stats')).data.stats.applied;
+        const before = await applied();
+
+        const { data: open } = await call('GET', `jobs/${second}`);
+        assert.deepEqual(open.same.map((one: { id: string }) => one.id),
+            [first]);
+        const mark = (id: string, of: string) =>
+            call('POST', `jobs/${id}/duplicate`, { of });
+        assert.equal((await mark(second, second)).status, 400);
+        assert.equal((await mark(second, unsent)).status, 400);
+
+        const { data } = await mark(second, first);
+        assert.equal(data.job.status, 'archived');
+        assert.equal(await applied(), before - 1);
+        assert.equal((await mark(unsent, second)).status, 400);
+        const { data: marked } = await call('GET', `jobs/${second}`);
+        assert.equal(marked.original.id, first);
+        assert.equal(marked.history[0].kind, 'duplicate');
+        const { dismissed } = await new JobModel(db).taste(500);
+        assert.ok(!dismissed.some(line => line.includes('Dupes')));
+
+        await call('PATCH', `jobs/${second}`, { status: 'applied' });
+        assert.equal(await applied(), before);
+        assert.equal(
+            (await call('GET', `jobs/${second}`)).data.original, null);
+        await db('jobs').where({ company: 'Dupes' }).delete();
+    });
+
 test('old: a job of over a year does not come in, or leaves the inbox',
     async () => {
         const jobs = new JobModel(db);

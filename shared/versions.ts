@@ -1,7 +1,11 @@
 import { plainName } from './company.js';
 import type { Job } from './jobs.js';
 
-type Posted = Pick<Job, 'title' | 'company' | 'client'>;
+type Posted = Pick<Job, 'title' | 'company' | 'client'>
+    & Partial<Pick<Job, 'url'>>;
+
+const POSTING_ID =
+    /.*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/;
 
 const PLACES = new RegExp(`\\b(?:${[
     'remote', 'hybrid', 'only', 'latam', 'latin america', 'americas',
@@ -30,7 +34,13 @@ function sameClient({ client: a }: Posted, { client: b }: Posted): boolean {
     return !a || !b || plainName(a.name) === plainName(b.name);
 }
 
+const postingId = ({ url = '' }: Posted): string =>
+    url.toLowerCase().split('?')[0]?.match(POSTING_ID)?.[1] ?? '';
+
 export function isVersion(a: Posted, b: Posted): boolean {
+    if (postingId(a) && postingId(a) === postingId(b)) {
+        return true;
+    }
     return sameCompany(a.company, b.company) && sameClient(a, b)
         && !!roleOf(a.title) && roleOf(a.title) === roleOf(b.title);
 }

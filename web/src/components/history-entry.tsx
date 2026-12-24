@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import {
     ArrowRight,
     Ban,
+    Copy,
     ExternalLink,
     Globe,
     ListChecks,
@@ -28,7 +29,8 @@ const ICONS: Record<HistoryKind, LucideIcon> = {
     practice: Mic,
     practiced: ListChecks,
     replied: Mail,
-    closed: Ban
+    closed: Ban,
+    duplicate: Copy
 };
 
 function entryText(t: TFunction, entry: HistoryEntry): string {

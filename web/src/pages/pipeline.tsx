@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Archive,
     Bookmark,
@@ -6,6 +6,7 @@ import {
     ChevronRight,
     CircleX,
     Clock,
+    Copy,
     Ellipsis,
     Mail,
     MessagesSquare,
@@ -33,16 +34,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAllJobs, useSaveJob } from '@/hooks/use-jobs';
+import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
 import {
     FILTER_NAMES,
     isQuiet,
-    PIPELINE_FILTERS,
+    passes,
     PIPELINE_SORTS,
+    repeatsIn,
     searchJobs,
     SORT_NAMES,
-    type PipelineFilter
+    type PipelineFilter,
+    type Repeats
 } from '@/lib/pipeline';
 import {
     cn, formatCalendarDate, formatDate, formatDay, isTyping
@@ -80,9 +84,10 @@ export default function PipelinePage() {
     const picked = FILTER_NAMES.filter(name => params.getAll('only').includes(name));
     const sort = SORT_NAMES.find(name => name === params.get('sort')) ?? 'latest';
     const { data: jobs } = useAllJobs(READ_ORDER);
+    const repeats = useMemo(() => repeatsIn(jobs ?? []), [jobs]);
     const found = searchJobs(jobs ?? [], search);
     const shown = found
-        .filter(job => picked.every(name => PIPELINE_FILTERS[name](job)))
+        .filter(job => picked.every(name => passes(job, name, repeats)))
         .sort(PIPELINE_SORTS[sort]);
     const narrowed = !!search.trim() || picked.length > 0;
     const inStage = (status: Status) => shown.filter(job => job.status === status);
@@ -143,7 +148,7 @@ export default function PipelinePage() {
                         <FilterChip
                             key={name}
                             name={name}
-                            count={found.filter(PIPELINE_FILTERS[name]).length}
+                            count={found.filter(job => passes(job, name, repeats)).length}
                             on={picked.includes(name)}
                             onToggle={() => toggle(name)}
                         />
@@ -189,6 +194,7 @@ export default function PipelinePage() {
                         key={stage.status}
                         stage={stage}
                         rows={inStage(stage.status)}
+                        repeats={repeats}
                         open={narrowed || stage.status !== 'rejected'}
                         dragging={dragging}
                         onDrag={setDragging}
@@ -353,9 +359,10 @@ function StageTile({ stage: { status, icon: Icon }, count, dragging, onDrop }: {
     );
 }
 
-function StageList({ stage, rows, open, dragging, onDrag, onMove }: {
+function StageList({ stage, rows, repeats, open, dragging, onDrag, onMove }: {
     stage: Stage;
     rows: Job[];
+    repeats: Repeats;
     open: boolean;
     dragging: Job | null;
     onDrag: (job: Job | null) => void;
@@ -391,6 +398,7 @@ function StageList({ stage, rows, open, dragging, onDrag, onMove }: {
                     <Row
                         key={job.id}
                         job={job}
+                        first={repeats.get(job.id)}
                         faded={dragging?.id === job.id}
                         onDrag={onDrag}
                         onMove={onMove}
@@ -401,14 +409,16 @@ function StageList({ stage, rows, open, dragging, onDrag, onMove }: {
     );
 }
 
-function Row({ job, faded, onDrag, onMove }: {
+function Row({ job, first, faded, onDrag, onMove }: {
     job: Job;
+    first?: Job;
     faded: boolean;
     onDrag: (job: Job | null) => void;
     onMove: Move;
 }) {
     const { t } = useTranslation();
     const save = useSaveJob();
+    const markDuplicate = useMarkDuplicate();
     const facts = useFactsLine()(job);
     const pay = payOf(job);
     const due = isDue(job);
@@ -447,6 +457,13 @@ function Row({ job, faded, onDrag, onMove }: {
                     {facts && <span className="text-muted-foreground">{` · ${facts}`}</span>}
                 </p>
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:max-lg:hidden">
+                    {first && (
+                        <Tag tone="blocker">
+                            <span title={t('duplicate.of', { title: first.title })}>
+                                {t('duplicate.maybe')}
+                            </span>
+                        </Tag>
+                    )}
                     {due && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
                     {!due && job.follow_up_on && (
                         <Tag>{t('pipeline.next', { date: formatDay(job.follow_up_on) })}</Tag>
@@ -532,6 +549,15 @@ function Row({ job, faded, onDrag, onMove }: {
                                 >
                                     <Check />
                                     {t('follow.done')}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                            </>
+                        )}
+                        {first && (
+                            <>
+                                <DropdownMenuItem onSelect={() => markDuplicate(job, first.id)}>
+                                    <Copy />
+                                    {t('duplicate.mark')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                             </>

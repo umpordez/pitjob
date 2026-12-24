@@ -66,13 +66,14 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | Endpoint | Send | Get |
 |---|---|---|
 | `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite`, `pile`, `since`, `posting` (`open` or `closed`), `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
-| `GET /api/jobs/:id` | | `job`, and its `history` |
+| `GET /api/jobs/:id` | | `job`, and its `history`, the `original` it is a duplicate of, or the ones of the `same` employer it may be |
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |
 | `GET /api/jobs/:id/interview` | | `interview`: the `steps` of the company, from Hiring Without Whiteboards, or `null` |
 | `PATCH /api/jobs/:id` | any field of `JobInput` | `job`, and the ids of its `versions`: other postings of the same job, which leave the inbox once it is applied to |
 | `DELETE /api/jobs/:id` | | |
 | `GET /api/jobs/export.csv` | | every job, as a file |
+| `POST /api/jobs/:id/duplicate` | `of`, the id of the original | `job`, archived and tied to the original. It does not count as an application. Any other status undoes it |
 | `POST /api/jobs/:id/closed` | `closed` | `job`, marked by hand as closed or open, and kept in its history. A search does not open it again, only a new posting of it |
 | `POST /api/jobs/:id/score` | | `job`, scored again |
 | `POST /api/jobs/:id/tldr` | | `job`, with what the company does and what the work is |

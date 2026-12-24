@@ -723,6 +723,7 @@ export default {
             unfavorite: 'No longer a favorite',
             closed: 'Marked the posting as inactive',
             reopened: 'Marked the posting as active again',
+            duplicate: 'Marked as a duplicate',
             wrote: 'Had it written: {{text}}',
             researched: 'Looked the company up',
             practice: 'Had the practice for SayK made',
@@ -730,6 +731,15 @@ export default {
             replied: 'They answered: {{kind}}',
             added: 'Added by hand'
         }
+    },
+    duplicate: {
+        mark: 'Mark as duplicate',
+        unmark: 'Not a duplicate',
+        tag: 'Duplicate',
+        maybe: 'Sent twice?',
+        which: 'The same job as',
+        of: 'Duplicate of: {{title}}',
+        marked: '{{title}}: duplicate'
     },
     pipeline: {
         title: 'Applications',
@@ -759,6 +769,7 @@ export default {
         nothing: 'Nothing matches.',
         clear: 'Clear',
         filters: {
+            repeated: 'Sent twice',
             favorite: 'Favorites',
             reminder: 'With a reminder',
             quiet: 'No answer',

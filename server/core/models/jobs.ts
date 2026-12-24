@@ -48,6 +48,8 @@ import { siteIn } from '../sources/index.js';
 import type { FoundJob } from '../sources/types.js';
 import { chunks, first } from '../util.js';
 
+const SAME_EMPLOYER = 12;
+
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
     'company_site', 'client', 'location', 'salary', 'posted_on', 'status',
@@ -57,7 +59,8 @@ const LIST_COLUMNS = [
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
     'requirements', 'how_to_apply', 'heat', 'heat_why', 'via',
     'first_posted_on', 'utc_last_seen_on', 'reposts', 'utc_closed_on',
-    'utc_status_on', 'utc_scored_on', 'utc_created_on', 'utc_updated_on'
+    'utc_status_on', 'utc_scored_on', 'utc_created_on', 'utc_updated_on',
+    'duplicate_of'
 ];
 
 const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
@@ -369,6 +372,7 @@ export class JobModel {
         }
 
         const sent = first(await this.db('jobs').whereNotNull('applied_on')
+            .whereNull('duplicate_of')
             .count('* as applied')
             .select(this.db.raw(
                 "count(*) FILTER (WHERE status IN ('interview', 'offer'))"
@@ -385,6 +389,7 @@ export class JobModel {
             ) AS week
             LEFT JOIN jobs
                 ON date_trunc('week', jobs.applied_on) = week
+                AND jobs.duplicate_of IS NULL
             GROUP BY week ORDER BY week
         `, [WEEKS]);
 
@@ -427,7 +432,7 @@ export class JobModel {
         return this.db<Job>('jobs').select(
             'id', 'title', 'company', 'company_site', 'client', 'status',
             'applied_on', 'follow_up_on'
-        ).orderBy('utc_updated_on', 'desc');
+        ).whereNull('duplicate_of').orderBy('utc_updated_on', 'desc');
     }
 
     async bestNew(company: string, limit: number): Promise<ReplyNext[]> {
@@ -481,6 +486,9 @@ export class JobModel {
         const [job] = await this.db('jobs').where({ id }).update({
             ...applied,
             ...changes,
+            ...changes.status && changes.status !== 'archived' && {
+                duplicate_of: null
+            },
             ...changes.status && {
                 utc_status_on: this.db.raw(
                     'CASE WHEN status = ? THEN utc_status_on ELSE now() END',
@@ -583,9 +591,10 @@ export class JobModel {
 
     async dropVersions(id?: string): Promise<string[]> {
         const sent = this.db<Job>('jobs').whereIn('status', [...APPLIED])
-            .select('title', 'company', 'client');
+            .select('id', 'title', 'company', 'client', 'url')
+            .orderBy('applied_on');
         const waiting = this.db<Job>('jobs').where({ status: 'new' })
-            .select('id', 'title', 'company', 'client');
+            .select('id', 'title', 'company', 'client', 'url');
         if (id) {
             sent.where({ id });
         } else {
@@ -594,16 +603,63 @@ export class JobModel {
                 .where({ kind: 'status' }).select('id'));
         }
         const applied = await sent;
-        const versions = (await waiting)
-            .filter(job => applied.some(other => isVersion(other, job)))
-            .map(job => job.id);
-        const dropped = await this.db('jobs').whereIn('id', versions)
-            .where({ status: 'new' }).update({
-                status: 'archived',
-                utc_status_on: this.db.fn.now(),
-                utc_updated_on: this.db.fn.now()
-            }).returning('id');
-        return dropped.map(job => job.id);
+        const dropped: string[] = [];
+        for (const job of await waiting) {
+            const original = applied.find(other => isVersion(other, job));
+            if (original) {
+                await this.setDuplicate(job.id, original.id);
+                dropped.push(job.id);
+            }
+        }
+        return dropped;
+    }
+
+    async setDuplicate(id: string, original: string): Promise<Job> {
+        await this.db('jobs').where({ duplicate_of: id })
+            .update({ duplicate_of: original });
+        const [job] = await this.db('jobs').where({ id }).update({
+            status: 'archived',
+            duplicate_of: original,
+            follow_up_on: null,
+            utc_status_on: this.db.fn.now(),
+            utc_updated_on: this.db.fn.now()
+        }).returning('*');
+        if (!job) {
+            throw new HttpError('notFound', 404);
+        }
+        return job;
+    }
+
+    async originalOf(job: Job): Promise<Applied | null> {
+        const original = job.duplicate_of && await this.db<Job>('jobs')
+            .where({ id: job.duplicate_of })
+            .first('id', 'title', 'status', 'applied_on');
+        return original || null;
+    }
+
+    async sameEmployer(job: Job): Promise<Applied[]> {
+        if (job.duplicate_of) {
+            return [];
+        }
+        const name = plainName(employerOf(job).name);
+        const isSent = !!job.applied_on;
+        const others = await this.db<Job>('jobs').whereNot({ id: job.id })
+            .whereNull('duplicate_of').where(some => {
+                void some.whereNotNull('applied_on');
+                if (!isSent) {
+                    void some.orWhereIn('status', ['new', 'saved']);
+                }
+            })
+            .select('id', 'title', 'company', 'company_site', 'client',
+                'url', 'status', 'applied_on')
+            .orderByRaw('applied_on NULLS LAST, utc_created_on');
+        const versions = others.filter(other => isVersion(other, job));
+        const rest = others.filter(other => !versions.includes(other)
+            && !!name && plainName(employerOf(other).name) === name);
+        return [...versions, ...rest].slice(0, SAME_EMPLOYER)
+            .map(({ id, title, status, applied_on }) => ({
+                id, title, status, applied_on
+            }));
     }
 
     async archiveOld(): Promise<number> {
@@ -807,6 +863,7 @@ export class JobModel {
             .orderBy('utc_updated_on', 'desc').limit(limit);
         const liked = await pick([...WAITING]);
         const dismissed = await pick(['archived']).where('score', '>=', 55)
+            .whereNull('duplicate_of')
             .whereNotIn('id', this.leftOverAge().select('id'));
         return {
             liked: liked.map(line),

@@ -70,6 +70,7 @@ export function JobRow({ job, others, selected, onSelect }: {
                 </span>
                 <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
                     {isDue(job) && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
+                    {job.duplicate_of && <Tag>{t('duplicate.tag')}</Tag>}
                     {closed && <Tag>{t('heats.closed')}</Tag>}
                     {!closed && !sent && job.heat === 'hot' && (
                         <Tag tone="action">

@@ -122,6 +122,7 @@ export interface Job extends JobInput {
     utc_last_seen_on: string | null;
     reposts: number;
     utc_closed_on: string | null;
+    duplicate_of: string | null;
     practice: Practice | null;
     utc_status_on: string;
     utc_scored_on: string | null;

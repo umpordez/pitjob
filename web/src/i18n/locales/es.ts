@@ -725,6 +725,7 @@ const es: Messages = {
             unfavorite: 'Quitaste de favoritos',
             closed: 'Marcaste el anuncio como inactivo',
             reopened: 'Marcaste el anuncio como activo de nuevo',
+            duplicate: 'Marcaste como duplicado',
             wrote: 'Mandaste escribir: {{text}}',
             researched: 'Investigaste la empresa',
             practice: 'Mandaste armar la práctica para SayK',
@@ -732,6 +733,15 @@ const es: Messages = {
             replied: 'Respondieron: {{kind}}',
             added: 'Agregaste a mano'
         }
+    },
+    duplicate: {
+        mark: 'Marcar como duplicado',
+        unmark: 'No es duplicado',
+        tag: 'Duplicado',
+        maybe: '¿Enviado 2 veces?',
+        which: 'Es el mismo empleo que',
+        of: 'Duplicado de: {{title}}',
+        marked: '{{title}}: duplicado'
     },
     pipeline: {
         title: 'Postulaciones',
@@ -761,6 +771,7 @@ const es: Messages = {
         nothing: 'No se encontró nada.',
         clear: 'Limpiar',
         filters: {
+            repeated: 'Repetidos',
             favorite: 'Favoritas',
             reminder: 'Con recordatorio',
             quiet: 'Sin respuesta',
