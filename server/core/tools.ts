@@ -32,6 +32,7 @@ export interface Tool {
     changes: boolean;
     adds?: boolean;
     goesOut?: boolean;
+    gives?: string;
     run(input: unknown, signal: AbortSignal): Promise<unknown>;
 }
 
@@ -448,6 +449,7 @@ export function makeTools(
                 + `\`pack\`. ${HAND_OVER} The file is also in the Apply `
                 + 'tab of the job, in pitjob.',
             changes: true,
+            gives: 'pack',
             input: z.object({ id, refresh: z.boolean().default(false) }),
             run: ({ id: one, refresh }, signal) =>
                 work.practice(one, refresh, signal).then(practice =>
@@ -466,6 +468,7 @@ export function makeTools(
                 + 'pitjob does not keep: give it to the person. '
                 + `${HAND_OVER} For the whole interview of one job, `
                 + 'practice_pack.',
+            gives: 'set',
             input: practiceSetInput,
             detail: ({ want }) => want.slice(0, 80),
             async run(input, signal) {

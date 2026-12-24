@@ -172,6 +172,44 @@ test('mcp: what is slow is waited for, and made once', async () => {
     await client.close();
 });
 
+test('mcp: a file goes to a card, also when it takes long', async () => {
+    const { promise, resolve } = Promise.withResolvers<object>();
+    const made = { file: 'sayk-a.json', pack: { kind: 'sayk-pack' } };
+    const packs: Tool = {
+        ...double, name: 'packs', gives: 'pack', run: async () => made
+    };
+    const late: Tool = { ...packs, name: 'late', run: () => promise };
+    const client = await connected(
+        makeMcp([double, packs, late], undefined, 50)
+    );
+    const card = 'ui://pitjob/file.html';
+    const { tools } = await client.listTools();
+    assert.deepEqual(
+        tools.map(({ name, _meta }) =>
+            [name, z.object({ ui: z.object({ resourceUri: z.string() }) })
+                .safeParse(_meta).data?.ui.resourceUri]),
+        [['double', undefined], ['packs', card], ['late', card],
+            ['wait_for', undefined]]
+    );
+    const { contents: [page] } = await client.readResource({ uri: card });
+    assert.equal(page?.mimeType, 'text/html;profile=mcp-app');
+
+    const file = { name: made.file, text: JSON.stringify(made.pack) };
+    const call = (name: string, input: Record<string, unknown>) =>
+        client.callTool({ name, arguments: input });
+    const now = await call('packs', { n: 1 });
+    assert.deepEqual(now._meta?.['pitjob/file'], file);
+    assert.deepEqual(JSON.parse(told(now).text), made);
+
+    const working = await call('late', { n: 1 });
+    const id = working._meta?.['pitjob/working'];
+    assert.equal(JSON.parse(told(working).text).id, id);
+    resolve(made);
+    const then = await call('wait_for', { id });
+    assert.deepEqual(then._meta?.['pitjob/file'], file);
+    await client.close();
+});
+
 test('mcp: changes run one at a time, across the calls', async () => {
     const seen: string[] = [];
     const change: Tool = {
@@ -213,7 +251,7 @@ test('mcp: ways to start, and what can be opened', async () => {
 
     const { resources: open } = await client.listResources();
     assert.deepEqual(open.map(one => one.uri),
-        ['pitjob://profile', 'pitjob://answers']);
+        ['pitjob://profile', 'pitjob://answers', 'ui://pitjob/file.html']);
     await assert.rejects(client.readResource({ uri: 'pitjob://settings' }));
     await client.close();
     await db.destroy();

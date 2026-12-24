@@ -7,6 +7,9 @@ import { z } from 'zod';
 import type { Starter } from '../../core/prompts.js';
 import { VERSION } from '../../core/root.js';
 import type { Tool } from '../../core/tools.js';
+import {
+    CARD, CARD_TYPE, cardPage, FILE_KEY, WORKING_KEY
+} from './card.js';
 
 const FRESH = { ttlMs: 300_000, cacheScope: 'public' } as const;
 const JSON_TYPE = 'application/json';
@@ -44,13 +47,42 @@ export interface Mcp {
 const says = (text: string, isError = false): CallToolResult =>
     ({ content: [{ type: 'text', text }], isError });
 
-const stillWorking = (id: string): CallToolResult => says(JSON.stringify({
-    status: 'working',
-    id,
-    next: `Not ready yet, and still being made. Call ${WAIT} with this id `
-        + 'now, in this same answer, and again until the result comes. Do not '
-        + 'start it over, and do not ask the person to come back later'
-}));
+const stillWorking = (id: string): CallToolResult => ({
+    ...says(JSON.stringify({
+        status: 'working',
+        id,
+        next: `Not ready yet, and still being made. Call ${WAIT} with this `
+            + 'id now, in this same answer, and again until the result '
+            + 'comes. Do not start it over, and do not ask the person to '
+            + 'come back later'
+    })),
+    _meta: { [WORKING_KEY]: id }
+});
+
+const ON_CARD = ' In ChatGPT, in Claude and in any app that shows cards, '
+    + 'pitjob puts a card in the conversation with this file, to download '
+    + 'or to copy. There the person already has it: do not write the JSON '
+    + 'and do not make a file, just say in a line or two what is in it and '
+    + 'that the card has it. Make the file only if they say that no card '
+    + 'shows, or that it does not work.';
+
+const SHOWS_CARD = {
+    ui: { resourceUri: CARD }, 'openai/outputTemplate': CARD
+};
+
+const named = z.looseObject({ file: z.string() });
+
+function given({ gives }: Tool, result: unknown): CallToolResult {
+    const said = says(JSON.stringify(result ?? null));
+    if (!gives) {
+        return said;
+    }
+    const { file: name, [gives]: content } = named.parse(result);
+    return {
+        ...said,
+        _meta: { [FILE_KEY]: { name, text: JSON.stringify(content) } }
+    };
+}
 
 async function within<T>(
     work: Promise<T>, time: number, signal?: AbortSignal
@@ -81,7 +113,7 @@ export function mcpOf(parts: Parts): Mcp {
             return tool.run(input, signal);
         };
         const work = (tool.changes ? turn.then(run) : run()).then(
-            result => says(JSON.stringify(result ?? null)),
+            result => given(tool, result),
             err => {
                 const text = explain(err);
                 console.error(`[mcp] ${tool.name}: ${text}`);
@@ -151,7 +183,8 @@ export function mcpOf(parts: Parts): Mcp {
         });
         for (const tool of tools) {
             mcp.registerTool(tool.name, {
-                description: tool.about,
+                description: tool.about + (tool.gives ? ON_CARD : ''),
+                ...tool.gives ? { _meta: SHOWS_CARD } : {},
                 inputSchema: tool.input as z.ZodType<object>,
                 annotations: {
                     readOnlyHint: !tool.changes,
@@ -179,6 +212,22 @@ export function mcpOf(parts: Parts): Mcp {
             }, async () => ({
                 contents: [{
                     uri, mimeType: JSON_TYPE, text: JSON.stringify(await read())
+                }]
+            }));
+        }
+        if (tools.some(tool => tool.gives)) {
+            mcp.registerResource('file-card', CARD, {
+                description: 'The card with a file to download or copy',
+                mimeType: CARD_TYPE
+            }, () => ({
+                contents: [{
+                    uri: CARD, mimeType: CARD_TYPE, text: cardPage(),
+                    _meta: {
+                        ui: {
+                            prefersBorder: true,
+                            permissions: { clipboardWrite: {} }
+                        }
+                    }
                 }]
             }));
         }
