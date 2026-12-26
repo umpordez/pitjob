@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.24.0 (2026-12-25)
+
+- pitjob runs without Node.js: each release on GitHub now has an
+  executable for Windows, Mac and Linux. Download, open the file and
+  run it. It still needs PostgreSQL, and helps you get it.
+
 ## 0.23.0 (2026-12-24)
 
 - In ChatGPT, Claude and other AI apps that show cards, a practice for

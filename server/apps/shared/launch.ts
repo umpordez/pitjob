@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
+import { SCRIPT } from '../../core/root.js';
 
 const AGAIN = 5000;
 
@@ -10,7 +11,7 @@ export interface App {
 }
 
 export const nodeArgs = (args: string[]): string[] =>
-    [...process.execArgv, ...process.argv.slice(1, 2), ...args];
+    [...process.execArgv, ...SCRIPT, ...args];
 
 export async function launch(
     main: string[], others: App[], env: NodeJS.ProcessEnv

@@ -11,7 +11,7 @@ import { Jobhunter } from '../../core/jobhunter.js';
 import { HuntModel } from '../../core/models/hunts.js';
 import { isFilled } from '../../core/models/profile.js';
 import type { StoredSettings } from '../../core/models/settings.js';
-import { ROOT, VERSION } from '../../core/root.js';
+import { HOW_TO_UPDATE, ROOT, VERSION } from '../../core/root.js';
 import type { Profile } from '../../../shared/profile.js';
 import { isRefused } from './database-setup.js';
 import { first } from '../../core/util.js';
@@ -161,7 +161,7 @@ async function migrationsCheck(db: Knex): Promise<Check> {
         return {
             name, state: 'fail',
             text: 'made by a newer pitjob than this one',
-            fix: 'Update: npx pitjob@latest, or npm install -g pitjob'
+            fix: HOW_TO_UPDATE
         };
     }
     return waiting
@@ -219,7 +219,7 @@ async function versionCheck(isOffline: boolean): Promise<Check> {
         ? {
             name: 'pitjob', state: 'warn',
             text: `${VERSION}, and ${latest} is out`,
-            fix: 'Update: npx pitjob@latest, or npm install -g pitjob'
+            fix: HOW_TO_UPDATE
         }
         : {
             name: 'pitjob', state: 'ok',

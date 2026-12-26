@@ -117,6 +117,10 @@ export default [
         }
     },
     {
+        files: ['misc/executable/launcher.cjs'],
+        rules: { '@typescript-eslint/no-require-imports': 'off' }
+    },
+    {
         files: ['web/src/components/ui/**/*.{ts,tsx}'],
         rules: {
             '@stylistic/indent': 'off',

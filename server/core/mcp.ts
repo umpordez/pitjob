@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SCRIPT } from './root.js';
 
 const health = z.object({ database: z.string() });
 
@@ -15,7 +16,7 @@ export function mcpCommand(
     return {
         command: process.execPath,
         args: [
-            ...process.execArgv.map(whole), ...process.argv.slice(1, 2), 'mcp',
+            ...process.execArgv.map(whole), ...SCRIPT, 'mcp',
             ...database ? ['--db', database] : []
         ]
     };

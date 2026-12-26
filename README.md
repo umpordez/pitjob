@@ -14,7 +14,8 @@ one place. It runs on your computer. No account, no tracking.
 
 ## How to use
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. Then, in the
+You need [Node.js](https://nodejs.org) 22.12 or newer, or
+[the executable](#without-nodejs), which has it inside. Then, in the
 terminal:
 
 ```bash
@@ -39,6 +40,33 @@ Next time, run the same command and it opens where you left off.
 
 If something breaks, `npx pitjob doctor` checks each part and says how
 to fix it.
+
+### Without Node.js
+
+Each release has an executable, with everything inside but
+PostgreSQL:
+
+| System | File |
+|---|---|
+| Windows | [pitjob-windows-x64.zip](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-windows-x64.zip) |
+| Mac with an Apple chip | [pitjob-macos-arm64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-arm64.tar.gz) |
+| Mac with an Intel chip | [pitjob-macos-x64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-x64.tar.gz) |
+| Linux, Intel or AMD | [pitjob-linux-x64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-linux-x64.tar.gz) |
+| Linux, ARM | [pitjob-linux-arm64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-linux-arm64.tar.gz) |
+
+The executables are not signed, so the system does not know who made
+them. On Windows, "More info" and "Run anyway". On a Mac, get it by the
+terminal, which does not ask:
+
+```bash
+curl -L https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-arm64.tar.gz | tar xz
+./pitjob
+```
+
+A small Linux may lack one library, and says `libatomic.so.1`:
+`sudo apt install libatomic1`.
+
+To update, download it again. What you have saved is not in it.
 
 ## What it does for you
 

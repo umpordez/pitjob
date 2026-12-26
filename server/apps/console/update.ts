@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { fileFor } from '../../core/config.js';
 import { env } from '../../core/env.js';
-import { VERSION } from '../../core/root.js';
+import { HOW_TO_UPDATE, VERSION } from '../../core/root.js';
 
 const REGISTRY = 'https://registry.npmjs.org/pitjob/latest';
 const EVERY = 24 * 60 * 60 * 1000;
@@ -61,6 +61,6 @@ export function updateNotice(): string | null {
     }
     return isNewer(known.latest, VERSION)
         ? `pitjob ${known.latest} is out, this is ${VERSION}. `
-            + 'npx pitjob@latest, or npm install -g pitjob'
+            + HOW_TO_UPDATE
         : null;
 }
