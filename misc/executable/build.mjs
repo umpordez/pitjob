@@ -95,5 +95,7 @@ const tar = isWindows
     ? path.join(process.env.SystemRoot, 'System32', 'tar.exe')
     : 'tar';
 run(tar, [isWindows ? '-acf' : '-czf', archive, '-C', work, program]);
+const sum = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+fs.writeFileSync(`${archive}.sha256`, `${sum}  ${path.basename(archive)}\n`);
 fs.rmSync(work, { recursive: true });
 console.log(archive);

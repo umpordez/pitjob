@@ -47,6 +47,8 @@ jobs:
           - ubuntu-24.04-arm
           - windows-latest
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
@@ -76,27 +78,15 @@ jobs:
           ./pitjob doctor --json > doctor.json || true
           cat doctor.json
           grep -q '"checks"' doctor.json
+      - name: Send it to the release
+        if: env.TAG
+        run: gh release upload "$TAG" executables/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - uses: actions/upload-artifact@v7
+        if: ${{ !env.TAG }}
         with:
           name: executable-${{ matrix.os }}
           path: executables/*
           if-no-files-found: error
-
-  publish:
-    needs: build
-    if: github.event.release.tag_name || inputs.tag
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: executable-*
-          path: executables
-          merge-multiple: true
-      - run: sha256sum -- * > SHA256SUMS.txt
-        working-directory: executables
-      - run: gh release upload "$TAG" executables/* --clobber
