@@ -117,7 +117,7 @@ export default [
         }
     },
     {
-        files: ['misc/executable/launcher.cjs'],
+        files: ['bin/launcher.cjs'],
         rules: { '@typescript-eslint/no-require-imports': 'off' }
     },
     {

@@ -46,3 +46,4 @@ node_modules
 .idea/
 .claude/settings.local.json
 .claude/worktrees/
+executables/

@@ -3,6 +3,10 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.24.1 (2026-12-25)
+
+- The executables are made in a simpler way. They work the same.
+
 ## 0.24.0 (2026-12-25)
 
 - pitjob runs without Node.js: each release on GitHub now has an
