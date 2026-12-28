@@ -71,6 +71,28 @@ export const realworkfromanywhere: Source = {
     ))
 };
 
+export function parseNorte(xml: string): FoundJob[] {
+    return parse(xml, false).map(job => {
+        const at = job.title.lastIndexOf(' · ');
+        const [, places = ''] = /^([^.]{2,200})\.\s/.exec(job.description) ?? [];
+        return {
+            ...job,
+            title: at < 0 ? job.title : job.title.slice(0, at).trim(),
+            company: at < 0 ? job.company : job.title.slice(at + 3).trim(),
+            location: ['Remote', places].filter(Boolean).join(', ')
+        };
+    });
+}
+
+export const norteremoto: Source = {
+    id: 'norteremoto',
+    label: 'Norte Remoto (open to Latin America)',
+    url: 'https://norteremoto.app',
+    find: async (_profile, signal) => unique(parseNorte(
+        await getText('https://norteremoto.app/en/jobs/rss.xml', signal)
+    ))
+};
+
 const feed = (
     id: string, label: string, url: string, rss: string
 ): Source => ({

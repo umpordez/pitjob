@@ -1,4 +1,5 @@
 import { braintrust } from './braintrust.js';
+import { fourdayweek } from './fourdayweek.js';
 import { freehire } from './freehire.js';
 import { getonbrd } from './getonbrd.js';
 import { github } from './github.js';
@@ -11,7 +12,9 @@ import { remotefirstjobs } from './remotefirstjobs.js';
 import { remotejobs } from './remotejobs.js';
 import { remoteok } from './remoteok.js';
 import { remotive } from './remotive.js';
-import { FEEDS, realworkfromanywhere, weworkremotely } from './rss.js';
+import {
+    FEEDS, norteremoto, realworkfromanywhere, weworkremotely
+} from './rss.js';
 import type { Source } from './types.js';
 import { workable } from './workable.js';
 import { workingnomads } from './workingnomads.js';
@@ -29,6 +32,8 @@ export const SOURCES: Source[] = [
     getonbrd,
     freehire,
     workable,
+    norteremoto,
+    fourdayweek,
     remotejobs,
     remotefirstjobs,
     braintrust,

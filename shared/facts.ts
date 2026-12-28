@@ -251,7 +251,7 @@ const BOARD_HOSTS = hosts([
     'ziprecruiter.com', 'builtin.com', 'programathor.com.br',
     'remotar.com.br', 'trampos.co', 'remoteyeah.com', 'cryptojobslist.com',
     'remotefirstjobs.com', 'cryptocurrencyjobs.co', 'usebraintrust.com',
-    'freehire.me'
+    'freehire.me', 'norteremoto.app', '4dayweek.io'
 ]);
 const PAID_HOSTS = hosts(['hiddenjobs.dev', 'flexjobs.com']);
 

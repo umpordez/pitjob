@@ -14,6 +14,7 @@ import {
     parseTeamtailor,
     parseWorkable
 } from '../server/core/sources/boards.js';
+import * as fourdayweek from '../server/core/sources/fourdayweek.js';
 import * as freehire from '../server/core/sources/freehire.js';
 import { fits, queries, relevance } from '../server/core/sources/fits.js';
 import { countryCode } from '../shared/country.js';
@@ -368,6 +369,44 @@ test('real work from anywhere: "Title at Company"', () => {
     assert.equal(found.company, 'MEYA HOLDINGS LTD');
     assert.equal(found.description, 'We are looking.\n\n- One');
     assert.equal(found.posted_on, '2026-11-24');
+});
+
+test('norte remoto: "Title · Company", and the countries in the text', () => {
+    const [found] = rss.parseNorte(`<rss><channel><item>
+      <title>AI Engineer - Agents &amp; Automation · Acme</title>
+      <link>https://norteremoto.app/en/job/acme-ai-1/</link>
+      <guid>https://norteremoto.app/en/job/acme-ai-1/</guid>
+      <pubDate>Fri, 25 Dec 2026 23:08:05 GMT</pubDate>
+      <description>Argentina, Brazil. About us. We build agents</description>
+    </item></channel></rss>`);
+    assert.equal(found.title, 'AI Engineer - Agents & Automation');
+    assert.equal(found.company, 'Acme');
+    assert.equal(found.location, 'Remote, Argentina, Brazil');
+    assert.equal(found.description, 'Argentina, Brazil. About us. We build agents');
+    assert.equal(found.posted_on, '2026-12-25');
+});
+
+test('4 day week: pay in cents, and only the remote places', () => {
+    const [found, ...rest] = fourdayweek.parse({
+        data: [{
+            id: 'a1', title: 'Senior Software Engineer',
+            url: 'https://4dayweek.io/job/a1', description: 'Node.js',
+            locations: [
+                { country: 'Brazil', work_arrangement: 'remote' },
+                { country: 'Brazil', work_arrangement: 'remote' },
+                { country: 'Canada', work_arrangement: 'onsite' }
+            ],
+            salary_min: 10000000, salary_max: 12000000,
+            salary_currency: 'USD', salary_period: 'year',
+            posted_at: '2026-12-22T16:11:45Z',
+            company: { name: 'Acme', website: 'https://acme.com' }
+        }, { id: 'broken' }]
+    });
+    assert.equal(rest.length, 0);
+    assert.equal(found.location, 'Remote, Brazil');
+    assert.equal(found.salary, 'USD 100,000 - 120,000 / year');
+    assert.equal(found.company_site, 'https://acme.com');
+    assert.equal(found.posted_on, '2026-12-22');
 });
 
 test('working nomads', () => {
