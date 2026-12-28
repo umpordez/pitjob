@@ -309,9 +309,10 @@ no jobhunter up, start one in the background, which logs to
 
 A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then,
 in `server/`, `npm version <number> --no-git-tag-version` and a commit
-that is only the number. `npm publish`, also in `server/`, runs
-typecheck, lint and the tests first, and builds `dist/`; the package
-carries `bin`, `dist`, `migrations` and the texts of the prompts.
+that is only the number. `npm run release`, in the root, publishes
+`server/`: it runs typecheck, lint and the tests first, and builds
+`dist/`. The package carries `bin`, `dist`, `migrations` and the texts
+of the prompts. The `package.json` of the root is only for this.
 
 Then push, and `gh release create v<number>` with the lines of the
 changelog. That starts the `executables` workflow, which builds one for
