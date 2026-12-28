@@ -596,6 +596,25 @@ test('a client counts only when the posting names it', async () => {
     await call('DELETE', `jobs/${data.job.id}`);
 });
 
+test('a page that sends to a paid site counts as one', async () => {
+    const jobs = new JobModel(db);
+    const pages = [
+        ['resold', 'Country Peru\n\nJobleads Aggregator\n\nApply'],
+        ['named', 'We sell software to JobLeads and others.']
+    ].map(([name, description = '']) => ({
+        ...FOUND, external_id: `https://freehire.me/jobs/${name}`,
+        url: `https://freehire.me/jobs/${name}`, title: `Engineer ${name}`,
+        company: `Co ${name}`, description
+    }));
+    await jobs.addFound('web', pages);
+    const paid = await jobs.paid();
+    assert.deepEqual(paid.map(({ url }) => url), [pages[0]?.url]);
+    for (const { url } of pages) {
+        const job = await jobs.atUrl(url);
+        await call('DELETE', `jobs/${job?.id}`);
+    }
+});
+
 test('a job on a paid site moves to its original', async () => {
     const jobs = new JobModel(db);
     const url = 'https://hiddenjobs.dev/company/paidco/jobs/engineer-1/';

@@ -1090,11 +1090,15 @@ export class JobModel {
     }
 
     async paid(): Promise<PaidJob[]> {
-        const jobs = await this.db<Job>('jobs')
-            .select('id', 'title', 'company', 'url', 'status')
+        const jobs: (PaidJob & { is_resold: boolean })[] = await this.db('jobs')
+            .select('id', 'title', 'company', 'url', 'status', this.db.raw(
+                '(via ~* ? OR description ~* ?) AS is_resold',
+                ['^jobleads', '\\mjobleads\\s+aggregator\\M']
+            ))
             .whereIn('status', ['new', 'saved']).whereNull('utc_closed_on')
             .orderByRaw('score DESC NULLS LAST, id');
-        return jobs.filter(({ url }) => isPaid(url));
+        return jobs.filter(job => job.is_resold || isPaid(job.url))
+            .map(({ is_resold: _, ...job }) => job);
     }
 
     async atUrl(url: string): Promise<Job | null> {

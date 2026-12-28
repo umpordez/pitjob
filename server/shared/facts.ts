@@ -253,7 +253,9 @@ const BOARD_HOSTS = hosts([
     'remotefirstjobs.com', 'cryptocurrencyjobs.co', 'usebraintrust.com',
     'freehire.me', 'norteremoto.app', '4dayweek.io'
 ]);
-const PAID_HOSTS = hosts(['hiddenjobs.dev', 'flexjobs.com']);
+const PAID_HOSTS = hosts([
+    'hiddenjobs.dev', 'flexjobs.com', 'jobleads.com', 'jobleads.io'
+]);
 
 export function linkTo(url: string): { host: string; kind: LinkKind } | null {
     if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) {

@@ -121,6 +121,7 @@ test('paid sites: known, and the names to look the company up by', () => {
     const url = 'https://hiddenjobs.dev/company/acme-hq/jobs/engineer-1/';
     assert.equal(isPaid(url), true);
     assert.equal(isPaid('https://www.flexjobs.com/jobs/1'), true);
+    assert.equal(isPaid('https://www.jobleads.com/us/job/1'), true);
     assert.equal(isPaid('https://jobs.ashbyhq.com/acme/1'), false);
     assert.equal(isPaid(''), false);
     assert.deepEqual(namesOf({
