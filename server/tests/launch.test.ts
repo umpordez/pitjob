@@ -28,8 +28,7 @@ test('pitjob starts both apps, shows both and stops both', async t => {
     const site = await freePort();
     const jobhunter = await freePort();
     const child = spawn(process.execPath, [
-        '--import', 'tsx', 'server/cli.ts', '--no-open',
-        '--port', String(site),
+        '--import', 'tsx', 'cli.ts', '--no-open', '--port', String(site),
         '--db', DATABASE
     ], {
         stdio: ['ignore', 'pipe', 'pipe'],

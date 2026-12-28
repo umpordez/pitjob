@@ -14,10 +14,12 @@ function newest(folder: string): number {
 }
 
 export function currentBuild(): string {
-    const code = path.join(import.meta.dirname, '..');
+    const folders = import.meta.filename.endsWith('.ts')
+        ? ['apps', 'core', 'shared', 'migrations']
+        : ['migrations'];
     const at = Math.max(
-        ...['apps', 'core', 'shared'].map(name => newest(path.join(code, name))),
-        newest(path.join(ROOT, 'migrations'))
+        fs.statSync(import.meta.filename).mtimeMs,
+        ...folders.map(name => newest(path.join(ROOT, name)))
     );
     return `${VERSION}-${Math.round(at)}`;
 }

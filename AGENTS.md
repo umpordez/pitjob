@@ -12,8 +12,9 @@ login and no accounts. Don't add them unless asked.
 
 ## Commands
 
-The `package.json` of the root is the one npm publishes, with the code
-of `server/`. `ui/web/` has its own. `./install.sh` installs both and
+`server/` and `ui/web/` each have a `package.json` with what they use.
+The one in the root has no dependencies: it is what npm publishes, and
+its commands call the other two. `./install.sh` installs both and
 `./dev.sh` starts everything. The rest runs in the root:
 
 ```bash
@@ -229,9 +230,11 @@ in i18n.
 - Nothing here is about one person or one country: who is looking, from
   where and for what comes from the profile, in the database.
 - What the UI imports goes in `ui/web/package.json`: Vite bundles it.
-  The `package.json` of the root is the package people install, so its
-  `dependencies` have only what runs there. `vite` is in both, and has
-  to be the same version: `npm run dev` serves the UI with it.
+  What the server imports goes in `server/package.json`, and the build
+  puts it inside `dist/cli.js`. The root gets no dependencies. A package
+  that reads its own files from disk does not survive that: run the
+  built one. `vite` is in both, and has to be the same version:
+  `npm run dev` serves the UI with it.
 - `server/` and `ui/web/` never import each other, not even a type.
   The exception is `server/shared/`, for what both need: it imports
   only its own files and zod, and the UI reads it as `@shared/`. Lint

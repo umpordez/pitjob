@@ -5,6 +5,8 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## 0.25.1 (2026-12-28)
 
+- It installs faster: pitjob is now one package, with all it needs
+  inside.
 - The code is in new folders, and the texts the AI gets are one file
   each. pitjob works the same.
 - The README has new pictures.

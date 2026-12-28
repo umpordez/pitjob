@@ -24,7 +24,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci --prefix ui/web
-      - run: npm ci
+      - run: npm ci --prefix server
       - run: node server/bin/build.mjs
       - run: executables/pitjob --version
       - if: github.event_name == 'release'

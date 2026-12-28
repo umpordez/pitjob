@@ -270,8 +270,9 @@ restart and the search goes on. A database has one jobhunter at a
 time. `pitjob mcp` migrates nothing.
 
 ```
-package.json            the package that npm publishes: server/, with the
-                        UI built inside
+package.json            what npm publishes, and the commands of both parts
+server/package.json     what the server uses
+server/vite.config.ts   puts the server and all it uses in one file
 server/bin/pitjob.cjs   what npm runs: checks Node, opens cli.ts
 server/cli.ts           commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
@@ -293,7 +294,7 @@ server/shared/          types, constants and zod of both sides
 server/migrations/      NNNN-x.sql, run once each, in name order, on
                         start
 server/tests/           node:test, with PostgreSQL
-ui/web/                 the UI, a package of its own
+ui/web/                 the UI, with its own package.json
 ui/web/src/             app.tsx, pages/, hooks/use-*.ts, components/
 ui/web/src/i18n/locales/  every text of the UI
 ```
@@ -310,8 +311,10 @@ no jobhunter up, start one in the background, which logs to
 A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
 `npm version <number> --no-git-tag-version` and a commit that is only
 the number. `npm publish` runs typecheck, lint and the tests first, and
-builds `server/dist/`. The package carries, of `server/`, `bin`, `dist`,
-`migrations` and the texts of the prompts.
+builds `server/dist/`: the server in one file, with the packages it uses
+and their licenses, and the UI. So who installs pitjob downloads one
+package. It carries, of `server/`, `bin`, `dist`, `migrations` and the
+texts of the prompts.
 
 Then push, and `gh release create v<number>` with the lines of the
 changelog. That starts the `executables` workflow, which builds one for
