@@ -7,7 +7,7 @@ while (!fs.existsSync(path.join(root, 'package.json'))) {
     root = path.dirname(root);
 }
 
-export const ROOT = root;
+export const ROOT = path.join(root, 'server');
 
 export const SCRIPT = isSea() ? [] : process.argv.slice(1, 2);
 

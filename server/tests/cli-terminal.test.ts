@@ -110,7 +110,7 @@ test('the oldest Node is the same everywhere it is written', () => {
     const read = (file: string) =>
         fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.equal(
-        JSON.parse(read('package.json')).engines.node, `>=${NODE.join('.')}.0`
+        JSON.parse(read('../package.json')).engines.node, `>=${NODE.join('.')}.0`
     );
     assert.ok(read('bin/pitjob.cjs')
         .includes(`var NODE = [${NODE.join(', ')}];`));

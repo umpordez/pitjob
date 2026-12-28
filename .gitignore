@@ -47,5 +47,3 @@ node_modules
 .claude/settings.local.json
 .claude/worktrees/
 executables/
-server/README.md
-server/LICENSE

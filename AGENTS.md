@@ -12,14 +12,14 @@ login and no accounts. Don't add them unless asked.
 
 ## Commands
 
-`server/` and `ui/web/` are two packages, each with its `package.json`.
-`./install.sh` installs both and `./dev.sh` starts everything. The rest
-runs in `server/`:
+The `package.json` of the root is the one npm publishes, with the code
+of `server/`. `ui/web/` has its own. `./install.sh` installs both and
+`./dev.sh` starts everything. The rest runs in the root:
 
 ```bash
 npm run dev         # port 5858, reloads server and UI
 npm run check       # before finishing: types, lint and tests, of both
-npm run build       # dist/, what the installed command runs
+npm run build       # server/dist/, what the installed command runs
 ```
 
 `npm test` needs PostgreSQL, and uses `pitjob_test`. No test calls an AI
@@ -229,7 +229,7 @@ in i18n.
 - Nothing here is about one person or one country: who is looking, from
   where and for what comes from the profile, in the database.
 - What the UI imports goes in `ui/web/package.json`: Vite bundles it.
-  `server/package.json` is the package people install, so its
+  The `package.json` of the root is the package people install, so its
   `dependencies` have only what runs there. `vite` is in both, and has
   to be the same version: `npm run dev` serves the UI with it.
 - `server/` and `ui/web/` never import each other, not even a type.

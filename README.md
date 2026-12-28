@@ -245,7 +245,7 @@ git clone https://github.com/umpordez/pitjob.git
 cd pitjob
 ./install.sh                    # server and ui/web, and builds them
 ./dev.sh                        # reloads server and UI
-cd server && npm run check      # before a pull request
+npm run check                   # before a pull request
 ```
 
 TypeScript from end to end: Express and Knex on the server, React and
@@ -270,7 +270,8 @@ restart and the search goes on. A database has one jobhunter at a
 time. `pitjob mcp` migrates nothing.
 
 ```
-server/                 the package that npm publishes
+package.json            the package that npm publishes: server/, with the
+                        UI built inside
 server/bin/pitjob.cjs   what npm runs: checks Node, opens cli.ts
 server/cli.ts           commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
@@ -299,20 +300,18 @@ ui/web/src/i18n/locales/  every text of the UI
 
 `pitjob` is a launcher (`server/apps/shared/launch.ts`): each app is a
 process of its own that writes to the terminal, and one that dies is
-started again. In `server/`, `npm run dev:site` and
-`npm run dev:jobhunter` run each one apart, and a change in the code
-then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with
+started again. `npm run dev:site` and `npm run dev:jobhunter` run each
+one apart, and a change in the code then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with
 no jobhunter up, start one in the background, which logs to
 `~/.config/pitjob/jobhunter.log`.
 
 ### Releasing
 
-A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then,
-in `server/`, `npm version <number> --no-git-tag-version` and a commit
-that is only the number. `npm run release`, in the root, publishes
-`server/`: it runs typecheck, lint and the tests first, and builds
-`dist/`. The package carries `bin`, `dist`, `migrations` and the texts
-of the prompts. The `package.json` of the root is only for this.
+A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
+`npm version <number> --no-git-tag-version` and a commit that is only
+the number. `npm publish` runs typecheck, lint and the tests first, and
+builds `server/dist/`. The package carries, of `server/`, `bin`, `dist`,
+`migrations` and the texts of the prompts.
 
 Then push, and `gh release create v<number>` with the lines of the
 changelog. That starts the `executables` workflow, which builds one for

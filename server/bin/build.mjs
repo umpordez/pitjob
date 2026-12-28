@@ -14,7 +14,7 @@ import(pathToFileURL(process.argv[1]).href).catch(err => {
 const SYSTEMS = { darwin: 'macos', linux: 'linux', win32: 'windows' };
 const isWindows = process.platform === 'win32';
 
-const root = path.join(import.meta.dirname, '..');
+const root = path.join(import.meta.dirname, '../..');
 const out = path.join(root, 'executables');
 const { name, version, bin } = JSON.parse(
     fs.readFileSync(path.join(root, 'package.json'), 'utf8')
