@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { Locale } from '../../../shared/locales.js';
-import type { Profile } from '../../../shared/profile.js';
-import { REPLY_KINDS } from '../../../shared/replies.js';
+import type { Locale } from '../../shared/locales.js';
+import type { Profile } from '../../shared/profile.js';
+import { REPLY_KINDS } from '../../shared/replies.js';
 import { fill } from './fill.js';
 import {
     languageOf, profileValues, sealed, today, type Asks

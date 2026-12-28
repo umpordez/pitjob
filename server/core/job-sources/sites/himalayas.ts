@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { countryCode, countryName } from '../../../../shared/country.js';
+import { countryCode, countryName } from '../../../shared/country.js';
 import { queries } from '../fits.js';
 import { getJson } from '../../web/http.js';
 import { pause, unique, valid, toDate, toSalary } from '../items.js';

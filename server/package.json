@@ -1,0 +1,76 @@
+{
+    "name": "pitjob",
+    "version": "0.25.0",
+    "description": "Reads the job sites for you, an AI scores each job against your resume, and you track it all in one place. Runs on your computer.",
+    "keywords": [
+        "job-search",
+        "jobs",
+        "remote-jobs",
+        "resume",
+        "cover-letter",
+        "application-tracker",
+        "ai",
+        "llm",
+        "claude",
+        "self-hosted",
+        "cli"
+    ],
+    "homepage": "https://github.com/umpordez/pitjob#readme",
+    "bugs": {
+        "url": "https://github.com/umpordez/pitjob/issues"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/umpordez/pitjob.git"
+    },
+    "type": "module",
+    "bin": {
+        "pitjob": "bin/pitjob.cjs"
+    },
+    "files": [
+        "bin/pitjob.cjs",
+        "core/prompts/texts",
+        "dist",
+        "migrations"
+    ],
+    "engines": {
+        "node": ">=22.12.0"
+    },
+    "scripts": {
+        "dev": "tsx watch --clear-screen=false cli.ts --dev --no-open",
+        "dev:site": "tsx watch --clear-screen=false cli.ts site --dev --no-open",
+        "dev:jobhunter": "tsx watch --clear-screen=false cli.ts jobhunter",
+        "build": "rm -rf dist && tsc && npm --prefix ../ui/web run build",
+        "start": "node bin/pitjob.cjs",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+        "prepare": "npm run build",
+        "prepublishOnly": "npm run check",
+        "check": "npm run typecheck && npm run lint && npm test && npm --prefix ../ui/web run check",
+        "prepack": "cp ../README.md ../LICENSE ."
+    },
+    "dependencies": {
+        "@anthropic-ai/sdk": "^1.21.0",
+        "@modelcontextprotocol/node": "^2.1.3",
+        "@modelcontextprotocol/server": "^2.6.0",
+        "express": "^5.3.0",
+        "knex": "^3.3.0",
+        "open": "^11.0.0",
+        "pg": "^8.23.1",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@modelcontextprotocol/client": "^2.6.0",
+        "@stylistic/eslint-plugin": "^6.1.0",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.12",
+        "@types/pg": "^8.23.1",
+        "eslint": "^10.17.0",
+        "tsx": "^4.23.16",
+        "typescript": "~6.0.3",
+        "typescript-eslint": "^8.76.0",
+        "vite": "^8.4.4"
+    }
+}

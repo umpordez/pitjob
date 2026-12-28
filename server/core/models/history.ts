@@ -6,8 +6,8 @@ import {
     type HistoryGroup,
     type HistoryKind,
     type HistoryPage
-} from '../../../shared/history.js';
-import type { Job } from '../../../shared/jobs.js';
+} from '../../shared/history.js';
+import type { Job } from '../../shared/jobs.js';
 import { first } from '../util.js';
 
 const SAME_VISIT = 5 * 60 * 1000;

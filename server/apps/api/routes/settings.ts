@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { LOCALES } from '../../../../shared/locales.js';
-import { KEYED, PROVIDERS } from '../../../../shared/settings.js';
+import { LOCALES } from '../../../shared/locales.js';
+import { KEYED, PROVIDERS } from '../../../shared/settings.js';
 import { aiFor, defaultModel, modelsFor } from '../../../core/ai/index.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 import { findBoards } from '../../../core/job-sources/index.js';

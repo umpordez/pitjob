@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import type { About } from '../../shared/company.js';
+import type { About } from '../shared/company.js';
 import {
     APPLIED,
     type Draft,
@@ -9,19 +9,19 @@ import {
     type JobInput,
     type KitText,
     type Status
-} from '../../shared/jobs.js';
+} from '../shared/jobs.js';
 import type {
     Practice,
     PracticeSet,
     PracticeSetInput
-} from '../../shared/practice.js';
-import type { Profile, ProfileInput } from '../../shared/profile.js';
+} from '../shared/practice.js';
+import type { Profile, ProfileInput } from '../shared/profile.js';
 import {
     statusAfter,
     type ReplyFound,
     type ReplyInput,
     type ReplySaved
-} from '../../shared/replies.js';
+} from '../shared/replies.js';
 import { aiFor } from './ai/index.js';
 import { Companies } from './companies.js';
 import { HttpError } from './errors.js';

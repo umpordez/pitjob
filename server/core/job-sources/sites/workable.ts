@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Profile } from '../../../../shared/profile.js';
+import type { Profile } from '../../../shared/profile.js';
 import { queries } from '../fits.js';
 import { getJson } from '../../web/http.js';
 import { pause, unique, valid, toDate } from '../items.js';

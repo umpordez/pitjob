@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { ChatMessage, ChatStep } from '../../../../shared/chat.js';
-import type { Job } from '../../../../shared/jobs.js';
-import type { Profile } from '../../../../shared/profile.js';
+import type { ChatMessage, ChatStep } from '../../../shared/chat.js';
+import type { Job } from '../../../shared/jobs.js';
+import type { Profile } from '../../../shared/profile.js';
 import type { Ai } from '../../../core/ai/index.js';
 import { fill, sealed, today } from '../../../core/prompts/index.js';
 import {

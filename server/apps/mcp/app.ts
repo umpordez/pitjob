@@ -3,7 +3,7 @@ import { finished } from 'node:stream/promises';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { Knex } from 'knex';
 import { ZodError } from 'zod';
-import type { HuntInput } from '../../../shared/hunts.js';
+import type { HuntInput } from '../../shared/hunts.js';
 import { HttpError } from '../../core/errors.js';
 import { Jobhunter } from '../../core/jobhunter.js';
 import { SettingsModel } from '../../core/models/settings.js';

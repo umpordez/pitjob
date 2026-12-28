@@ -4,7 +4,7 @@ import type {
     HuntLine,
     HuntSource,
     HuntStatus
-} from '../../../shared/hunts.js';
+} from '../../shared/hunts.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
 

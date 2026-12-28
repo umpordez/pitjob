@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Rewrite } from '../../../shared/review.js';
+import type { Rewrite } from '../../shared/review.js';
 import { fill } from './fill.js';
 import type { Asks } from './parts.js';
 

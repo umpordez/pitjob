@@ -12,9 +12,13 @@ login and no accounts. Don't add them unless asked.
 
 ## Commands
 
+`server/` and `ui/web/` are two packages, each with its `package.json`.
+`./install.sh` installs both and `./dev.sh` starts everything. The rest
+runs in `server/`:
+
 ```bash
 npm run dev         # port 5858, reloads server and UI
-npm run typecheck && npm run lint && npm test   # before finishing
+npm run check       # before finishing: types, lint and tests, of both
 npm run build       # dist/, what the installed command runs
 ```
 
@@ -47,20 +51,20 @@ both apps on a change, and that stops a search: to keep one going, run
   functions in camelCase.
 - Every table has `id` (UUID), `utc_created_on`, `utc_updated_on`.
   Values go as parameters, never glued into the SQL.
-- A feature is one name in each layer: `shared/<name>.ts`,
+- A feature is one name in each layer: `server/shared/<name>.ts`,
   `server/core/models/<name>.ts`, `server/apps/api/routes/<name>.ts`,
-  `web/src/hooks/use-<name>.ts`, `web/src/pages/<name>.tsx`. A new one
-  with parts of its own gets a folder: `web/src/<feature>/`,
+  `ui/web/src/hooks/use-<name>.ts`, `ui/web/src/pages/<name>.tsx`. A new one
+  with parts of its own gets a folder: `ui/web/src/<feature>/`,
   `server/core/<feature>/`.
 - A name or a folder carries a file's constraints:
-  `web/src/components/ui/` is shadcn/ui as it came,
-  `web/src/i18n/locales/` has texts only and the default language
-  defines the keys, `tests/*.test.ts` runs in `node:test` and never
+  `ui/web/src/components/ui/` is shadcn/ui as it came,
+  `ui/web/src/i18n/locales/` has texts only and the default language
+  defines the keys, `server/tests/*.test.ts` runs in `node:test` and never
   ships.
 
 ## API
 
-JSON, always with `ok`. An error has a `code` from `shared/errors.ts`,
+JSON, always with `ok`. An error has a `code` from `server/shared/errors.ts`,
 which the UI translates (`errors.<code>`), and a `detail` in words.
 
 | Endpoint | Send | Get |
@@ -124,15 +128,16 @@ Only sites with a public API or feed: no login, no scraping.
    (`../types.ts`) and a pure `parse(data)`; check the data with zod
    and skip a bad item instead of failing.
 2. Add it to `SOURCES` in `server/core/job-sources/sites/index.ts`.
-3. A test in `tests/sources.test.ts` with a small sample of the real
+3. A test in `server/tests/sources.test.ts` with a small sample of the real
    answer.
 
 ### Change what the AI is told
 
-The words are in `prompts/`, one `.txt` for each thing the AI is asked,
-read again at every question: a change needs no restart and no build.
-What goes with each one is in `server/core/prompts/`: the zod shape of
-its answer, the values, if it searches the web. In a text:
+All of it is in `server/core/prompts/`. The words are in `texts/`, one
+`.txt` for each thing the AI is asked, read again at every question: a
+change needs no restart and no build. What goes with each one is in the
+`.ts` of its name: the zod shape of its answer, the values, if it
+searches the web. In a text:
 
 - `{{name}}` is a value, and one that is missing is an error.
 - `{{#name}}...{{/name}}` stays only when there is a value, and
@@ -140,7 +145,7 @@ its answer, the values, if it searches the web. In a text:
 - `{{shared/ai-wording}}` is the text of another file.
 
 A new prompt is a text, a file that returns the whole question, a line
-in `index.ts` and one in `tests/prompts.test.ts`. Keep the shapes to
+in `index.ts` and one in `server/tests/prompts.test.ts`. Keep the shapes to
 strings, numbers, booleans and lists: the same schema goes to three
 different AIs.
 
@@ -157,28 +162,30 @@ anything to a company.
 
 A file in `server/core/ai/engines/` returning an `Ai` (`../types.ts`), a
 case in `aiFor()` (`ai/index.ts`), the name in
-`PROVIDERS` (`shared/settings.ts`) and its texts under `settings` in i18n.
+`PROVIDERS` (`server/shared/settings.ts`) and its texts under `settings`
+in i18n.
 
 ### Add a field to jobs
 
-1. `migrations/NNNN-job-<field>.sql`, the next number, with the `ALTER TABLE`.
-2. The field in `JobInput` (`shared/jobs.ts`) and in `jobInput`
+1. `server/migrations/NNNN-job-<field>.sql`, the next number, with the
+   `ALTER TABLE`.
+2. The field in `JobInput` (`server/shared/jobs.ts`) and in `jobInput`
    (`server/apps/api/routes/jobs.ts`). A list is saved as JSON: see `tags` in
    `server/core/models/jobs.ts`.
-3. Where it shows: `web/src/components/job-detail.tsx`, and its label
+3. Where it shows: `ui/web/src/components/job-detail.tsx`, and its label
    in every language.
 
 ### Add a language
 
-1. Copy `web/src/i18n/locales/en.ts` and translate it. The type of `en`
-   makes `tsc` point at what is missing; `tests/i18n.test.ts` checks the
+1. Copy `ui/web/src/i18n/locales/en.ts` and translate it. The type of `en`
+   makes `tsc` point at what is missing; `server/tests/i18n.test.ts` checks the
    `{{blanks}}`.
-2. List it in `shared/locales.ts` and `web/src/i18n/locales/index.ts`.
+2. List it in `server/shared/locales.ts` and `ui/web/src/i18n/locales/index.ts`.
 
 ### Add a page
 
-1. `web/src/pages/<name>.tsx`, with a default export.
-2. A line in `PAGES` (`web/src/app.tsx`) and its name under `nav`, in
+1. `ui/web/src/pages/<name>.tsx`, with a default export.
+2. A line in `PAGES` (`ui/web/src/app.tsx`) and its name under `nav`, in
    every language.
 
 ## Rules
@@ -221,11 +228,14 @@ case in `aiFor()` (`ai/index.ts`), the name in
   what the AI writes about them comes in the language of the app.
 - Nothing here is about one person or one country: who is looking, from
   where and for what comes from the profile, in the database.
-- What the UI imports goes in `devDependencies`: Vite bundles it. Only
-  what `cli.ts` and `server/` import goes in `dependencies`.
-- `server/` (with `cli.ts`) and `web/` never import each other, not
-  even a type: what both need goes in `shared/`, which imports only
-  its own files and zod.
+- What the UI imports goes in `ui/web/package.json`: Vite bundles it.
+  `server/package.json` is the package people install, so its
+  `dependencies` have only what runs there. `vite` is in both, and has
+  to be the same version: `npm run dev` serves the UI with it.
+- `server/` and `ui/web/` never import each other, not even a type.
+  The exception is `server/shared/`, for what both need: it imports
+  only its own files and zod, and the UI reads it as `@shared/`. Lint
+  checks it.
 - An app in `server/apps/` never imports another app, only `core/` and
   `apps/shared/`; `core/` never imports an app; only `core/models/`
   has queries. Lint does not check these borders yet.

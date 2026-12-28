@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Knex } from 'knex';
-import type { Hunt } from '../../../shared/hunts.js';
+import type { Hunt } from '../../shared/hunts.js';
 import type { Jobhunter } from '../../core/jobhunter.js';
 import { HuntModel } from '../../core/models/hunts.js';
 import type { Status } from './status.js';

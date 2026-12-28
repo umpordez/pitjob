@@ -1,15 +1,15 @@
 import type { Knex } from 'knex';
 import { prettifyError, z, ZodError } from 'zod';
-import type { ErrorCode } from '../../shared/errors.js';
+import type { ErrorCode } from '../shared/errors.js';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '../../shared/facts.js';
+} from '../shared/facts.js';
 import {
     DRAFTS, ELIGIBLE, HEATS, KIT_TEXTS, REMOTE, SORTS, STATUSES, type Job
-} from '../../shared/jobs.js';
-import { SET_PARTS } from '../../shared/practice.js';
-import type { Profile } from '../../shared/profile.js';
-import { REPLY_KINDS } from '../../shared/replies.js';
+} from '../shared/jobs.js';
+import { SET_PARTS } from '../shared/practice.js';
+import type { Profile } from '../shared/profile.js';
+import { REPLY_KINDS } from '../shared/replies.js';
 import { aiFor, schemaOf } from './ai/index.js';
 import { HttpError } from './errors.js';
 import type { Jobhunter } from './jobhunter.js';

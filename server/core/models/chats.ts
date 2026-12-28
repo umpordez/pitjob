@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import type {
     Chat as ShownChat, ChatMessage, ChatStep
-} from '../../../shared/chat.js';
+} from '../../shared/chat.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
 

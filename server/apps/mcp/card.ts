@@ -1,4 +1,4 @@
-import type { Locale } from '../../../shared/locales.js';
+import type { Locale } from '../../shared/locales.js';
 
 export const CARD = 'ui://pitjob/file.html';
 export const CARD_TYPE = 'text/html;profile=mcp-app';

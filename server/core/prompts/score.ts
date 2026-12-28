@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { CONTRACTS, HIRERS, SENIORITIES } from '../../../shared/facts.js';
-import { ELIGIBLE, HAS, REMOTE, type Job } from '../../../shared/jobs.js';
-import type { Locale } from '../../../shared/locales.js';
-import type { Profile } from '../../../shared/profile.js';
+import { CONTRACTS, HIRERS, SENIORITIES } from '../../shared/facts.js';
+import { ELIGIBLE, HAS, REMOTE, type Job } from '../../shared/jobs.js';
+import type { Locale } from '../../shared/locales.js';
+import type { Profile } from '../../shared/profile.js';
 import { fill } from './fill.js';
 import {
     languageOf, postingText, profileValues, today, type Asks

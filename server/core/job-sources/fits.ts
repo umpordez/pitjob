@@ -1,4 +1,4 @@
-import type { Profile } from '../../../shared/profile.js';
+import type { Profile } from '../../shared/profile.js';
 import type { FoundJob } from './types.js';
 
 const MAX_AGE_DAYS = 45;

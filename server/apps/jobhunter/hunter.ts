@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
-import { boardOfLink } from '../../../shared/boards.js';
-import type { Hunt, HuntInput } from '../../../shared/hunts.js';
-import type { Profile } from '../../../shared/profile.js';
+import { boardOfLink } from '../../shared/boards.js';
+import type { Hunt, HuntInput } from '../../shared/hunts.js';
+import type { Profile } from '../../shared/profile.js';
 import { aiFor, type Ai } from '../../core/ai/index.js';
 import { Companies } from '../../core/companies.js';
 import { HttpError } from '../../core/errors.js';

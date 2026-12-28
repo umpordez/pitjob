@@ -4,7 +4,7 @@ import { ROOT } from '../root.js';
 
 export type Values = Record<string, string | number | boolean>;
 
-const TEXTS = path.join(ROOT, 'prompts');
+const TEXTS = path.join(ROOT, 'core/prompts/texts');
 const TAG_LINE = /^(\{\{[#^/]\w+\}\})(?:\n|$)/gm;
 const PART = /\{\{([\w-]+\/[\w-]+)\}\}/g;
 const SECTION = /\{\{([#^])(\w+)\}\}([\s\S]*?)\{\{\/\2\}\}/g;

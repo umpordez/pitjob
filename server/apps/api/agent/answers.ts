@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import type { ChatEvent } from '../../../../shared/chat.js';
+import type { ChatEvent } from '../../../shared/chat.js';
 import { HttpError } from '../../../core/errors.js';
 
 type Send = (event: ChatEvent) => void;

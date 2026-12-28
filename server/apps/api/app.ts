@@ -78,7 +78,7 @@ export async function startApi({ db, url, port, jobhunter, dev = false }: {
     if (dev) {
         const { createServer } = await import('vite');
         const vite = await createServer({
-            configFile: path.join(ROOT, 'web/vite.config.ts'),
+            configFile: path.join(ROOT, '../ui/web/vite.config.ts'),
             server: { middlewareMode: true, ws: { server } }
         });
         app.use(vite.middlewares);

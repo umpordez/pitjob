@@ -1,8 +1,8 @@
 import {
     employerOf, plainName, type Interview
-} from '../../shared/company.js';
-import { linkTo } from '../../shared/facts.js';
-import type { Job } from '../../shared/jobs.js';
+} from '../shared/company.js';
+import { linkTo } from '../shared/facts.js';
+import type { Job } from '../shared/jobs.js';
 import { readHtml } from './web/page.js';
 import { getText } from './web/http.js';
 

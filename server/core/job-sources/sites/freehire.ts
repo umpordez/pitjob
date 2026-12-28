@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { readBoard } from '../../../../shared/boards.js';
-import type { Profile } from '../../../../shared/profile.js';
+import { readBoard } from '../../../shared/boards.js';
+import type { Profile } from '../../../shared/profile.js';
 import { getJson } from '../../web/http.js';
 import { pause, unique, valid, toDate, toSalary } from '../items.js';
 import { toText } from '../../web/text.js';

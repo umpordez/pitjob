@@ -1,7 +1,7 @@
-import { plainName, employerOf } from '../../shared/company.js';
-import type { Job } from '../../shared/jobs.js';
-import { APPLIED } from '../../shared/jobs.js';
-import type { ReplyMatch } from '../../shared/replies.js';
+import { plainName, employerOf } from '../shared/company.js';
+import type { Job } from '../shared/jobs.js';
+import { APPLIED } from '../shared/jobs.js';
+import type { ReplyMatch } from '../shared/replies.js';
 
 export type Matchable = ReplyMatch & Pick<Job, 'company_site' | 'client'>;
 

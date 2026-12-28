@@ -1,6 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
-import type { Keyed } from '../../../../shared/settings.js';
+import type { Keyed } from '../../../shared/settings.js';
 import { HttpError } from '../../errors.js';
 import { first, withoutKey } from '../../util.js';
 import { deepseekSearch, tavily, type WebSearch } from '../web-search/apis.js';

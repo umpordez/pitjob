@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import type { Provider, SettingsChanges } from '../../../shared/settings.js';
+import type { Provider, SettingsChanges } from '../../shared/settings.js';
 import { hasClaudeCode, modelsFor } from '../../core/ai/index.js';
 import {
     SettingsModel, type StoredSettings

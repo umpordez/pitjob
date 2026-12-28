@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { KEYED, type Keyed, type Provider } from '../../../shared/settings.js';
+import { KEYED, type Keyed, type Provider } from '../../shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
 import { anthropic, DEFAULT_MODEL, fail } from './engines/anthropic.js';

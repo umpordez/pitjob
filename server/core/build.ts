@@ -4,6 +4,7 @@ import { ROOT, VERSION } from './root.js';
 
 function newest(folder: string): number {
     return Math.max(0, ...fs.readdirSync(folder, { withFileTypes: true })
+        .filter(entry => !entry.name.endsWith('.txt'))
         .map(entry => {
             const file = path.join(folder, entry.name);
             return entry.isDirectory()
@@ -13,10 +14,10 @@ function newest(folder: string): number {
 }
 
 export function currentBuild(): string {
-    const server = path.join(import.meta.dirname, '..');
-    const shared = path.join(server, '../shared');
+    const code = path.join(import.meta.dirname, '..');
     const at = Math.max(
-        newest(server), newest(shared), newest(path.join(ROOT, 'migrations'))
+        ...['apps', 'core', 'shared'].map(name => newest(path.join(code, name))),
+        newest(path.join(ROOT, 'migrations'))
     );
     return `${VERSION}-${Math.round(at)}`;
 }

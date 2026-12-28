@@ -1,14 +1,14 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { countryCode } from '../../../shared/country.js';
+import { countryCode } from '../../shared/country.js';
 import {
     areasIn,
     linkTo,
     skillsIn,
     type Known,
     type Region
-} from '../../../shared/facts.js';
-import type { Profile, ProfileInput } from '../../../shared/profile.js';
+} from '../../shared/facts.js';
+import type { Profile, ProfileInput } from '../../shared/profile.js';
 import { first } from '../util.js';
 
 const LISTS = ['titles', 'skills', 'terms', 'cases'] as const;

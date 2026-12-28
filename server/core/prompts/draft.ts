@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import type { Answer } from '../../../shared/answers.js';
-import type { About, Interview } from '../../../shared/company.js';
-import type { DraftInput, Job } from '../../../shared/jobs.js';
-import type { Locale } from '../../../shared/locales.js';
-import type { Profile } from '../../../shared/profile.js';
+import type { Answer } from '../../shared/answers.js';
+import type { About, Interview } from '../../shared/company.js';
+import type { DraftInput, Job } from '../../shared/jobs.js';
+import type { Locale } from '../../shared/locales.js';
+import type { Profile } from '../../shared/profile.js';
 import { fill } from './fill.js';
 import { interviewValues, listOf, type Asks } from './parts.js';
 

@@ -1,8 +1,8 @@
 import {
     BOARD_KINDS, boardOfLink, readBoard, readBoards, type BoardKind
-} from '../../../../shared/boards.js';
-import type { Profile } from '../../../../shared/profile.js';
-import type { BoardFound } from '../../../../shared/settings.js';
+} from '../../../shared/boards.js';
+import type { Profile } from '../../../shared/profile.js';
+import type { BoardFound } from '../../../shared/settings.js';
 import { getJson } from '../../web/http.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';

@@ -1,7 +1,7 @@
-import type { Hirer } from '../../shared/facts.js';
-import type { Eligible, Job, Verdict } from '../../shared/jobs.js';
-import type { Locale } from '../../shared/locales.js';
-import type { Profile } from '../../shared/profile.js';
+import type { Hirer } from '../shared/facts.js';
+import type { Eligible, Job, Verdict } from '../shared/jobs.js';
+import type { Locale } from '../shared/locales.js';
+import type { Profile } from '../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import type { JobModel } from './models/jobs.js';
 import { scorePrompt } from './prompts/index.js';

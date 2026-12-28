@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
-import type { McpInfo } from '../../../../shared/mcp.js';
+import type { McpInfo } from '../../../shared/mcp.js';
 import { readConfig } from '../../../core/config.js';
 import { env } from '../../../core/env.js';
 import type { Jobhunter } from '../../../core/jobhunter.js';

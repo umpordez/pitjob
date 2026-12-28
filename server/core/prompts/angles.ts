@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { About } from '../../../shared/company.js';
-import type { Job } from '../../../shared/jobs.js';
-import type { Locale } from '../../../shared/locales.js';
-import type { Profile } from '../../../shared/profile.js';
+import type { About } from '../../shared/company.js';
+import type { Job } from '../../shared/jobs.js';
+import type { Locale } from '../../shared/locales.js';
+import type { Profile } from '../../shared/profile.js';
 import { fill } from './fill.js';
 import {
     companyText, languageOf, postingText, profileValues, type Asks

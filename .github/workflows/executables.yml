@@ -18,11 +18,13 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: server
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: npm ci --prefix ../ui/web
       - run: npm ci
       - run: node bin/build.mjs
       - run: executables/pitjob --version

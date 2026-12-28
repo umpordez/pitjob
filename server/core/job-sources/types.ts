@@ -1,4 +1,4 @@
-import type { Profile } from '../../../shared/profile.js';
+import type { Profile } from '../../shared/profile.js';
 
 export interface FoundJob {
     external_id: string;

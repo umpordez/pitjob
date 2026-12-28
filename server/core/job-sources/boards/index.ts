@@ -1,4 +1,4 @@
-import type { BoardKind } from '../../../../shared/boards.js';
+import type { BoardKind } from '../../../shared/boards.js';
 import { ashby } from './ashby.js';
 import { breezy } from './breezy.js';
 import { gem } from './gem.js';

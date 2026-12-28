@@ -1,5 +1,5 @@
-import { isPaid } from '../../../shared/facts.js';
-import type { Profile } from '../../../shared/profile.js';
+import { isPaid } from '../../shared/facts.js';
+import type { Profile } from '../../shared/profile.js';
 import type { Ai } from '../../core/ai/index.js';
 import type { PaidJob } from '../../core/models/jobs.js';
 import { isPublic } from '../../core/web/page.js';

@@ -1,13 +1,13 @@
 import type { Knex } from 'knex';
-import { boardOfLink, readBoard } from '../../shared/boards.js';
-import { linkTo } from '../../shared/facts.js';
+import { boardOfLink, readBoard } from '../shared/boards.js';
+import { linkTo } from '../shared/facts.js';
 import {
     employerOf,
     plainName,
     type About,
     type Client
-} from '../../shared/company.js';
-import type { Job } from '../../shared/jobs.js';
+} from '../shared/company.js';
+import type { Job } from '../shared/jobs.js';
 import { aiFor } from './ai/index.js';
 import { HttpError } from './errors.js';
 import { CompanyModel } from './models/companies.js';

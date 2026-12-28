@@ -1,4 +1,4 @@
-<img src="web/public/favicon.svg" alt="" width="72">
+<img src="ui/web/public/favicon.svg" alt="" width="72">
 
 # pitjob
 
@@ -238,9 +238,9 @@ version.
 ```bash
 git clone https://github.com/umpordez/pitjob.git
 cd pitjob
-npm install                                     # builds it too
-npm run dev                                     # reloads server and UI
-npm run typecheck && npm run lint && npm test   # before a pull request
+./install.sh                    # server and ui/web, and builds them
+./dev.sh                        # reloads server and UI
+cd server && npm run check      # before a pull request
 ```
 
 TypeScript from end to end: Express and Knex on the server, React and
@@ -265,8 +265,9 @@ restart and the search goes on. A database has one jobhunter at a
 time. `pitjob mcp` migrates nothing.
 
 ```
-bin/pitjob.cjs          what npm runs: checks Node, opens cli.ts
-cli.ts                  commands, options, start up
+server/                 the package that npm publishes
+server/bin/pitjob.cjs   what npm runs: checks Node, opens cli.ts
+server/cli.ts           commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API
 server/apps/mcp/        the same tools, for the person's AI app; tunnel
@@ -280,29 +281,31 @@ server/core/ai/         index.ts picks the AI: engines/ has one file per
 server/core/job-sources/  where jobs come from: sites/ has one file per
                         job site, boards/ one per hiring system
 server/core/web/        reads pages: addresses, HTTP, text, postings
-server/core/prompts/    what goes with each prompt: values, answer shape
-prompts/                every text the AIs are told, one .txt each
-shared/                 types, constants and zod of both sides
-migrations/NNNN-x.sql   run once each, in name order, on start
-web/src/                app.tsx, pages/, hooks/use-*.ts, components/
-web/src/i18n/locales/   every text of the UI
-tests/                  node:test, with PostgreSQL
+server/core/prompts/    what the AIs are told: texts/ has the words, one
+                        .txt each, and the .ts their values and answers
+server/shared/          types, constants and zod of both sides
+server/migrations/      NNNN-x.sql, run once each, in name order, on
+                        start
+server/tests/           node:test, with PostgreSQL
+ui/web/                 the UI, a package of its own
+ui/web/src/             app.tsx, pages/, hooks/use-*.ts, components/
+ui/web/src/i18n/locales/  every text of the UI
 ```
 
 `pitjob` is a launcher (`server/apps/shared/launch.ts`): each app is a
 process of its own that writes to the terminal, and one that dies is
-started again. `npm run dev:site` and `npm run dev:jobhunter` run each
-one apart, and a change in the code then does not stop a search. Only
-`pitjob hunt` and `pitjob mcp`, with no jobhunter up, start one in the
+started again. In `server/`, `npm run dev:site` and
+`npm run dev:jobhunter` run each one apart, and a change in the code
+then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with no jobhunter up, start one in the
 background, which logs to `~/.config/pitjob/jobhunter.log`.
 
 ### Releasing
 
-A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
-`npm version <number> --no-git-tag-version` and a commit that is only
-the number. `npm publish` runs typecheck, lint and the tests first, and
+A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then,
+in `server/`, `npm version <number> --no-git-tag-version` and a commit
+that is only the number. `npm publish` runs typecheck, lint and the tests first, and
 builds `dist/`; the package carries `bin`, `dist`, `migrations` and
-`prompts`.
+the texts of the prompts.
 Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
 

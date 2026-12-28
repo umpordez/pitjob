@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { z } from 'zod';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '../../../../shared/facts.js';
+} from '../../../shared/facts.js';
 import {
     DRAFTS,
     ELIGIBLE,
@@ -14,7 +14,7 @@ import {
     REMOTE,
     SORTS,
     STATUSES
-} from '../../../../shared/jobs.js';
+} from '../../../shared/jobs.js';
 import { Companies } from '../../../core/companies.js';
 import { HttpError } from '../../../core/errors.js';
 import { interviewAt } from '../../../core/interviews.js';
