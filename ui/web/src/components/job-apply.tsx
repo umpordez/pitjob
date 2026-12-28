@@ -8,6 +8,7 @@ import { PracticeBlock } from '@/components/job-practice';
 import { Angles, HowToApply, ResearchButton } from '@/components/job-read';
 import { Section } from '@/components/page';
 import { TellSummary } from '@/components/tells';
+import { TextSize } from '@/components/text-size';
 import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +19,6 @@ import { useDraft, useSaveJob } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
-import { formatNumber } from '@/lib/utils';
 import type { Answer } from '@shared/answers';
 import { KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
 
@@ -27,8 +27,6 @@ export const MESSAGE_ID = 'kit-message';
 const FILTER_FROM = 7;
 
 const FORM_TEXTS = KIT_TEXTS.filter(kind => kind !== 'prep');
-
-const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 export function ApplyTab({ job, onApplied }: {
     job: Job;
@@ -207,7 +205,7 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
                             }
                         }}
                     />
-                    <Size text={text} />
+                    <TextSize text={text} />
                     {kind !== 'prep' && <TellSummary text={text} />}
                 </>
             )}
@@ -283,7 +281,7 @@ function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
                         className="text-base leading-relaxed"
                         onChange={e => setText(e.target.value)}
                     />
-                    <Size text={text} />
+                    <TextSize text={text} />
                     <TellSummary text={text} />
                 </>
             )}
@@ -330,17 +328,6 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
                 ))}
             </ul>
         </Section>
-    );
-}
-
-function Size({ text }: { text: string }) {
-    const { t } = useTranslation();
-    return (
-        <p className="text-xs tabular-nums text-muted-foreground">
-            {t('kit.words', { count: words(text) })}
-            {' · '}
-            {t('kit.chars', { chars: formatNumber(text.length) })}
-        </p>
     );
 }
 

@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ReadyText } from '@/components/ready-text';
 import { parseBlocks, parseInline, readLink, type List } from '@/lib/markdown';
 
 type Follow = () => void;
@@ -21,14 +22,7 @@ export const Markdown = memo(function Markdown({ text, onFollow }: {
                             </h3>
                         );
                     case 'code':
-                        return (
-                            <pre
-                                key={at}
-                                className="whitespace-pre-wrap rounded-md bg-accent p-3 font-sans"
-                            >
-                                {block.text}
-                            </pre>
-                        );
+                        return <ReadyText key={at} title={block.title} text={block.text} />;
                     default:
                         return (
                             <p key={at} className="whitespace-pre-line">

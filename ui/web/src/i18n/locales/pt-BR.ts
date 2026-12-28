@@ -37,6 +37,7 @@ const ptBR: Messages = {
         settings: 'Ajustes'
     },
     chat: {
+        readyText: 'Pronto para colar',
         unanswered: 'Essa pergunta ficou sem resposta.',
         again: 'Perguntar de novo',
         intro: 'Ele conhece todas as vagas daqui, seu perfil e suas respostas. Também avalia vagas, escreve candidaturas, muda status e começa uma busca.',

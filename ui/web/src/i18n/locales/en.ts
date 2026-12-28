@@ -35,6 +35,7 @@ export default {
         settings: 'Settings'
     },
     chat: {
+        readyText: 'Ready to paste',
         unanswered: 'This question got no answer.',
         again: 'Ask again',
         intro: 'It knows every job here, your profile and your answers. It can also score jobs, write applications, change statuses and start a search.',

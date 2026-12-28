@@ -16,7 +16,7 @@ import { useJob } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import type { Messages } from '@/i18n';
-import { plainText } from '@/lib/markdown';
+import { parseBlocks, plainText } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, ChatStep } from '@shared/chat';
 import type { ErrorCode } from '@shared/errors';
@@ -140,6 +140,7 @@ function Question({ text, ref }: {
 function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => void }) {
     const { t } = useTranslation();
     const copy = useCopy();
+    const hasText = parseBlocks(message.text).some(({ type }) => type === 'code');
     const changed = message.steps.filter(step => step.ok && step.changed).length;
     return (
         <div className="space-y-2">
@@ -164,15 +165,17 @@ function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => v
                 </details>
             ) : <By />}
             <Markdown text={message.text} onFollow={onFollow} />
-            <Button
-                size="sm"
-                variant="ghost"
-                className="-ml-2 h-7 px-2 text-muted-foreground"
-                onClick={() => void copy(plainText(message.text))}
-            >
-                <Copy />
-                {t('jobs.copy')}
-            </Button>
+            {!hasText && (
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    className="-ml-2 h-7 px-2 text-muted-foreground"
+                    onClick={() => void copy(plainText(message.text))}
+                >
+                    <Copy />
+                    {t('jobs.copy')}
+                </Button>
+            )}
         </div>
     );
 }

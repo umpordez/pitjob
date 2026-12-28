@@ -52,6 +52,7 @@ function prompt(
         skills: profile.skills.join(', '),
         wants: profile.wants,
         avoid: profile.avoid,
+        voice: profile.voice || 'plain and direct',
         cases: profile.cases.map(one => `- [${one.area}] ${one.title}`)
             .join('\n'),
         counts: JSON.stringify(counts),

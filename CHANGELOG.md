@@ -5,6 +5,10 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## 0.25.1 (2026-12-28)
 
+- In the chat, a text to paste (a letter, a message, the answer to a
+  form) comes in a card of its own, with a button that copies only it.
+  The assistant writes in the way your profile says you do, and after a
+  change it gives the whole text again.
 - It installs faster: pitjob is now one package, with all it needs
   inside.
 - The code is in new folders, and the texts the AI gets are one file

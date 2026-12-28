@@ -1,7 +1,7 @@
 export type Block =
     | { type: 'paragraph'; text: string }
     | { type: 'heading'; text: string }
-    | { type: 'code'; text: string }
+    | { type: 'code'; title: string; text: string }
     | List;
 
 export interface List {
@@ -19,13 +19,14 @@ export type Inline =
 
 const ITEM = /^(\s*)(?:[-*•]|(\d{1,3})[.)])\s+(.*)$/;
 const HEADING = /^#{1,6}\s+(.*)$/;
-const FENCE = /^\s*```/;
+const FENCE = /^(\s*)```[^\s`]*[ \t]*([^`]*)$/;
+const FENCE_END = /^\s*```\s*$/;
 
 export function parseBlocks(text: string): Block[] {
     const blocks: Block[] = [];
     let open: { indent: number; list: List }[] = [];
     let paragraph: string[] = [];
-    let code: string[] | null = null;
+    let code: { indent: number; title: string; lines: string[] } | null = null;
 
     const endParagraph = () => {
         if (paragraph.length) {
@@ -34,20 +35,30 @@ export function parseBlocks(text: string): Block[] {
         }
     };
 
+    const endCode = () => {
+        const inside = code?.lines.join('\n').trim();
+        if (code && inside) {
+            blocks.push({ type: 'code', title: code.title, text: inside });
+        }
+        code = null;
+    };
+
     for (const line of text.replace(/\r/g, '').split('\n')) {
-        if (FENCE.test(line)) {
-            if (code) {
-                blocks.push({ type: 'code', text: code.join('\n') });
-                code = null;
+        if (code) {
+            if (FENCE_END.test(line)) {
+                endCode();
             } else {
-                endParagraph();
-                open = [];
-                code = [];
+                const margin = line.length - line.trimStart().length;
+                code.lines.push(line.slice(Math.min(code.indent, margin)));
             }
             continue;
         }
-        if (code) {
-            code.push(line);
+        const fence = FENCE.exec(line);
+        if (fence) {
+            const [, spaces = '', title = ''] = fence;
+            endParagraph();
+            open = [];
+            code = { indent: spaces.length, title: title.trim(), lines: [] };
             continue;
         }
 
@@ -100,9 +111,7 @@ export function parseBlocks(text: string): Block[] {
             paragraph.push(line.trim());
         }
     }
-    if (code) {
-        blocks.push({ type: 'code', text: code.join('\n') });
-    }
+    endCode();
     endParagraph();
     return blocks;
 }

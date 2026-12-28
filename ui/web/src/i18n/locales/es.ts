@@ -37,6 +37,7 @@ const es: Messages = {
         settings: 'Ajustes'
     },
     chat: {
+        readyText: 'Listo para pegar',
         unanswered: 'Esta pregunta quedó sin respuesta.',
         again: 'Preguntar de nuevo',
         intro: 'Conoce todos los empleos que hay aquí, tu perfil y tus respuestas. También puntúa empleos, escribe postulaciones, cambia estados y empieza una búsqueda.',
