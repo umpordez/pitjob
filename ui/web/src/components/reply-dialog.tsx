@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Copy, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { Choices } from '@/components/choices';
+import { DayPicks } from '@/components/day-picks';
 import { Field } from '@/components/field';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCopy } from '@/hooks/use-copy';
 import { useReadReply, useSaveReply } from '@/hooks/use-replies';
 import { useSettings } from '@/hooks/use-settings';
+import { cn } from '@/lib/utils';
 import {
     REPLY_KINDS,
     statusAfter,
@@ -26,7 +29,6 @@ import {
     type ReplySaved
 } from '@shared/replies';
 
-const SELECT = 'h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm';
 const BY_HAND: ReplyFound = {
     reply: {
         kind: 'rejection', company: '', title: '', summary: '',
@@ -99,6 +101,7 @@ export function ReplyDialog({ job, onClose }: {
             {found && !saved && (
                 <ReplyForm
                     found={job ? { ...found, matches: [job], best: job.id } : found}
+                    isKnown={!!job}
                     message={text}
                     onSaved={setSaved}
                 />
@@ -108,8 +111,9 @@ export function ReplyDialog({ job, onClose }: {
     );
 }
 
-function ReplyForm({ found, message, onSaved }: {
+function ReplyForm({ found, isKnown, message, onSaved }: {
     found: ReplyFound;
+    isKnown: boolean;
     message: string;
     onSaved: (saved: ReplySaved) => void;
 }) {
@@ -120,14 +124,15 @@ function ReplyForm({ found, message, onSaved }: {
     const [kind, setKind] = useState<ReplyKind>(reply.kind);
     const [values, setValues] = useState({
         title: reply.title, company: reply.company, summary: reply.summary,
-        applied_on: '', follow_up_on: reply.next_on ?? ''
+        applied_on: ''
     });
+    const [remindOn, setRemindOn] = useState(reply.next_on);
     const change = (changes: Partial<typeof values>) =>
         setValues(current => ({ ...current, ...changes }));
     const picked = matches.find(match => match.id === jobId);
     const reminder = kind === 'rejection'
         ? ''
-        : values.follow_up_on || (picked?.follow_up_on ?? '');
+        : remindOn ?? picked?.follow_up_on?.slice(0, 10) ?? '';
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
@@ -143,23 +148,26 @@ function ReplyForm({ found, message, onSaved }: {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            {matches.length > 0 && (
-                <div className="space-y-2">
-                    <Label htmlFor="reply-job">{t('reply.job')}</Label>
-                    <select
-                        id="reply-job"
-                        value={jobId}
-                        className={SELECT}
-                        onChange={e => setJobId(e.target.value)}
-                    >
+            {matches.length > 0 && !isKnown && (
+                <fieldset className="space-y-2">
+                    <legend className="text-sm font-medium">{t('reply.job')}</legend>
+                    <div className="max-h-60 space-y-1.5 overflow-y-auto p-0.5">
                         {matches.map(match => (
-                            <option key={match.id} value={match.id}>
-                                {`${match.company}: ${match.title} (${t(`status.${match.status}`)})`}
-                            </option>
+                            <JobOption
+                                key={match.id}
+                                checked={match.id === jobId}
+                                title={match.title}
+                                note={`${match.company} · ${t(`status.${match.status}`)}`}
+                                onPick={() => setJobId(match.id)}
+                            />
                         ))}
-                        <option value="">{t('reply.otherJob')}</option>
-                    </select>
-                </div>
+                        <JobOption
+                            checked={!jobId}
+                            title={t('reply.otherJob')}
+                            onPick={() => setJobId('')}
+                        />
+                    </div>
+                </fieldset>
             )}
             {!jobId && (
                 <>
@@ -180,17 +188,15 @@ function ReplyForm({ found, message, onSaved }: {
                 </>
             )}
             <div className="space-y-2">
-                <Label htmlFor="reply-kind">{t('reply.kind')}</Label>
-                <select
-                    id="reply-kind"
+                <Label>{t('reply.kind')}</Label>
+                <Choices
+                    label={t('reply.kind')}
+                    options={REPLY_KINDS.map(one => ({
+                        value: one, label: t(`reply.kinds.${one}`)
+                    }))}
                     value={kind}
-                    className={SELECT}
-                    onChange={e => setKind(e.target.value as ReplyKind)}
-                >
-                    {REPLY_KINDS.map(one => (
-                        <option key={one} value={one}>{t(`reply.kinds.${one}`)}</option>
-                    ))}
-                </select>
+                    onChange={setKind}
+                />
                 <p className="text-sm text-muted-foreground">
                     {t('reply.goesTo', {
                         status: t(`status.${statusAfter(kind, picked?.status ?? 'applied')}`)
@@ -207,31 +213,59 @@ function ReplyForm({ found, message, onSaved }: {
                     onChange={e => change({ summary: e.target.value })}
                 />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-                {!picked?.applied_on && (
-                    <Field
-                        label={t('reply.appliedOn')}
-                        type="date"
-                        value={values.applied_on}
-                        max={reply.received_on ?? undefined}
-                        onChange={e => change({ applied_on: e.target.value })}
-                    />
-                )}
-                {kind !== 'rejection' && (
-                    <Field
+            {kind !== 'rejection' && (
+                <div className="space-y-2">
+                    <Label>{t('reply.remind')}</Label>
+                    <DayPicks
                         label={t('reply.remind')}
-                        type="date"
                         value={reminder}
-                        onChange={e => change({ follow_up_on: e.target.value })}
+                        onChange={setRemindOn}
                     />
-                )}
-            </div>
+                </div>
+            )}
+            {!picked?.applied_on && (
+                <Field
+                    label={t('reply.appliedOn')}
+                    type="date"
+                    value={values.applied_on}
+                    max={reply.received_on ?? undefined}
+                    onChange={e => change({ applied_on: e.target.value })}
+                />
+            )}
             <DialogFooter>
                 <Button type="submit" disabled={save.isPending}>
                     {t(save.isPending ? 'common.saving' : 'common.save')}
                 </Button>
             </DialogFooter>
         </form>
+    );
+}
+
+function JobOption({ checked, title, note, onPick }: {
+    checked: boolean;
+    title: string;
+    note?: string;
+    onPick: () => void;
+}) {
+    return (
+        <label
+            className={cn(
+                'flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm',
+                checked ? 'border-primary bg-primary/10' : 'hover:bg-accent'
+            )}
+        >
+            <input
+                type="radio"
+                name="reply-job"
+                checked={checked}
+                onChange={onPick}
+                className="shrink-0 accent-primary"
+            />
+            <span className="min-w-0">
+                <span className="block font-medium">{title}</span>
+                {note && <span className="block text-muted-foreground">{note}</span>}
+            </span>
+        </label>
     );
 }
 

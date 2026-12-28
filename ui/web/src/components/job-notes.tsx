@@ -12,12 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useDeleteJob, useSaveJob } from '@/hooks/use-jobs';
-import { useMoveJob } from '@/hooks/use-move-job';
-import { cn, formatCalendarDate, formatDate, formatDateTime } from '@/lib/utils';
+import { formatCalendarDate, formatDate, formatDateTime } from '@/lib/utils';
 import type { HistoryEntry } from '@shared/history';
-import { STATUSES, type Job, type Status } from '@shared/jobs';
-
-const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
+import type { Job } from '@shared/jobs';
 
 export function NotesTab({ job, history, tagSuggestions, onClose }: {
     job: Job;
@@ -28,7 +25,6 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const save = useSaveJob();
-    const move = useMoveJob();
     const remove = useDeleteJob();
     const [notes, setNotes] = useState(job.notes);
     const [replying, setReplying] = useState(false);
@@ -117,18 +113,6 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
 
             <Section title={t('jobs.tracking')}>
                 <div className="flex flex-wrap items-end gap-4">
-                    <label className="space-y-1 text-sm text-muted-foreground">
-                        {t('jobs.status')}
-                        <select
-                            value={job.status}
-                            onChange={e => move(job, e.target.value as Status)}
-                            className={cn(SELECT, 'block text-foreground')}
-                        >
-                            {STATUSES.map(status => (
-                                <option key={status} value={status}>{t(`status.${status}`)}</option>
-                            ))}
-                        </select>
-                    </label>
                     {(['applied_on', 'follow_up_on'] as const).map(field => (
                         <label key={field} className="space-y-1 text-sm text-muted-foreground">
                             {t(`jobs.${field}`)}

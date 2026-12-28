@@ -462,6 +462,9 @@ const es: Messages = {
         over: 'El plazo terminó el {{date}}'
     },
     follow: {
+        ask: '¿Cuándo es el próximo paso?',
+        remind: 'Recordarme',
+        change: 'Cambiar',
         sent: 'Enviado el {{date}} ({{when}}).',
         due: 'Tu recordatorio es para hoy.',
         next: 'Recordatorio el {{date}} ({{when}}).',
@@ -542,6 +545,7 @@ const es: Messages = {
         inboxZeroBody: 'Ya revisaste todo. Busca de nuevo para encontrar más.',
         save: 'Guardar',
         dismiss: 'Descartar',
+        toInbox: 'Volver a la entrada',
         applied_on: 'Enviado el',
         follow_up_on: 'Recordar el',
         pick: 'Elige un empleo para leerlo aquí.',

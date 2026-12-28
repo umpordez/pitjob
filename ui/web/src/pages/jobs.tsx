@@ -162,7 +162,7 @@ export default function JobsPage() {
         const index = rows.findIndex(row => row.id === job.id);
         const next = rows[index + 1] ?? rows[index - 1];
         moveJob(job, to, () => {
-            if (index >= 0) {
+            if (index >= 0 && to !== 'interview' && to !== 'offer') {
                 select(next?.id ?? null);
             }
         });

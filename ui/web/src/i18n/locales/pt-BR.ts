@@ -462,6 +462,9 @@ const ptBR: Messages = {
         over: 'Prazo acabou em {{date}}'
     },
     follow: {
+        ask: 'Quando é o próximo passo?',
+        remind: 'Me lembrar',
+        change: 'Mudar',
         sent: 'Enviada em {{date}} ({{when}}).',
         due: 'Seu lembrete é pra hoje.',
         next: 'Lembrete em {{date}} ({{when}}).',
@@ -542,6 +545,7 @@ const ptBR: Messages = {
         inboxZeroBody: 'Você já passou por tudo. Busque de novo pra achar mais.',
         save: 'Salvar',
         dismiss: 'Descartar',
+        toInbox: 'Voltar pra entrada',
         applied_on: 'Enviada em',
         follow_up_on: 'Lembrar em',
         pick: 'Escolha uma vaga pra ler aqui.',

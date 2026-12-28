@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-    Archive,
-    Bookmark,
     Check,
     ChevronRight,
-    CircleX,
     Clock,
     Copy,
     Ellipsis,
     Mail,
-    MessagesSquare,
     Search,
-    Send,
-    Star,
-    Trophy,
-    type LucideIcon
+    Star
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -50,26 +43,13 @@ import {
     type PipelineFilter,
     type Repeats
 } from '@/lib/pipeline';
+import { ARCHIVED, likelyNext, STAGES, type Stage } from '@/lib/stages';
 import {
     cn, formatCalendarDate, formatDate, formatDateTime, formatDay, isTyping
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
-
-interface Stage {
-    status: Status;
-    icon: LucideIcon;
-    tone: 'quiet' | 'action' | 'maybe' | 'go' | 'blocker';
-}
-
-const STAGES: Stage[] = [
-    { status: 'saved', icon: Bookmark, tone: 'quiet' },
-    { status: 'applied', icon: Send, tone: 'action' },
-    { status: 'interview', icon: MessagesSquare, tone: 'maybe' },
-    { status: 'offer', icon: Trophy, tone: 'go' },
-    { status: 'rejected', icon: CircleX, tone: 'blocker' }
-];
 
 const READ_ORDER: Status[] = ['offer', 'interview', 'saved', 'applied', 'rejected'];
 
@@ -321,7 +301,7 @@ function StageBar({ countOf, dragging, onDrop }: {
             ))}
             {dragging && (
                 <StageTile
-                    stage={{ status: 'archived', icon: Archive, tone: 'quiet' }}
+                    stage={ARCHIVED}
                     dragging={dragging}
                     onDrop={onDrop}
                 />
@@ -424,6 +404,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
     const facts = useFactsLine()(job);
     const pay = payOf(job);
     const due = isDue(job);
+    const others = [...STAGES, ARCHIVED].filter(({ status }) => status !== job.status);
     const sent = job.status === 'applied' ? job.applied_on : null;
     const sentOn = sent && (hasSentTime(job)
         ? formatDateTime(job.utc_status_on)
@@ -521,6 +502,23 @@ function Row({ job, first, faded, onDrag, onMove }: {
                 )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
+                {likelyNext(job.status).map(({ status, icon: Icon }) => (
+                    <button
+                        key={status}
+                        type="button"
+                        title={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
+                        aria-label={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
+                        onClick={() => onMove(job, status)}
+                        className={cn(
+                            'relative z-10 inline-flex h-8 items-center gap-1.5 rounded-md border',
+                            'bg-card px-2 text-sm text-muted-foreground',
+                            'hover:border-primary hover:text-foreground'
+                        )}
+                    >
+                        <Icon className="h-4 w-4" />
+                        <span className="hidden xl:inline">{t(`status.${status}`)}</span>
+                    </button>
+                ))}
                 <button
                     type="button"
                     title={t('jobs.favorite')}
@@ -572,7 +570,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                             </>
                         )}
                         <DropdownMenuLabel>{t('pipeline.moveTo')}</DropdownMenuLabel>
-                        {STAGES.filter(stage => stage.status !== job.status).map(stage => (
+                        {others.map(stage => (
                             <DropdownMenuItem
                                 key={stage.status}
                                 onSelect={() => onMove(job, stage.status)}
@@ -581,10 +579,6 @@ function Row({ job, first, faded, onDrag, onMove }: {
                                 {t(`status.${stage.status}`)}
                             </DropdownMenuItem>
                         ))}
-                        <DropdownMenuItem onSelect={() => onMove(job, 'archived')}>
-                            <Archive />
-                            {t('status.archived')}
-                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

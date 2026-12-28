@@ -5,6 +5,13 @@ What changed for whoever uses pitjob, newest first. Releases before
 
 ## 0.25.1 (2026-12-28)
 
+- Moving a job is one click: Saved, Applied, Interview, Offer, Rejected
+  and Archived are buttons at the top of it, and each line of
+  Applications has its likely next step. Undo is still there.
+- When a job gets to an interview, it asks when the next step is. A
+  reminder is one click too: tomorrow, in 3, 7 or 14 days, or a date.
+- "I got a reply" is also at the top of the job, and has buttons in
+  place of the lists.
 - In the chat, a text to paste (a letter, a message, the answer to a
   form) comes in a card of its own, with a button that copies only it.
   The assistant writes in the way your profile says you do, and after a

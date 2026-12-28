@@ -460,6 +460,9 @@ export default {
         over: 'Deadline was {{date}}'
     },
     follow: {
+        ask: 'When is the next step?',
+        remind: 'Remind me',
+        change: 'Change',
         sent: 'Applied {{date}} ({{when}}).',
         due: 'Your reminder is due.',
         next: 'Reminder on {{date}} ({{when}}).',
@@ -540,6 +543,7 @@ export default {
         inboxZeroBody: 'You went through everything. Search again to look for more.',
         save: 'Save',
         dismiss: 'Dismiss',
+        toInbox: 'Back to Inbox',
         applied_on: 'Applied on',
         follow_up_on: 'Remind me on',
         pick: 'Pick a job to read it here.',

@@ -1,20 +1,27 @@
-import type { KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import {
     ArrowLeft,
     Ban,
+    Bell,
     Check,
     Copy,
     ExternalLink,
+    Inbox,
+    Mail,
     RotateCcw,
     Sparkles,
     Star
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DayPicks } from '@/components/day-picks';
 import { ApplyTab, MESSAGE_ID } from '@/components/job-apply';
 import { isDue } from '@/components/job-facts';
 import { NotesTab } from '@/components/job-notes';
 import { ReadTab, type VersionProps } from '@/components/job-read';
+import { JobStage } from '@/components/job-stage';
+import { ReplyDialog } from '@/components/reply-dialog';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,13 +46,11 @@ import { linkTo } from '@shared/facts';
 import type { HistoryEntry } from '@shared/history';
 import {
     APPLIED,
-    STATUSES,
+    WAITING,
     type Applied,
     type Job,
     type Status
 } from '@shared/jobs';
-
-const SELECT = 'h-9 rounded-md border border-input bg-transparent px-2 text-sm';
 
 export const TABS = ['read', 'apply', 'notes'] as const;
 
@@ -116,6 +121,7 @@ function Detail({
     const save = useSaveJob();
     const close = useCloseJob();
     const closed = !!job.utc_closed_on;
+    const [replying, setReplying] = useState(false);
     const { setOpen, leaveOut } = useAssistant();
     const link = linkTo(job.url);
 
@@ -234,7 +240,7 @@ function Detail({
                             </a>
                         </Button>
                     )}
-                    {job.status === 'new' ? (
+                    {job.status === 'new' && (
                         <>
                             {([['saved', 's'], ['archived', 'x']] as const).map(([to, key]) => (
                                 <Button
@@ -248,29 +254,33 @@ function Detail({
                                     {t(to === 'saved' ? 'jobs.save' : 'jobs.dismiss')}
                                 </Button>
                             ))}
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                title={keyed(t('shortcuts.a'), 'a')}
+                                aria-keyshortcuts="a"
+                                onClick={() => onMove(job, 'applied')}
+                            >
+                                <Check />
+                                {t('jobs.markApplied')}
+                            </Button>
                         </>
-                    ) : (
-                        <select
-                            aria-label={t('jobs.status')}
-                            value={job.status}
-                            onChange={e => onMove(job, e.target.value as Status)}
-                            className={SELECT}
-                        >
-                            {STATUSES.map(status => (
-                                <option key={status} value={status}>{t(`status.${status}`)}</option>
-                            ))}
-                        </select>
                     )}
-                    {['new', 'saved', 'archived'].includes(job.status) && (
+                    {APPLIED.some(status => status === job.status) && (
+                        <Button size="sm" variant="outline" onClick={() => setReplying(true)}>
+                            <Mail />
+                            {t('reply.got')}
+                        </Button>
+                    )}
+                    {!original && ['saved', 'archived'].includes(job.status) && (
                         <Button
                             size="sm"
-                            variant="outline"
-                            title={keyed(t('shortcuts.a'), 'a')}
-                            aria-keyshortcuts="a"
-                            onClick={() => onMove(job, 'applied')}
+                            variant="ghost"
+                            className="text-muted-foreground"
+                            onClick={() => onMove(job, 'new')}
                         >
-                            <Check />
-                            {t('jobs.markApplied')}
+                            <Inbox />
+                            {t('jobs.toInbox')}
                         </Button>
                     )}
                     <Button
@@ -299,7 +309,11 @@ function Detail({
                     )}
                 </div>
 
+                {job.status !== 'new' && <JobStage job={job} onMove={onMove} />}
                 <FollowUp job={job} onWrite={writeFollowUp} />
+                <Dialog open={replying} onOpenChange={setReplying}>
+                    {replying && <ReplyDialog job={job} onClose={() => setReplying(false)} />}
+                </Dialog>
 
                 <div className="mt-3 flex items-end gap-1">
                     <div role="tablist" className="-mb-px flex flex-1 gap-5">
@@ -426,48 +440,73 @@ function DuplicateMenu({ job, same, onMarked }: {
 function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
     const { t } = useTranslation();
     const save = useSaveJob();
+    const [picking, setPicking] = useState(false);
     const { applied_on, follow_up_on: next } = job;
     const sent = APPLIED.some(status => status === job.status) && applied_on;
-    if (!sent && !next) {
+    if (!WAITING.some(status => status === job.status)) {
         return null;
     }
     const due = isDue(job);
+    const asking = job.status === 'interview' && !next;
+
+    function remind(day: string) {
+        setPicking(false);
+        save.mutate({ id: job.id, follow_up_on: day || null });
+    }
+
     return (
         <div
             className={cn(
-                'mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 text-sm',
-                due ? 'bg-maybe/10' : 'bg-accent'
+                'mt-3 space-y-2 rounded-md px-3 py-2 text-sm', due ? 'bg-maybe/10' : 'bg-accent'
             )}
         >
-            <p className="min-w-48 flex-1">
-                {sent && `${t('follow.sent', {
-                    date: formatCalendarDate(sent), when: formatRelativeDay(sent)
-                })} `}
-                {due && <span className="font-semibold text-maybe">{t('follow.due')}</span>}
-                {!due && next && t('follow.next', {
-                    date: formatCalendarDate(next), when: formatRelativeDay(next)
-                })}
-            </p>
-            {due && (
-                <>
-                    {job.status === 'applied' && (
-                        <Button size="sm" variant="outline" className="h-8" onClick={onWrite}>
-                            {t('follow.write')}
-                        </Button>
-                    )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <p className="min-w-48 flex-1">
+                    {sent && `${t('follow.sent', {
+                        date: formatCalendarDate(sent), when: formatRelativeDay(sent)
+                    })} `}
+                    {due && <span className="font-semibold text-maybe">{t('follow.due')}</span>}
+                    {!due && next && t('follow.next', {
+                        date: formatCalendarDate(next), when: formatRelativeDay(next)
+                    })}
+                    {asking && <span className="font-semibold">{t('follow.ask')}</span>}
+                </p>
+                {due && job.status === 'applied' && (
+                    <Button size="sm" variant="outline" className="h-8" onClick={onWrite}>
+                        {t('follow.write')}
+                    </Button>
+                )}
+                {next && (
                     <Button
                         size="sm"
                         variant="outline"
                         className="h-8"
                         disabled={save.isPending}
-                        onClick={() => save.mutate({
-                            id: job.id, follow_up_on: null
-                        })}
+                        onClick={() => remind('')}
                     >
                         <Check />
                         {t('follow.done')}
                     </Button>
-                </>
+                )}
+                {!asking && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8"
+                        aria-expanded={picking}
+                        onClick={() => setPicking(!picking)}
+                    >
+                        <Bell />
+                        {t(next ? 'follow.change' : 'follow.remind')}
+                    </Button>
+                )}
+            </div>
+            {(picking || asking) && (
+                <DayPicks
+                    label={t('jobs.follow_up_on')}
+                    value={next?.slice(0, 10) ?? ''}
+                    onChange={remind}
+                />
             )}
         </div>
     );
