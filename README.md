@@ -86,12 +86,16 @@ To update, download it again. What you have saved is not in it.
 - It reads what they answer. Paste the email: the AI says if it is a
   no, an interview or an offer, finds the job, and moves it when you
   save. An interview brings a reminder and an answer to send.
+- It sends them your video, if you have one: letters and messages give
+  the link, and you copy it with one click when you apply.
 - It gets you ready for the interview: notes on what they will
   likely ask, and the same interview as a file for
   [SayK](https://sayk.umpordez.com), to practice out loud in English
   on your phone: each question with a sample answer from what you have
   done. Bring back what SayK exports and the job shows what you never
   tried.
+
+![Apply: a cover letter written from the resume, and the other texts a form asks for](doc/img/apply.jpg)
 
 ## How a search works
 
@@ -113,8 +117,9 @@ that is running goes on if you close the site.
 - Job sites: Himalayas, Get on Board, freehire, Workable,
   RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
-  Real Work From Anywhere, Working Nomads, Remotive, ProgramaThor, six
-  Vagas BR repositories on GitHub and a few smaller feeds.
+  Real Work From Anywhere, Working Nomads, Remotive, 4 Day Week, Norte
+  Remoto, ProgramaThor, six Vagas BR repositories on GitHub and a few
+  smaller feeds.
 - Company pages: it starts with 123 that hire remotely, and you can
   add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem,
   Breezy, Teamtailor or Manatal in Settings, by its name or by a link.
@@ -127,7 +132,7 @@ that is running goes on if you close the site.
 
 Only public feeds and APIs: no login to other sites, no scraping.
 
-![Applications: how many were sent and answered, and a board from saved to offer](doc/img/applications.jpg)
+![Applications: how many were sent and answered, and each one from saved to offer](doc/img/applications.jpg)
 
 ## Use it from your AI app
 
@@ -224,8 +229,8 @@ the search that is running. To keep it always on, run them apart:
 restart the site without stopping a search.
 
 Ports, database and AI keys can come from environment variables or from
-a `.env` file ([.env.sample](./.env.sample) has them all; the services
-read `~/.config/pitjob/env`). A variable the shell already has wins
+a `.env` file ([.env.sample](./server/.env.sample) has them all; the
+services read `~/.config/pitjob/env`). A variable the shell already has wins
 over the file, and a key saved in Settings wins over both. Two
 databases open at once need two `JOBHUNTER_HTTP_PORT`. `DEBUG=1` shows
 the whole error when the command fails, and logs also the requests
@@ -296,16 +301,23 @@ ui/web/src/i18n/locales/  every text of the UI
 process of its own that writes to the terminal, and one that dies is
 started again. In `server/`, `npm run dev:site` and
 `npm run dev:jobhunter` run each one apart, and a change in the code
-then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with no jobhunter up, start one in the
-background, which logs to `~/.config/pitjob/jobhunter.log`.
+then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with
+no jobhunter up, start one in the background, which logs to
+`~/.config/pitjob/jobhunter.log`.
 
 ### Releasing
 
 A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then,
 in `server/`, `npm version <number> --no-git-tag-version` and a commit
-that is only the number. `npm publish` runs typecheck, lint and the tests first, and
-builds `dist/`; the package carries `bin`, `dist`, `migrations` and
-the texts of the prompts.
+that is only the number. `npm publish`, also in `server/`, runs
+typecheck, lint and the tests first, and builds `dist/`; the package
+carries `bin`, `dist`, `migrations` and the texts of the prompts.
+
+Then push, and `gh release create v<number>` with the lines of the
+changelog. That starts the `executables` workflow, which builds one for
+each system and puts them in the release: until it ends, the links
+above have nothing to download.
+
 Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
 
