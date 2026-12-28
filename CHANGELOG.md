@@ -3,6 +3,12 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.25.1 (2026-12-28)
+
+- The code is in new folders, and the texts the AI gets are one file
+  each. pitjob works the same.
+- The README has new pictures.
+
 ## 0.25.0 (2026-12-28)
 
 - Applications shows the time you marked each one as sent, not only the
