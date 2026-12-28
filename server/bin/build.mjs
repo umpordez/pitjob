@@ -11,14 +11,29 @@ import(pathToFileURL(process.argv[1]).href).catch(err => {
     process.exit(1);
 });
 `;
-const SYSTEMS = { darwin: 'macos', linux: 'linux', win32: 'windows' };
-const isWindows = process.platform === 'win32';
+const TARGETS = {
+    'macos-arm64': 'darwin-arm64',
+    'macos-x64': 'darwin-x64',
+    'linux-x64': 'linux-x64',
+    'linux-arm64': 'linux-arm64',
+    'windows-x64': 'win-x64'
+};
+const NODE = `https://nodejs.org/dist/${process.version}`;
 
 const root = path.join(import.meta.dirname, '../..');
 const out = path.join(root, 'executables');
 const { name, version, bin } = JSON.parse(
     fs.readFileSync(path.join(root, 'package.json'), 'utf8')
 );
+
+const asked = process.argv.slice(2);
+const targets = asked.length ? asked : Object.keys(TARGETS);
+const unknown = targets.filter(target => !Object.hasOwn(TARGETS, target));
+if (unknown.length) {
+    throw new Error(
+        `No target ${unknown.join()}. There are ${Object.keys(TARGETS).join()}`
+    );
+}
 
 function run(command, args, options) {
     execFileSync(command, args, { stdio: 'inherit', ...options });
@@ -50,11 +65,11 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'executable-'));
 const app = path.join(work, 'app');
 fs.mkdirSync(app);
 fs.writeFileSync(path.join(app, 'package.json'), '{"private":true}');
-run('npm', ['pack', '--pack-destination', work], { cwd: root, shell: isWindows });
+run('npm', ['pack', '--pack-destination', work], { cwd: root });
 run('npm', [
     'install', '--omit=dev', '--no-audit', '--no-fund', '--no-bin-links',
     path.join(work, `${name}-${version}.tgz`)
-], { cwd: app, shell: isWindows });
+], { cwd: app });
 fs.writeFileSync(path.join(app, 'start.cjs'), START);
 
 const files = pack(app);
@@ -66,25 +81,79 @@ fs.writeFileSync(at('about.json'), JSON.stringify({
     id: `${version}-${hash}`,
     entry: path.posix.join('node_modules', name, bin[name])
 }));
-const program = isWindows ? `${name}.exe` : name;
-fs.writeFileSync(at('sea.json'), JSON.stringify({
-    main: path.join(import.meta.dirname, 'launcher.cjs'),
-    output: at(program),
-    disableExperimentalSEAWarning: true,
-    assets: { files: at('files'), 'about.json': at('about.json') }
-}));
-run(process.execPath, ['--build-sea', at('sea.json')]);
-if (process.platform === 'darwin') {
-    run('codesign', ['--force', '--sign', '-', at(program)]);
+fs.mkdirSync(out, { recursive: true });
+
+async function get(file) {
+    const response = await fetch(`${NODE}/${file}`);
+    if (!response.ok) {
+        throw new Error(`${NODE}/${file}: ${response.status}`);
+    }
+    return Buffer.from(await response.arrayBuffer());
 }
 
-fs.mkdirSync(out, { recursive: true });
-const label = `${name}-${SYSTEMS[process.platform]}-${process.arch}`;
-const archive = path.join(out, `${label}${isWindows ? '.zip' : '.tar.gz'}`);
-const tar = isWindows
-    ? path.join(process.env.SystemRoot, 'System32', 'tar.exe')
-    : 'tar';
-run(tar, [isWindows ? '-acf' : '-czf', archive, '-C', work, program]);
-fs.copyFileSync(at(program), path.join(out, program));
+async function nodeFor(system, folder) {
+    const isWindows = system.startsWith('win');
+    const release = `node-${process.version}-${system}`;
+    const file = isWindows ? `${system}/node.exe` : `${release}.tar.gz`;
+    const data = await get(file);
+    const sum = createHash('sha256').update(data).digest('hex');
+    if (!sums.includes(`${sum}  ${file}`)) {
+        throw new Error(`${file} is not the one Node.js published`);
+    }
+    const saved = path.join(folder, path.basename(file));
+    fs.writeFileSync(saved, data);
+    if (isWindows) {
+        return saved;
+    }
+    run('tar', ['-xzf', saved, '-C', folder, `${release}/bin/node`]);
+    return path.join(folder, release, 'bin/node');
+}
+
+function sign(file) {
+    if (process.platform === 'darwin') {
+        run('codesign', ['--force', '--sign', '-', file]);
+    } else {
+        run('rcodesign', ['sign', file]);
+    }
+}
+
+function build(target, node) {
+    const system = TARGETS[target];
+    const isWindows = system.startsWith('win');
+    const folder = path.join(work, target);
+    const program = isWindows ? `${name}.exe` : name;
+    const file = path.join(folder, program);
+    const config = path.join(folder, 'sea.json');
+    fs.writeFileSync(config, JSON.stringify({
+        main: path.join(import.meta.dirname, 'launcher.cjs'),
+        executable: node,
+        output: file,
+        disableExperimentalSEAWarning: true,
+        assets: { files: at('files'), 'about.json': at('about.json') }
+    }));
+    run(process.execPath, ['--build-sea', config]);
+    if (system.startsWith('darwin')) {
+        sign(file);
+    }
+    fs.chmodSync(file, 0o755);
+    const archive = path.join(
+        out, `${name}-${target}${isWindows ? '.zip' : '.tar.gz'}`
+    );
+    if (isWindows) {
+        fs.rmSync(archive, { force: true });
+        run('zip', ['-qj', archive, file]);
+    } else {
+        run('tar', ['-czf', archive, '-C', folder, program]);
+    }
+    fs.rmSync(folder, { recursive: true });
+    console.log(archive);
+}
+
+const sums = (await get('SHASUMS256.txt')).toString().split('\n');
+const nodes = await Promise.all(targets.map(target => {
+    const folder = path.join(work, target);
+    fs.mkdirSync(folder);
+    return nodeFor(TARGETS[target], folder);
+}));
+targets.forEach((target, index) => build(target, nodes[index]));
 fs.rmSync(work, { recursive: true });
-console.log(archive);
