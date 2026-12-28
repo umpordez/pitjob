@@ -1,6 +1,5 @@
-import { isGone, isLinkedIn, readPage } from '../../core/page.js';
-import { boardSources } from '../../core/sources/index.js';
-import type { FoundJob } from '../../core/sources/types.js';
+import { isGone, isLinkedIn, readPage } from '../../core/web/page.js';
+import { boardSources, type FoundJob } from '../../core/job-sources/index.js';
 import { boardOfLink, type BoardKind } from '../../../shared/boards.js';
 import type { Profile } from '../../../shared/profile.js';
 import { errorText, inParallel } from '../../core/util.js';

@@ -1,0 +1,20 @@
+{{practice/shared}}
+
+- ask: 3 to 6 questions for them to ask the company, in English, that
+  the posting does not answer. None about perks.
+- press: up to 3 of the gaps above that matter most. gap: what is
+  missing, in {{language}}. answer: the honest answer, in English, as they
+  would say it, in under 60 words. Never a way to hide it. [] when
+  there is no gap.
+- words: 15 to 20 English words, terms and names they need in this
+  interview, from the posting and from their own work: the ones that
+  are hard to say right or easy to forget ("Kubernetes",
+  "idempotency", "trade-off"). Each one:
+{{shared/word-rules}}
+- phrases: 15 to 20 English sentences of 16 words at most, each with
+  its meaning in {{language}}. The first 4 to 6 are how they introduce
+  themselves, one thing in each: their name ("Hi, I'm ..."), their
+  role, what they build, what they are proud of. All of it is in the
+  profile: what is not there has no sentence. No contacts. The rest
+  are useful in any part of this interview ("Could you repeat the
+  question, please?", "Let me think out loud for a moment.").

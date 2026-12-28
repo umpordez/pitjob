@@ -10,8 +10,7 @@ import {
 import { SET_PARTS } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import { REPLY_KINDS } from '../../shared/replies.js';
-import { aiFor } from './ai/index.js';
-import { schemaOf } from './ai/types.js';
+import { aiFor, schemaOf } from './ai/index.js';
 import { HttpError } from './errors.js';
 import type { Jobhunter } from './jobhunter.js';
 import { AnswerModel } from './models/answers.js';
@@ -21,6 +20,7 @@ import { profileInput, ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { fileOf } from './practice.js';
 import { setFile } from './practice-set.js';
+import { fill, today } from './prompts/index.js';
 import { errorText } from './util.js';
 import { Work } from './work.js';
 
@@ -554,12 +554,7 @@ export function makeTools(
                 }
                 const limit = AbortSignal.timeout(RESEARCH_TIME);
                 const asked = ai.ask({
-                    prompt: `Look this up on the web and answer in under 250 words,
-facts only, each with the address of the page it came from. Say what
-you could not find. Be quick: at most 4 searches and 3 pages, at the
-same time when you can. Today is ${new Date().toISOString().slice(0, 10)}.
-
-${question}`,
+                    prompt: fill('look-up', { today: today(), question }),
                     schema: z.object({
                         answer: z.string(), sources: z.array(z.string())
                     }),

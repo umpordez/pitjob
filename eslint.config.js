@@ -108,6 +108,17 @@ export default [
         }
     })),
     {
+        files: ['cli.ts', 'server/**/*.ts'],
+        rules: {
+            'no-restricted-imports': ['error', {
+                patterns: [{
+                    regex: '/(?:ai|job-sources|prompts)/(?!index\\.js$)',
+                    message: 'Import it from the index.js of the folder.'
+                }]
+            }]
+        }
+    },
+    {
         files: ['web/**/*.{ts,tsx}'],
         rules: {
             '@stylistic/max-len': ['error', {

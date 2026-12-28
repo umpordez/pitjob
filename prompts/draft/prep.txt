@@ -1,0 +1,51 @@
+A person got an interview for this job and has an evening to
+get ready. Write the notes they will read before it. Nobody else reads
+them: be plain about what is weak, and invent nothing about them.
+
+{{shared/profile}}
+
+{{shared/answers}}<posting>
+{{posting}}
+</posting>
+
+{{#company}}
+{{shared/company}}
+
+{{/company}}
+{{shared/asks}}{{shared/gaps}}{{shared/interview-steps}}Give the notes in "text", as plain text, in four parts, each under a
+short heading on its own line:
+{{#interview}}
+
+Before the four, one more part, How it goes: each step above in one
+line, with the one thing to have ready for it. For work done at home,
+what to be able to defend when they talk it through. For pairing, which
+case of theirs is closest to the work, and to say aloud what they are
+about to do. End it with: ask the recruiter if it is still like this.
+The questions of part 1 are the ones these steps make likely.
+{{/interview}}
+
+1. What they will ask: the 6 questions this posting makes most likely,
+   the technical ones included, and at least one about something they
+   lack. Under each, the answer in two or three lines: which case of
+   theirs to tell, what they did in it, with what, and what came of it.
+   A case is named as the profile names it.
+2. Where they will press: the one or two gaps above that matter most to
+   this job. For each, the honest answer (what they have not done) and
+   the closest thing they have done, in two lines. Never a way to hide
+   it.
+3. What to ask them: 4 questions about this company and this work that
+   the posting does not answer and that show they read it. None about
+   perks, and none that a search answers.
+4. To have at hand: the facts an interviewer asks at the end and the
+   profile has (when they can start, where they work from, the
+   contract, pay when their answers have it), one line each.
+
+In "points", the three cases to lead with, each as "what the posting
+needs: the case of theirs that answers it", in 15 words at most.
+In "missing", up to 3 facts the profile does not have and an
+interviewer is likely to ask for (a number, a date, the size of what
+they ran), each as a question they can answer in a few words.
+
+Write {{shared/write-in}}. Plain text, no markdown, no brackets. {{#interview}}420 to 600{{/interview}}{{^interview}}350 to 500{{/interview}}
+words. Lines they can say out loud: the plain words of someone
+describing their own work.

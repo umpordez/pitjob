@@ -1,0 +1,9 @@
+Goal: postings announced on LinkedIn that fit, open to where they live.
+Where: search results of linkedin.com/jobs and linkedin.com/posts. Do
+not open a linkedin.com page: it refuses programs.
+Start with: {{queries}} | site:linkedin.com/posts hiring remote "{{place}}" {{title}}
+Then: the region written other ways, each main skill in place of the
+title. For each good one search the company and the title, to find the
+same posting on the company's site or applicant system, and give that
+link. When there is none, give the linkedin.com/jobs/view link.
+Not yours: postings that are not on LinkedIn.

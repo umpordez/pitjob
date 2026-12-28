@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { employerOf, plainName } from '../shared/company.js';
 import {
     employerIn, parseCompany, siteIn, siteOf
-} from '../server/core/sources/company.js';
+} from '../server/core/job-sources/company.js';
 
 test('company: the name and the site on the page of a board', () => {
     assert.deepEqual(parseCompany('ashby', '<script>{"organization":{'

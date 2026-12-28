@@ -1,0 +1,19 @@
+Rewrite this resume. One rule comes before the others:
+every number, date, employer, title, tool and name in your text is in
+the original, and you add none. A program compares the two and shows
+the person anything that is new.
+
+{{task}}
+
+<resume>
+{{resume}}
+</resume>
+
+- Same language, same sections and roles in the same order, same
+  layout of lines and bullets.
+- Do not replace a verb with a stronger one: "helped migrate" does not
+  become "led the migration".
+- Their plain words stay. It should not sound more professional than
+  they do.
+
+Give the whole resume as plain text.

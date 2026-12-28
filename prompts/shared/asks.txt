@@ -1,0 +1,13 @@
+{{#areas}}
+This posting is about: {{areas}}. Cases of theirs in these areas come first.
+
+{{/areas}}
+{{#have}}
+What it requires that they have:
+{{have}}
+
+{{/have}}
+{{#how_to_apply}}
+What it asks of whoever applies: {{how_to_apply}}
+
+{{/how_to_apply}}

@@ -2,9 +2,9 @@ import { isPaid } from '../../../shared/facts.js';
 import type { Profile } from '../../../shared/profile.js';
 import type { Ai } from '../../core/ai/index.js';
 import type { PaidJob } from '../../core/models/jobs.js';
-import { isPublic } from '../../core/page.js';
-import { originalsAnswer, originalsPrompt } from '../../core/prompts.js';
-import { postingOf, type FoundJob } from '../../core/sources/index.js';
+import { isPublic } from '../../core/web/page.js';
+import { originalsPrompt } from '../../core/prompts/index.js';
+import { postingOf, type FoundJob } from '../../core/job-sources/index.js';
 import { chunks, inParallel } from '../../core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
@@ -41,10 +41,7 @@ export async function findOriginals(
 
     await inParallel(chunks(left, ASKED), ASKS_AT_ONCE, async some => {
         signal.throwIfAborted();
-        const { found } = await ai.ask({
-            prompt: originalsPrompt(some), schema: originalsAnswer,
-            web: true, signal
-        });
+        const { found } = await ai.ask({ ...originalsPrompt(some), signal });
         for (const [index, job] of some.entries()) {
             const url = found.find(({ number }) => number === index + 1)?.url;
             if (!url || !isPublic(url) || isPaid(url)) {

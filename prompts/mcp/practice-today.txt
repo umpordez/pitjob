@@ -1,0 +1,7 @@
+What should I practice today for the interview
+for the job {{id}} in pitjob? Get its practice with practice_pack. When
+it has a report, start from the questions I never tried, then the ones
+with the lowest score, and pick five. With no report, pick the five
+that matter most for this posting. For each: the question, what my
+answer has to cover, and the key phrases to get right. When I paste an
+export of SayK, read it with practice_report first.

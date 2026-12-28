@@ -31,7 +31,8 @@
     "files": [
         "bin/pitjob.cjs",
         "dist",
-        "migrations"
+        "migrations",
+        "prompts"
     ],
     "engines": {
         "node": ">=22.12.0"

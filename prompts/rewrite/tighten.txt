@@ -1,0 +1,4 @@
+Make it shorter: cut at least 15% of the words. Cut what
+repeats, what any candidate could say, and the words that carry
+nothing. Never cut a number, a named system or a statement of scope.
+What is left says what was done, with what, and what came of it.

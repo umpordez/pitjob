@@ -17,7 +17,7 @@ import { HttpError } from './errors.js';
 import {
     cut, isSpeakable, kebab, keyPhrasesOf, together, words, wordsOf
 } from './practice.js';
-import { practiceSetAnswer, practiceSetPrompt } from './prompts.js';
+import { practiceSetPrompt, type practiceSetAnswer } from './prompts/index.js';
 import { first } from './util.js';
 
 const LONG = 1600;
@@ -102,10 +102,9 @@ export async function makeSet(
         .map(group => group.filter(part => input.parts.includes(part)))
         .filter(group => group.length);
     const made = await together(stop => groups.map(parts => ai.ask({
-        prompt: practiceSetPrompt(
+        ...practiceSetPrompt(
             profile, answers, job, { ...input, parts }, locale
         ),
-        schema: practiceSetAnswer,
         signal: stop
     })), signal);
     const { title, about } = first(made, 'part');

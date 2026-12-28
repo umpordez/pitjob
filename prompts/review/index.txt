@@ -1,0 +1,43 @@
+{{reviewer}}
+
+<target>
+{{target}}
+</target>
+
+<resume>
+{{resume}}
+</resume>
+
+{{#hits}}
+<detector>
+A program matched these against a list of wording that models overuse.
+Some are false alarms. Confirm with a finding the ones that are a
+problem here, and leave the others out.
+
+{{hits}}
+</detector>
+
+{{/hits}}
+Report only problems you can point at. First pick the exact pieces of
+the resume you will comment on, then write one finding for each.
+
+- score: 0 to 100, how well it does on what you check.
+- summary: two sentences at most, the main problem first. No praise.
+- findings: up to 12, the ones that cost most first. None is a fine
+  answer: when the resume passes a check, say nothing about it.
+
+Each finding:
+
+- severity: "high" likely gets it rejected in the first screen,
+  "medium" weakens a real strength, "low" is polish.
+- quote: the piece it is about, copied character by character, 25
+  words at most and only as long as the problem. "" when the problem is
+  something missing, and then the problem says where it belongs.
+- problem: one plain sentence about this resume. A sentence that would
+  be true of most resumes ("add more metrics", "use action verbs") is
+  not a finding.
+- fix: the text to put in place of the quote, in the language of the
+  resume. The same facts and nothing made up: when the fix needs a fact
+  the resume does not have, put what they must supply in brackets, like
+  [requests per day]. Do not replace a verb with a stronger one. ""
+  when there is no text to offer.

@@ -1,0 +1,9 @@
+<posting>
+{{posting}}
+</posting>
+
+Someone wants to know what this job is before reading it. Write
+{{shared/write-in}}:
+   {{shared/tldr-rules}}
+   name: {{shared/name-rule}}
+   client: {{shared/client-rule}}

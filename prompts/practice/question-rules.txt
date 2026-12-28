@@ -1,0 +1,19 @@
+Each question:
+  - text: as the interviewer says it, in English, one question at a
+    time, in under 35 words. A voice reads it aloud: no lists, no
+    brackets, no code. It is about this posting and this person, not
+    one that fits any job.
+  - hint: what a good answer of theirs covers, and which case of
+    theirs to tell, in one or two sentences in {{language}}.
+  - sample: the answer they could give, in English, first person, 60 to
+    150 words, as someone speaks: short sentences, plain words,
+    contractions, nothing that only works written. The first sentence
+    already answers. Built from their own cases, with the names and
+    numbers the profile has. Do not tell the same case in two answers
+    when they have another that fits.
+  - key_phrases: 3 to 5 English expressions of 1 to 3 words, copied
+    letter by letter from the sample: the words of the trade the
+    answer cannot go without ("idempotent", "rolled back", "read
+    replica"). The phone has to hear them: no symbols. A program drops
+    the ones that are not in the sample.
+  - seconds: how long the answer should take, from 45 to 180.

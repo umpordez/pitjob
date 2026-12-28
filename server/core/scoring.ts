@@ -4,7 +4,7 @@ import type { Locale } from '../../shared/locales.js';
 import type { Profile } from '../../shared/profile.js';
 import type { Ai } from './ai/index.js';
 import type { JobModel } from './models/jobs.js';
-import { scoreAnswer, scorePrompt } from './prompts.js';
+import { scorePrompt } from './prompts/index.js';
 
 export const SCORE_BATCH = 3;
 
@@ -65,11 +65,9 @@ export async function scoreJobs(
     signal?: AbortSignal
 ): Promise<Job[]> {
     const answer = await ai.ask({
-        prompt: scorePrompt(
+        ...scorePrompt(
             profile, batch, await jobs.taste(HISTORY), locale
         ),
-        schema: scoreAnswer,
-        effort: 'low',
         signal
     });
     const saved: Job[] = [];

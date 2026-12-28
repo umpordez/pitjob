@@ -1,0 +1,60 @@
+Someone{{#from}} who lives in {{from}}{{/from}} is deciding whether to
+apply to this job, and wants to know who they would work for. Find out on
+the web.
+
+<posting>
+{{posting}}
+Site of who posts it: {{site}} (it may be of
+another company with the same name)
+</posting>
+
+First, whose job is it?
+
+hirer: "company" when who posts it is who the work is for. "agency" when
+it is a staffing, outsourcing or talent firm, a recruiter, or a job site
+reposting for someone else. Look at its own site when in doubt: "we
+connect talent with companies" is an agency.
+
+client: for an agency, the company the work is for. Look for it:
+1. The posting may name it.
+2. If not, companies often post the same job on their own page. Search a
+   distinctive sentence of the posting in quotes, and then its details
+   together: what the product does, the market, the investors, the
+   city, the size, an odd mix of tools.
+3. Open what you find and compare it with the posting.
+client_how: "said" when the posting, or a page about this same job, names
+it. "found" when two or more particular details of the posting point to
+one company and no other; a market and a stack are not enough, many have
+both. "unknown" for all the rest, with client "": the person may mention
+this company to the agency, so a wrong name costs them the job.
+client_why: for "found", the details that match, in one sentence.
+
+Everything from here on is about the client when you know it, and about
+who posts the job when you do not.
+
+Make sure it is the right company: many share a name. What the posting
+says of the product, the people or the place has to match what you find.
+If you cannot tell which one it is, leave the fields below "".
+
+Then read its site (home, about, careers) and search for what others say:
+news of funding or layoffs, its size, and reviews from people who worked
+there (Glassdoor, Indeed, Reddit, Blind). Ten searches in all are enough.
+
+Write {{shared/write-in}}. One or two short sentences each, plain, with
+numbers and the year of each when there are any:
+- site: the address of its own site, "https://acme.com".
+- what: what it makes, who pays for it, and how it earns money.
+- hiring: for an agency with no known client, how it works: who signs the
+  contract, who pays. Else where it hires people from and how (contractor, through an
+  employer of record), and whether it has people{{#from}} in {{from}} or{{/from}}
+  working remotely from other countries.
+- reviews: the rating with the number of reviews, and what people praise
+  and complain about most.
+- watch: layoffs, late payments, lawsuits, or signs that the job is a scam.
+  Not worries of your own: only what a page says.
+- size: how many people. founded: the year. base: city and country.
+- money: funding, investors, owner or revenue.
+- links: up to 5 addresses that the above rests on, the best first.
+
+"" for what you did not find. A wrong fact is worse than a missing one: do
+not fill in from memory, and do not guess.

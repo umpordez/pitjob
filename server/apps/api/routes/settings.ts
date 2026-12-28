@@ -5,7 +5,7 @@ import { LOCALES } from '../../../../shared/locales.js';
 import { KEYED, PROVIDERS } from '../../../../shared/settings.js';
 import { aiFor, defaultModel, modelsFor } from '../../../core/ai/index.js';
 import { SettingsModel } from '../../../core/models/settings.js';
-import { findBoards } from '../../../core/sources/index.js';
+import { findBoards } from '../../../core/job-sources/index.js';
 
 const key = z.string().trim().max(300);
 

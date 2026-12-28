@@ -10,18 +10,13 @@ import { JobModel, type PaidJob } from '../../core/models/jobs.js';
 import { isFilled, ProfileModel } from '../../core/models/profile.js';
 import { SettingsModel } from '../../core/models/settings.js';
 import {
-    fixedAngles,
-    planAnswer,
-    planPrompt,
-    searchAnswer,
-    searchPrompt
-} from '../../core/prompts.js';
+    fixedAngles, planPrompt, searchPrompt
+} from '../../core/prompts/index.js';
 import { SCORE_BATCH, scoreJobs } from '../../core/scoring.js';
-import { isPublic } from '../../core/page.js';
+import { isPublic } from '../../core/web/page.js';
 import {
-    boardSources, fits, ownBoard, SOURCES
-} from '../../core/sources/index.js';
-import type { FoundJob, Source } from '../../core/sources/types.js';
+    boardSources, fits, ownBoard, SOURCES, type FoundJob, type Source
+} from '../../core/job-sources/index.js';
 import { Work } from '../../core/work.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
 import { logStep } from '../shared/request-log.js';
@@ -344,9 +339,7 @@ export class Hunter {
         await say(`${ai.name} is planning the web search`);
         const fixed = fixedAngles(profile);
         const planned = await ai.ask({
-            prompt: planPrompt(profile, ANGLES, fixed),
-            schema: planAnswer,
-            signal
+            ...planPrompt(profile, ANGLES, fixed), signal
         });
         const angles = [...fixed, ...planned.angles.slice(0, ANGLES)];
         const known = await this.jobs.known(KNOWN_LIMIT);
@@ -362,11 +355,7 @@ export class Hunter {
             await say(`Searching: ${goal}`);
             try {
                 const answer = await ai.ask({
-                    prompt: searchPrompt(profile, angle, known),
-                    schema: searchAnswer,
-                    web: true,
-                    effort: 'high',
-                    signal
+                    ...searchPrompt(profile, angle, known), signal
                 });
                 const leads = answer.jobs
                     .filter(job => isPublic(job.url))

@@ -22,7 +22,7 @@ import {
 } from '../server/core/practice.js';
 import { makeTools } from '../server/core/tools.js';
 import { makeSet, toSet } from '../server/core/practice-set.js';
-import { SET_EXAMPLE } from '../server/core/prompts.js';
+import { SET_EXAMPLE } from '../server/core/prompts/index.js';
 import {
     PACK_CHARS, practicePack, practiceSet, SET_PARTS
 } from '../shared/practice.js';

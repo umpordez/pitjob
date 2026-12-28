@@ -1,0 +1,9 @@
+{{practice/shared}}
+
+- questions: 5, only of these tracks. experience: something
+  they did that this work needs. behavioral: how they acted in a
+  situation. leadership: leading people or a project. Others write the
+  introduction, the recruiter's questions and the technical ones.
+  Behavioral samples say the situation, what they did and what came of
+  it.
+{{practice/question-rules}}

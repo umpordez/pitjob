@@ -22,11 +22,11 @@ import {
     type Track
 } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
-import type { Ai } from './ai/index.js';
+import type { Ai, Question } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {
-    PRACTICE_ANSWERS, practicePrompts, type PracticePart, type wordAnswer
-} from './prompts.js';
+    practicePrompts, type PRACTICE_ANSWERS, type wordAnswer
+} from './prompts/index.js';
 import { first } from './util.js';
 
 const PHRASE_WORDS = 3;
@@ -220,14 +220,14 @@ export async function makePack(
         profile, job, answers, about, interview, locale
     );
     const [talk, lines, ...others] = await together(stop => {
-        const ask = <T>(part: PracticePart, schema: z.ZodType<T>) =>
-            ai.ask({ prompt: prompts[part], schema, signal: stop });
+        const ask = <T>(question: Question<T>) =>
+            ai.ask({ ...question, signal: stop });
         return [
-            ask('talk', PRACTICE_ANSWERS.talk),
-            ask('lines', PRACTICE_ANSWERS.lines),
-            ask('work', PRACTICE_ANSWERS.work),
-            ask('tech', PRACTICE_ANSWERS.tech),
-            ask('build', PRACTICE_ANSWERS.build)
+            ask(prompts.talk),
+            ask(prompts.lines),
+            ask(prompts.work),
+            ask(prompts.tech),
+            ask(prompts.build)
         ] as const;
     }, signal);
     return toPack(job, {

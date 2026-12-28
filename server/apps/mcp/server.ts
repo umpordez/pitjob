@@ -4,7 +4,7 @@ import {
     McpServer, type CallToolResult
 } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { Starter } from '../../core/prompts.js';
+import type { Starter } from '../../core/prompts/index.js';
 import { VERSION } from '../../core/root.js';
 import type { Tool } from '../../core/tools.js';
 import {

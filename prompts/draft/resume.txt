@@ -1,0 +1,7 @@
+Rework their resume for this job. It is the same
+resume with the same facts: every date, employer, number and tool
+stays as it is and nothing new comes in. Put first what this posting
+asks for, use the posting's own words for the skills they do have, and
+cut what does not help here. Give the whole resume as plain text. In
+"missing", list what the posting requires that the resume has no
+evidence for, so they can add it if it is true.

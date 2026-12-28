@@ -8,9 +8,8 @@ import {
     type SourceStats
 } from '../../../shared/settings.js';
 import { STARTER_BOARDS } from '../../../shared/boards.js';
-import { hasClaudeCode } from '../ai/claude-code.js';
-import { canSearch, keyOf, searchKeyOf } from '../ai/index.js';
-import { SOURCES } from '../sources/index.js';
+import { hasClaudeCode, canSearch, keyOf, searchKeyOf } from '../ai/index.js';
+import { SOURCES } from '../job-sources/index.js';
 import { first } from '../util.js';
 
 export interface StoredSettings extends SettingsInput {

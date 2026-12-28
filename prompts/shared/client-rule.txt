@@ -1,0 +1,5 @@
+when who posts is an agency, a recruiter or a job
+     site, the name of the company the work is for, only if the posting
+     names it. "" when it does not ("our client, a US fintech"), and ""
+     when the company posts its own job. Not a past client it brags
+     about, an investor or a partner.

@@ -1,0 +1,26 @@
+{{shared/profile}}
+
+<posting>
+{{posting}}
+</posting>
+
+{{#company}}
+{{shared/company}}
+{{/company}}
+
+This person will apply to this job. Find what they have in common with
+this company in particular: where something it makes, needs or is going
+through meets something they have done.
+
+angles: up to 3, the strongest first. Each is one or two sentences of up
+to 45 words, written to them as "you": the fact of the company, then the
+case of theirs that answers it and what to say of it. "They settle
+payments in 40 countries: tell them how you handled chargebacks and
+reconciliation at your own gateway."
+
+- The fact comes from the research or the posting, the case from the
+  profile. Invent nothing on either side.
+- Pick what few applicants could say. "They use React and so do you" is
+  true of all of them: leave it out.
+- Fewer is fine, and none when nothing really meets.
+Write {{shared/write-in}}.

@@ -8,10 +8,10 @@ import { boardOf, cleanUrl } from '../server/apps/jobhunter/verify.js';
 import {
     interviewNamed, isSameSite, mayBeOther, parseInterviews
 } from '../server/core/interviews.js';
-import { inhireJob, saysMissing } from '../server/core/inhire.js';
+import { inhireJob, saysMissing } from '../server/core/web/inhire.js';
 import { isPaid } from '../shared/facts.js';
-import { ledBack } from '../server/core/page.js';
-import { sameTitle } from '../server/core/sources/boards.js';
+import { ledBack } from '../server/core/web/page.js';
+import { sameTitle } from '../server/core/job-sources/boards/find.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 

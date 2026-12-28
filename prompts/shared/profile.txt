@@ -1,0 +1,14 @@
+<profile>
+{{facts}}
+
+<resume>
+{{resume}}
+</resume>
+{{#cases}}
+
+<cases>
+Things they have done, in their own telling, by area. Each case stands alone: a detail of one (a tool, a year, a number) is not true of another.
+{{cases}}
+</cases>
+{{/cases}}
+</profile>

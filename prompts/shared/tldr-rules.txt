@@ -1,0 +1,11 @@
+company: what the company does and for whom, in one
+     sentence of up to 25 words, the way you would tell a friend: "Makes
+     the software gyms use to book classes and charge members." When a
+     staffing firm posts it, say that and what its client does. Not its
+     slogan, size, funding or values.
+   work: what this person would build or look after, in one sentence of
+     up to 30 words, with the product or the part of it: "Build the
+     checkout and the integrations with payment providers." Not what
+     every job says, like working with a team or writing clean code.
+   Both only from the posting. Do not fill in from memory or guess by
+   the name: what it does not say is "".

@@ -273,10 +273,15 @@ server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
 server/apps/shared/     who gets in, request log, errors, what starts
                         the apps
-server/core/            env, config, db, prompts, tools, scoring
+server/core/            env, config, db, tools, scoring
 server/core/models/     the only place with queries (Knex)
-server/core/ai/         one file per AI; index.ts picks one
-server/core/sources/    one file per job site; index.ts lists them
+server/core/ai/         index.ts picks the AI: engines/ has one file per
+                        AI, web-search/ is for the ones that need it
+server/core/job-sources/  where jobs come from: sites/ has one file per
+                        job site, boards/ one per hiring system
+server/core/web/        reads pages: addresses, HTTP, text, postings
+server/core/prompts/    what goes with each prompt: values, answer shape
+prompts/                every text the AIs are told, one .txt each
 shared/                 types, constants and zod of both sides
 migrations/NNNN-x.sql   run once each, in name order, on start
 web/src/                app.tsx, pages/, hooks/use-*.ts, components/
@@ -296,7 +301,8 @@ background, which logs to `~/.config/pitjob/jobhunter.log`.
 A line under the new number in [CHANGELOG.md](./CHANGELOG.md), then
 `npm version <number> --no-git-tag-version` and a commit that is only
 the number. `npm publish` runs typecheck, lint and the tests first, and
-builds `dist/`; the package carries `bin`, `dist` and `migrations`.
+builds `dist/`; the package carries `bin`, `dist`, `migrations` and
+`prompts`.
 Before you sell or host pitjob for other people, read the terms of each
 job site: some of these feeds are for personal use only.
 

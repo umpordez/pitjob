@@ -14,16 +14,11 @@ import { CompanyModel } from './models/companies.js';
 import { JobModel, type Siteless } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
-import { readHtml } from './page.js';
-import {
-    aboutAnswer,
-    aboutPrompt,
-    anglesAnswer,
-    anglesPrompt
-} from './prompts.js';
+import { readHtml } from './web/page.js';
+import { aboutPrompt, anglesPrompt } from './prompts/index.js';
 import {
     employerIn, readCompany, siteIn, type Company, type FoundJob
-} from './sources/index.js';
+} from './job-sources/index.js';
 import { inParallel } from './util.js';
 
 const AT_ONCE = 4;
@@ -149,9 +144,7 @@ export class Companies {
         const {
             hirer, client: name, client_how, client_why, ...answer
         } = await ai.ask({
-            prompt: aboutPrompt(job, profile.location, settings.locale),
-            schema: aboutAnswer,
-            web: true,
+            ...aboutPrompt(job, profile.location, settings.locale),
             signal
         });
         const isWeb = (url: string) => /^https?:\/\//i.test(url)
@@ -182,8 +175,7 @@ export class Companies {
 
         const { angles } = about.what
             ? await ai.ask({
-                prompt: anglesPrompt(profile, read, about, settings.locale),
-                schema: anglesAnswer,
+                ...anglesPrompt(profile, read, about, settings.locale),
                 signal
             })
             : { angles: [] };

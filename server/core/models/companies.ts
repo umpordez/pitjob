@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import type { About } from '../../../shared/company.js';
-import type { Company } from '../sources/company.js';
+import type { Company } from '../job-sources/index.js';
 
 export class CompanyModel {
     constructor(private readonly db: Knex) {}

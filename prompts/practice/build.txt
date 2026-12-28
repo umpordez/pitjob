@@ -1,0 +1,11 @@
+{{practice/shared}}
+
+- questions: 3 or 4, only of these tracks, the ones this posting makes
+  most likely. coding: how they would write or debug something, said
+  aloud. system-design: how they would build something this company
+  needs. When the work has no code, [] instead. Others write the ones
+  about their past and about how a tool works.{{#interview}}
+  For work done at home: what they built, what they left out and why.
+  For a pairing session: what they would do first, how they would check
+  it.{{/interview}}
+{{practice/question-rules}}

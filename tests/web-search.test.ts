@@ -2,9 +2,9 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import { z } from 'zod';
-import { chat } from '../server/core/ai/chat.js';
-import type { Engine } from '../server/core/ai/engines.js';
-import { research } from '../server/core/ai/researcher.js';
+import { chat } from '../server/core/ai/engines/chat.js';
+import type { WebSearch } from '../server/core/ai/web-search/apis.js';
+import { research } from '../server/core/ai/web-search/researcher.js';
 import type { Question } from '../server/core/ai/types.js';
 
 const schema = z.object({ jobs: z.array(z.string()) });
@@ -42,7 +42,7 @@ afterEach(() => mock.restoreAll());
 
 test('research: searches, opens what it found, then answers', async () => {
     const queries: string[] = [];
-    const engine: Engine = async query => {
+    const webSearch: WebSearch = async query => {
         queries.push(query);
         return [
             { title: 'Acme jobs', url: 'https://acme.com/jobs', text: 'hiring', date: '' },
@@ -70,7 +70,7 @@ test('research: searches, opens what it found, then answers', async () => {
         return schema.parse(steps.shift());
     };
 
-    const answer = await research(ask, engine, { prompt: 'Find jobs', schema });
+    const answer = await research(ask, webSearch, { prompt: 'Find jobs', schema });
     assert.deepEqual(answer, { jobs: ['https://acme.com/jobs/1'] });
     assert.deepEqual(queries, ['node remote']);
     assert.deepEqual(sent.map(({ url }) => url), [
@@ -164,7 +164,7 @@ test('any other AI searches with a search key, and not without', async () => {
 });
 
 test('a key an AI repeats in its error never reaches the person', async () => {
-    const { tavily } = await import('../server/core/ai/engines.js');
+    const { tavily } = await import('../server/core/ai/web-search/apis.js');
     mock.method(globalThis, 'fetch', async () => new Response(
         'Incorrect API key provided: sk-secret-123', { status: 401 }
     ));

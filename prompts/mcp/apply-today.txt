@@ -1,0 +1,5 @@
+What should I apply to today? Look in pitjob with
+find_jobs: what is saved first, then the new ones with the best score,
+leaving out what is closed, a ghost, or where I cannot be hired. Read
+the three best with read_jobs. For each: one line on why it fits what I
+have done, and what to check before applying. The best first.

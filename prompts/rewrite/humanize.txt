@@ -1,0 +1,7 @@
+Take out what reads as written by an AI, and change the
+fewest words that do it. A sentence that is already plain stays exactly
+as it is. For a flagged word: delete it when the sentence stands
+without it, else use the plain word. Never trade it for another finer
+word.
+
+{{shared/ai-wording}}

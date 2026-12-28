@@ -46,8 +46,7 @@ import {
     plainName,
     type Client
 } from '../../../shared/company.js';
-import { siteIn } from '../sources/index.js';
-import type { FoundJob } from '../sources/types.js';
+import { siteIn, type FoundJob } from '../job-sources/index.js';
 import { chunks, first } from '../util.js';
 
 const SAME_EMPLOYER = 12;

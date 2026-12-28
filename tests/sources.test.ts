@@ -2,40 +2,42 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Profile } from '../shared/profile.js';
 import {
-    boardSources,
-    findBoards,
-    ownBoard,
-    parseAshby,
-    parseGreenhouse,
-    parseLever,
-    parseBreezy,
-    parseGem,
-    parseManatal,
-    parseTeamtailor,
-    parseWorkable
-} from '../server/core/sources/boards.js';
-import * as fourdayweek from '../server/core/sources/fourdayweek.js';
-import * as freehire from '../server/core/sources/freehire.js';
-import { fits, queries, relevance } from '../server/core/sources/fits.js';
+    boardSources, findBoards, ownBoard
+} from '../server/core/job-sources/boards/find.js';
+import { parseAshby } from '../server/core/job-sources/boards/ashby.js';
+import {
+    parseGreenhouse
+} from '../server/core/job-sources/boards/greenhouse.js';
+import { parseLever } from '../server/core/job-sources/boards/lever.js';
+import { parseBreezy } from '../server/core/job-sources/boards/breezy.js';
+import { parseGem } from '../server/core/job-sources/boards/gem.js';
+import { parseManatal } from '../server/core/job-sources/boards/manatal.js';
+import {
+    parseTeamtailor
+} from '../server/core/job-sources/boards/teamtailor.js';
+import { parseWorkable } from '../server/core/job-sources/boards/workable.js';
+import * as fourdayweek from '../server/core/job-sources/sites/fourdayweek.js';
+import * as freehire from '../server/core/job-sources/sites/freehire.js';
+import { fits, queries, relevance } from '../server/core/job-sources/fits.js';
 import { countryCode } from '../shared/country.js';
-import * as github from '../server/core/sources/github.js';
-import * as hackernews from '../server/core/sources/hackernews.js';
-import * as himalayas from '../server/core/sources/himalayas.js';
-import { unique } from '../server/core/sources/http.js';
-import { SOURCES } from '../server/core/sources/index.js';
-import * as jobicy from '../server/core/sources/jobicy.js';
-import * as remoteok from '../server/core/sources/remoteok.js';
-import * as remotive from '../server/core/sources/remotive.js';
-import * as rss from '../server/core/sources/rss.js';
-import { toDate, toSalary, toText } from '../server/core/sources/text.js';
-import type { FoundJob } from '../server/core/sources/types.js';
+import * as github from '../server/core/job-sources/sites/github.js';
+import * as hackernews from '../server/core/job-sources/sites/hackernews.js';
+import * as himalayas from '../server/core/job-sources/sites/himalayas.js';
+import { unique, toDate, toSalary } from '../server/core/job-sources/items.js';
+import { SOURCES } from '../server/core/job-sources/index.js';
+import * as jobicy from '../server/core/job-sources/sites/jobicy.js';
+import * as remoteok from '../server/core/job-sources/sites/remoteok.js';
+import * as remotive from '../server/core/job-sources/sites/remotive.js';
+import * as rss from '../server/core/job-sources/sites/rss.js';
+import { toText } from '../server/core/web/text.js';
+import type { FoundJob } from '../server/core/job-sources/types.js';
 import { readFacts } from '../shared/facts.js';
-import * as braintrust from '../server/core/sources/braintrust.js';
-import * as remotejobs from '../server/core/sources/remotejobs.js';
-import * as programathor from '../server/core/sources/programathor.js';
-import * as remotar from '../server/core/sources/remotar.js';
-import * as workable from '../server/core/sources/workable.js';
-import * as workingnomads from '../server/core/sources/workingnomads.js';
+import * as braintrust from '../server/core/job-sources/sites/braintrust.js';
+import * as remotejobs from '../server/core/job-sources/sites/remotejobs.js';
+import * as programathor from '../server/core/job-sources/sites/programathor.js';
+import * as remotar from '../server/core/job-sources/sites/remotar.js';
+import * as workable from '../server/core/job-sources/sites/workable.js';
+import * as workingnomads from '../server/core/job-sources/sites/workingnomads.js';
 
 const PROFILE = {
     titles: ['Senior Software Engineer', 'Backend Engineer'],
@@ -544,7 +546,7 @@ test('github: "[Place] Role na Company"', () => {
 });
 
 test('get on board: remote, from where the person lives', async () => {
-    const { parse } = await import('../server/core/sources/getonbrd.js');
+    const { parse } = await import('../server/core/job-sources/sites/getonbrd.js');
     const HOME = {
         location: 'Brazil, UTC-3',
         known: { regions: ['brazil', 'latam', 'worldwide'] }
@@ -575,7 +577,7 @@ test('get on board: remote, from where the person lives', async () => {
 });
 
 test('recruitee: one of each title', async () => {
-    const { parseRecruitee } = await import('../server/core/sources/boards.js');
+    const { parseRecruitee } = await import('../server/core/job-sources/boards/recruitee.js');
     const offer = (id: number) => ({
         id, title: 'Backend Engineer', remote: true, location: 'Worldwide',
         careers_url: `https://acme.recruitee.com/o/${id}`,

@@ -1,0 +1,20 @@
+These jobs were seen on a site that charges to show where to
+apply. The company published each one somewhere anyone can open. Find
+that posting.
+
+<jobs>
+{{jobs}}
+</jobs>
+
+For each one, search the company and the title, then the careers page of
+the company and its applicant system (Greenhouse, Lever, Ashby, Workable
+and others). A hiring thread or a free job board is good too, when it is
+the only place that says how to apply. Up to 4 searches for each.
+
+- number: the one in the list.
+- url: the posting itself, copied from a result or a page you opened.
+  Never a home page, a list of jobs, or a site that charges.
+
+It has to be the same company and the same role, still open. Many
+companies share a name: when you are not sure, leave it out. A wrong
+link is worse than none.

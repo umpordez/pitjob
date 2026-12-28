@@ -1,0 +1,3 @@
+the name of the company that posts the job, as it
+     writes it: in the text, or in an email or a link of its own. "" when
+     it does not say. Not the job site.

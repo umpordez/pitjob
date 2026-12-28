@@ -17,17 +17,10 @@ import {
     profileInput, ProfileModel
 } from '../../../core/models/profile.js';
 import { SettingsModel } from '../../../core/models/settings.js';
-import { isLinkedIn, readSite } from '../../../core/page.js';
+import { isLinkedIn, readSite } from '../../../core/web/page.js';
 import {
-    guessAnswer,
-    guessPrompt,
-    reviewAnswer,
-    reviewPrompt,
-    rewriteAnswer,
-    rewritePrompt,
-    siteAnswer,
-    sitePrompt
-} from '../../../core/prompts.js';
+    guessPrompt, reviewPrompt, rewritePrompt, sitePrompt
+} from '../../../core/prompts/index.js';
 import { errorText } from '../../../core/util.js';
 
 const resume = z.string().trim().min(50).max(60_000);
@@ -45,10 +38,9 @@ async function review(
     ai: Ai, reviewer: Reviewer, profile: Profile, text: string
 ): Promise<Report> {
     try {
-        const { score, summary, findings } = await ai.ask({
-            prompt: reviewPrompt(reviewer, profile, text, findTells(text)),
-            schema: reviewAnswer
-        });
+        const { score, summary, findings } = await ai.ask(
+            reviewPrompt(reviewer, profile, text, findTells(text))
+        );
         return {
             reviewer,
             summary,
@@ -85,9 +77,9 @@ export function profileRoutes(db: Knex): Router {
 
     router.post('/guess', async (req, res) => {
         const { resume } = guessInput.parse(req.body);
-        const guess = await aiFor(await settings.get()).ask({
-            prompt: guessPrompt(resume), schema: guessAnswer
-        });
+        const guess = await aiFor(await settings.get()).ask(
+            guessPrompt(resume)
+        );
         res.json({ ok: true, guess });
     });
 
@@ -99,9 +91,8 @@ export function profileRoutes(db: Knex): Router {
         const site = await readSite(url);
         const stored = await settings.get();
         if (!site.text && !site.pdf && canSearch(stored)) {
-            site.text = (await aiFor(stored).ask({
-                prompt: sitePrompt(url), schema: siteAnswer, web: true
-            })).text.trim();
+            site.text = (await aiFor(stored).ask(sitePrompt(url)))
+                .text.trim();
         }
         if (!site.text && !site.pdf) {
             throw new HttpError('noText', 422, `${url} has no text`);
@@ -121,9 +112,9 @@ export function profileRoutes(db: Knex): Router {
 
     router.post('/rewrite', async (req, res) => {
         const { resume: text, mode } = rewriteInput.parse(req.body);
-        const answer = await aiFor(await settings.get()).ask({
-            prompt: rewritePrompt(mode, text), schema: rewriteAnswer
-        });
+        const answer = await aiFor(await settings.get()).ask(
+            rewritePrompt(mode, text)
+        );
         res.json({
             ok: true,
             text: answer.text,

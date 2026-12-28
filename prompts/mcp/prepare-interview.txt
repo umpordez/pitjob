@@ -1,0 +1,7 @@
+Prepare me for the interview for the job {{id}}
+in pitjob. Read it with read_jobs, and read_profile and read_answers
+for who I am. Then tell me: the six questions this posting makes most
+likely, each with the case of mine to answer it with; the one or two
+things it asks that I lack, with the honest answer; and four questions
+for me to ask them. Only what my profile has: invent nothing about me.
+Offer to keep the notes in the job, with save_draft as "prep".

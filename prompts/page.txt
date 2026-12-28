@@ -1,0 +1,26 @@
+{{#page}}
+This is the text of {{url}}:
+
+<page>
+{{page}}
+</page>
+{{/page}}
+{{^page}}
+Open {{url}} and read it.
+{{/page}}
+
+It should be one job posting. Take from it, in the posting's own words:
+
+- is_job: false when the page is a list of jobs, a company page, a
+  login wall or an error.
+- is_open: false when it says the position is closed, filled, expired
+  or no longer taking applications. True otherwise.
+- title, company.
+- location: where it says the person has to be, with any country,
+  region, time zone or work authorization limit. "" when not stated.
+- salary: as stated, with currency and period, or "".
+- description: the whole posting as plain text with its section titles,
+  without menus, footers, cookie notices and other jobs. Copy, do not
+  summarize: a screener reads this next and needs the exact wording on
+  requirements and on who can be hired.
+- posted_on: YYYY-MM-DD, or "".

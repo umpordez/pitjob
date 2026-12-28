@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import type { Setup } from '../../../../shared/setup.js';
-import { hasClaudeCode } from '../../../core/ai/claude-code.js';
+import { hasClaudeCode } from '../../../core/ai/index.js';
 import { HuntModel } from '../../../core/models/hunts.js';
 import { JobModel } from '../../../core/models/jobs.js';
 import { isFilled, ProfileModel } from '../../../core/models/profile.js';

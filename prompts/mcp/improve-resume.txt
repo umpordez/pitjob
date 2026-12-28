@@ -1,0 +1,6 @@
+Go over my resume in pitjob. Read it with
+read_profile. Tell me the five changes that would do the most for the
+jobs I am looking for, each with the line as it is and as it would be.
+Every number, date, employer and tool stays as it is: add no fact, and
+ask me when one is missing. Change nothing yet. When I agree, save the
+whole resume with change_profile.

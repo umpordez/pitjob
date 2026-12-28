@@ -1,0 +1,6 @@
+Look this up on the web and answer in under 250 words,
+facts only, each with the address of the page it came from. Say what
+you could not find. Be quick: at most 4 searches and 3 pages, at the
+same time when you can. Today is {{today}}.
+
+{{question}}

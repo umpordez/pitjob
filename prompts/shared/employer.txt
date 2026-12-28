@@ -1,0 +1,25 @@
+{{#company}}
+{{shared/company}}
+
+{{/company}}
+{{#angles}}
+<angles>
+Where the company meets what they have done:
+{{angles}}
+</angles>
+
+{{/angles}}
+{{#known}}
+Use one fact of the company at most, where it makes a sentence
+specific to this job and to no other. Never as praise, and never its
+funding, reviews or size back at them.
+
+{{#agency}}
+An agency posts this job and is who
+reads the text: a recruiter matching people to a list. Name the two
+things in the posting's own words, and state the practical side plainly
+(where they are, the hours, the contract, when they can start).{{#guessed}} It did not say who the
+client is: do not name it or hint that they know.{{/guessed}}
+
+{{/agency}}
+{{/known}}

@@ -1,0 +1,32 @@
+Plan a web search for job postings that are open now and
+fit this person. Each angle goes to a separate researcher who sees only
+that angle and the profile, and who will run 15 to 30 searches on it.
+Today is {{today}}.
+
+{{shared/profile}}
+
+These are already covered, do not repeat them:
+{{covered}}
+
+Give {{count}} angles that do not overlap. Each angle is a brief of 4 to
+6 lines:
+- Goal: which jobs, in one sentence.
+- Where: the sites or kinds of site.
+- Start with: 4 search queries, written exactly as they would be typed.
+  Short ones, 3 to 6 words plus any site: filter. Use the titles and
+  words postings use, and this person's region the ways postings write
+  it (the country, the continent, its short names, the UTC range).
+- Then: how to widen it when those run dry.
+- Not yours: what the other angles cover.
+
+Spread them over different kinds of place: companies that hire
+contractors in their region, job boards of their country and language,
+the remote boards a person does not think of, hiring threads of
+developer communities from the last 30 days, companies funded in the
+last three months that use their stack, and staffing firms that place
+people of their region with foreign clients. One angle goes after what
+was posted in the last 3 days, anywhere. Aim at where this person has an
+edge: the skills that few applicants put together.
+
+Queries are sent to outside services: none of them may carry this
+person's name, email, phone or employers.

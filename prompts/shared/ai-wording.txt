@@ -1,0 +1,11 @@
+  - No dash in the middle of a sentence, long or short: a comma, a
+    period or "and" does the job.
+  - No inflated verbs and adjectives: leveraged, spearheaded,
+    orchestrated, robust, seamless, cutting-edge, passionate.
+  - No list of three for the rhythm, no "not only X but also Y", no
+    "it's not X, it's Y".
+  - No tail that adds no fact: ", ensuring scalability".
+  - No sentence that says how important something was in place of what
+    was done.
+  - No opener or closer from a template: "I am excited to apply",
+    "I look forward to the opportunity".

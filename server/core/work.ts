@@ -31,20 +31,12 @@ import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { interviewAt } from './interviews.js';
-import { isGone, readPage } from './page.js';
+import { isGone, readPage } from './web/page.js';
 import { makePack, reportOf } from './practice.js';
 import { makeSet } from './practice-set.js';
 import {
-    draftAnswer,
-    draftPrompt,
-    pageAnswer,
-    pagePrompt,
-    practiceRequest,
-    replyAnswer,
-    replyPrompt,
-    tldrAnswer,
-    tldrPrompt
-} from './prompts.js';
+    draftPrompt, pagePrompt, practiceRequest, replyPrompt, tldrPrompt
+} from './prompts/index.js';
 import { matchReply } from './replies.js';
 import { scoreJobs } from './scoring.js';
 import { inParallel } from './util.js';
@@ -79,10 +71,7 @@ export class Work {
         if (!text && !ai.canSearch) {
             throw new HttpError('unreachable', 422, `${url} has no text`);
         }
-        const page = await ai.ask({
-            prompt: pagePrompt(url, text), schema: pageAnswer, web: !text,
-            signal
-        });
+        const page = await ai.ask({ ...pagePrompt(url, text), signal });
         if (!page.is_job || !page.title) {
             throw new HttpError('unreachable', 422, `${url} is not a job`);
         }
@@ -187,10 +176,7 @@ export class Work {
         const settings = await this.settings.get();
         const ai = aiFor(settings, 'score');
         const { name, client, ...tldr } = await ai.ask({
-            prompt: tldrPrompt(job, settings.locale),
-            schema: tldrAnswer,
-            effort: 'low',
-            signal
+            ...tldrPrompt(job, settings.locale), signal
         });
         return this.jobs.saveTldr(job, tldr, name, client);
     }
@@ -209,13 +195,12 @@ export class Work {
         const job = await this.jobs.get(id);
         const settings = await this.settings.get();
         const draft = await aiFor(settings).ask({
-            prompt: draftPrompt(
+            ...draftPrompt(
                 await this.profiles.get(), job, input,
                 await this.answers.list(), await this.companies.about(job),
                 input.kind === 'prep' ? await interviewAt(job) : null,
                 settings.locale
             ),
-            schema: draftAnswer,
             signal
         });
         if (input.kind !== 'answer') {
@@ -235,11 +220,9 @@ export class Work {
     async readReply(text: string, signal?: AbortSignal): Promise<ReplyFound> {
         const settings = await this.settings.get();
         const { is_reply, ...read } = await aiFor(settings, 'score').ask({
-            prompt: replyPrompt(
+            ...replyPrompt(
                 await this.profiles.get(), text, settings.locale
             ),
-            schema: replyAnswer,
-            effort: 'low',
             signal
         });
         if (!is_reply) {

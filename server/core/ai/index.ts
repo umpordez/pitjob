@@ -2,12 +2,13 @@ import Anthropic from '@anthropic-ai/sdk';
 import { KEYED, type Keyed, type Provider } from '../../../shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
-import { anthropic, DEFAULT_MODEL, fail } from './anthropic.js';
-import { chat, CHATS, chatModels } from './chat.js';
-import { claudeCode } from './claude-code.js';
+import { anthropic, DEFAULT_MODEL, fail } from './engines/anthropic.js';
+import { chat, CHATS, chatModels } from './engines/chat.js';
+import { claudeCode } from './engines/claude-code.js';
 import type { Ai } from './types.js';
 
-export type { Ai } from './types.js';
+export { hasClaudeCode } from './engines/claude-code.js';
+export { schemaOf, type Ai, type Question } from './types.js';
 
 const ENV: Record<Keyed, string> = {
     anthropic: 'ANTHROPIC_API_KEY',

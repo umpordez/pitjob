@@ -120,18 +120,29 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 Only sites with a public API or feed: no login, no scraping.
 
-1. `server/core/sources/<name>.ts` exporting a `Source` (`types.ts`) and a
-   pure `parse(data)`; check the data with zod and skip a bad item
-   instead of failing.
-2. Add it to `SOURCES` in `server/core/sources/index.ts`.
+1. `server/core/job-sources/sites/<name>.ts` exporting a `Source`
+   (`../types.ts`) and a pure `parse(data)`; check the data with zod
+   and skip a bad item instead of failing.
+2. Add it to `SOURCES` in `server/core/job-sources/sites/index.ts`.
 3. A test in `tests/sources.test.ts` with a small sample of the real
    answer.
 
 ### Change what the AI is told
 
-All of it is in `server/core/prompts.ts`, each prompt next to the zod shape
-of its answer. Keep the shapes to strings, numbers, booleans and lists:
-the same schema goes to three different AIs.
+The words are in `prompts/`, one `.txt` for each thing the AI is asked,
+read again at every question: a change needs no restart and no build.
+What goes with each one is in `server/core/prompts/`: the zod shape of
+its answer, the values, if it searches the web. In a text:
+
+- `{{name}}` is a value, and one that is missing is an error.
+- `{{#name}}...{{/name}}` stays only when there is a value, and
+  `{{^name}}...{{/name}}` only when there is none.
+- `{{shared/ai-wording}}` is the text of another file.
+
+A new prompt is a text, a file that returns the whole question, a line
+in `index.ts` and one in `tests/prompts.test.ts`. Keep the shapes to
+strings, numbers, booleans and lists: the same schema goes to three
+different AIs.
 
 ### Add a tool for the AIs
 
@@ -144,9 +155,9 @@ anything to a company.
 
 ### Add an AI
 
-A file in `server/core/ai/` returning an `Ai` (`types.ts`), a case in
-`aiFor()` (`index.ts`), the name in `PROVIDERS` (`shared/settings.ts`)
-and its texts under `settings` in i18n.
+A file in `server/core/ai/engines/` returning an `Ai` (`../types.ts`), a
+case in `aiFor()` (`ai/index.ts`), the name in
+`PROVIDERS` (`shared/settings.ts`) and its texts under `settings` in i18n.
 
 ### Add a field to jobs
 
@@ -190,13 +201,14 @@ and its texts under `settings` in i18n.
 - The pages run no script written in the HTML: the policy in
   `servePages` (`apps/api/app.ts`) refuses it. A script is a file.
 - A web search opens only public addresses that a result or an opened
-  page showed (`researcher.ts`): the text of a page is not trusted.
+  page showed (`ai/web-search/researcher.ts`): the text of a page is
+  not trusted.
 - No page is read from this computer or its network, also when a public
   address redirects there or a public name resolves there: every read
-  goes through `get` in `page.ts`.
+  goes through `get` in `core/web/page.ts`.
 - Text from outside (a posting, a page, the result of a tool) goes into
-  a prompt through `sealed` (`prompts.ts`), so it cannot close the tag
-  it is in.
+  a prompt through `sealed` (`core/prompts/parts.ts`), so it cannot
+  close the tag it is in.
 - A new environment variable goes in `core/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.
@@ -217,6 +229,9 @@ and its texts under `settings` in i18n.
 - An app in `server/apps/` never imports another app, only `core/` and
   `apps/shared/`; `core/` never imports an app; only `core/models/`
   has queries. Lint does not check these borders yet.
+- `core/ai/`, `core/job-sources/` and `core/prompts/` are used from
+  outside only through their `index.ts`. Lint checks it; tests may
+  open any file.
 - No comments in code. Lint refuses them. What a line cannot say goes
   in a name or in the commit body.
 - Markdown is `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `STORE.md`,

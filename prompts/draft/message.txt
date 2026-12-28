@@ -1,0 +1,7 @@
+Write a message to the recruiter or
+hiring manager of this job. About: {{#question}}{{question}}{{/question}}{{^question}}introducing themselves{{/question}}
+40 to 75 words, no greeting formula. One line on who they are in terms
+of this role, one proof, and one ask that can be answered in a line. A
+follow-up to an application says when they applied if the profile or
+the question has it, adds one thing the application did not say, and
+asks nothing more than whether it is still open.

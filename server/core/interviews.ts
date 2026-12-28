@@ -3,8 +3,8 @@ import {
 } from '../../shared/company.js';
 import { linkTo } from '../../shared/facts.js';
 import type { Job } from '../../shared/jobs.js';
-import { readHtml } from './page.js';
-import { getText } from './sources/http.js';
+import { readHtml } from './web/page.js';
+import { getText } from './web/http.js';
 
 const LIST = 'https://raw.githubusercontent.com/poteto/'
     + 'hiring-without-whiteboards/main/README.md';
