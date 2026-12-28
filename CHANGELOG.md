@@ -3,6 +3,27 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.25.0 (2026-12-28)
+
+- Applications shows the time you marked each one as sent, not only the
+  day. Latest first puts your favorites on top, then the newest.
+- In the Inbox, good jobs in their first week come before the older
+  ones, whatever the score. Saved jobs in their first week come right
+  after your favorites.
+- An agency that posts in bulk, 40 jobs or more in 60 days, loses 18
+  points in each. The ones you already have are lowered the next time
+  the AI scores a job. Any other agency can now lose its place among
+  the good ones too.
+- A job whose location names only other countries matches less, so the
+  AI spends less time on jobs that cannot hire you. Neighbors in Latin
+  America and in Europe lose fewer points.
+- Two new job sites: 4 Day Week, and Norte Remoto, with jobs open to
+  Latin America.
+- Profile has a video where you introduce yourself, like one from Loom.
+  Letters and messages give its link, and you copy it with one click
+  when you apply. How you write has buttons for the tone.
+- The first setup has a new step for the video and the tone.
+
 ## 0.24.1 (2026-12-25)
 
 - The executables are made in a simpler way. They work the same.
