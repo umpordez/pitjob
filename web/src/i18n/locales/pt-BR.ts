@@ -317,6 +317,7 @@ const ptBR: Messages = {
         }
     },
     kit: {
+        copyVideo: 'Copiar o link do vídeo',
         questionHint: 'Pro que só este formulário pergunta. Se a resposta ficar boa, salve nas suas respostas.',
         chars: '{{chars}} caracteres',
         fromAngles: 'Os textos partem de {{count}} pontos achados na web sobre essa empresa',
@@ -614,6 +615,7 @@ const ptBR: Messages = {
             ai: 'IA',
             resume: 'Currículo',
             review: 'Conferir',
+            personal: 'Seu jeito',
             hunt: 'Primeira busca'
         },
         using: 'Usando {{provider}}.',
@@ -632,6 +634,9 @@ const ptBR: Messages = {
         noResume: 'Não tenho um currículo à mão',
         back: 'Voltar ao currículo',
         review: 'É você?',
+        personal: 'Deixe com a sua cara',
+        personalHint: 'Opcional. Cartas e mensagens levam o link do vídeo e seguem o seu tom.',
+        backToReview: 'Voltar pra conferência',
         reading: 'Lendo o seu currículo. Os campos se preenchem sozinhos em alguns segundos...',
         readFailed: 'A IA não conseguiu ler. Preencha os campos na mão ou confira a IA acima.',
         reviewHint: 'Preenchido a partir do seu currículo. Corrija o que estiver errado: a busca e as notas usam tudo isso.',
@@ -906,6 +911,14 @@ const ptBR: Messages = {
         avoidHint: 'Presencial, um idioma que você não fala, uma stack que você não quer.',
         voice: 'Como você escreve',
         voiceHint: 'Pra cartas e respostas: tom, tamanho, frases que você usa ou nunca usa.',
+        video: 'Vídeo de apresentação',
+        videoOpen: 'Abrir o vídeo',
+        tones: {
+            short: { name: 'Curto', text: 'Frases curtas, direto ao ponto.' },
+            warm: { name: 'Amigável', text: 'Caloroso e um pouco informal.' },
+            formal: { name: 'Formal', text: 'Formal e educado.' },
+            numbers: { name: 'Com números', text: 'Dá números concretos quando existem.' }
+        },
         saved: 'Perfil salvo',
         cases: 'O que você já fez',
         casesHint: 'A IA escolhe daqui quando escreve pra uma vaga. Conte o que era, com o que fez e no que deu.',

@@ -315,6 +315,7 @@ export default {
         }
     },
     kit: {
+        copyVideo: 'Copy the video link',
         questionHint: 'For what only this form asks. A good answer can go to your saved answers.',
         chars: '{{chars}} characters',
         fromAngles: 'The texts start from {{count}} points found on the web about this company',
@@ -612,6 +613,7 @@ export default {
             ai: 'AI',
             resume: 'Resume',
             review: 'Review',
+            personal: 'Your touch',
             hunt: 'First search'
         },
         using: 'Using {{provider}}.',
@@ -630,6 +632,9 @@ export default {
         noResume: 'I have no resume at hand',
         back: 'Back to the resume',
         review: 'Is this you?',
+        personal: 'Make it sound like you',
+        personalHint: 'Optional. Letters and messages carry the link of the video and follow your tone.',
+        backToReview: 'Back to the review',
         reading: 'Reading your resume. The fields fill in on their own in a few seconds...',
         readFailed: 'The AI could not read it. Fill the fields by hand, or check the AI above.',
         reviewHint: 'Filled from your resume. Fix what is off: the search and the scores use all of it.',
@@ -904,6 +909,14 @@ export default {
         avoidHint: 'On-site, a language you do not speak, a stack you will not take.',
         voice: 'How you write',
         voiceHint: 'For cover letters and answers: tone, length, phrases you use or never use.',
+        video: 'Video introducing you',
+        videoOpen: 'Open the video',
+        tones: {
+            short: { name: 'Short', text: 'Short sentences, straight to the point.' },
+            warm: { name: 'Friendly', text: 'Warm and a bit informal.' },
+            formal: { name: 'Formal', text: 'Formal and polite.' },
+            numbers: { name: 'With numbers', text: 'Gives concrete numbers when there are any.' }
+        },
         saved: 'Profile saved',
         cases: 'What you have done',
         casesHint: 'The AI picks from these when it writes for a job. Say what it was, with what, and what came of it.',

@@ -317,6 +317,7 @@ const es: Messages = {
         }
     },
     kit: {
+        copyVideo: 'Copiar el enlace del video',
         questionHint: 'Para lo que solo pregunta este formulario. Si la respuesta queda bien, guárdala en tus respuestas.',
         chars: '{{chars}} caracteres',
         fromAngles: 'Los textos parten de {{count}} puntos encontrados en la web sobre esta empresa',
@@ -614,6 +615,7 @@ const es: Messages = {
             ai: 'IA',
             resume: 'Currículum',
             review: 'Revisar',
+            personal: 'Tu estilo',
             hunt: 'Primera búsqueda'
         },
         using: 'Usando {{provider}}.',
@@ -632,6 +634,9 @@ const es: Messages = {
         noResume: 'No tengo un currículum a mano',
         back: 'Volver al currículum',
         review: '¿Eres tú?',
+        personal: 'Que suene a ti',
+        personalHint: 'Opcional. Las cartas y los mensajes llevan el enlace del video y siguen tu tono.',
+        backToReview: 'Volver a la revisión',
         reading: 'Leyendo tu currículum. Los campos se completan solos en unos segundos...',
         readFailed: 'La IA no pudo leerlo. Completa los campos a mano o revisa la IA de arriba.',
         reviewHint: 'Completado desde tu currículum. Corrige lo que esté mal: la búsqueda y los puntajes usan todo esto.',
@@ -906,6 +911,14 @@ const es: Messages = {
         avoidHint: 'Presencial, un idioma que no hablas, un stack que no quieres.',
         voice: 'Cómo escribes',
         voiceHint: 'Para cartas y respuestas: tono, largo, frases que usas o que nunca usas.',
+        video: 'Video de presentación',
+        videoOpen: 'Abrir el video',
+        tones: {
+            short: { name: 'Corto', text: 'Frases cortas, directo al punto.' },
+            warm: { name: 'Amigable', text: 'Cálido y un poco informal.' },
+            formal: { name: 'Formal', text: 'Formal y cortés.' },
+            numbers: { name: 'Con números', text: 'Da números concretos cuando los hay.' }
+        },
         saved: 'Perfil guardado',
         cases: 'Lo que has hecho',
         casesHint: 'La IA elige de aquí cuando escribe para un empleo. Cuenta qué era, con qué lo hiciste y qué resultó.',

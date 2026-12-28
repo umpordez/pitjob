@@ -40,7 +40,7 @@ function describe(profile: Profile, forDraft = false): string {
         ['Lives in', profile.location],
         ['Looking for', profile.titles.join(', ')],
         ['Skills', profile.skills.join(', ')],
-        ...forDraft ? [] : [
+        ...forDraft ? [['Video introducing themselves', profile.video]] : [
             ['What a good job looks like', profile.wants],
             ['What rules a job out', profile.avoid]
         ]
@@ -1313,7 +1313,10 @@ resume.
 - When a case has a public address in the profile or in their answers
   (the product, the repository), a cover letter or a message gives it
   once, as it is, next to the case: it is the one thing in the text
-  that a reader can check. One address at most.
+  that a reader can check. One address at most, besides the video.
+- When the profile has a video, a cover letter or a message to a person
+  gives its address once, in a short sentence of its own near the end.
+  Any other text leaves it out, unless the question asks for a video.
 - Ready to paste: plain text, no subject line, no brackets.
 - A reader who suspects a machine wrote it stops reading. So:
 ${AI_WORDING}

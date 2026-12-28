@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAnswers, useSaveAnswer } from '@/hooks/use-answers';
 import { useCopy } from '@/hooks/use-copy';
 import { useDraft, useSaveJob } from '@/hooks/use-jobs';
+import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import { formatNumber } from '@/lib/utils';
@@ -36,6 +37,9 @@ export function ApplyTab({ job, onApplied }: {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
     const { data: answers } = useAnswers();
+    const { data: profile } = useProfile();
+    const copy = useCopy();
+    const video = profile?.video;
     const hasAi = settings?.provider !== 'none';
     const talking = job.status === 'interview' || job.status === 'offer';
     const prep = (
@@ -61,7 +65,15 @@ export function ApplyTab({ job, onApplied }: {
             )}
             {hasAi && <Basis job={job} canSearch={!!settings?.can_search} />}
 
-            <Section title={t('kit.title')}>
+            <Section
+                title={t('kit.title')}
+                action={video && (
+                    <Button size="sm" variant="outline" onClick={() => void copy(video)}>
+                        <Copy />
+                        {t('kit.copyVideo')}
+                    </Button>
+                )}
+            >
                 <div className="-mb-3 divide-y">
                     {FORM_TEXTS.map(kind => (
                         <TextBlock key={kind} job={job} kind={kind} hasAi={hasAi} />

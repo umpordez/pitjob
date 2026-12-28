@@ -8,6 +8,7 @@ import { isKeyed, KeyField, SearchKey, type Keys } from '@/components/ai-fields'
 import { ModelPicker } from '@/components/model-picker';
 import { Field } from '@/components/field';
 import { PageHeader, Section, Stat } from '@/components/page';
+import { PersonalFields } from '@/components/profile-voice';
 import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +32,7 @@ import type { Setup } from '@shared/setup';
 
 const SKIP_KEY = 'pitjob.welcomeDone';
 const MIN_RESUME = 50;
-const STEPS = ['ai', 'resume', 'review', 'hunt'] as const;
+const STEPS = ['ai', 'resume', 'review', 'personal', 'hunt'] as const;
 
 type Step = typeof STEPS[number];
 
@@ -85,12 +86,12 @@ function Wizard({ setup, profile, settings }: {
     const guessed = useRef<Partial<ProfileInput>>({});
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
-            cases
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
         } = profile;
         return {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
-            cases
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
         };
     });
     const change = (changes: Partial<ProfileInput>) =>
@@ -329,6 +330,32 @@ function Wizard({ setup, profile, settings }: {
                             </div>
                         </Section>
                     )}
+                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
+                        <Button
+                            disabled={
+                                guess.isPending
+                                || !(longEnough || (values.titles.length && values.skills.length))
+                            }
+                            onClick={() => setStep('personal')}
+                        >
+                            {t('welcome.next')}
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            className="text-muted-foreground"
+                            onClick={() => setStep('resume')}
+                        >
+                            {t('welcome.back')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            {step === 'personal' && (
+                <div className="space-y-4">
+                    <Section title={t('welcome.personal')} subtitle={t('welcome.personalHint')}>
+                        <PersonalFields value={values} onChange={change} />
+                    </Section>
                     {searches && (
                         <label className="flex items-start gap-3 text-sm">
                             <input
@@ -345,12 +372,9 @@ function Wizard({ setup, profile, settings }: {
                             </span>
                         </label>
                     )}
-                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
+                    <div className="flex flex-wrap items-center gap-2 border-t py-3">
                         <Button
-                            disabled={
-                                save.isPending || saveAnswer.isPending || guess.isPending
-                                || !(longEnough || (values.titles.length && values.skills.length))
-                            }
+                            disabled={save.isPending || saveAnswer.isPending}
                             onClick={handleSave}
                         >
                             <Radar />
@@ -359,9 +383,9 @@ function Wizard({ setup, profile, settings }: {
                         <Button
                             variant="ghost"
                             className="text-muted-foreground"
-                            onClick={() => setStep('resume')}
+                            onClick={() => setStep('review')}
                         >
-                            {t('welcome.back')}
+                            {t('welcome.backToReview')}
                         </Button>
                     </div>
                 </div>

@@ -9,6 +9,7 @@ export interface ProfileInput {
     wants: string;
     avoid: string;
     voice: string;
+    video: string;
     titles: string[];
     skills: string[];
     terms: string[];

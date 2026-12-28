@@ -6,6 +6,7 @@ import { Cases } from '@/components/cases';
 import { ChipInput } from '@/components/chips';
 import { Field } from '@/components/field';
 import { Columns, PageHeader, Section } from '@/components/page';
+import { VideoField, VoiceField } from '@/components/profile-voice';
 import { ResumeImport } from '@/components/resume-import';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -33,12 +34,12 @@ function ProfileForm({ profile }: { profile: Profile }) {
     const [hadResume] = useState(() => !!profile.resume.trim());
     const [values, setValues] = useState<ProfileInput>(() => {
         const {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
-            cases
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
         } = profile;
         return {
-            name, headline, location, resume, wants, avoid, voice, titles, skills, terms,
-            cases
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
         };
     });
     const change = (changes: Partial<ProfileInput>) =>
@@ -124,6 +125,10 @@ function ProfileForm({ profile }: { profile: Profile }) {
                             value={values.headline}
                             onChange={e => change({ headline: e.target.value })}
                         />
+                        <VideoField
+                            value={values.video}
+                            onChange={video => change({ video })}
+                        />
                         <Chips
                             label={t('profile.skills')}
                             hint={t('profile.skillsHint')}
@@ -172,11 +177,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
                 </Section>
 
                 <Section title={t('profile.voice')} subtitle={t('profile.voiceHint')}>
-                    <Textarea
-                        rows={4}
-                        aria-label={t('profile.voice')}
+                    <VoiceField
                         value={values.voice}
-                        onChange={e => change({ voice: e.target.value })}
+                        onChange={voice => change({ voice })}
                     />
                 </Section>
             </Columns>

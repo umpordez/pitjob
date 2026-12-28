@@ -10,7 +10,7 @@ import { isPrivate, namesThem, type Tool } from '../server/core/tools.js';
 
 const profile = {
     name: 'Ana Souza Lima', headline: '', location: 'Brazil', resume:
-        'Ana Souza Lima\nana@example.com', wants: '', avoid: '', voice: '',
+        'Ana Souza Lima\nana@example.com', wants: '', avoid: '', voice: '', video: '',
     titles: [], skills: [], terms: [], cases: []
 } as unknown as Profile;
 

@@ -344,6 +344,15 @@ test('an agency that posts in bulk loses points, once', async () => {
         .delete();
 });
 
+test('the profile keeps a video, only from the web', async () => {
+    const video = 'https://www.loom.com/share/abc';
+    const { data } = await call('PATCH', 'profile', { video });
+    assert.equal(data.profile.video, video);
+    const bad = await call('PATCH', 'profile', { video: 'javascript:alert(1)' });
+    assert.equal(bad.status, 400);
+    await call('PATCH', 'profile', { video: '' });
+});
+
 test('the list of searches has the last line of each log', async () => {
     const line = (text: string) => ({ at: '', level: 'info', text });
     const [{ id }] = await db('hunts').insert({
@@ -989,7 +998,7 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         const before = (await use('read_profile')).data;
         assert.deepEqual(Object.keys(before), [
             'name', 'headline', 'location', 'resume', 'wants', 'avoid',
-            'voice', 'titles', 'skills', 'terms', 'cases'
+            'voice', 'video', 'titles', 'skills', 'terms', 'cases'
         ]);
         const changed = await use('change_profile', {
             headline: before.headline, resume: 'Ten years of Elixir.',

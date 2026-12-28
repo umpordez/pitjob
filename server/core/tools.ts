@@ -159,12 +159,12 @@ function brief(job: Job) {
 
 function shown(profile: Profile) {
     const {
-        name, headline, location, resume, wants, avoid, voice, titles,
-        skills, terms, cases
+        name, headline, location, resume, wants, avoid, voice, video,
+        titles, skills, terms, cases
     } = profile;
     return {
-        name, headline, location, resume, wants, avoid, voice, titles,
-        skills, terms, cases
+        name, headline, location, resume, wants, avoid, voice, video,
+        titles, skills, terms, cases
     };
 }
 
@@ -646,7 +646,8 @@ ${question}`,
         tool({
             name: 'read_profile',
             about: 'Who is looking and for what: name, headline, where '
-                + 'they live, the whole `resume` as text, what a good job '
+                + 'they live, the whole `resume` as text, the link of a '
+                + '`video` where they introduce themselves, what a good job '
                 + 'looks like (`wants`), what rules one out (`avoid`), '
                 + 'how they write (`voice`), the job `titles` and '
                 + '`skills` the searches use, extra search `terms`, and '

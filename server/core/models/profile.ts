@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { countryCode } from '../../../shared/country.js';
 import {
     areasIn,
+    linkTo,
     skillsIn,
     type Known,
     type Region
@@ -25,6 +26,8 @@ export const profileInput = z.object({
     wants: z.string().max(5000),
     avoid: z.string().max(5000),
     voice: z.string().max(5000),
+    video: z.string().trim().max(500)
+        .refine(url => !url || !!linkTo(url), 'Not a web address'),
     titles: words,
     skills: words,
     terms: words,
@@ -64,10 +67,10 @@ export function knownOf(profile: Stored): Known {
         ])],
         titles: profile.titles,
         regions: [...home?.[1] ?? [], 'worldwide'],
+        country: countryCode(profile.location),
         avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one)),
         remote: /remot/i.test(profile.wants)
     };
-        country: countryCode(profile.location),
 }
 
 export class ProfileModel {
