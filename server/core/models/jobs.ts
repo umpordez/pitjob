@@ -72,8 +72,11 @@ const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 
 const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 
+const FRESH_FIRST = "(status IN ('new', 'saved') AND verdict = 'go' "
+    + "AND heat = 'hot') IS NOT TRUE, ";
+
 const ORDER = {
-    score: OPEN_FIRST + 'score DESC NULLS LAST, '
+    score: OPEN_FIRST + FRESH_FIRST + 'score DESC NULLS LAST, '
         + "heat IS NOT DISTINCT FROM 'ghost', "
         + `CASE WHEN score IS NOT NULL THEN ${HEAT_ORDER} END, `
         + 'match DESC NULLS LAST, '

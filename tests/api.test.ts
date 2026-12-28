@@ -294,6 +294,31 @@ test('a list gives new jobs their heat, and leaves facets out if asked', async (
     await db('jobs').where({ id }).delete();
 });
 
+test('a good job in its first week comes before a better old one', async () => {
+    const ago = (days: number) =>
+        new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    await db('jobs').insert([
+        ['Old best', 95, 'go', 20],
+        ['Fresh good', 80, 'go', 2],
+        ['Fresh better', 85, 'go', 3],
+        ['Fresh weak', 90, 'maybe', 1]
+    ].map(([title, score, verdict, days]) => ({
+        source: 'web', external_id: title, company: 'Freshco',
+        title, score, verdict,
+        posted_on: ago(Number(days)), first_posted_on: ago(Number(days))
+    })));
+    const titles = async (query: string) =>
+        (await call('GET', `jobs?search=Freshco&${query}`)).data.rows
+            .map((job: { title: string }) => job.title);
+    assert.deepEqual(await titles('sort=score'),
+        ['Fresh better', 'Fresh good', 'Old best', 'Fresh weak']);
+    await db('jobs').where({ company: 'Freshco' })
+        .update({ status: 'applied' });
+    assert.deepEqual(await titles('sort=score'),
+        ['Old best', 'Fresh weak', 'Fresh better', 'Fresh good']);
+    await db('jobs').where({ company: 'Freshco' }).delete();
+});
+
 test('the list of searches has the last line of each log', async () => {
     const line = (text: string) => ({ at: '', level: 'info', text });
     const [{ id }] = await db('hunts').insert({

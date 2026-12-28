@@ -39,6 +39,8 @@ import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
 import {
     FILTER_NAMES,
+    hasSentTime,
+    isFresh,
     isQuiet,
     passes,
     PIPELINE_SORTS,
@@ -49,7 +51,7 @@ import {
     type Repeats
 } from '@/lib/pipeline';
 import {
-    cn, formatCalendarDate, formatDate, formatDay, isTyping
+    cn, formatCalendarDate, formatDate, formatDateTime, formatDay, isTyping
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
@@ -423,6 +425,9 @@ function Row({ job, first, faded, onDrag, onMove }: {
     const pay = payOf(job);
     const due = isDue(job);
     const sent = job.status === 'applied' ? job.applied_on : null;
+    const sentOn = sent && (hasSentTime(job)
+        ? formatDateTime(job.utc_status_on)
+        : formatCalendarDate(sent));
     return (
         <li
             draggable
@@ -441,7 +446,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
             <div
                 className={cn(
                     'grid min-w-0 flex-1 items-center gap-x-4 gap-y-0.5',
-                    'lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)_6rem]'
+                    'lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)_9rem]'
                 )}
             >
                 <Link
@@ -469,7 +474,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         <Tag>{t('pipeline.next', { date: formatDay(job.follow_up_on) })}</Tag>
                     )}
                     <DeadlineTag job={job} />
-                    {job.status === 'saved' && job.heat === 'hot' && !job.utc_closed_on && (
+                    {isFresh(job) && (
                         <Tag tone="action">
                             <Clock className="h-3 w-3" />
                             {t('heats.hot')}
@@ -499,12 +504,15 @@ function Row({ job, first, faded, onDrag, onMove }: {
                     )}
                 </div>
                 <time
-                    title={sent
-                        ? t('pipeline.applied', { date: formatCalendarDate(sent) })
+                    title={sentOn
+                        ? t('pipeline.applied', { date: sentOn })
                         : t('pipeline.since', { date: formatDate(job.utc_status_on) })}
-                    className="text-sm tabular-nums text-muted-foreground lg:text-right"
+                    className={cn(
+                        'whitespace-nowrap text-sm tabular-nums',
+                        'text-muted-foreground lg:text-right'
+                    )}
                 >
-                    {sent ? formatCalendarDate(sent) : formatDate(job.utc_status_on)}
+                    {sentOn ?? formatDate(job.utc_status_on)}
                 </time>
                 {job.notes && (
                     <p className="truncate text-sm text-muted-foreground lg:col-span-4">
