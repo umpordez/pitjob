@@ -12,5 +12,10 @@ export function countryCode(location: string): string {
         .find(code => !!code) ?? '';
 }
 
+export const countriesIn = (location: string): string[] => location
+    .split(/[,;/|()·]|\s[-\u2013]\s|\sor\s|\sand\s/)
+    .map(part => countryCode(part.trim().replace(/^remote\s+(?:in\s+)?/i, '')))
+    .filter(Boolean);
+
 export const countryName = (location: string): string =>
     NAMES.of(countryCode(location) || 'ZZ') ?? '';

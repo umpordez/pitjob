@@ -319,6 +319,31 @@ test('a good job in its first week comes before a better old one', async () => {
     await db('jobs').where({ company: 'Freshco' }).delete();
 });
 
+test('an agency that posts in bulk loses points, once', async () => {
+    const { cutBulk } = await import('../server/core/scoring.js');
+    const rows = (company: string, count: number, hirer: string) =>
+        Array.from({ length: count }, (_, at) => ({
+            source: 'web', external_id: `${company}-${at}`, company, hirer,
+            title: `Role ${at}`, score: at ? 100 : 82, verdict: 'go'
+        }));
+    await db('jobs').insert([
+        ...rows('Bulkers', 40, 'agency'), ...rows('Smallers', 5, 'agency'),
+        ...rows('Bigmaker', 40, 'company')
+    ]);
+    const jobs = new JobModel(db);
+    assert.equal((await cutBulk(jobs)).length, 40);
+    assert.equal((await cutBulk(jobs)).length, 0);
+    const of = async (company: string) => db('jobs').where({ company })
+        .orderBy('score').select('score', 'verdict');
+    const bulk = await of('Bulkers');
+    assert.deepEqual(bulk[0], { score: 64, verdict: 'maybe' });
+    assert.deepEqual(bulk[1], { score: 82, verdict: 'go' });
+    assert.equal((await of('Smallers'))[0].score, 82);
+    assert.equal((await of('Bigmaker'))[0].score, 82);
+    await db('jobs').whereIn('company', ['Bulkers', 'Smallers', 'Bigmaker'])
+        .delete();
+});
+
 test('the list of searches has the last line of each log', async () => {
     const line = (text: string) => ({ at: '', level: 'info', text });
     const [{ id }] = await db('hunts').insert({

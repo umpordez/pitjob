@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { readFacts } from '../../../shared/facts.js';
 import type { Profile } from '../../../shared/profile.js';
-import { countryName } from './country.js';
+import { countryName } from '../../../shared/country.js';
 import { getJson, pause, unique, valid } from './http.js';
 import { toDate, toText } from './text.js';
 import type { FoundJob, Source } from './types.js';

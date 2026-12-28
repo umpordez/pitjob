@@ -16,7 +16,7 @@ import {
 } from '../server/core/sources/boards.js';
 import * as freehire from '../server/core/sources/freehire.js';
 import { fits, queries, relevance } from '../server/core/sources/fits.js';
-import { countryCode } from '../server/core/sources/country.js';
+import { countryCode } from '../shared/country.js';
 import * as github from '../server/core/sources/github.js';
 import * as hackernews from '../server/core/sources/hackernews.js';
 import * as himalayas from '../server/core/sources/himalayas.js';

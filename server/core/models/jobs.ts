@@ -109,6 +109,8 @@ export interface Score {
 }
 
 const REPOST_DAYS = 14;
+const BULK_POSTINGS = 40;
+const BULK_DAYS = 60;
 const TOO_OLD_DAYS = 365;
 
 const DAY = 86_400_000;
@@ -1152,11 +1154,42 @@ export class JobModel {
         return saved;
     }
 
+    async cutBulk({ less, go, maybe }: {
+        less: number; go: number; maybe: number;
+    }): Promise<Job[]> {
+        const { rows } = await this.db.raw<{ rows: Job[] }>(`
+            WITH bulk AS (
+                SELECT lower(trim(company)) AS name FROM jobs
+                WHERE company <> ''
+                    AND utc_created_on > now() - make_interval(days => :days)
+                GROUP BY name
+                HAVING count(*) >= :postings
+                    AND count(*) FILTER (WHERE hirer = 'agency') * 2
+                        > count(*)
+            )
+            UPDATE jobs SET
+                score = greatest(:maybe, score - :less),
+                verdict = CASE WHEN score - :less >= :go
+                    THEN 'go' ELSE 'maybe' END,
+                bulk_cut = true,
+                utc_updated_on = now()
+            WHERE NOT bulk_cut AND hirer = 'agency'
+                AND status IN ('new', 'saved')
+                AND verdict IN ('go', 'maybe')
+                AND lower(trim(company)) IN (SELECT name FROM bulk)
+            RETURNING *
+        `, {
+            less, go, maybe, days: BULK_DAYS, postings: BULK_POSTINGS
+        });
+        return rows;
+    }
+
     async saveScore(job: Job, score: Score): Promise<Job> {
         const tags = [...new Set([...job.tags, ...score.tags])];
         const [saved] = await this.db('jobs').where({ id: job.id }).update({
             score: Math.max(0, Math.min(100, Math.round(score.score))),
             verdict: score.verdict,
+            bulk_cut: false,
             tldr: JSON.stringify(score.tldr),
             summary: score.summary,
             pros: JSON.stringify(score.pros),

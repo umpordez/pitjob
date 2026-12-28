@@ -99,7 +99,7 @@ test('grade: the score comes from the ratings', () => {
     assert.deepEqual(
         grade({ stack: 3, role: 4, level: 4, terms: 2 },
             { ...agency, salary: '' }),
-        { score: 78, verdict: 'go' }
+        { score: 74, verdict: 'maybe' }
     );
 });
 
@@ -260,6 +260,7 @@ test('match: how much a posting looks like the profile', async () => {
         areas: ['Payments'],
         titles: ['Senior Backend Engineer'],
         regions: ['brazil', 'latam', 'worldwide'] as const,
+        country: 'BR',
         avoid: ['Ruby on Rails', 'Java'],
         remote: true
     };
@@ -281,6 +282,12 @@ test('match: how much a posting looks like the profile', async () => {
     assert.ok(office < 60, String(office));
     assert.ok(rails < 70, String(rails));
     assert.ok(both > 85, String(both));
+    const at = (location: string) => of('Senior Backend Engineer', location,
+        'Node.js, TypeScript and PostgreSQL. Payments.');
+    assert.equal(at('Remote, Recife, Brazil'), 100);
+    assert.ok(at('Remote') > at('Remote, Colombia'));
+    assert.ok(at('Remote, Colombia') > at('Japan, Remote, FullTime'));
+    assert.equal(at('San Francisco, Singapore, or Remote'), at('Remote'));
     const silent = of('Senior Backend Engineer', 'Remote, LATAM', '');
     const short = of('Senior Backend Engineer', 'Remote, LATAM', 'Node.js');
     assert.ok(short > silent, `${short} ${silent}`);

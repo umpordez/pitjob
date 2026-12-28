@@ -14,6 +14,7 @@ const GO = 78;
 const MAYBE = 55;
 const NOT_ELIGIBLE_CAP = 25;
 const AGENCY = 4;
+const BULK = 18;
 const NO_PAY = 3;
 const HISTORY = 6;
 
@@ -37,8 +38,9 @@ export function grade(
     if (fit < MAYBE) {
         return { score: fit, verdict: 'no' };
     }
-    const less = (/\d/.test(salary) ? 0 : NO_PAY)
-        + (hirer === 'agency' ? AGENCY : 0);
+    const agency = hirer === 'agency' ? AGENCY : 0;
+    const less = (/\d/.test(salary) ? 0 : NO_PAY) + agency;
+    const isGo = fit - agency >= GO;
     if (elsewhere && eligible === 'unclear') {
         return {
             score: Math.max(MAYBE, Math.min(GO - 1, fit - less)),
@@ -46,10 +48,13 @@ export function grade(
         };
     }
     return {
-        score: Math.max(fit >= GO ? GO : MAYBE, fit - less),
-        verdict: fit >= GO ? 'go' : 'maybe'
+        score: Math.max(isGo ? GO : MAYBE, fit - less),
+        verdict: isGo ? 'go' : 'maybe'
     };
 }
+
+export const cutBulk = (jobs: JobModel): Promise<Job[]> =>
+    jobs.cutBulk({ less: BULK, go: GO, maybe: MAYBE });
 
 export async function scoreJobs(
     ai: Ai,
@@ -88,5 +93,6 @@ export async function scoreJobs(
             }));
         }
     }
-    return saved;
+    const cut = new Map((await cutBulk(jobs)).map(job => [job.id, job]));
+    return saved.map(job => cut.get(job.id) ?? job);
 }

@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
+import { countryCode } from '../../../shared/country.js';
 import {
     areasIn,
     skillsIn,
@@ -66,6 +67,7 @@ export function knownOf(profile: Stored): Known {
         avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one)),
         remote: /remot/i.test(profile.wants)
     };
+        country: countryCode(profile.location),
 }
 
 export class ProfileModel {

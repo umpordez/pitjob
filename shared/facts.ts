@@ -1,3 +1,5 @@
+import { countriesIn } from './country.js';
+
 export const SENIORITIES = [
     'junior', 'mid', 'senior', 'staff', 'lead'
 ] as const;
@@ -274,6 +276,7 @@ export interface Known {
     areas: string[];
     titles: string[];
     regions: Region[];
+    country: string;
     avoid: string[];
     remote: boolean;
 }
@@ -301,6 +304,41 @@ const BACKENDS = [
     'Scala', 'C++'
 ];
 const AVOIDED = 35;
+
+const NEIGHBORS: Partial<Record<Region, string[]>> = {
+    latam: [
+        'AR', 'BO', 'BR', 'CL', 'CO', 'CR', 'CU', 'DO', 'EC', 'GT', 'HN',
+        'MX', 'NI', 'PA', 'PE', 'PY', 'SV', 'UY', 'VE'
+    ],
+    europe: [
+        'AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI',
+        'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT',
+        'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'UA'
+    ]
+};
+const REACH = { yes: 1, unsaid: 0.5, neighbor: 0.25, no: 0, elsewhere: -0.5 };
+const OPEN_PLACE = /\b(?:everywhere|anywhere|prefer(?:s|red)?|or remote)\b/i;
+
+function reachOf(
+    { regions, location }: { regions: Region[]; location: string },
+    known: Known
+): number {
+    if (regions.some(one => known.regions.includes(one))) {
+        return REACH.yes;
+    }
+    const places = known.country && !OPEN_PLACE.test(location)
+        ? countriesIn(location)
+        : [];
+    if (!places.length) {
+        return regions.length ? REACH.no : REACH.unsaid;
+    }
+    if (places.includes(known.country)) {
+        return REACH.yes;
+    }
+    const isNear = known.regions.some(region =>
+        places.some(place => NEIGHBORS[region]?.includes(place)));
+    return isNear ? REACH.neighbor : REACH.elsewhere;
+}
 
 const isOnSite = (location: string) =>
     /\b(?:on-?site|in-office|hybrid|presencial|h[íi]brido)\b/i.test(location)
@@ -343,15 +381,12 @@ export function matchOf(
             : 0;
     }));
 
-    const region = !job.regions.length
-        ? 0.5
-        : job.regions.some(one => known.regions.includes(one)) ? 1 : 0;
     const level = job.seniority === 'junior'
         ? 0
         : job.seniority === 'mid' ? 0.5 : 1;
 
     return Math.max(0, Math.round(skills * SKILL_POINTS
-        + title * TITLE_POINTS + region * REGION_POINTS
+        + title * TITLE_POINTS + reachOf(job, known) * REGION_POINTS
         + area * AREA_POINTS + level * LEVEL_POINTS
         - (isAvoided(job, known) ? AVOIDED : 0)
         - (known.remote && isOnSite(job.location) ? AVOIDED : 0)));
