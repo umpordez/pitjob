@@ -18,8 +18,10 @@ How they write: {{voice}}
 Before writing, choose from the posting the {{how_many}} things it most needs
 that this person has done, and give them in "points", each as "what the
 posting needs: the case of theirs that answers it", in 15 words at most.
-When there are <angles>, start from them: they were found for this
-company. [] for the one-line headline, for the resume and for a
+When there are <angles>, they are the first ones to consider, and a case
+that proves better what the posting needs goes before them. The work of
+a job, or a product with real users, goes before a project of their own.
+A tool they made to look for work is not a subject. [] for the one-line headline, for the resume and for a
 question that a fact answers. Then write only about those points, each
 with the concrete case from their profile: what they built or ran, with
 what, and what came of it. Everything else in the resume stays in the

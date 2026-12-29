@@ -6,21 +6,51 @@
 
 {{#company}}
 {{shared/company}}
+
 {{/company}}
+This person will talk to who hires for this job: an engineer or a
+manager who does this work every day. Which of the things they have done
+would make that reader want the conversation?
 
-This person will apply to this job. Find what they have in common with
-this company in particular: where something it makes, needs or is going
-through meets something they have done.
+Start from the posting, not from the profile. Find what the job turns on:
+the one or two things that whoever gets it will spend the days on, or
+that the posting insists on. Then look for the case that shows they have
+already done that same work.
 
-angles: up to 3, the strongest first. Each is one or two sentences of up
-to 45 words, written to them as "you": the fact of the company, then the
-case of theirs that answers it and what to say of it. "They settle
-payments in 40 countries: tell them how you handled chargebacks and
-reconciliation at your own gateway."
+angles: at most 2, the strongest first. One good one beats two, and []
+is a good answer: most often nothing stands out beyond the resume.
+- asked: the words of the posting that ask for it, copied exactly, 4 to
+  20 of them. A duty or a requirement, never a line about the company,
+  its market or its benefits.
+- say: what to tell them, in {{language}}, up to 40 words, to the person
+  as "you". The case and the one detail that an engineer would ask more
+  about: the problem, the decision, or what came of it.
 
-- The fact comes from the research or the posting, the case from the
-  profile. Invent nothing on either side.
-- Pick what few applicants could say. "They use React and so do you" is
-  true of all of them: leave it out.
-- Fewer is fine, and none when nothing really meets.
-Write {{shared/write-in}}.
+Is it the same work? Say to yourself "they need someone who can ..., and
+this shows it because ...". Drop it when the link is only:
+- the same subject or industry: a health company and a health app, a
+  company that sells subscriptions and an app that has one;
+- a word or an idea in common: evidence in research and a check of
+  quotes, cameras that stay in place and a code migration;
+- something any senior would say: remote work, tests, code review, the
+  same language or framework.
+
+Which case, when more than one shows it:
+- First the work of a job, or a product that real people used or paid
+  for, with its scale. A project of their own with no users comes last,
+  and only when the posting asks for that very thing and nothing else
+  shows it.
+- A tool they made to look for work or to train for interviews is not a
+  subject for an employer. When it is the only proof of a skill the
+  posting asks for, tell the engineering (a server, a protocol, how it
+  fails safely) and leave out what the tool is for.
+- A case that needs an excuse beside it ("it has no customers yet") is
+  the wrong case. Never tell them to confess what they lack.
+- Not the same case twice.
+
+How to say it:
+- Begin with what they did. Never explain the company to itself: no
+  "they do X", "the job asks for Y", "since you value Z".
+- Plain and exact, the way one engineer tells another. No boast, no
+  moral at the end, nothing about how well it fits.
+- Only facts of the profile. A detail of one case is not true of another.

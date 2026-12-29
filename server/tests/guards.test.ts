@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findTells, tellLevel } from '../shared/tells.js';
-import { addedFacts, locate } from '../core/guard.js';
+import { addedFacts, askedAngles, locate } from '../core/guard.js';
 import { grade } from '../core/scoring.js';
 import { namesOf } from '../apps/jobhunter/originals.js';
 import { boardOf, cleanUrl } from '../apps/jobhunter/verify.js';
@@ -115,6 +115,17 @@ test('verify: boards and links', () => {
         cleanUrl('https://acme.com/jobs?gh_jid=12&utm_source=x#apply'),
         'https://acme.com/jobs?gh_jid=12'
     );
+});
+
+test('angles: only what the posting asks, in its own words', () => {
+    const posting = 'You will build\n  messaging systems at scale. Remote.';
+    const say = 'You built a chat';
+    assert.deepEqual(askedAngles(posting, [
+        { asked: 'build messaging systems', say },
+        { asked: 'care about evidence', say: 'A forced one' },
+        { asked: 'Remote', say: 'One word proves nothing' },
+        { asked: 'systems at scale', say: ' ' }
+    ]), [say]);
 });
 
 test('paid sites: known, and the names to look the company up by', () => {

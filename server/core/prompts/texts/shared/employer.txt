@@ -4,7 +4,7 @@
 {{/company}}
 {{#angles}}
 <angles>
-Where the company meets what they have done:
+What they have done of what this job asks:
 {{angles}}
 </angles>
 

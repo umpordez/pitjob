@@ -8,7 +8,9 @@ import {
     companyText, languageOf, postingText, profileValues, type Asks
 } from './parts.js';
 
-const anglesAnswer = z.object({ angles: z.array(z.string()) });
+const anglesAnswer = z.object({
+    angles: z.array(z.object({ asked: z.string(), say: z.string() }))
+});
 
 export function anglesPrompt(
     profile: Profile, job: Job, found: About, locale: Locale

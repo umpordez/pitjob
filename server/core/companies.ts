@@ -10,6 +10,7 @@ import {
 import type { Job } from '../shared/jobs.js';
 import { aiFor } from './ai/index.js';
 import { HttpError } from './errors.js';
+import { askedAngles } from './guard.js';
 import { CompanyModel } from './models/companies.js';
 import { JobModel, type Siteless } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
@@ -180,7 +181,7 @@ export class Companies {
             })
             : { angles: [] };
         await this.jobs.saveResearch(job.id, {
-            hirer, client, angles: angles.slice(0, 3)
+            hirer, client, angles: askedAngles(job.description, angles)
         });
         return about;
     }

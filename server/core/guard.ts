@@ -27,3 +27,14 @@ export function locate(text: string, quote: string): string | null {
         .replace(/["“”]/g, '["“”]');
     return pattern ? text.match(new RegExp(pattern))?.[0] ?? null : null;
 }
+
+const ANGLES = 2;
+
+export function askedAngles(
+    posting: string, angles: { asked: string; say: string }[]
+): string[] {
+    return angles
+        .filter(({ asked, say }) => say.trim() && asked.trim().includes(' ')
+            && locate(posting, asked.trim()))
+        .slice(0, ANGLES).map(({ say }) => say.trim());
+}
