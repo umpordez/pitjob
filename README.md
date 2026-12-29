@@ -114,7 +114,7 @@ that is running goes on if you close the site.
 
 ### Where it looks
 
-- Job sites: Himalayas, Get on Board, freehire, Workable,
+- Job sites: Himalayas, Get on Board, freehire, jobdata, Workable,
   RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, 4 Day Week, Norte

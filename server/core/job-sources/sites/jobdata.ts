@@ -1,0 +1,91 @@
+import { z } from 'zod';
+import { boardOfLink } from '../../../shared/boards.js';
+import type { Region } from '../../../shared/facts.js';
+import { getJson } from '../../web/http.js';
+import { pause, valid, toDate, toSalary } from '../items.js';
+import { toText } from '../../web/text.js';
+import type { FoundJob, Source } from '../types.js';
+
+const API = 'https://jobdataapi.com/api/jobs/';
+const TITLES = [
+    'software engineer', 'full stack', 'backend', 'developer', 'desenvolvedor'
+];
+const PLACES: Partial<Record<Region, string>> = {
+    latam: '6', brazil: '6', europe: '3', us: '5', canada: '5'
+};
+
+const job = z.object({
+    id: z.number(),
+    title: z.string(),
+    company: z.object({
+        name: z.string(),
+        website_url: z.string().nullish()
+    }),
+    location: z.string().nullish(),
+    published: z.string().nullish(),
+    description: z.string().nullish(),
+    application_url: z.string(),
+    salary_min: z.coerce.number().nullish(),
+    salary_max: z.coerce.number().nullish(),
+    salary_currency: z.string().nullish()
+});
+
+export function parse(data: unknown): FoundJob[] {
+    const { results } = z.object({ results: z.unknown() }).parse(data);
+    return valid(job, results).map(found => ({
+        external_id: String(found.id),
+        url: found.application_url,
+        title: found.title.trim(),
+        company: found.company.name.trim(),
+        company_site: found.company.website_url ?? '',
+        location: ['Remote', found.location].filter(Boolean).join(', '),
+        salary: toSalary(
+            found.salary_min, found.salary_max, found.salary_currency
+        ),
+        description: toText(found.description ?? ''),
+        posted_on: toDate(found.published),
+        board: boardOfLink(found.application_url)?.id ?? ''
+    }));
+}
+
+export function onePerRole(jobs: FoundJob[]): FoundJob[] {
+    const roles = new Map<string, FoundJob>();
+    for (const found of jobs) {
+        const key = `${found.title}|${found.company}`.toLowerCase();
+        const same = roles.get(key);
+        if (!same) {
+            roles.set(key, { ...found });
+        } else if (!same.location.includes(found.location.slice(8))) {
+            same.location += `; ${found.location.slice(8)}`;
+        }
+    }
+    return [...roles.values()];
+}
+
+export const jobdata: Source = {
+    id: 'jobdata',
+    label: 'jobdata (career pages of companies)',
+    url: 'https://jobdataapi.com',
+    async find({ known }, signal) {
+        const region = known.regions.map(one => PLACES[one])
+            .find(one => !!one);
+        const jobs: FoundJob[] = [];
+        for (const title of TITLES) {
+            const search = new URLSearchParams({
+                has_remote: 'true', max_age: '7', title,
+                ...region && { region_id: region }
+            });
+            try {
+                jobs.push(...parse(await getJson(`${API}?${search}`, signal)));
+            } catch (err) {
+                if (!jobs.length) {
+                    throw err;
+                }
+                console.warn(`[jobdata] ${title} was not read`, err);
+                break;
+            }
+            await pause(signal);
+        }
+        return onePerRole(jobs);
+    }
+};

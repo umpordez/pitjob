@@ -25,6 +25,7 @@ import * as hackernews from '../core/job-sources/sites/hackernews.js';
 import * as himalayas from '../core/job-sources/sites/himalayas.js';
 import { unique, toDate, toSalary } from '../core/job-sources/items.js';
 import { SOURCES } from '../core/job-sources/index.js';
+import * as jobdata from '../core/job-sources/sites/jobdata.js';
 import * as jobicy from '../core/job-sources/sites/jobicy.js';
 import * as remoteok from '../core/job-sources/sites/remoteok.js';
 import * as remotive from '../core/job-sources/sites/remotive.js';
@@ -723,6 +724,25 @@ test('breezy: every country, and the pay', () => {
     assert.equal(found.salary, '$6,000 \u2013 $9,000 / month');
     assert.equal(found.description, 'Build.');
     assert.equal(found.posted_on, '2026-10-06');
+});
+
+test('jobdata: one job per role, with every place it is open in', () => {
+    const [lima, cusco, other] = ['Lima, PE', 'Cusco, PE', 'Brazil']
+        .map((location, id) => ({
+            id, location, title: id < 2 ? 'Backend Dev' : 'Node Dev',
+            company: { name: 'Acme', website_url: 'https://acme.com' },
+            published: '2026-12-28T10:00:00Z', description: '<p>Node</p>',
+            application_url: `https://jobs.lever.co/acme/${id}`,
+            salary_min: '5000.00', salary_max: null, salary_currency: 'USD'
+        }));
+    const found = jobdata.onePerRole(jobdata.parse({
+        results: [lima, cusco, other, { id: 9 }]
+    }));
+    assert.equal(found.length, 2);
+    assert.equal(found[0]?.location, 'Remote, Lima, PE; Cusco, PE');
+    assert.equal(found[0]?.posted_on, '2026-12-28');
+    assert.equal(found[0]?.salary, 'USD 5,000');
+    assert.equal(found[0]?.board, 'lever:acme');
 });
 
 test('freehire: regions in words, closed jobs out', () => {

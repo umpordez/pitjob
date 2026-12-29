@@ -5,6 +5,7 @@ import { getonbrd } from './getonbrd.js';
 import { github } from './github.js';
 import { hackernews, ycombinator } from './hackernews.js';
 import { himalayas } from './himalayas.js';
+import { jobdata } from './jobdata.js';
 import { jobicy } from './jobicy.js';
 import { programathor } from './programathor.js';
 import { remotar } from './remotar.js';
@@ -23,6 +24,7 @@ export const SOURCES: Source[] = [
     himalayas,
     getonbrd,
     freehire,
+    jobdata,
     workable,
     norteremoto,
     fourdayweek,
