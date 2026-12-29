@@ -3,6 +3,24 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.26.0 (2026-12-29)
+
+- One way to keep a job: the star. It is in every line of the lists and
+  at the top of the job, or press F. The job stays where it is, and
+  Favorites in the menu has them all. What you had saved is now a
+  favorite in the Inbox, and no clean-up archives a favorite.
+- An application marked by mistake goes back to the Inbox with one
+  click, and no longer counts as sent.
+- Fresher jobs: a job found on the web gets its date from the page of
+  the posting, and one older than 45 days is left out. The AI that
+  searches aims at the last 7 days.
+- A new job site: jobdata, with jobs from the career pages of
+  companies.
+- Jobs marked as inactive leave the Inbox and its first week.
+- JobLeads is treated as a site that charges: pitjob looks for the
+  original posting, and archives the job when there is none.
+- "What to talk about" starts from what the posting asks for.
+
 ## 0.25.1 (2026-12-28)
 
 - Moving a job is one click: Saved, Applied, Interview, Offer, Rejected
