@@ -34,8 +34,14 @@ function sameClient({ client: a }: Posted, { client: b }: Posted): boolean {
     return !a || !b || plainName(a.name) === plainName(b.name);
 }
 
+const FREEHIRE = /^https:\/\/freehire\.me\/(?:jobs|api\/v1\/go)\/([^/?#]+)/;
+
 const postingId = ({ url = '' }: Posted): string =>
-    url.toLowerCase().split('?')[0]?.match(POSTING_ID)?.[1] ?? '';
+    url.toLowerCase().split('?')[0]?.match(POSTING_ID)?.[1]
+        ?? FREEHIRE.exec(url)?.[1] ?? '';
+
+export const linkKey = (url: string): string =>
+    FREEHIRE.exec(url)?.[1] ?? url;
 
 export function isVersion(a: Posted, b: Posted): boolean {
     if (postingId(a) && postingId(a) === postingId(b)) {

@@ -37,7 +37,7 @@ import type {
 } from '../../shared/practice.js';
 import type { ReplyNext } from '../../shared/replies.js';
 import type { Stats, Week } from '../../shared/stats.js';
-import { isVersion } from '../../shared/versions.js';
+import { isVersion, linkKey } from '../../shared/versions.js';
 import { deadlineIn } from '../deadline.js';
 import { HttpError } from '../errors.js';
 import type { Matchable } from '../replies.js';
@@ -68,6 +68,8 @@ const LIST_COLUMNS = [
 ];
 
 const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
+
+const NOT_CLOSED_IN_INBOX = "(status <> 'new' OR utc_closed_on IS NULL)";
 
 const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 
@@ -261,6 +263,9 @@ export class JobModel {
             if (posting === 'open') {
                 query.whereNull('utc_closed_on');
             }
+            if (!posting && filters.status === 'new') {
+                query.whereRaw(NOT_CLOSED_IN_INBOX);
+            }
             if (posting === 'closed') {
                 query.whereNotNull('utc_closed_on');
             }
@@ -352,7 +357,8 @@ export class JobModel {
                     `UNION ALL SELECT '${name}',`
                     + ` jsonb_array_elements_text(${column})`).join(' ')}
             ) AS facet (name, value)
-            WHERE value <> '' ${status ? 'AND status = ?' : ''}
+            WHERE value <> '' AND ${NOT_CLOSED_IN_INBOX}
+                ${status ? 'AND status = ?' : ''}
             GROUP BY name, value
             ORDER BY count DESC, value
         `, status ? [status] : []);
@@ -381,7 +387,7 @@ export class JobModel {
 
     async stats(): Promise<Stats> {
         const groups = await this.db('jobs')
-            .select('status').groupBy('status')
+            .select('status').groupBy('status').whereRaw(NOT_CLOSED_IN_INBOX)
             .select(this.db.raw(
                 "CASE WHEN status <> 'new' OR count(verdict) = 0"
                 + ' THEN count(*)'
@@ -571,18 +577,19 @@ export class JobModel {
         const known = await this.db('jobs')
             .select('url', 'title', 'company') as
             Pick<Job, 'url' | 'title' | 'company'>[];
-        const urls = new Set(known.map(job => job.url));
+        const urls = new Set(known.map(job => linkKey(job.url)));
         const same = new Set(known.map(j => sameAs(j.title, j.company)));
 
         const fresh = found.filter(job => {
             const key = sameAs(job.title, job.company);
             if (
-                !job.title || urls.has(job.url) || (key && same.has(key))
+                !job.title || urls.has(linkKey(job.url))
+                || (key && same.has(key))
                 || isTooOld(source, job.posted_on)
             ) {
                 return false;
             }
-            urls.add(job.url);
+            urls.add(linkKey(job.url));
             same.add(key);
             return true;
         });

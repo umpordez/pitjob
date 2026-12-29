@@ -615,6 +615,19 @@ test('a page that sends to a paid site counts as one', async () => {
     }
 });
 
+test('a page of freehire is the same job as its link', async () => {
+    const jobs = new JobModel(db);
+    const add = (source: string, url: string, company: string) =>
+        jobs.addFound(source, [{
+            ...FOUND, external_id: url, url, company, title: 'Same Dev'
+        }]);
+    const page = 'https://freehire.me/jobs/same-dev-1';
+    const link = 'https://freehire.me/api/v1/go/same-dev-1?src=web';
+    assert.equal(await add('web', page, 'Twin (also Other)'), 1);
+    assert.equal(await add('freehire', link, 'Twin'), 0);
+    await db('jobs').where({ url: page }).delete();
+});
+
 test('a job on a paid site moves to its original', async () => {
     const jobs = new JobModel(db);
     const url = 'https://hiddenjobs.dev/company/paidco/jobs/engineer-1/';
@@ -949,6 +962,10 @@ test('closed by hand: stays closed while the board still lists it',
         )).data.total;
         assert.equal(await listed('closed'), 1);
         assert.equal(await listed('open'), 0);
+        assert.equal((await call(
+            'GET', 'jobs?search=Dead+Inc&status=new'
+        )).data.total, 0);
+        assert.equal(await listed('closed&status=new'), 1);
         await db('jobs').where({ id }).update({ heat: 'hot' });
         const { data: hot } = await call(
             'GET', 'jobs?search=Dead+Inc&heat=hot'
