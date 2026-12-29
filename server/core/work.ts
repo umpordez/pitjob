@@ -31,7 +31,7 @@ import { JobModel } from './models/jobs.js';
 import { ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
 import { interviewAt } from './interviews.js';
-import { isGone, readPage } from './web/page.js';
+import { checkLink, readPage } from './web/page.js';
 import { makePack, reportOf } from './practice.js';
 import { makeSet } from './practice-set.js';
 import {
@@ -164,9 +164,9 @@ export class Work {
         let gone = 0;
         await inParallel(jobs, LINKS_AT_ONCE, async job => {
             signal?.throwIfAborted();
-            const isClosed = await isGone(job.url, signal);
-            await this.jobs.linkChecked(job.id, isClosed);
-            gone += Number(isClosed);
+            const link = await checkLink(job.url, signal);
+            await this.jobs.linkChecked(job.id, link.gone, link.posted_on);
+            gone += Number(link.gone);
         });
         return gone;
     }

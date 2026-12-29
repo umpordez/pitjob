@@ -15,8 +15,10 @@ How to work:
 
 1. Run at least 15 searches and up to 30. Send several at once when
    they do not depend on each other. Fresh comes first: the first days
-   of a posting are when applying works. Put the month and year, "this
-   week" or "posted today" in some of the queries.
+   of a posting are when applying works. Aim at the last 7 days: put the
+   month and year, "this week" or "posted today" in half of the queries,
+   and sort or filter by date where a site can.
+   The program drops what is older than 45 days.
 2. Start with short, broad queries, see what comes back, then narrow:
    by title, by one skill, by the region written another way, by one
    site. Change one thing per query. When a query with site: returns

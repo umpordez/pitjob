@@ -377,7 +377,7 @@ export class Hunter {
                 kept += added;
                 await say(
                     `${answer.queries.length} searches, ${leads.length} leads,`
-                    + ` ${checked.dropped} closed, ${added} new: ${goal}`
+                    + ` ${checked.dropped} closed or old, ${added} new: ${goal}`
                 );
             } catch (err) {
                 signal.throwIfAborted();

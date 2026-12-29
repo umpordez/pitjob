@@ -1034,7 +1034,18 @@ export class JobModel {
             .limit(limit);
     }
 
-    async linkChecked(id: string, isGone: boolean): Promise<void> {
+    async linkChecked(
+        id: string, isGone: boolean, postedOn: string | null = null
+    ): Promise<void> {
+        if (postedOn) {
+            await this.db('jobs').where({ id }).whereNull('posted_on').update({
+                posted_on: postedOn,
+                first_posted_on: this.db.raw(
+                    'coalesce(first_posted_on, ?)', [postedOn]
+                ),
+                heat: null
+            });
+        }
         await this.db('jobs').where({ id }).update({
             utc_link_checked_on: this.db.fn.now(),
             ...isGone && { utc_closed_on: this.db.fn.now() }

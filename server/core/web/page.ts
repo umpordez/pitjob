@@ -1,7 +1,7 @@
 import { renderPage } from './browser.js';
 import { HttpError } from '../errors.js';
 import { isGoneFromInhire } from './inhire.js';
-import { postingIn, saysClosed } from './posting.js';
+import { postedIn, postingIn, saysClosed } from './posting.js';
 import { toText } from './text.js';
 import { bodyOf } from './http.js';
 import { hasNoAddress, isOutside } from './address.js';
@@ -73,14 +73,20 @@ async function get(
     }
 }
 
-export async function readPage(
+export async function readPosting(
     url: string, signal?: AbortSignal
-): Promise<string> {
-    const page = await get(url, signal);
-    const text = page
-        ? postingIn(page.body.toString()).slice(0, MAX_CHARS) : '';
-    return text.length > MIN_TEXT ? text : '';
+): Promise<{ text: string; posted_on: string | null }> {
+    const html = (await get(url, signal))?.body.toString() ?? '';
+    const text = postingIn(html).slice(0, MAX_CHARS);
+    return {
+        text: text.length > MIN_TEXT ? text : '',
+        posted_on: postedIn(html)
+    };
 }
+
+export const readPage = async (
+    url: string, signal?: AbortSignal
+): Promise<string> => (await readPosting(url, signal)).text;
 
 export async function readHtml(
     url: string, signal?: AbortSignal
@@ -115,27 +121,39 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
-export async function isGone(
+export interface LinkState {
+    gone: boolean;
+    posted_on: string | null;
+}
+
+export async function checkLink(
     url: string, signal?: AbortSignal
-): Promise<boolean> {
+): Promise<LinkState> {
+    const state = { gone: false, posted_on: null };
     if (!isPublic(url) || NO_PROGRAMS.test(new URL(url).hostname)) {
-        return false;
+        return state;
     }
     if (await isGoneFromInhire(url, signal)) {
-        return true;
+        return { ...state, gone: true };
     }
     try {
         const page = await get(url, signal);
-        return !!page && (
-            ledBack(url, page.url) || saysClosed(page.body.toString())
-        );
+        const html = page?.body.toString() ?? '';
+        return {
+            gone: !!page && (ledBack(url, page.url) || saysClosed(html)),
+            posted_on: postedIn(html)
+        };
     } catch (err) {
         if (err instanceof HttpError) {
-            return true;
+            return { ...state, gone: true };
         }
         throw err;
     }
 }
+
+export const isGone = async (
+    url: string, signal?: AbortSignal
+): Promise<boolean> => (await checkLink(url, signal)).gone;
 
 export function isPublic(url: string): boolean {
     if (!URL.canParse(url)) {

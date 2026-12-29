@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { postingIn, saysClosed } from '../core/web/posting.js';
+import { postedIn, postingIn, saysClosed } from '../core/web/posting.js';
 import { toText } from '../core/web/text.js';
 
 const LONG = 'Build the API in Node.js. '.repeat(30).trim();
@@ -16,6 +16,19 @@ test('posting: marked as JSON for search engines', () => {
     assert.equal(postingIn(page(
         `<script type="application/ld+json">${json}</script><p>Other jobs</p>`
     )), LONG);
+});
+
+test('posting: the day it went up, only when the page marks it', () => {
+    const dated = (datePosted: unknown) => postedIn(page(
+        `<script type="application/ld+json">${JSON.stringify({
+            '@type': 'JobPosting', description: LONG, datePosted
+        })}</script>`
+    ));
+    assert.equal(dated('2025-04-02T13:09:59.000Z'), '2025-04-02');
+    assert.equal(dated('2999-01-01'), null);
+    assert.equal(dated('yesterday'), null);
+    assert.equal(dated(undefined), null);
+    assert.equal(postedIn(page('Posted 2025-04-02')), null);
 });
 
 test('posting: marked in the page, with elements inside', () => {

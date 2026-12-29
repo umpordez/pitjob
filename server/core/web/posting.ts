@@ -55,6 +55,12 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
     return null;
 }
 
+export function postedIn(html: string): string | null {
+    const said = String(markedPosting(html)?.datePosted ?? '');
+    const day = /^\d{4}-\d{2}-\d{2}/.exec(said)?.[0];
+    return day && day <= new Date().toISOString().slice(0, 10) ? day : null;
+}
+
 function fromJson(html: string): string {
     const { description = '' } = markedPosting(html) ?? {};
     return /<\w/.test(description)

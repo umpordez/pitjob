@@ -938,6 +938,11 @@ test('links: a job worth a click is checked a day after it was seen',
         await jobs.linkChecked(job.id, true);
         assert.ok((await jobs.get(job.id)).utc_closed_on);
         assert.ok(!await waiting());
+        await jobs.linkChecked(job.id, false, '2026-01-05');
+        await jobs.linkChecked(job.id, false, '2026-02-05');
+        const dated = await jobs.get(job.id);
+        assert.equal(dated.posted_on, '2026-01-05');
+        assert.equal(dated.first_posted_on, '2026-01-05');
     });
 
 test('closed by hand: stays closed while the board still lists it',
