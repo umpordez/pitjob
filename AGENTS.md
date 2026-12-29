@@ -255,16 +255,14 @@ in i18n.
 ## Commits
 
 The first line is short and lowercase: the area, a colon, what changed.
-Then a blank line, and a body in plain sentences that tells it well:
-what was wrong or wanted, what changed, what was left out. The story
-goes in the body, never in a longer first line. A release is only its
-number (`0.8.0`), after its entry in `CHANGELOG.md`.
+Most commits are only that line. A body is for the reason, when the diff
+does not show it: one to three short lines. It never retells the diff,
+the tests or what was left alone.
+A release is only its number (`0.8.0`), after its entry in
+`CHANGELOG.md`.
 
 ```
-work: the history line and the rematch live with the work
+jobs: JobLeads is a paid site
 
-The app, the chat and the mcp each wrote the history line and asked
-for the rematch in their own way, and they had started to differ.
-Both are now in core/work.ts, which the three call. What each one
-answers to the person did not change.
+It charges to show where to apply, and freehire.me links to it.
 ```
