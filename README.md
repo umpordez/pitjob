@@ -132,7 +132,7 @@ that is running goes on if you close the site.
 
 Only public feeds and APIs: no login to other sites, no scraping.
 
-![Applications: how many were sent and answered, and each one from saved to offer](doc/img/applications.jpg)
+![Applications: how many were sent and answered, and each one from sent to offer](doc/img/applications.jpg)
 
 ## Use it from your AI app
 

@@ -86,7 +86,7 @@ export function ApplyTab({ job, onApplied }: {
             {!!answers?.length && <SavedAnswers answers={answers} />}
             {!talking && prep}
 
-            {['new', 'saved', 'archived'].includes(job.status) && (
+            {['new', 'archived'].includes(job.status) && (
                 <div className="flex flex-wrap items-center gap-3 rounded-lg bg-primary/10 p-4">
                     <p className="min-w-48 flex-1">
                         <span className="font-semibold">{t('kit.sent')}</span>

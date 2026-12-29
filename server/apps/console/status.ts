@@ -9,7 +9,7 @@ interface Counts {
     good: number;
     maybe: number;
     unscored: number;
-    saved: number;
+    favorites: number;
     applied: number;
     interview: number;
     offer: number;
@@ -34,14 +34,15 @@ export async function readStatus(
                     AS maybe,
                 (count(*) FILTER (WHERE ${isNew} verdict IS NULL))::int
                     AS unscored,
-                (count(*) FILTER (WHERE status = 'saved'))::int AS saved,
+                (count(*) FILTER (WHERE ${isNew} favorite))::int
+                    AS favorites,
                 (count(*) FILTER (WHERE status = 'applied'))::int AS applied,
                 (count(*) FILTER (WHERE status = 'interview'))::int
                     AS interview,
                 (count(*) FILTER (WHERE status = 'offer'))::int AS offer,
                 (count(*) FILTER (
                     WHERE follow_up_on <= now() AND status
-                        IN ('saved', 'applied', 'interview', 'offer')
+                        IN ('new', 'applied', 'interview', 'offer')
                 ))::int AS follow_ups
             FROM jobs
         `),
@@ -79,7 +80,7 @@ export function statusLines(status: Status): string[] {
         line('Applied', some([
             [status.applied, 'waiting for an answer', 'waiting for an answer'],
             [status.interview, 'interview'], [status.offer, 'offer'],
-            [status.saved, 'saved to apply', 'saved to apply']
+            [status.favorites, 'favorite to apply', 'favorites to apply']
         ], 'none yet')),
         ...followUps ? [line('Today', paint(
             'yellow', `${count(followUps, 'reminder')} due`

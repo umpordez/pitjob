@@ -45,10 +45,10 @@ import { groupVersions } from '@shared/versions';
 
 const SWEEP_SCORES = [55, 40, 70];
 const SHORTCUTS = [
-    ['j', 'j'], ['k', 'k'], ['o', 'o'], ['s', 's'], ['a', 'a'], ['x', 'x'], ['f', 'f'],
+    ['j', 'j'], ['k', 'k'], ['o', 'o'], ['f', 'f'], ['a', 'a'], ['x', 'x'],
     ['1 2 3', 'tabs'], ['/', 'slash'], ['?', 'help']
 ] as const;
-const MOVES: Record<string, Status> = { s: 'saved', a: 'applied', x: 'archived' };
+const MOVES: Record<string, Status> = { a: 'applied', x: 'archived' };
 
 export default function JobsPage() {
     const { t } = useTranslation();
@@ -57,7 +57,11 @@ export default function JobsPage() {
     const [params, setParams] = useSearchParams();
     const searchBox = useRef<HTMLInputElement>(null);
     const folder = params.get('status');
-    const status = STATUSES.find(option => option === folder) ?? 'new';
+    const starred = params.has('favorite');
+    const status = starred
+        ? undefined
+        : STATUSES.find(option => option === folder) ?? 'new';
+    const title = `folders.${status ?? 'favorite'}` as const;
     const inbox = status === 'new';
     const [chosen, setChosen] = useState<Pile>();
     const [firstPile, setFirstPile] = useState<Pile>('go');
@@ -81,7 +85,7 @@ export default function JobsPage() {
     const hunting = !!hunts?.running;
     const { data, isPlaceholderData, error, refetch, isFetching } = useJobs({
         ...paging.filters, ...picked, status, sort, since,
-        favorite: picked.favorite || undefined,
+        favorite: starred || picked.favorite || undefined,
         pile: inbox ? pile : undefined
     }, hunting);
 
@@ -242,7 +246,7 @@ export default function JobsPage() {
     return (
         <div className="flex h-full">
             <section
-                aria-label={t(`folders.${status}`)}
+                aria-label={t(title)}
                 className={cn(
                     'flex h-full w-full shrink-0 flex-col border-r lg:w-[25rem]',
                     selectedId && 'hidden lg:flex'
@@ -250,7 +254,7 @@ export default function JobsPage() {
             >
                 <header className="relative space-y-3 border-b p-3">
                     <div className="flex items-baseline gap-2 px-1">
-                        <h1 className="text-xl font-semibold">{t(`folders.${status}`)}</h1>
+                        <h1 className="text-xl font-semibold">{t(title)}</h1>
                         {data && !inbox && (
                             <span className="text-sm tabular-nums text-muted-foreground">
                                 {data.total}
@@ -489,7 +493,7 @@ export default function JobsPage() {
                         onClose={() => setAdding(false)}
                         onAdded={job => {
                             setAdding(false);
-                            setParams({ status: 'saved', job: job.id });
+                            setParams({ favorite: '1', job: job.id });
                         }}
                     />
                 )}

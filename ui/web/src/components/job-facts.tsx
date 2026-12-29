@@ -74,7 +74,7 @@ export function deadlineOf(
     job: Pick<Job, 'status' | 'apply_by' | 'utc_closed_on'>
 ): { day: string; when: string; tone: 'blocker' | 'maybe' | 'quiet'; over: boolean } | null {
     const { status, apply_by: day } = job;
-    if (!day || job.utc_closed_on || !['new', 'saved'].includes(status)) {
+    if (!day || job.utc_closed_on || status !== 'new') {
         return null;
     }
     const days = daysUntil(day);

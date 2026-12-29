@@ -138,6 +138,7 @@ function brief(job: Job) {
         company: job.company,
         client: job.client,
         status: job.status,
+        favorite: job.favorite,
         score: job.score,
         match: job.match,
         heat: job.heat,
@@ -225,7 +226,10 @@ export function makeTools(
                     + 'ghost: likely not a real opening, or a scam'
                 ),
                 source: z.string().optional(),
-                favorite: z.boolean().optional(),
+                favorite: z.boolean().optional().describe(
+                    'the ones with a star. With no status, it leaves out '
+                    + 'rejected and archived ones'
+                ),
                 minScore: z.number().optional(),
                 hideNo: z.boolean().optional()
                     .describe('leave out what the AI said no to'),
@@ -279,8 +283,9 @@ export function makeTools(
         tool({
             name: 'change_jobs',
             about: 'Changes up to 50 jobs the person asked to change: the '
-                + '`status` (saved, applied, interview, offer, rejected, '
-                + 'archived), `favorite`, a note (`add_note` goes at the '
+                + '`status` (new, applied, interview, offer, rejected, '
+                + 'archived), `favorite` (the star: a job they want, which '
+                + 'stays in its status), a note (`add_note` goes at the '
                 + 'end of what is there), or the day to be reminded of it '
                 + '(`follow_up_on`, YYYY-MM-DD). Give only what changes. '
                 + 'Gives each job with the status it had and has. Once '
@@ -513,7 +518,7 @@ export function makeTools(
             name: 'add_job',
             about: 'Saves a job from the link of its posting: the AI of '
                 + 'pitjob opens the page and reads it. Gives the job in '
-                + 'short, with its id, in the status "saved".',
+                + 'short, with its id: in the inbox, as a favorite.',
             changes: true,
             adds: true,
             goesOut: true,

@@ -20,7 +20,7 @@ import { isNewer } from '../apps/console/update.js';
 import { ROOT } from '../core/root.js';
 
 const STATUS: Status = {
-    good: 0, maybe: 0, unscored: 0, saved: 0, applied: 0, interview: 0,
+    good: 0, maybe: 0, unscored: 0, favorites: 0, applied: 0, interview: 0,
     offer: 0, follow_ups: 0, last: null, searching: false, up: false
 };
 

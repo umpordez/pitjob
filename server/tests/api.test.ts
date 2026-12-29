@@ -126,12 +126,13 @@ test('a job goes from found to applied', async () => {
     assert.equal((await call('GET', `jobs/${id}`)).status, 404);
 });
 
-test('a job typed in by hand starts as saved', async () => {
+test('a job typed in by hand is a favorite in the inbox', async () => {
     const { status, data } = await call('POST', 'jobs', {
         title: 'Backend Engineer', company: 'Beta', url: '', description: ''
     });
     assert.equal(status, 201);
-    assert.equal(data.job.status, 'saved');
+    assert.equal(data.job.status, 'new');
+    assert.equal(data.job.favorite, true);
     assert.equal(data.job.source, 'manual');
 
     for (const body of [{ title: ' ' }, { title: 'x', url: 'ftp://x' }]) {
@@ -690,6 +691,31 @@ test('seen: two jobs of one name gone and one back is one repost',
         assert.equal(saved.filter(id => id === '3').length, 1);
     });
 
+test('favorites: in the inbox too, out of it only by hand', async () => {
+    const jobs = new JobModel(db);
+    const make = (external_id: string, favorite: boolean, status = 'new') => ({
+        external_id, favorite, status, source: 'stars', company: 'Stars',
+        title: external_id, score: 10, posted_on: '2020-01-01'
+    });
+    await db('jobs').insert([
+        make('Liked', true), make('Other', false),
+        make('Sent', true, 'applied'), make('Refused', true, 'rejected')
+    ]);
+    const titles = async (query: string) => (
+        await call('GET', `jobs?source=stars&${query}`)
+    ).data.rows.map((job: { title: string }) => job.title).sort();
+
+    assert.deepEqual(await titles('favorite=true'), ['Liked', 'Sent']);
+    assert.deepEqual(
+        await titles('favorite=true&status=rejected'), ['Refused']);
+    assert.deepEqual(await titles('status=new'), ['Liked', 'Other']);
+    await jobs.sweep(50);
+    assert.deepEqual(await titles('status=new'), ['Liked']);
+    await jobs.archiveOld();
+    assert.deepEqual(await titles('status=new'), ['Liked']);
+    await db('jobs').where({ source: 'stars' }).delete();
+});
+
 test('a link added again keeps the status the job had got to', async () => {
     const url = 'https://example.com/pasted';
     const { data: { job } } = await call('POST', 'jobs', {
@@ -719,12 +745,16 @@ test('a job knows since when it is in its status', async () => {
         .update({ utc_status_on: '2020-01-15T12:00:00Z' });
 
     const noted = await call('PATCH', `jobs/${job.id}`, {
-        notes: 'x', status: 'saved'
+        notes: 'x', status: 'new'
     });
     assert.match(noted.data.job.utc_status_on, /^2020-01-15/);
 
     const moved = await call('PATCH', `jobs/${job.id}`, { status: 'applied' });
     assert.ok(new Date(moved.data.job.utc_status_on).getFullYear() > 2020);
+    assert.ok(moved.data.job.applied_on);
+
+    const back = await call('PATCH', `jobs/${job.id}`, { status: 'new' });
+    assert.equal(back.data.job.applied_on, null);
 });
 
 test('a reminder is due in any stage that is not over', async () => {
@@ -774,7 +804,7 @@ test('history: what was opened, moved and written about, newest first',
         assert.equal((await call('POST', 'history', click)).status, 201);
         assert.equal((await call('POST', 'history', click)).status, 201);
         await call('PATCH', `jobs/${job.id}`, {
-            status: 'applied', favorite: true, notes: 'Sent'
+            status: 'applied', favorite: false, notes: 'Sent'
         });
         await call('PATCH', `jobs/${job.id}`, { notes: 'Sent today' });
 
@@ -790,7 +820,7 @@ test('history: what was opened, moved and written about, newest first',
         assert.equal(mine[0].title, 'Platform Engineer');
         assert.deepEqual(
             mine.find((row: { kind: string }) => row.kind === 'status').detail,
-            { from: 'saved', to: 'applied' }
+            { from: 'new', to: 'applied' }
         );
         const { data: clicks } = await call('GET', 'history?group=clicks');
         assert.equal(clicks.total, 1);
@@ -816,7 +846,7 @@ test('applying takes the other postings of the job out of the inbox',
             ['v4', 'Senior Backend Engineer (Brazil)']
         ].map(([external_id, title]) => ({
             external_id, title, source: 'remotive', company: 'Trashy',
-            score: 90, status: external_id === 'v4' ? 'saved' : 'new'
+            score: 90, favorite: external_id === 'v4'
         }))).returning('id');
         const [first, version] = made.map(({ id }) => id);
         const statuses = async () => (await db('jobs')
@@ -827,7 +857,7 @@ test('applying takes the other postings of the job out of the inbox',
             'PATCH', `jobs/${first}`, { status: 'applied' });
         assert.deepEqual(data.versions, [version]);
         assert.deepEqual(
-            await statuses(), ['applied', 'archived', 'new', 'saved']);
+            await statuses(), ['applied', 'archived', 'new', 'new']);
         const { dismissed } = await jobs.taste(500);
         assert.ok(!dismissed.some(line => line.includes('Trashy')));
         const { data: again } = await call(
@@ -842,7 +872,7 @@ test('applying takes the other postings of the job out of the inbox',
         });
         assert.equal((await jobs.dropVersions()).length, 1);
         assert.deepEqual(await statuses(),
-            ['interview', 'new', 'new', 'saved', 'archived']);
+            ['interview', 'new', 'new', 'new', 'archived']);
         await db('jobs').where({ company: 'Trashy' }).delete();
     });
 
@@ -1028,7 +1058,7 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
             follow_up_on: '2027-01-10'
         })).data;
         assert.deepEqual(
-            [moved.was, moved.status], ['saved', 'applied']
+            [moved.was, moved.status], ['new', 'applied']
         );
         await use('save_draft', { id, kind: 'cover', text: 'Hello, Omega.' });
         await use('save_draft', { id, kind: 'pitch', text: 'Elixir, 8 years' });

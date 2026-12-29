@@ -7,6 +7,7 @@ export interface Week {
 
 export interface Stats {
     counts: Record<Status, number>;
+    favorites: number;
     applied: number;
     answered: number;
     replied: number;

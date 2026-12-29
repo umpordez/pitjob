@@ -1,5 +1,5 @@
 import {
-    Archive, Bookmark, CircleX, MessagesSquare, Send, Trophy, type LucideIcon
+    Archive, CircleX, MessagesSquare, Send, Trophy, type LucideIcon
 } from 'lucide-react';
 import type { Status } from '@shared/jobs';
 
@@ -10,7 +10,6 @@ export interface Stage {
 }
 
 export const STEPS: Stage[] = [
-    { status: 'saved', icon: Bookmark, tone: 'quiet' },
     { status: 'applied', icon: Send, tone: 'action' },
     { status: 'interview', icon: MessagesSquare, tone: 'maybe' },
     { status: 'offer', icon: Trophy, tone: 'go' }
@@ -27,5 +26,5 @@ export function likelyNext(status: Status): Stage[] {
     if (!next || !STEPS.some(step => step.status === status)) {
         return [];
     }
-    return status === 'saved' ? [next] : [next, REJECTED];
+    return [next, REJECTED];
 }

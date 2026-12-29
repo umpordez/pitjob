@@ -64,12 +64,8 @@ export const passes = (job: Job, name: PipelineFilter, repeats: Repeats): boolea
 
 const latest = (a: Job, b: Job) => lastMove(b) - lastMove(a);
 
-export const isFresh = (job: Job): boolean =>
-    job.status === 'saved' && job.heat === 'hot' && !job.utc_closed_on;
-
 export const PIPELINE_SORTS = {
-    latest: (a, b) => Number(b.favorite) - Number(a.favorite)
-        || Number(isFresh(b)) - Number(isFresh(a)) || latest(a, b),
+    latest: (a, b) => Number(b.favorite) - Number(a.favorite) || latest(a, b),
     oldest: (a, b) => latest(b, a),
     score: (a, b) => (b.score ?? -1) - (a.score ?? -1) || latest(a, b),
     company: (a, b) => a.company.localeCompare(b.company) || latest(a, b)

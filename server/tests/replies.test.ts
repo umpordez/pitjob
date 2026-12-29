@@ -62,7 +62,7 @@ test('reply: where the job goes', () => {
     assert.equal(statusAfter('rejection', 'interview'), 'rejected');
     assert.equal(statusAfter('test', 'new'), 'interview');
     assert.equal(statusAfter('interview', 'offer'), 'offer');
-    assert.equal(statusAfter('received', 'saved'), 'applied');
+    assert.equal(statusAfter('received', 'new'), 'applied');
     assert.equal(statusAfter('question', 'interview'), 'interview');
     assert.equal(statusAfter('other', 'rejected'), 'rejected');
 });

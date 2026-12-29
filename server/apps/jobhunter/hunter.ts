@@ -439,8 +439,8 @@ export class Hunter {
             await this.jobs.moveTo(job, found);
             return;
         }
-        if (job.status === 'saved' && listed.status === 'new') {
-            await this.work.change(listed.id, { status: 'saved' });
+        if (job.favorite && !listed.favorite) {
+            await this.work.change(listed.id, { favorite: true });
         }
         await this.work.setDuplicate(job.id, listed.id);
     }

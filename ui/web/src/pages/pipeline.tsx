@@ -2,12 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Check,
     ChevronRight,
-    Clock,
     Copy,
     Ellipsis,
     Mail,
-    Search,
-    Star
+    Search
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,6 +13,7 @@ import { ago, DeadlineTag, isDue, payOf, useFactsLine } from '@/components/job-f
 import { PageHeader, Section, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { ScoreBadge } from '@/components/score-badge';
+import { StarButton } from '@/components/star-button';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import {
@@ -33,7 +32,6 @@ import { useStats } from '@/hooks/use-stats';
 import {
     FILTER_NAMES,
     hasSentTime,
-    isFresh,
     isQuiet,
     passes,
     PIPELINE_SORTS,
@@ -51,7 +49,7 @@ import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
 
-const READ_ORDER: Status[] = ['offer', 'interview', 'saved', 'applied', 'rejected'];
+const READ_ORDER: Status[] = ['offer', 'interview', 'applied', 'rejected'];
 
 type Move = (job: Job, to: Status) => void;
 
@@ -167,7 +165,7 @@ export default function PipelinePage() {
                 </p>
             ) : (
                 <Link to="/jobs" className="block text-sm text-muted-foreground hover:underline">
-                    {t('pipeline.savedEmpty')}
+                    {t('pipeline.empty')}
                 </Link>
             ))}
             {READ_ORDER.flatMap(status => STAGES.filter(stage => stage.status === status))
@@ -455,12 +453,6 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         <Tag>{t('pipeline.next', { date: formatDay(job.follow_up_on) })}</Tag>
                     )}
                     <DeadlineTag job={job} />
-                    {isFresh(job) && (
-                        <Tag tone="action">
-                            <Clock className="h-3 w-3" />
-                            {t('heats.hot')}
-                        </Tag>
-                    )}
                     {isQuiet(job) && (
                         <Tag>
                             <span title={t('pipeline.quietHint')}>
@@ -519,19 +511,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         <span className="hidden xl:inline">{t(`status.${status}`)}</span>
                     </button>
                 ))}
-                <button
-                    type="button"
-                    title={t('jobs.favorite')}
-                    aria-label={t('jobs.favorite')}
-                    aria-pressed={job.favorite}
-                    onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
-                    className={cn(
-                        'relative z-10 rounded-md p-1 hover:bg-accent',
-                        !job.favorite && 'text-muted-foreground'
-                    )}
-                >
-                    <Star className={cn('h-4 w-4', job.favorite && 'fill-maybe text-maybe')} />
-                </button>
+                <StarButton job={job} className="relative z-10" />
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <button

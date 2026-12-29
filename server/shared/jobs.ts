@@ -6,7 +6,7 @@ import type { HeatReason } from './heat.js';
 import type { Practice } from './practice.js';
 
 export const STATUSES = [
-    'new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'archived'
+    'new', 'applied', 'interview', 'offer', 'rejected', 'archived'
 ] as const;
 
 export type Status = typeof STATUSES[number];
@@ -21,7 +21,7 @@ export type Pile = typeof PILES[number];
 
 export const APPLIED = ['applied', 'interview', 'offer'] as const;
 
-export const WAITING = ['saved', ...APPLIED] as const;
+export const WAITING = ['new', ...APPLIED] as const;
 
 export type Applied = Pick<Job, 'id' | 'title' | 'status' | 'applied_on'>;
 

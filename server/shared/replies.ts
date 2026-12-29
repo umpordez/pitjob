@@ -46,7 +46,7 @@ export interface ReplySaved {
     next: ReplyNext[];
 }
 
-const BEFORE_SENT: Status[] = ['new', 'saved', 'archived'];
+const BEFORE_SENT: Status[] = ['new', 'archived'];
 
 export function statusAfter(kind: ReplyKind, now: Status): Status {
     if (kind === 'rejection') {

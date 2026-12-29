@@ -240,20 +240,28 @@ function Detail({
                             </a>
                         </Button>
                     )}
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        title={keyed(t('shortcuts.f'), 'f')}
+                        aria-keyshortcuts="f"
+                        aria-pressed={job.favorite}
+                        onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
+                    >
+                        <Star className={cn(job.favorite && 'fill-maybe text-maybe')} />
+                        {t('jobs.favorite')}
+                    </Button>
                     {job.status === 'new' && (
                         <>
-                            {([['saved', 's'], ['archived', 'x']] as const).map(([to, key]) => (
-                                <Button
-                                    key={to}
-                                    size="sm"
-                                    variant="outline"
-                                    title={keyed(t(`shortcuts.${key}`), key)}
-                                    aria-keyshortcuts={key}
-                                    onClick={() => onMove(job, to)}
-                                >
-                                    {t(to === 'saved' ? 'jobs.save' : 'jobs.dismiss')}
-                                </Button>
-                            ))}
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                title={keyed(t('shortcuts.x'), 'x')}
+                                aria-keyshortcuts="x"
+                                onClick={() => onMove(job, 'archived')}
+                            >
+                                {t('jobs.dismiss')}
+                            </Button>
                             <Button
                                 size="sm"
                                 variant="outline"
@@ -272,7 +280,7 @@ function Detail({
                             {t('reply.got')}
                         </Button>
                     )}
-                    {!original && ['saved', 'archived'].includes(job.status) && (
+                    {!original && ['applied', 'archived'].includes(job.status) && (
                         <Button
                             size="sm"
                             variant="ghost"
@@ -349,18 +357,6 @@ function Detail({
                     >
                         <Sparkles />
                         {t('nav.ask')}
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="mb-1 h-9 w-9"
-                        title={keyed(t('jobs.favorite'), 'f')}
-                        aria-label={t('jobs.favorite')}
-                        aria-keyshortcuts="f"
-                        aria-pressed={job.favorite}
-                        onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
-                    >
-                        <Star className={cn(job.favorite && 'fill-maybe text-maybe')} />
                     </Button>
                 </div>
             </header>
@@ -443,7 +439,8 @@ function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
     const [picking, setPicking] = useState(false);
     const { applied_on, follow_up_on: next } = job;
     const sent = APPLIED.some(status => status === job.status) && applied_on;
-    if (!WAITING.some(status => status === job.status)) {
+    const wanted = job.status !== 'new' || job.favorite || !!next;
+    if (!wanted || !WAITING.some(status => status === job.status)) {
         return null;
     }
     const due = isDue(job);

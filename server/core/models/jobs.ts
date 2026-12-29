@@ -52,7 +52,7 @@ import { chunks, first } from '../util.js';
 const SAME_EMPLOYER = 12;
 
 export type PaidJob =
-    Pick<Job, 'id' | 'title' | 'company' | 'url' | 'status'>;
+    Pick<Job, 'id' | 'title' | 'company' | 'url' | 'status' | 'favorite'>;
 
 const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
@@ -71,9 +71,11 @@ const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 
 const NOT_CLOSED_IN_INBOX = "(status <> 'new' OR utc_closed_on IS NULL)";
 
+const FAVORITES = "favorite AND status NOT IN ('rejected', 'archived')";
+
 const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 
-const FRESH_FIRST = "(status IN ('new', 'saved') AND verdict = 'go' "
+const FRESH_FIRST = "(status = 'new' AND verdict = 'go' "
     + "AND heat = 'hot') IS NOT TRUE, ";
 
 const ORDER = {
@@ -273,7 +275,7 @@ export class JobModel {
                 query.where('score', '>=', minScore);
             }
             if (favorite) {
-                query.where({ favorite: true });
+                query.whereRaw(filters.status ? 'favorite' : FAVORITES);
             }
             if (hideNo) {
                 query.where(keep => {
@@ -309,7 +311,7 @@ export class JobModel {
                 .orderByRaw(ORDER[sort])
                 .limit(limit)
                 .offset((page - 1) * limit) as unknown as Promise<Job[]>,
-            this.facets(status, filters.facets !== false)
+            this.facets(filters)
         ]);
 
         const counts = emptyCounts(STATUSES);
@@ -336,7 +338,7 @@ export class JobModel {
     }
 
     private async facets(
-        status: Status | undefined, wanted: boolean
+        { status, favorite, facets: wanted = true }: JobFilters
     ): Promise<Facets> {
         const facets = Object.fromEntries(
             [...Object.keys(FACETS), ...Object.keys(LIST_FACETS)]
@@ -359,6 +361,7 @@ export class JobModel {
             ) AS facet (name, value)
             WHERE value <> '' AND ${NOT_CLOSED_IN_INBOX}
                 ${status ? 'AND status = ?' : ''}
+                ${favorite && !status ? `AND ${FAVORITES}` : ''}
             GROUP BY name, value
             ORDER BY count DESC, value
         `, status ? [status] : []);
@@ -398,6 +401,9 @@ export class JobModel {
         for (const { status, count } of groups) {
             counts[status] = Number(count);
         }
+
+        const [starred] = await this.db('jobs').whereRaw(FAVORITES)
+            .count('* as count');
 
         const sent = first(await this.db('jobs').whereNotNull('applied_on')
             .whereNull('duplicate_of')
@@ -447,6 +453,7 @@ export class JobModel {
 
         return {
             counts,
+            favorites: Number(starred?.count),
             applied: Number(sent.applied),
             answered: Number(sent.answered),
             replied: replies.replied,
@@ -500,12 +507,14 @@ export class JobModel {
             utc_facts_on: this.db.fn.now(),
             source: 'manual',
             external_id: input.url || randomUUID(),
-            status: input.status ?? 'saved'
+            status: input.status ?? 'new',
+            favorite: input.favorite ?? !input.status
         };
         const [job] = await this.db('jobs').insert(row)
             .onConflict(['source', 'external_id'])
             .merge(Object.keys(row).filter(column =>
-                column !== 'status' || input.status))
+                !(column === 'status' || column === 'favorite')
+                    || input[column] !== undefined))
             .returning('*');
         return job;
     }
@@ -516,6 +525,7 @@ export class JobModel {
         };
         const [job] = await this.db('jobs').where({ id }).update({
             ...applied,
+            ...changes.status === 'new' && { applied_on: null },
             ...changes,
             ...changes.status && changes.status !== 'archived' && {
                 duplicate_of: null
@@ -616,6 +626,7 @@ export class JobModel {
 
     private leftOverAge() {
         return this.db('jobs').whereNot('source', 'like', 'lever:%')
+            .where({ favorite: false })
             .whereRaw('posted_on < current_date - ?::int', [TOO_OLD_DAYS])
             .whereNotExists(this.db('history').select('id')
                 .whereRaw('history.job_id = jobs.id')
@@ -626,7 +637,8 @@ export class JobModel {
         const sent = this.db<Job>('jobs').whereIn('status', [...APPLIED])
             .select('id', 'title', 'company', 'client', 'url')
             .orderBy('applied_on');
-        const waiting = this.db<Job>('jobs').where({ status: 'new' })
+        const waiting = this.db<Job>('jobs')
+            .where({ status: 'new', favorite: false })
             .select('id', 'title', 'company', 'client', 'url');
         if (id) {
             sent.where({ id });
@@ -680,7 +692,7 @@ export class JobModel {
             .whereNull('duplicate_of').where(some => {
                 void some.whereNotNull('applied_on');
                 if (!isSent) {
-                    void some.orWhereIn('status', ['new', 'saved']);
+                    void some.orWhere({ status: 'new' });
                 }
             })
             .select('id', 'title', 'company', 'company_site', 'client',
@@ -896,12 +908,13 @@ export class JobModel {
     }> {
         const line = (job: Job) => `- ${job.title} at ${job.company}`
             + (job.location ? ` (${job.location})` : '');
-        const pick = (statuses: string[]) => this.db<Job>('jobs')
-            .whereIn('status', statuses)
+        const latest = () => this.db<Job>('jobs')
             .orderBy('utc_updated_on', 'desc').limit(limit);
-        const liked = await pick([...WAITING]);
-        const dismissed = await pick(['archived']).where('score', '>=', 55)
-            .whereNull('duplicate_of')
+        const liked = await latest().where(some => {
+            void some.whereIn('status', APPLIED).orWhereRaw(FAVORITES);
+        });
+        const dismissed = await latest().where({ status: 'archived' })
+            .where('score', '>=', 55).whereNull('duplicate_of')
             .whereNotIn('id', this.leftOverAge().select('id'));
         return {
             liked: liked.map(line),
@@ -1022,10 +1035,11 @@ export class JobModel {
 
     async toCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
         return this.db<Job>('jobs').select('id', 'url')
+            .where({ status: 'new' })
             .whereNull('utc_closed_on').whereNot({ url: '' })
             .where(worth => {
-                void worth.where({ status: 'saved' })
-                    .orWhere({ status: 'new', verdict: 'go' });
+                void worth.where({ favorite: true })
+                    .orWhere({ verdict: 'go' });
             })
             .whereRaw(`coalesce(
                 greatest(utc_last_seen_on, utc_link_checked_on), '-infinity'
@@ -1095,7 +1109,8 @@ export class JobModel {
 
     async sweep(maxScore: number): Promise<number> {
         return this.db('jobs')
-            .where({ status: 'new' }).where('score', '<', maxScore)
+            .where({ status: 'new', favorite: false })
+            .where('score', '<', maxScore)
             .update({
                 status: 'archived',
                 utc_status_on: this.db.fn.now(),
@@ -1110,11 +1125,12 @@ export class JobModel {
 
     async paid(): Promise<PaidJob[]> {
         const jobs: (PaidJob & { is_resold: boolean })[] = await this.db('jobs')
-            .select('id', 'title', 'company', 'url', 'status', this.db.raw(
-                '(via ~* ? OR description ~* ?) AS is_resold',
-                ['^jobleads', '\\mjobleads\\s+aggregator\\M']
-            ))
-            .whereIn('status', ['new', 'saved']).whereNull('utc_closed_on')
+            .select('id', 'title', 'company', 'url', 'status', 'favorite',
+                this.db.raw(
+                    '(via ~* ? OR description ~* ?) AS is_resold',
+                    ['^jobleads', '\\mjobleads\\s+aggregator\\M']
+                ))
+            .where({ status: 'new' }).whereNull('utc_closed_on')
             .orderByRaw('score DESC NULLS LAST, id');
         return jobs.filter(job => job.is_resold || isPaid(job.url))
             .map(({ is_resold: _, ...job }) => job);
@@ -1196,7 +1212,7 @@ export class JobModel {
                 bulk_cut = true,
                 utc_updated_on = now()
             WHERE NOT bulk_cut AND hirer = 'agency'
-                AND status IN ('new', 'saved')
+                AND status = 'new'
                 AND verdict IN ('go', 'maybe')
                 AND lower(trim(company)) IN (SELECT name FROM bulk)
             RETURNING *

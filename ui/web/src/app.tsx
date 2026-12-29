@@ -1,6 +1,5 @@
 import {
     Archive,
-    Bookmark,
     BookOpen,
     Columns3,
     FileText,
@@ -11,6 +10,7 @@ import {
     Radar,
     Settings,
     Sparkles,
+    Star,
     User,
     type LucideIcon
 } from 'lucide-react';
@@ -132,10 +132,6 @@ const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-s
     + 'text-muted-foreground hover:bg-accent hover:text-foreground';
 const CURRENT = 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary';
 
-const FOLDERS: { status: Status; icon: LucideIcon }[] = [
-    { status: 'new', icon: Inbox },
-    { status: 'saved', icon: Bookmark }
-];
 const IN_PIPELINE: string[] = ['applied', 'interview', 'offer', 'rejected'];
 
 function Sidebar() {
@@ -147,7 +143,7 @@ function Sidebar() {
     const now = useNow();
     const updated = lastUpdate(hunts?.rows ?? [])?.utc_finished_on;
     const onJobs = pathname === '/jobs';
-    const folder = params.get('status') ?? 'new';
+    const folder = params.has('favorite') ? 'favorite' : params.get('status') ?? 'new';
     const due = stats?.follow_ups.length ?? 0;
 
     return (
@@ -186,15 +182,20 @@ function Sidebar() {
                         </span>
                     )}
             </Item>
-            {FOLDERS.map(({ status, icon }) => (
-                <Folder
-                    key={status}
-                    status={status}
-                    icon={icon}
-                    current={onJobs && folder === status}
-                    count={stats?.counts[status]}
-                />
-            ))}
+            <Folder
+                to="/jobs"
+                name="new"
+                icon={Inbox}
+                current={onJobs && folder === 'new'}
+                count={stats?.counts.new}
+            />
+            <Folder
+                to="/jobs?favorite=1"
+                name="favorite"
+                icon={Star}
+                current={onJobs && folder === 'favorite'}
+                count={stats?.favorites}
+            />
 
             <Rule />
             <Item
@@ -216,7 +217,8 @@ function Sidebar() {
                 </span>
             </Item>
             <Folder
-                status="archived"
+                to="/jobs?status=archived"
+                name="archived"
                 icon={Archive}
                 current={onJobs && folder === 'archived'}
                 count={undefined}
@@ -272,8 +274,9 @@ function Rule() {
     return <div className="mx-1 w-px shrink-0 bg-border md:mx-2.5 md:my-2 md:h-px md:w-auto" />;
 }
 
-function Folder({ status, icon: Icon, current, count }: {
-    status: Status;
+function Folder({ to, name, icon: Icon, current, count }: {
+    to: string;
+    name: Status | 'favorite';
     icon: LucideIcon;
     current: boolean;
     count: number | undefined;
@@ -281,12 +284,12 @@ function Folder({ status, icon: Icon, current, count }: {
     const { t } = useTranslation();
     return (
         <Link
-            to={status === 'new' ? '/jobs' : `/jobs?status=${status}`}
+            to={to}
             aria-current={current ? 'page' : undefined}
             className={cn(ITEM, current && CURRENT)}
         >
             <Icon className="h-4 w-4" />
-            <span className="flex-1 whitespace-nowrap">{t(`folders.${status}`)}</span>
+            <span className="flex-1 whitespace-nowrap">{t(`folders.${name}`)}</span>
             <span className="text-xs tabular-nums text-muted-foreground">{count || ''}</span>
         </Link>
     );
