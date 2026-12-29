@@ -949,6 +949,12 @@ test('closed by hand: stays closed while the board still lists it',
         )).data.total;
         assert.equal(await listed('closed'), 1);
         assert.equal(await listed('open'), 0);
+        await db('jobs').where({ id }).update({ heat: 'hot' });
+        const { data: hot } = await call(
+            'GET', 'jobs?search=Dead+Inc&heat=hot'
+        );
+        assert.equal(hot.total, 0);
+        assert.equal(await listed('closed&heat=hot'), 1);
         await mark({ closed: true });
         const { data: past } = await call('GET', 'history?group=closed');
         assert.equal(past.total, 1);

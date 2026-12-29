@@ -183,7 +183,7 @@ export interface Boardless {
 
 const FACETS = {
     sources: 'source',
-    heats: 'heat',
+    heats: 'CASE WHEN utc_closed_on IS NULL THEN heat END',
     seniorities: 'seniority',
     contracts: 'contract',
     hirers: 'hirer',
@@ -257,10 +257,11 @@ export class JobModel {
                     query.where(column, value);
                 }
             }
-            if (filters.posting === 'open') {
+            const { posting = filters.heat && 'open' } = filters;
+            if (posting === 'open') {
                 query.whereNull('utc_closed_on');
             }
-            if (filters.posting === 'closed') {
+            if (posting === 'closed') {
                 query.whereNotNull('utc_closed_on');
             }
             if (minScore) {
