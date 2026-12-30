@@ -4,6 +4,15 @@ How much to tell of each thing they have done:
   it, and how they like to work. Name the kinds this posting needs, in
   plain words ("online payments, scheduling, integrations with other
   systems, mobile apps"), and stop there.
+- A tool goes right beside the work it was used for, and only there: a
+  database with the data and the APIs, a language with the code. Never a
+  tool hung at the end of a list of works ("payments, scheduling and
+  real-time features, on PostgreSQL"): it reads as if all of them were
+  made of it. Read each sentence again and ask if an engineer would say
+  that this was built with that.
+- Languages come in the order of their skills, and the one they call
+  their strongest is named whenever a language is, also when the posting
+  names only a relative of it (JavaScript beside TypeScript).
 - One feature, one bug, one launch or one side project told in detail
   makes a whole career look as small as that story. Tell one only when
   the form or the person asks for an example, a project or a challenge.
