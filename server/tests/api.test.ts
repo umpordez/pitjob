@@ -339,6 +339,19 @@ test('an agency that posts in bulk loses points, once', async () => {
     const bulk = await of('Bulkers');
     assert.deepEqual(bulk[0], { score: 64, verdict: 'maybe' });
     assert.deepEqual(bulk[1], { score: 82, verdict: 'go' });
+    const keep = (kept_agencies: string[]) =>
+        call('PATCH', 'settings', { kept_agencies });
+    assert.equal((await keep(['Bulkers'])).status, 200);
+    assert.deepEqual((await of('Bulkers')).map(({ score }) => score),
+        [82, ...Array.from({ length: 39 }, () => 100)]);
+    assert.equal((await of('Bulkers'))[0].verdict, 'go');
+    assert.equal((await cutBulk(jobs)).length, 0);
+    assert.deepEqual(
+        (await call('GET', 'settings/agencies')).data.agencies,
+        [{ name: 'bulkers', label: 'Bulkers', jobs: 40, kept: true }]
+    );
+    await keep([]);
+    assert.deepEqual(await of('Bulkers'), bulk);
     assert.equal((await of('Smallers'))[0].score, 82);
     assert.equal((await of('Bigmaker'))[0].score, 82);
     await db('jobs').whereIn('company', ['Bulkers', 'Smallers', 'Bigmaker'])

@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { LOCALES } from '../../../shared/locales.js';
 import { KEYED, PROVIDERS } from '../../../shared/settings.js';
 import { aiFor, defaultModel, modelsFor } from '../../../core/ai/index.js';
+import { JobModel } from '../../../core/models/jobs.js';
+import { applyKept } from '../../../core/scoring.js';
 import { SettingsModel } from '../../../core/models/settings.js';
 import { findBoards } from '../../../core/job-sources/index.js';
 
@@ -18,6 +20,7 @@ const changes = z.object({
     sources: z.array(z.string().max(60)).max(100),
     boards: z.string().max(100_000),
     auto_hours: z.number().int().min(0).max(168),
+    kept_agencies: z.array(z.string().trim().toLowerCase().max(300)).max(500),
     locale: z.enum(LOCALES),
     custom_url: address,
     anthropic_key: key,
@@ -45,6 +48,7 @@ const hello = z.object({ answer: z.string() });
 export function settingsRoutes(db: Knex): Router {
     const router = Router();
     const settings = new SettingsModel(db);
+    const jobs = new JobModel(db);
 
     router.get('/', async (_req, res) => {
         const stored = await settings.get();
@@ -52,7 +56,11 @@ export function settingsRoutes(db: Knex): Router {
     });
 
     router.patch('/', async (req, res) => {
-        const stored = await settings.update(changes.parse(req.body));
+        const input = changes.parse(req.body);
+        const stored = await settings.update(input);
+        if (input.kept_agencies) {
+            await applyKept(jobs);
+        }
         res.json({ ok: true, settings: await settings.show(stored) });
     });
 
@@ -83,6 +91,10 @@ export function settingsRoutes(db: Knex): Router {
 
     router.get('/sources', async (_req, res) => {
         res.json({ ok: true, sources: await settings.sourceStats() });
+    });
+
+    router.get('/agencies', async (_req, res) => {
+        res.json({ ok: true, agencies: await jobs.agencies() });
     });
 
     router.get('/boards', async (req, res) => {

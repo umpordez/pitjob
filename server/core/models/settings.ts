@@ -37,10 +37,11 @@ export class SettingsModel {
 
     async update(changes: SettingsChanges): Promise<StoredSettings> {
         const { id } = await this.get();
-        const { sources, ...rest } = changes;
+        const { sources, kept_agencies: kept, ...rest } = changes;
         const [row] = await this.db('settings').where({ id }).update({
             ...rest,
             ...sources && { sources: JSON.stringify(sources) },
+            ...kept && { kept_agencies: JSON.stringify(kept) },
             utc_updated_on: this.db.fn.now()
         }).returning('*');
         return row;

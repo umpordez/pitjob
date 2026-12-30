@@ -102,6 +102,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/settings/models` | `provider` | `models`, `fallback` |
 | `POST /api/settings/connect` | `provider`, `key`, `custom_url` | `settings`; the key is saved only if it works |
 | `GET /api/settings/sources` | | `sources`: what each site has brought |
+| `GET /api/settings/agencies` | | `agencies` that post in bulk, whose jobs lose points, and which are `kept` out of that |
 | `GET /api/settings/boards` | `text`, a company or a link | `boards` found |
 | `POST /api/settings/test` | | `answer` |
 | `GET /api/hunts` | | `rows`, `running`, `up`: the jobhunter answers |

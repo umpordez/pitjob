@@ -11,7 +11,9 @@ import { useTheme } from '@/components/theme-provider';
 import { ThemeSettings } from '@/components/theme-settings';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMcp } from '@/hooks/use-mcp';
-import { useChangeSettings, useSettings, useSourceStats } from '@/hooks/use-settings';
+import {
+    useAgencies, useChangeSettings, useKeepAgencies, useSettings, useSourceStats
+} from '@/hooks/use-settings';
 import { getCurrentLocale, LANGUAGES, LOCALES, setLocale } from '@/i18n';
 import { PALETTES } from '@/lib/themes';
 import { readBoards } from '@shared/boards';
@@ -49,6 +51,7 @@ export default function SettingsPage() {
                                         <BoardSettings settings={settings} />
                                     </Section>
                                 </Part>
+                                <AgencySettings settings={settings} />
                             </>
                         )}
                     >
@@ -190,6 +193,41 @@ function SiteSettings({ settings }: { settings: Settings }) {
                     );
                 }}
             />
+        </Section>
+    );
+}
+
+function AgencySettings({ settings }: { settings: Settings }) {
+    const { t } = useTranslation();
+    const { data: agencies } = useAgencies();
+    const keep = useKeepAgencies();
+    const { kept_agencies: kept } = settings;
+    if (!agencies?.length) {
+        return null;
+    }
+    return (
+        <Section title={t('settings.agencies')} subtitle={t('settings.agenciesHint')}>
+            <ul className="divide-y">
+                {agencies.map(({ name, label, jobs, kept: on }) => (
+                    <li key={name}>
+                        <label className="flex items-center gap-3 py-2">
+                            <input
+                                type="checkbox"
+                                className="h-4 w-4"
+                                checked={on}
+                                disabled={keep.isPending}
+                                onChange={() => keep.mutate(on
+                                    ? kept.filter(other => other !== name)
+                                    : [...kept, name])}
+                            />
+                            <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+                            <span className="text-sm text-muted-foreground">
+                                {t('settings.agencyJobs', { count: jobs })}
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
         </Section>
     );
 }

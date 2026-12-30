@@ -21,6 +21,7 @@ export interface SettingsInput {
     sources: string[];
     boards: string;
     auto_hours: number;
+    kept_agencies: string[];
     locale: Locale;
 }
 
@@ -46,6 +47,13 @@ export interface SourceStats {
     good: number;
     maybe: number;
     error: string;
+}
+
+export interface Agency {
+    name: string;
+    label: string;
+    jobs: number;
+    kept: boolean;
 }
 
 export interface BoardFound {

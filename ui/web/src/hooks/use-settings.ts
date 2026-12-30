@@ -5,6 +5,7 @@ import { matchLocale, type Locale } from '@/i18n';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate, queryClient } from '@/lib/query-client';
 import type {
+    Agency,
     BoardFound,
     Keyed,
     ModelList,
@@ -98,6 +99,23 @@ export function useSourceStats() {
                 .sources.map(source => [source.id, source])
         ),
         staleTime: 30 * 1000
+    });
+}
+
+export function useAgencies() {
+    return useQuery({
+        queryKey: [...KEY, 'agencies'],
+        queryFn: async () =>
+            (await fetchApi<{ agencies: Agency[] }>('settings/agencies')).agencies
+    });
+}
+
+export function useKeepAgencies() {
+    return useMutation({
+        scope: { id: 'settings' },
+        mutationFn: (kept_agencies: string[]) =>
+            fetchApi('settings', { kept_agencies }, 'PATCH'),
+        onSettled: () => invalidate(KEY, ['jobs'])
     });
 }
 

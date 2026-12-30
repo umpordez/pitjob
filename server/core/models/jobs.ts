@@ -36,6 +36,7 @@ import type {
     PracticePack, PracticeReport
 } from '../../shared/practice.js';
 import type { ReplyNext } from '../../shared/replies.js';
+import type { Agency } from '../../shared/settings.js';
 import type { Stats, Week } from '../../shared/stats.js';
 import { isVersion, linkKey } from '../../shared/versions.js';
 import { deadlineIn } from '../deadline.js';
@@ -114,6 +115,18 @@ export interface Score {
 const REPOST_DAYS = 14;
 const BULK_POSTINGS = 40;
 const BULK_DAYS = 60;
+const BULK_AGENCIES = `
+    SELECT lower(trim(company)) AS name, count(*)::int AS jobs,
+        mode() WITHIN GROUP (ORDER BY trim(company)) AS label
+    FROM jobs
+    WHERE company <> ''
+        AND utc_created_on > now() - make_interval(days => ${BULK_DAYS})
+    GROUP BY 1
+    HAVING count(*) >= ${BULK_POSTINGS}
+        AND count(*) FILTER (WHERE hirer = 'agency') * 2 > count(*)
+`;
+const KEPT_AGENCIES =
+    'SELECT jsonb_array_elements_text(kept_agencies) FROM settings';
 const TOO_OLD_DAYS = 365;
 
 const DAY = 86_400_000;
@@ -1196,15 +1209,7 @@ export class JobModel {
         less: number; go: number; maybe: number;
     }): Promise<Job[]> {
         const { rows } = await this.db.raw<{ rows: Job[] }>(`
-            WITH bulk AS (
-                SELECT lower(trim(company)) AS name FROM jobs
-                WHERE company <> ''
-                    AND utc_created_on > now() - make_interval(days => :days)
-                GROUP BY name
-                HAVING count(*) >= :postings
-                    AND count(*) FILTER (WHERE hirer = 'agency') * 2
-                        > count(*)
-            )
+            WITH bulk AS (${BULK_AGENCIES})
             UPDATE jobs SET
                 score = greatest(:maybe, score - :less),
                 verdict = CASE WHEN score - :less >= :go
@@ -1215,10 +1220,32 @@ export class JobModel {
                 AND status = 'new'
                 AND verdict IN ('go', 'maybe')
                 AND lower(trim(company)) IN (SELECT name FROM bulk)
+                AND lower(trim(company)) NOT IN (${KEPT_AGENCIES})
             RETURNING *
-        `, {
-            less, go, maybe, days: BULK_DAYS, postings: BULK_POSTINGS
-        });
+        `, { less, go, maybe });
+        return rows;
+    }
+
+    async restoreKept({ less, go, maybe }: {
+        less: number; go: number; maybe: number;
+    }): Promise<void> {
+        await this.db.raw(`
+            UPDATE jobs SET
+                score = CASE WHEN score > :maybe
+                    THEN score + :less ELSE score END,
+                verdict = CASE WHEN score > :maybe AND score + :less >= :go
+                    THEN 'go' ELSE verdict END,
+                bulk_cut = false,
+                utc_updated_on = now()
+            WHERE bulk_cut AND lower(trim(company)) IN (${KEPT_AGENCIES})
+        `, { less, go, maybe });
+    }
+
+    async agencies(): Promise<Agency[]> {
+        const { rows } = await this.db.raw<{ rows: Agency[] }>(`
+            SELECT *, name IN (${KEPT_AGENCIES}) AS kept
+            FROM (${BULK_AGENCIES}) AS bulk ORDER BY jobs DESC, name
+        `);
         return rows;
     }
 

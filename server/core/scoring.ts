@@ -53,8 +53,15 @@ export function grade(
     };
 }
 
+const BULK_CUT = { less: BULK, go: GO, maybe: MAYBE };
+
 export const cutBulk = (jobs: JobModel): Promise<Job[]> =>
-    jobs.cutBulk({ less: BULK, go: GO, maybe: MAYBE });
+    jobs.cutBulk(BULK_CUT);
+
+export async function applyKept(jobs: JobModel): Promise<void> {
+    await jobs.restoreKept(BULK_CUT);
+    await cutBulk(jobs);
+}
 
 export async function scoreJobs(
     ai: Ai,
