@@ -299,10 +299,10 @@ test('a good job in its first week comes before a better old one', async () => {
     const ago = (days: number) =>
         new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
     await db('jobs').insert([
-        ['Old best', 95, 'go', 20],
+        ['Old best', 85, 'go', 20],
         ['Fresh good', 80, 'go', 2],
-        ['Fresh better', 85, 'go', 3],
-        ['Fresh weak', 90, 'maybe', 1]
+        ['Fresh better', 84, 'go', 3],
+        ['Fresh weak', 70, 'maybe', 1]
     ].map(([title, score, verdict, days]) => ({
         source: 'web', external_id: title, company: 'Freshco',
         title, score, verdict,
@@ -316,8 +316,33 @@ test('a good job in its first week comes before a better old one', async () => {
     await db('jobs').where({ company: 'Freshco' })
         .update({ status: 'applied' });
     assert.deepEqual(await titles('sort=score'),
-        ['Old best', 'Fresh weak', 'Fresh better', 'Fresh good']);
+        ['Old best', 'Fresh better', 'Fresh good', 'Fresh weak']);
     await db('jobs').where({ company: 'Freshco' }).delete();
+});
+
+test('the likely job comes before the ones with something against', async () => {
+    const good = {
+        source: 'web', company: 'Likely', score: 85, verdict: 'go',
+        eligible: 'yes', heat: 'warm', posted_on: new Date(
+            Date.now() - 15 * 86_400_000
+        ).toISOString().slice(0, 10)
+    };
+    const lacks = (has: string) =>
+        JSON.stringify([{ text: 'Go', has, must: true }]);
+    await db('jobs').insert([
+        { title: 'Applied there', company: 'Likely Too', score: 95 },
+        { title: 'Lacks one', score: 88, requirements: lacks('no') },
+        { title: 'Unclear place', score: 87, eligible: 'unclear' },
+        { title: 'Nothing against' },
+        { title: 'Sent', company: 'likely too ', status: 'applied',
+            applied_on: '2026-12-01', score: 60 }
+    ].map(one => ({ ...good, external_id: `likely ${one.title}`, ...one })));
+    const { data } = await call('GET', 'jobs?search=Likely&sort=score');
+    assert.deepEqual(data.rows.map((job: { title: string }) => job.title), [
+        'Nothing against', 'Lacks one', 'Unclear place', 'Applied there',
+        'Sent'
+    ]);
+    await db('jobs').whereILike('company', 'likely%').delete();
 });
 
 test('an agency that posts in bulk loses points, once', async () => {

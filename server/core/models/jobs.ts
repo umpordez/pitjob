@@ -8,6 +8,7 @@ import {
     type Applied,
     type Eligible,
     type Facet,
+    type Heat,
     type Job,
     type JobFilters,
     type JobInput,
@@ -75,12 +76,33 @@ const FAVORITES = "favorite AND status NOT IN ('rejected', 'archived')";
 
 const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 
-const FRESH_FIRST = "(status = 'new' AND verdict = 'go' "
-    + "AND heat = 'hot') IS NOT TRUE, ";
+const HEAT_POINTS: Record<Heat, number> = {
+    hot: 6, warm: 0, undated: -8, cold: -6, ghost: -20
+};
+const UNCLEAR_PLACE = 5;
+const MOST_LACKED = 12;
+const APPLIED_THERE = 15;
+
+const LACKED = `(
+        SELECT least(${MOST_LACKED}, coalesce(sum(CASE one->>'has'
+            WHEN 'no' THEN 4 WHEN 'partly' THEN 1 ELSE 0 END), 0))
+        FROM jsonb_array_elements(requirements) one
+    )`;
+
+const WHERE_APPLIED = `company <> '' AND lower(trim(company)) IN (
+        SELECT lower(trim(company)) FROM jobs WHERE applied_on IS NOT NULL
+    )`;
+
+const CHANCE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
+    CASE heat ${HEATS.map(heat =>
+        `WHEN '${heat}' THEN ${HEAT_POINTS[heat]}`).join(' ')} ELSE 0 END
+    - CASE WHEN eligible = 'unclear' THEN ${UNCLEAR_PLACE} ELSE 0 END
+    - CASE WHEN ${WHERE_APPLIED} THEN ${APPLIED_THERE} ELSE 0 END
+    - ${LACKED} END`;
 
 const ORDER = {
-    score: OPEN_FIRST + FRESH_FIRST + 'score DESC NULLS LAST, '
-        + "heat IS NOT DISTINCT FROM 'ghost', "
+    score: OPEN_FIRST + `${CHANCE} DESC NULLS LAST, `
+        + 'score DESC NULLS LAST, '
         + `CASE WHEN score IS NOT NULL THEN ${HEAT_ORDER} END, `
         + 'match DESC NULLS LAST, '
         + 'utc_created_on DESC, id',
