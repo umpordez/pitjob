@@ -5,7 +5,9 @@ const MAX_AGE_DAYS = 45;
 
 const GENERIC = [
     'engineer', 'developer', 'programmer', 'desenvolvedor',
-    'desenvolvedora', 'engenheiro', 'engenheira', 'dev'
+    'desenvolvedora', 'engenheiro', 'engenheira', 'dev', 'programador',
+    'programadora', 'desarrollador', 'desarrolladora', 'ingeniero',
+    'ingeniera', 'fullstack', 'full stack', 'full-stack', 'tech lead'
 ];
 
 const NOISE = new Set([
@@ -54,6 +56,11 @@ export function relevance(
     return (wanted ? TITLE_POINTS : 0)
         + inTitle.length * SKILL_IN_TITLE_POINTS
         + inText.length;
+}
+
+export function mayFit(title: string, profile: Profile): boolean {
+    return profile.titles.some(wanted => hasTitle(title, wanted))
+        || [...profile.skills, ...GENERIC].some(word => has(title, word));
 }
 
 export function fits(

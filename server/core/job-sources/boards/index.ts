@@ -6,6 +6,8 @@ import { greenhouse } from './greenhouse.js';
 import { lever } from './lever.js';
 import { manatal } from './manatal.js';
 import { recruitee } from './recruitee.js';
+import { rippling } from './rippling.js';
+import { smartrecruiters } from './smartrecruiters.js';
 import { teamtailor } from './teamtailor.js';
 import { workable } from './workable.js';
 import type { Board } from '../types.js';
@@ -17,6 +19,8 @@ export const BOARDS: Record<BoardKind, Board> = {
     gem,
     workable,
     recruitee,
+    rippling,
+    smartrecruiters,
     greenhouse,
     lever,
     ashby

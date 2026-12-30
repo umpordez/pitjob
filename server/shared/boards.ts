@@ -124,7 +124,14 @@ teamtailor:ioet.na
 manatal:zarego
 manatal:idelsoft
 manatal:darwoft
-manatal:loveyourdevteam`;
+manatal:loveyourdevteam
+rippling:onfleet-careers
+rippling:utility
+smartrecruiters:ApplaudoStudios
+smartrecruiters:EVB
+greenhouse:monks
+ashby:partsbase
+ashby:xbowcareers`;
 
 export const BOARD_PAGES = {
     greenhouse: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
@@ -132,6 +139,9 @@ export const BOARD_PAGES = {
     ashby: (slug: string) => `https://jobs.ashbyhq.com/${slug}`,
     workable: (slug: string) => `https://apply.workable.com/${slug}`,
     recruitee: (slug: string) => `https://${slug}.recruitee.com`,
+    rippling: (slug: string) => `https://ats.rippling.com/${slug}/jobs`,
+    smartrecruiters: (slug: string) =>
+        `https://careers.smartrecruiters.com/${slug}`,
     gem: (slug: string) => `https://jobs.gem.com/${slug}`,
     breezy: (slug: string) => `https://${slug}.breezy.hr`,
     teamtailor: (slug: string) => `https://${slug}.teamtailor.com/jobs`,
@@ -180,6 +190,10 @@ const LINKS: [BoardKind, RegExp][] = [
     ['ashby', /^jobs\.ashbyhq\.com\/([\w.-]+)/i],
     ['workable', /^apply\.workable\.com\/(?!j\/|api\/)([\w.-]+)/i],
     ['recruitee', /^(?!www\.)([\w-]+)\.recruitee\.com/i],
+    ['rippling',
+        /^ats\.rippling\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w.-]+)/i],
+    ['smartrecruiters',
+        /^(?:jobs|careers)\.smartrecruiters\.com\/(?!ni\/)([\w.-]+)/i],
     ['gem', /^jobs\.gem\.com\/([\w.-]+)/i],
     ['breezy', /^(?!(?:www|app)\.)([\w-]+)\.breezy\.hr/i],
     ['teamtailor',

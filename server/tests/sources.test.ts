@@ -13,6 +13,12 @@ import { parseBreezy } from '../core/job-sources/boards/breezy.js';
 import { parseGem } from '../core/job-sources/boards/gem.js';
 import { parseManatal } from '../core/job-sources/boards/manatal.js';
 import {
+    fillRippling, parseRippling
+} from '../core/job-sources/boards/rippling.js';
+import {
+    fillSmart, parseSmart
+} from '../core/job-sources/boards/smartrecruiters.js';
+import {
     parseTeamtailor
 } from '../core/job-sources/boards/teamtailor.js';
 import { parseWorkable } from '../core/job-sources/boards/workable.js';
@@ -668,6 +674,53 @@ test('gem and workable boards', () => {
     assert.equal(workableJob.location, 'Remote, Brazil');
     assert.equal(workableJob.posted_on, '2026-12-10');
     assert.equal(workableJob.description, 'Employment: Contract\n\nHi');
+});
+
+test('rippling: one job for all its places, filled by its page', () => {
+    const item = {
+        uuid: 'fe8d', name: 'Full-Stack Engineer ',
+        url: 'https://ats.rippling.com/acme/jobs/fe8d',
+        workLocation: { label: 'Brazil' }
+    };
+    const jobs = parseRippling([
+        item, { ...item, workLocation: { label: 'Mexico' } }, { uuid: 1 }
+    ], 'acme-careers');
+    assert.equal(jobs.length, 1);
+    const [job] = jobs;
+    assert.equal(job.location, 'Brazil, Mexico');
+    const filled = fillRippling({
+        description: { company: '<p>Us</p>', role: '<p>Build.</p>' },
+        employmentType: { id: 'Contractor' },
+        createdOn: '2026-11-06T10:52:42.125000-07:00'
+    }, job);
+    assert.equal(filled.title, 'Full-Stack Engineer');
+    assert.equal(filled.company, 'acme');
+    assert.equal(filled.posted_on, '2026-11-06');
+    assert.equal(filled.description,
+        'Employment: Contractor\n\nBuild.\n\nUs');
+});
+
+test('smartrecruiters: the list, filled by the page of the job', () => {
+    const [job] = parseSmart({ content: [{
+        id: '7440', name: 'AI Engineer', company: { name: 'Acme Studios' },
+        releasedDate: '2026-12-11T22:32:03.221Z',
+        location: { remote: true, hybrid: false,
+            fullLocation: 'São Paulo, SP, Brazil' }
+    }] }, 'AcmeStudios');
+    assert.equal(job.url, 'https://jobs.smartrecruiters.com/AcmeStudios/7440');
+    assert.equal(job.location, 'Remote, São Paulo, SP, Brazil');
+    assert.equal(job.posted_on, '2026-12-11');
+    const filled = fillSmart({
+        typeOfEmployment: { label: 'Contract' },
+        jobAd: { sections: {
+            companyDescription: { text: '' },
+            jobDescription: { text: '<p>Build.</p>' },
+            qualifications: { text: '<p>Node</p>' }
+        } }
+    }, job);
+    assert.equal(filled.company, 'Acme Studios');
+    assert.equal(filled.description,
+        'Employment: Contract\n\nBuild.\n\nNode');
 });
 
 test('teamtailor and manatal boards', () => {

@@ -1,9 +1,11 @@
 import {
-    BOARD_KINDS, boardOfLink, readBoard, readBoards, type BoardKind
+    BOARD_KINDS, boardOfLink, readBoard, readBoards, type Board, type BoardKind
 } from '../../../shared/boards.js';
 import type { Profile } from '../../../shared/profile.js';
 import type { BoardFound } from '../../../shared/settings.js';
 import { getJson } from '../../web/http.js';
+import { mayFit } from '../fits.js';
+import { pause } from '../items.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';
 
@@ -24,13 +26,37 @@ async function readKind(
     return parse(data, slug);
 }
 
+async function fillIn(
+    kind: BoardKind, slug: string, job: FoundJob, signal: AbortSignal
+): Promise<FoundJob> {
+    const { detail, fill } = BOARDS[kind];
+    if (!detail || !fill) {
+        return job;
+    }
+    await pause(signal);
+    const [name, id] = [slug, job.external_id].map(encodeURIComponent);
+    return fill(await getJson(detail(name ?? '', id ?? ''), signal), job);
+}
+
+async function readWhole(
+    kind: BoardKind, slug: string, profile: Profile, signal: AbortSignal
+): Promise<FoundJob[]> {
+    const jobs: FoundJob[] = [];
+    for (const job of await readKind(kind, slug, signal)) {
+        jobs.push(mayFit(job.title, profile)
+            ? await fillIn(kind, slug, job, signal)
+            : job);
+    }
+    return jobs;
+}
+
 export function boardSources(boards: string): Source[] {
     return readBoards(boards).map(({ id, kind, slug, url }) => ({
         id,
         label: `${slug} (${kind})`,
         url,
         complete: true,
-        find: (_profile, signal) => readKind(kind, slug, signal)
+        find: (profile, signal) => readWhole(kind, slug, profile, signal)
     }));
 }
 
@@ -60,13 +86,16 @@ function namedLike(company: string): string[] {
 
 async function read(
     ids: string[], signal: AbortSignal
-): Promise<{ id: string; url: string; jobs: FoundJob[] }[]> {
-    const found = await Promise.all(boardSources(ids.join('\n')).map(
-        async ({ id, url, find }) => {
+): Promise<(Board & { jobs: FoundJob[] })[]> {
+    const found = await Promise.all(readBoards(ids.join('\n')).map(
+        async board => {
             try {
-                return { id, url, jobs: await find({} as Profile, signal) };
+                return {
+                    ...board,
+                    jobs: await readKind(board.kind, board.slug, signal)
+                };
             } catch {
-                return { id, url, jobs: [] };
+                return { ...board, jobs: [] };
             }
         }
     ));
@@ -99,10 +128,10 @@ export async function postingOf(
     names: string[], title: string, signal: AbortSignal
 ): Promise<FoundJob | null> {
     const guesses = [...new Set(names.flatMap(guessesFor))];
-    for (const { jobs } of await read(guesses, signal)) {
+    for (const { kind, slug, jobs } of await read(guesses, signal)) {
         const job = sameTitle(jobs, title);
         if (job) {
-            return job;
+            return fillIn(kind, slug, job, signal);
         }
     }
     return null;

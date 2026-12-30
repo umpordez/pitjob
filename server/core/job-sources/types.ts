@@ -28,4 +28,6 @@ export interface Board {
     api: (slug: string) => string;
     spare?: (slug: string) => string;
     parse: (data: unknown, slug: string) => FoundJob[];
+    detail?: (slug: string, id: string) => string;
+    fill?: (data: unknown, job: FoundJob) => FoundJob;
 }
