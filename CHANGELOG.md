@@ -3,6 +3,25 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.27.0 (2026-12-30)
+
+- Letters and answers show the whole career: the years, the main job and
+  the kinds of things built, and not one small project in detail. One is
+  told only when the form asks for an example.
+- What you ask of a text in the chat ("shorter", "no side projects")
+  reaches the AI that writes it.
+- The Inbox starts with the likely jobs: fresh, open to where you live,
+  with nothing required that you lack, and from a company you have not
+  applied to. The score of each job is the same.
+- Search every morning: turn it on in Settings, and the first search of
+  the day, from 6 on, reads the job sites and the web on its own.
+- The web search also looks for companies that hire directly in your
+  region, and for startups.
+- Companies on Rippling and SmartRecruiters can be followed.
+- The same job under "Acme (Globex)" and "Globex (Acme)" is one job.
+- Agencies that post a lot can keep their score, in Settings.
+- Reminders are gone: the star is enough.
+
 ## 0.26.0 (2026-12-29)
 
 - One way to keep a job: the star. It is in every line of the lists and
