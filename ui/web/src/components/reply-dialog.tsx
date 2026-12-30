@@ -3,7 +3,6 @@ import { Copy, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Choices } from '@/components/choices';
-import { DayPicks } from '@/components/day-picks';
 import { Field } from '@/components/field';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +31,7 @@ import {
 const BY_HAND: ReplyFound = {
     reply: {
         kind: 'rejection', company: '', title: '', summary: '',
-        automatic: false, received_on: null, next_on: null, draft: ''
+        automatic: false, received_on: null, draft: ''
     },
     matches: [],
     best: null
@@ -126,13 +125,9 @@ function ReplyForm({ found, isKnown, message, onSaved }: {
         title: reply.title, company: reply.company, summary: reply.summary,
         applied_on: ''
     });
-    const [remindOn, setRemindOn] = useState(reply.next_on);
     const change = (changes: Partial<typeof values>) =>
         setValues(current => ({ ...current, ...changes }));
     const picked = matches.find(match => match.id === jobId);
-    const reminder = kind === 'rejection'
-        ? ''
-        : remindOn ?? picked?.follow_up_on?.slice(0, 10) ?? '';
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
@@ -141,8 +136,7 @@ function ReplyForm({ found, isKnown, message, onSaved }: {
             title: values.title, company: values.company,
             summary: values.summary,
             received_on: reply.received_on,
-            applied_on: values.applied_on || null,
-            follow_up_on: reminder || null
+            applied_on: values.applied_on || null
         }, { onSuccess: onSaved });
     }
 
@@ -213,16 +207,6 @@ function ReplyForm({ found, isKnown, message, onSaved }: {
                     onChange={e => change({ summary: e.target.value })}
                 />
             </div>
-            {kind !== 'rejection' && (
-                <div className="space-y-2">
-                    <Label>{t('reply.remind')}</Label>
-                    <DayPicks
-                        label={t('reply.remind')}
-                        value={reminder}
-                        onChange={setRemindOn}
-                    />
-                </div>
-            )}
             {!picked?.applied_on && (
                 <Field
                     label={t('reply.appliedOn')}

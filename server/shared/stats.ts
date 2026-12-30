@@ -13,11 +13,4 @@ export interface Stats {
     replied: number;
     days_to_reply: number | null;
     weeks: Week[];
-    follow_ups: {
-        id: string;
-        title: string;
-        company: string;
-        status: Status;
-        follow_up_on: string;
-    }[];
 }

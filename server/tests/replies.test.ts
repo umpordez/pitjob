@@ -9,7 +9,7 @@ function job(
 ): Matchable {
     return {
         id, title, status, company, company_site: '', client: null,
-        applied_on: null, follow_up_on: null
+        applied_on: null
     };
 }
 

@@ -41,7 +41,6 @@ const jobInput = z.object({
     tags: z.array(tag).max(30).transform(tags => [...new Set(tags)]),
     notes: z.string().max(20_000),
     applied_on: z.iso.date().nullable(),
-    follow_up_on: z.iso.date().nullable(),
     kit: z.partialRecord(z.enum(KIT_TEXTS), text).nullable()
 });
 
@@ -75,7 +74,7 @@ const sweepInput = z.object({ maxScore: z.number().int().min(1).max(100) });
 
 const CSV_COLUMNS = [
     'title', 'company', 'location', 'salary', 'status', 'score', 'verdict',
-    'summary', 'tags', 'applied_on', 'follow_up_on', 'posted_on', 'apply_by',
+    'summary', 'tags', 'applied_on', 'posted_on', 'apply_by',
     'source', 'url', 'notes'
 ] as const;
 

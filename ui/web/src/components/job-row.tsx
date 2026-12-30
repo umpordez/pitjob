@@ -1,7 +1,7 @@
 import { Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-    ago, DeadlineTag, isDue, payOf, postedOn, useFactsLine
+    ago, DeadlineTag, payOf, postedOn, useFactsLine
 } from '@/components/job-facts';
 import { Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
@@ -70,7 +70,6 @@ export function JobRow({ job, others, selected, onSelect }: {
                         </span>
                     </span>
                     <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">
-                        {isDue(job) && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
                         <DeadlineTag job={job} />
                         {job.duplicate_of && <Tag>{t('duplicate.tag')}</Tag>}
                         {closed && <Tag>{t('heats.closed')}</Tag>}

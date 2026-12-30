@@ -85,7 +85,7 @@ To update, download it again. What you have saved is not in it.
   and tells you what is missing.
 - It reads what they answer. Paste the email: the AI says if it is a
   no, an interview or an offer, finds the job, and moves it when you
-  save. An interview brings a reminder and an answer to send.
+  save. An interview brings an answer to send.
 - It sends them your video, if you have one: letters and messages give
   the link, and you copy it with one click when you apply.
 - It gets you ready for the interview: notes on what they will
@@ -140,7 +140,7 @@ Claude, Cursor, Codex and other AI apps that speak
 [MCP](https://modelcontextprotocol.io) can work on your pitjob. You
 ask in the app you already use: "what should I apply to today?",
 "write the cover letter for the second one and keep it in the job",
-"I applied to the Acme one, remind me on Friday", "go over my resume".
+"I applied to the Acme one", "go over my resume".
 It reads your jobs and your profile, moves a job, keeps the texts and
 starts a search. It deletes nothing, sends nothing to a company and
 never sees your keys.
@@ -217,7 +217,7 @@ except for the web searches, which go to Tavily without your name.
 pitjob                open the app: the site and the jobhunter
 pitjob hunt           quick update, in the terminal
 pitjob hunt --web     deep search, in the terminal
-pitjob status         the inbox, the applications, who to follow up with
+pitjob status         the inbox, the applications, the last search
 pitjob doctor         checks all that it needs, and changes nothing
 pitjob --db <url>     use another PostgreSQL (or PITJOB_DATABASE_URL)
 ```

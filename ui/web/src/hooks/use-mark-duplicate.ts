@@ -11,14 +11,14 @@ export function useMarkDuplicate(): Mark {
     const save = useSaveJob();
 
     return (job, of, onMarked) => {
-        const { id, status, applied_on, follow_up_on } = job;
+        const { id, status, applied_on } = job;
         mark.mutate({ id, of }, {
             onSuccess: () => {
                 onMarked?.();
                 toast(t('duplicate.marked', { title: job.title }), {
                     action: {
                         label: t('common.undo'),
-                        onClick: () => save.mutate({ id, status, applied_on, follow_up_on })
+                        onClick: () => save.mutate({ id, status, applied_on })
                     }
                 });
             }

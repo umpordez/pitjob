@@ -13,12 +13,11 @@ export interface ReplyRead {
     summary: string;
     automatic: boolean;
     received_on: string | null;
-    next_on: string | null;
     draft: string;
 }
 
 export type ReplyMatch = Pick<
-    Job, 'id' | 'title' | 'company' | 'status' | 'applied_on' | 'follow_up_on'
+    Job, 'id' | 'title' | 'company' | 'status' | 'applied_on'
 >;
 
 export interface ReplyFound {
@@ -36,7 +35,6 @@ export interface ReplyInput {
     message: string;
     received_on: string | null;
     applied_on: string | null;
-    follow_up_on: string | null;
 }
 
 export type ReplyNext = Pick<Job, 'id' | 'title' | 'company' | 'score' | 'verdict'>;

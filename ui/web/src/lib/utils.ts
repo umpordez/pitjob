@@ -42,12 +42,6 @@ export function formatRelativeDay(day: string): string {
         .format(daysUntil(day), 'day');
 }
 
-export function dayIn(days: number): string {
-    const now = new Date();
-    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days))
-        .toISOString().slice(0, 10);
-}
-
 export function formatTime(date: string | Date): string {
     return new Intl.DateTimeFormat(getCurrentLocale(), { timeStyle: 'medium' })
         .format(new Date(date));

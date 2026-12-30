@@ -15,7 +15,6 @@ const replyAnswer = z.object({
     summary: z.string(),
     automatic: z.boolean(),
     received_on: z.string(),
-    next_on: z.string(),
     draft: z.string()
 });
 export function replyPrompt(

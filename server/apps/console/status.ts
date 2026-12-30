@@ -3,7 +3,7 @@ import { type Hunt, lastUpdate } from '../../shared/hunts.js';
 import type { Jobhunter } from '../../core/jobhunter.js';
 import { HuntModel } from '../../core/models/hunts.js';
 import { first } from '../../core/util.js';
-import { ago, bold, count, dim, paint } from './terminal.js';
+import { ago, bold, count, dim } from './terminal.js';
 
 interface Counts {
     good: number;
@@ -13,7 +13,6 @@ interface Counts {
     applied: number;
     interview: number;
     offer: number;
-    follow_ups: number;
 }
 
 export interface Status extends Counts {
@@ -39,11 +38,7 @@ export async function readStatus(
                 (count(*) FILTER (WHERE status = 'applied'))::int AS applied,
                 (count(*) FILTER (WHERE status = 'interview'))::int
                     AS interview,
-                (count(*) FILTER (WHERE status = 'offer'))::int AS offer,
-                (count(*) FILTER (
-                    WHERE follow_up_on <= now() AND status
-                        IN ('new', 'applied', 'interview', 'offer')
-                ))::int AS follow_ups
+                (count(*) FILTER (WHERE status = 'offer'))::int AS offer
             FROM jobs
         `),
         new HuntModel(db).list(10),
@@ -66,7 +61,7 @@ function some(parts: [number, string, string?][], none: string): string {
 }
 
 export function statusLines(status: Status): string[] {
-    const { last, good, follow_ups: followUps } = status;
+    const { last, good } = status;
     const when = last?.utc_finished_on
         ? `${ago(last.utc_finished_on)}, ${last.created} new`
         : 'never ran. Start one in Find jobs, or: pitjob hunt';
@@ -82,9 +77,6 @@ export function statusLines(status: Status): string[] {
             [status.interview, 'interview'], [status.offer, 'offer'],
             [status.favorites, 'favorite to apply', 'favorites to apply']
         ], 'none yet')),
-        ...followUps ? [line('Today', paint(
-            'yellow', `${count(followUps, 'reminder')} due`
-        ))] : [],
         line('Search', status.searching ? bold('running now') : when)
     ];
 }

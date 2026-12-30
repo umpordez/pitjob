@@ -55,8 +55,7 @@ export function matchReply(
             title: job.title,
             company: job.company,
             status: job.status,
-            applied_on: job.applied_on,
-            follow_up_on: job.follow_up_on
+            applied_on: job.applied_on
         })),
         best: best?.job.id ?? null
     };

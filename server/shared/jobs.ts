@@ -21,8 +21,6 @@ export type Pile = typeof PILES[number];
 
 export const APPLIED = ['applied', 'interview', 'offer'] as const;
 
-export const WAITING = ['new', ...APPLIED] as const;
-
 export type Applied = Pick<Job, 'id' | 'title' | 'status' | 'applied_on'>;
 
 export const ELIGIBLE = ['yes', 'unclear', 'no'] as const;
@@ -82,7 +80,6 @@ export interface JobInput {
     tags: string[];
     notes: string;
     applied_on: string | null;
-    follow_up_on: string | null;
     kit: Kit | null;
 }
 

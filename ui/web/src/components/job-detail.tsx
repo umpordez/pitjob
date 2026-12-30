@@ -2,7 +2,6 @@ import { useState, type KeyboardEvent } from 'react';
 import {
     ArrowLeft,
     Ban,
-    Bell,
     Check,
     Copy,
     ExternalLink,
@@ -13,9 +12,7 @@ import {
     Star
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { DayPicks } from '@/components/day-picks';
-import { ApplyTab, MESSAGE_ID } from '@/components/job-apply';
-import { isDue } from '@/components/job-facts';
+import { ApplyTab } from '@/components/job-apply';
 import { NotesTab } from '@/components/job-notes';
 import { ReadTab, type VersionProps } from '@/components/job-read';
 import { JobStage } from '@/components/job-stage';
@@ -46,7 +43,6 @@ import { linkTo } from '@shared/facts';
 import type { HistoryEntry } from '@shared/history';
 import {
     APPLIED,
-    WAITING,
     type Applied,
     type Job,
     type Status
@@ -121,6 +117,7 @@ function Detail({
     const save = useSaveJob();
     const close = useCloseJob();
     const closed = !!job.utc_closed_on;
+    const sent = APPLIED.some(status => status === job.status) && job.applied_on;
     const [replying, setReplying] = useState(false);
     const { setOpen, leaveOut } = useAssistant();
     const link = linkTo(job.url);
@@ -133,12 +130,6 @@ function Detail({
         const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? tab;
         onTab(next);
         document.getElementById(`tab-${next}`)?.focus();
-    }
-
-    function writeFollowUp() {
-        onTab('apply');
-        requestAnimationFrame(() =>
-            document.getElementById(MESSAGE_ID)?.scrollIntoView({ block: 'start' }));
     }
 
     return (
@@ -318,7 +309,13 @@ function Detail({
                 </div>
 
                 {job.status !== 'new' && <JobStage job={job} onMove={onMove} />}
-                <FollowUp job={job} onWrite={writeFollowUp} />
+                {sent && (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                        {t('follow.sent', {
+                            date: formatCalendarDate(sent), when: formatRelativeDay(sent)
+                        })}
+                    </p>
+                )}
                 <Dialog open={replying} onOpenChange={setReplying}>
                     {replying && <ReplyDialog job={job} onClose={() => setReplying(false)} />}
                 </Dialog>
@@ -430,81 +427,5 @@ function DuplicateMenu({ job, same, onMarked }: {
                 ))}
             </DropdownMenuContent>
         </DropdownMenu>
-    );
-}
-
-function FollowUp({ job, onWrite }: { job: Job; onWrite: () => void }) {
-    const { t } = useTranslation();
-    const save = useSaveJob();
-    const [picking, setPicking] = useState(false);
-    const { applied_on, follow_up_on: next } = job;
-    const sent = APPLIED.some(status => status === job.status) && applied_on;
-    const wanted = job.status !== 'new' || job.favorite || !!next;
-    if (!wanted || !WAITING.some(status => status === job.status)) {
-        return null;
-    }
-    const due = isDue(job);
-    const asking = job.status === 'interview' && !next;
-
-    function remind(day: string) {
-        setPicking(false);
-        save.mutate({ id: job.id, follow_up_on: day || null });
-    }
-
-    return (
-        <div
-            className={cn(
-                'mt-3 space-y-2 rounded-md px-3 py-2 text-sm', due ? 'bg-maybe/10' : 'bg-accent'
-            )}
-        >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p className="min-w-48 flex-1">
-                    {sent && `${t('follow.sent', {
-                        date: formatCalendarDate(sent), when: formatRelativeDay(sent)
-                    })} `}
-                    {due && <span className="font-semibold text-maybe">{t('follow.due')}</span>}
-                    {!due && next && t('follow.next', {
-                        date: formatCalendarDate(next), when: formatRelativeDay(next)
-                    })}
-                    {asking && <span className="font-semibold">{t('follow.ask')}</span>}
-                </p>
-                {due && job.status === 'applied' && (
-                    <Button size="sm" variant="outline" className="h-8" onClick={onWrite}>
-                        {t('follow.write')}
-                    </Button>
-                )}
-                {next && (
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8"
-                        disabled={save.isPending}
-                        onClick={() => remind('')}
-                    >
-                        <Check />
-                        {t('follow.done')}
-                    </Button>
-                )}
-                {!asking && (
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8"
-                        aria-expanded={picking}
-                        onClick={() => setPicking(!picking)}
-                    >
-                        <Bell />
-                        {t(next ? 'follow.change' : 'follow.remind')}
-                    </Button>
-                )}
-            </div>
-            {(picking || asking) && (
-                <DayPicks
-                    label={t('jobs.follow_up_on')}
-                    value={next?.slice(0, 10) ?? ''}
-                    onChange={remind}
-                />
-            )}
-        </div>
     );
 }

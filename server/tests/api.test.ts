@@ -770,24 +770,10 @@ test('a job knows since when it is in its status', async () => {
     assert.equal(back.data.job.applied_on, null);
 });
 
-test('a reminder is due in any stage that is not over', async () => {
-    const { data: { job } } = await call('POST', 'jobs', {
-        title: 'Talk on Monday', status: 'interview',
-        follow_up_on: '2020-01-15'
-    });
-    const due = async () => (await call('GET', 'stats')).data.stats
-        .follow_ups.some((one: { id: string }) => one.id === job.id);
-    assert.ok(await due());
-
-    await call('PATCH', `jobs/${job.id}`, { status: 'rejected' });
-    assert.ok(!await due());
-});
-
-test('applying sets the day, and no reminder', async () => {
+test('applying sets the day', async () => {
     const { data: { job } } = await call('POST', 'jobs', { title: 'Sent' });
     const sent = await call('PATCH', `jobs/${job.id}`, { status: 'applied' });
     assert.ok(sent.data.job.applied_on);
-    assert.equal(sent.data.job.follow_up_on, null);
 });
 
 test('the numbers: every status, and eight weeks', async () => {
@@ -795,7 +781,6 @@ test('the numbers: every status, and eight weeks', async () => {
     assert.equal(stats.weeks.length, 8);
     assert.ok(stats.applied >= 1);
     assert.equal(typeof stats.counts.applied, 'number');
-    assert.ok(Array.isArray(stats.follow_ups));
 });
 
 test('a body too long is refused as invalid', async () => {
@@ -1067,8 +1052,7 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         assert.match(all.description, /The end\.$/);
 
         const [moved] = (await use('change_jobs', {
-            ids: [id], status: 'applied', add_note: 'Sent by the form',
-            follow_up_on: '2027-01-10'
+            ids: [id], status: 'applied', add_note: 'Sent by the form'
         })).data;
         assert.deepEqual(
             [moved.was, moved.status], ['new', 'applied']
@@ -1077,7 +1061,6 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
         await use('save_draft', { id, kind: 'pitch', text: 'Elixir, 8 years' });
         const { data: one } = await call('GET', `jobs/${id}`);
         assert.equal(one.job.notes, 'Sent by the form');
-        assert.equal(one.job.follow_up_on, '2027-01-10');
         assert.deepEqual(one.job.kit,
             { cover: 'Hello, Omega.', pitch: 'Elixir, 8 years' });
         assert.ok(one.history.some((entry: { kind: string }) =>
@@ -1583,11 +1566,9 @@ test('a reply moves the job, and is kept in its history', async () => {
     assert.equal(stats.days_to_reply, 10);
 
     const added = await call('POST', 'replies', {
-        title: 'Platform Engineer', company: 'Elsewhere', kind: 'interview',
-        follow_up_on: '2027-01-05'
+        title: 'Platform Engineer', company: 'Elsewhere', kind: 'interview'
     });
     assert.equal(added.data.job.status, 'interview');
-    assert.equal(added.data.job.follow_up_on, '2027-01-05');
     assert.deepEqual(added.data.next, []);
 
     const arrived = await call('POST', 'replies', {

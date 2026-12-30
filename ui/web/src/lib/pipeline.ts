@@ -27,7 +27,6 @@ const lastMove = (job: Job): number =>
 
 const PIPELINE_FILTERS = {
     favorite: job => job.favorite,
-    reminder: job => !!job.follow_up_on,
     quiet: isQuiet,
     closed: job => !!job.utc_closed_on,
     pay: job => !!payOf(job)

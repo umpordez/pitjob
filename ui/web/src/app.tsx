@@ -144,7 +144,6 @@ function Sidebar() {
     const updated = lastUpdate(hunts?.rows ?? [])?.utc_finished_on;
     const onJobs = pathname === '/jobs';
     const folder = params.has('favorite') ? 'favorite' : params.get('status') ?? 'new';
-    const due = stats?.follow_ups.length ?? 0;
 
     return (
         <nav
@@ -204,14 +203,6 @@ function Sidebar() {
                 label={t('nav.pipeline')}
                 current={onJobs && IN_PIPELINE.includes(folder)}
             >
-                {due > 0 && (
-                    <span
-                        title={t('nav.followUps', { count: due })}
-                        className="rounded-sm bg-maybe/20 px-1.5 text-xs tabular-nums text-maybe"
-                    >
-                        {due}
-                    </span>
-                )}
                 <span className="text-xs tabular-nums text-muted-foreground">
                     {stats && (APPLIED.reduce((sum, one) => sum + stats.counts[one], 0) || '')}
                 </span>

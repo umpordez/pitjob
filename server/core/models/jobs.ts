@@ -5,7 +5,6 @@ import {
     APPLIED,
     PILES,
     STATUSES,
-    WAITING,
     type Applied,
     type Eligible,
     type Facet,
@@ -59,7 +58,7 @@ const LIST_COLUMNS = [
     'id', 'source', 'external_id', 'url', 'title', 'company',
     'company_site', 'client', 'location', 'salary', 'posted_on', 'apply_by',
     'status', 'favorite', 'tags', 'notes',
-    'applied_on', 'follow_up_on', 'score', 'verdict', 'tldr', 'summary',
+    'applied_on', 'score', 'verdict', 'tldr', 'summary',
     'pros', 'cons', 'blockers', 'eligible', 'remote', 'skills', 'regions',
     'seniority', 'contract', 'hirer', 'kit', 'areas', 'match',
     'requirements', 'how_to_apply', 'heat', 'heat_why', 'via',
@@ -458,12 +457,6 @@ export class JobModel {
             WHERE came_on >= applied_on
         `)).rows);
 
-        const followUps = await this.db('jobs')
-            .select('id', 'title', 'company', 'status', 'follow_up_on')
-            .whereIn('status', WAITING)
-            .where('follow_up_on', '<=', this.db.fn.now())
-            .orderBy('follow_up_on') as Stats['follow_ups'];
-
         return {
             counts,
             favorites: Number(starred?.count),
@@ -471,15 +464,14 @@ export class JobModel {
             answered: Number(sent.answered),
             replied: replies.replied,
             days_to_reply: replies.days,
-            weeks: weeks.rows,
-            follow_ups: followUps
+            weeks: weeks.rows
         };
     }
 
     async toMatch(): Promise<Matchable[]> {
         return this.db<Job>('jobs').select(
             'id', 'title', 'company', 'company_site', 'client', 'status',
-            'applied_on', 'follow_up_on'
+            'applied_on'
         ).whereNull('duplicate_of').orderBy('utc_updated_on', 'desc');
     }
 
@@ -678,7 +670,6 @@ export class JobModel {
         const [job] = await this.db('jobs').where({ id }).update({
             status: 'archived',
             duplicate_of: original,
-            follow_up_on: null,
             utc_status_on: this.db.fn.now(),
             utc_updated_on: this.db.fn.now()
         }).returning('*');

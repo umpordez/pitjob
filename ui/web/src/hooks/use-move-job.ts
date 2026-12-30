@@ -10,7 +10,7 @@ export function useMoveJob(): Move {
     const save = useSaveJob();
 
     return (job, to, onMoved) => {
-        const { id, status: from, applied_on, follow_up_on } = job;
+        const { id, status: from, applied_on } = job;
         if (from === to) {
             return;
         }
@@ -23,7 +23,7 @@ export function useMoveJob(): Move {
                     action: {
                         label: t('common.undo'),
                         onClick: () => {
-                            save.mutate({ id, status: from, applied_on, follow_up_on });
+                            save.mutate({ id, status: from, applied_on });
                             versions.forEach(version =>
                                 save.mutate({ id: version, status: 'new' }));
                         }

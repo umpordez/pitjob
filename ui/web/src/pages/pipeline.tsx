@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-    Check,
     ChevronRight,
     Copy,
     Ellipsis,
@@ -9,8 +8,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ago, DeadlineTag, isDue, payOf, useFactsLine } from '@/components/job-facts';
-import { PageHeader, Section, Stat, Tag } from '@/components/page';
+import { ago, DeadlineTag, payOf, useFactsLine } from '@/components/job-facts';
+import { PageHeader, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { ScoreBadge } from '@/components/score-badge';
 import { StarButton } from '@/components/star-button';
@@ -25,7 +24,7 @@ import {
     DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAllJobs, useSaveJob } from '@/hooks/use-jobs';
+import { useAllJobs } from '@/hooks/use-jobs';
 import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
@@ -43,7 +42,7 @@ import {
 } from '@/lib/pipeline';
 import { ARCHIVED, likelyNext, STAGES, type Stage } from '@/lib/stages';
 import {
-    cn, formatCalendarDate, formatDate, formatDateTime, formatDay, isTyping
+    cn, formatCalendarDate, formatDate, formatDateTime, isTyping
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
@@ -117,7 +116,6 @@ export default function PipelinePage() {
             </Dialog>
             {stats ? (
                 <>
-                    {stats.follow_ups.length > 0 && <FollowUps jobs={stats.follow_ups} />}
                     <Numbers stats={stats} />
                 </>
             ) : <Skeleton className="h-28" />}
@@ -397,11 +395,9 @@ function Row({ job, first, faded, onDrag, onMove }: {
     onMove: Move;
 }) {
     const { t } = useTranslation();
-    const save = useSaveJob();
     const markDuplicate = useMarkDuplicate();
     const facts = useFactsLine()(job);
     const pay = payOf(job);
-    const due = isDue(job);
     const others = [...STAGES, ARCHIVED].filter(({ status }) => status !== job.status);
     const sent = job.status === 'applied' ? job.applied_on : null;
     const sentOn = sent && (hasSentTime(job)
@@ -447,10 +443,6 @@ function Row({ job, first, faded, onDrag, onMove }: {
                                 {t('duplicate.maybe')}
                             </span>
                         </Tag>
-                    )}
-                    {due && <Tag tone="maybe">{t('pipeline.due')}</Tag>}
-                    {!due && job.follow_up_on && (
-                        <Tag>{t('pipeline.next', { date: formatDay(job.follow_up_on) })}</Tag>
                     )}
                     <DeadlineTag job={job} />
                     {isQuiet(job) && (
@@ -527,19 +519,6 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                        {due && (
-                            <>
-                                <DropdownMenuItem
-                                    onSelect={() => save.mutate({
-                                        id: job.id, follow_up_on: null
-                                    })}
-                                >
-                                    <Check />
-                                    {t('follow.done')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                            </>
-                        )}
                         {first && (
                             <>
                                 <DropdownMenuItem onSelect={() => markDuplicate(job, first.id)}>
@@ -563,53 +542,6 @@ function Row({ job, first, faded, onDrag, onMove }: {
                 </DropdownMenu>
             </div>
         </li>
-    );
-}
-
-function FollowUps({ jobs }: { jobs: Stats['follow_ups'] }) {
-    const { t } = useTranslation();
-    const save = useSaveJob();
-    return (
-        <Section
-            title={t('pipeline.followUp')}
-            action={<Tag tone="maybe">{t('pipeline.dueCount', { count: jobs.length })}</Tag>}
-        >
-            <ul className="-mx-2">
-                {jobs.map(job => (
-                    <li
-                        key={job.id}
-                        className="flex items-center gap-2 rounded-md px-2 hover:bg-accent"
-                    >
-                        <Link
-                            to={`/jobs?status=${job.status}&job=${job.id}`}
-                            className="flex min-w-0 flex-1 items-baseline gap-3 py-1.5"
-                        >
-                            <span className="min-w-0 flex-1">
-                                <span className="font-medium">{job.title}</span>
-                                <span className="text-muted-foreground">{`, ${job.company}`}</span>
-                            </span>
-                            <span className="text-sm tabular-nums text-muted-foreground">
-                                {t('pipeline.since', {
-                                    date: formatCalendarDate(job.follow_up_on)
-                                })}
-                            </span>
-                        </Link>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-muted-foreground hover:bg-background"
-                            disabled={save.isPending}
-                            onClick={() => save.mutate({
-                                id: job.id, follow_up_on: null
-                            })}
-                        >
-                            <Check />
-                            {t('follow.done')}
-                        </Button>
-                    </li>
-                ))}
-            </ul>
-        </Section>
     );
 }
 

@@ -285,9 +285,8 @@ export function makeTools(
             about: 'Changes up to 50 jobs the person asked to change: the '
                 + '`status` (new, applied, interview, offer, rejected, '
                 + 'archived), `favorite` (the star: a job they want, which '
-                + 'stays in its status), a note (`add_note` goes at the '
-                + 'end of what is there), or the day to be reminded of it '
-                + '(`follow_up_on`, YYYY-MM-DD). Give only what changes. '
+                + 'stays in its status), or a note (`add_note` goes at the '
+                + 'end of what is there). Give only what changes. '
                 + 'Gives each job with the status it had and has. Once '
                 + 'they applied, other postings of that same job leave '
                 + 'the inbox: `versions_archived` says how many. Say '
@@ -297,8 +296,7 @@ export function makeTools(
                 ids,
                 status: z.enum(STATUSES).optional(),
                 favorite: z.boolean().optional(),
-                add_note: z.string().max(2000).optional(),
-                follow_up_on: z.iso.date().optional()
+                add_note: z.string().max(2000).optional()
             }),
             detail: input => String(input.ids.length),
             async run({ ids: which, add_note, ...changes }) {
@@ -342,22 +340,17 @@ export function makeTools(
                 message: z.string().max(30_000).default('')
                     .describe('the message as it came, when there is one'),
                 received_on: z.iso.date().optional(),
-                applied_on: z.iso.date().optional(),
-                follow_up_on: z.iso.date().optional()
-                    .describe('the day of the interview or the last to answer')
+                applied_on: z.iso.date().optional()
             }),
             detail: input => input.kind,
             async run({ id: job_id, received_on, ...input }) {
-                const { follow_up_on } = await jobs.get(job_id);
                 const { job, next } = await work.saveReply({
                     ...input,
                     job_id,
                     title: '',
                     company: '',
                     received_on: received_on ?? null,
-                    applied_on: input.applied_on ?? null,
-                    follow_up_on: input.follow_up_on
-                        ?? (input.kind === 'rejection' ? null : follow_up_on)
+                    applied_on: input.applied_on ?? null
                 });
                 return { job: brief(job), next };
             }

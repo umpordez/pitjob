@@ -21,7 +21,7 @@ import { ROOT } from '../core/root.js';
 
 const STATUS: Status = {
     good: 0, maybe: 0, unscored: 0, favorites: 0, applied: 0, interview: 0,
-    offer: 0, follow_ups: 0, last: null, searching: false, up: false
+    offer: 0, last: null, searching: false, up: false
 };
 
 const HUNT = {
@@ -83,13 +83,11 @@ test('doctor: no search yet is not a problem', () => {
 test('status says only what there is', () => {
     const empty = statusLines(STATUS).join('\n');
     assert.match(empty, /nothing new/);
-    assert.doesNotMatch(empty, /Today/);
     const busy = statusLines({
-        ...STATUS, good: 1, applied: 8, follow_ups: 2
+        ...STATUS, good: 1, applied: 8
     }).join('\n');
     assert.match(busy, /1 good fit(?!s)/);
     assert.match(busy, /8 waiting for an answer/);
-    assert.match(busy, /2 reminders due/);
 });
 
 test('hunt: totals while it goes, and what to do at the end', () => {

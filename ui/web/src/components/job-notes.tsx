@@ -112,21 +112,17 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
             </Section>
 
             <Section title={t('jobs.tracking')}>
-                <div className="flex flex-wrap items-end gap-4">
-                    {(['applied_on', 'follow_up_on'] as const).map(field => (
-                        <label key={field} className="space-y-1 text-sm text-muted-foreground">
-                            {t(`jobs.${field}`)}
-                            <Input
-                                type="date"
-                                value={job[field]?.slice(0, 10) ?? ''}
-                                onChange={e => save.mutate({
-                                    id: job.id, [field]: e.target.value || null
-                                })}
-                                className="h-9 w-40 text-foreground"
-                            />
-                        </label>
-                    ))}
-                </div>
+                <label className="space-y-1 text-sm text-muted-foreground">
+                    {t('jobs.applied_on')}
+                    <Input
+                        type="date"
+                        value={job.applied_on?.slice(0, 10) ?? ''}
+                        onChange={e => save.mutate({
+                            id: job.id, applied_on: e.target.value || null
+                        })}
+                        className="h-9 w-40 text-foreground"
+                    />
+                </label>
             </Section>
 
             {history.length > 0 && (

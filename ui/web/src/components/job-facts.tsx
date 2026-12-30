@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Tag } from '@/components/page';
 import { daysUntil, formatDay, formatRelativeDay } from '@/lib/utils';
-import { WAITING, type Job } from '@shared/jobs';
+import type { Job } from '@shared/jobs';
 
 export function ago(t: TFunction, day: string | null): string {
     if (!day) {
@@ -98,9 +98,4 @@ export function DeadlineTag({ job }: { job: Job }) {
             </span>
         </Tag>
     );
-}
-
-export function isDue(job: Pick<Job, 'status' | 'follow_up_on'>): boolean {
-    return WAITING.some(status => status === job.status)
-        && !!job.follow_up_on && daysUntil(job.follow_up_on) <= 0;
 }

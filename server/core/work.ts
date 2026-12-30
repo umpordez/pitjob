@@ -233,8 +233,7 @@ export class Work {
         return {
             reply: {
                 ...read,
-                received_on: dayIn(read.received_on),
-                next_on: dayIn(read.next_on)
+                received_on: dayIn(read.received_on)
             },
             ...matchReply(read, await this.jobs.toMatch())
         };
@@ -251,8 +250,7 @@ export class Work {
         const { after: job } = await this.change(found.id, {
             status: statusAfter(kind, found.status),
             applied_on: input.applied_on ?? found.applied_on
-                ?? (kind === 'received' ? received_on : null),
-            follow_up_on: input.follow_up_on
+                ?? (kind === 'received' ? received_on : null)
         });
         await this.history.add(job.id, 'replied', {
             reply: kind, said: input.summary, message: input.message,

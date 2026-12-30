@@ -16,8 +16,7 @@ const replyInput = z.object({
     summary: z.string().trim().max(1000).default(''),
     message: z.string().trim().max(30_000).default(''),
     received_on: day,
-    applied_on: day,
-    follow_up_on: day
+    applied_on: day
 }).refine(input => input.job_id || input.title, {
     path: ['title'], message: 'A job that is not here needs a title'
 });

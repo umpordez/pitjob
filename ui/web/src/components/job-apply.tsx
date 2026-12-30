@@ -22,7 +22,6 @@ import { useSettings } from '@/hooks/use-settings';
 import type { Answer } from '@shared/answers';
 import { KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
 
-export const MESSAGE_ID = 'kit-message';
 
 const FILTER_FROM = 7;
 
@@ -158,10 +157,7 @@ function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
     }, [saved]);
 
     return (
-        <section
-            id={kind === 'message' ? MESSAGE_ID : undefined}
-            className="scroll-mt-4 space-y-2 py-3"
-        >
+        <section className="space-y-2 py-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="min-w-48 flex-1">
                     <h3 className="font-semibold">{title}</h3>
