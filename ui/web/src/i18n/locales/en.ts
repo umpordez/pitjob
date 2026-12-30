@@ -1012,7 +1012,8 @@ export default {
         auto: 'Automatic search',
         autoHint: 'Searches again on its own while the app is open.',
         autoOff: 'Off',
-        autoEvery: 'Every {{count}}h'
+        autoEvery: 'Every {{count}}h',
+        autoMorning: 'Every morning, the web too'
     },
     claudeModels: {
         fable: 'Most capable, uses the most of your plan',

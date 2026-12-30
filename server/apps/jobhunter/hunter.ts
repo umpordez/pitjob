@@ -36,6 +36,13 @@ const KNOWN_LIMIT = 300;
 const RESEARCHES = 12;
 const LINK_CHECKS = 150;
 const CHECK_EVERY = 10 * 60 * 1000;
+const MORNING = 6;
+
+export function morningOf(now: Date): Date | null {
+    const start = new Date(now);
+    start.setHours(MORNING, 0, 0, 0);
+    return now >= start ? start : null;
+}
 
 export class Hunter {
     private readonly hunts: HuntModel;
@@ -79,7 +86,7 @@ export class Hunter {
             if (!isFilled(profile)) {
                 throw new HttpError('noProfile', 409, 'The profile is empty');
             }
-            hunt = await this.hunts.create();
+            hunt = await this.hunts.create(input.web);
         } catch (err) {
             this.current = null;
             throw err;
@@ -131,12 +138,18 @@ export class Hunter {
 
     watch(): void {
         const check = async () => {
-            const { auto_hours } = await this.settings.get();
+            const { auto_hours, morning_search } = await this.settings.get();
             const [last] = await this.hunts.list(1);
             const since = last
                 ? Date.now() - new Date(last.utc_created_on).getTime()
                 : Infinity;
+            const morning = morning_search && morningOf(new Date());
             if (
+                morning && !this.current
+                && !await this.hunts.wentToWeb(morning)
+            ) {
+                await this.start({ sources: true, web: true, score: true });
+            } else if (
                 auto_hours > 0
                 && !this.current
                 && since > auto_hours * 60 * 60 * 1000

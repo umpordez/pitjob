@@ -32,6 +32,7 @@ export function lastUpdate(hunts: Hunt[], deep = false): Hunt | undefined {
 
 export interface Hunt {
     id: string;
+    web: boolean;
     status: HuntStatus;
     found: number;
     created: number;

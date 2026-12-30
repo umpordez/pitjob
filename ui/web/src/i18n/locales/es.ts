@@ -1014,7 +1014,8 @@ const es: Messages = {
         auto: 'Búsqueda automática',
         autoHint: 'Busca de nuevo sola mientras la app está abierta.',
         autoOff: 'Apagada',
-        autoEvery: 'Cada {{count}}h'
+        autoEvery: 'Cada {{count}}h',
+        autoMorning: 'Cada mañana, también en la web'
     },
     claudeModels: {
         fable: 'El más capaz, gasta más de tu plan',

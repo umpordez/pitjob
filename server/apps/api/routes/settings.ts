@@ -20,6 +20,7 @@ const changes = z.object({
     sources: z.array(z.string().max(60)).max(100),
     boards: z.string().max(100_000),
     auto_hours: z.number().int().min(0).max(168),
+    morning_search: z.boolean(),
     kept_agencies: z.array(z.string().trim().toLowerCase().max(300)).max(500),
     locale: z.enum(LOCALES),
     custom_url: address,

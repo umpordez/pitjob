@@ -6,7 +6,8 @@ import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import { makeApi } from '../apps/api/app.js';
-import { Hunter } from '../apps/jobhunter/hunter.js';
+import { Hunter, morningOf } from '../apps/jobhunter/hunter.js';
+import { HuntModel } from '../core/models/hunts.js';
 import { makeJobhunter } from '../apps/jobhunter/app.js';
 import { makeMcp } from '../apps/mcp/app.js';
 import { listen } from '../apps/shared/http.js';
@@ -330,7 +331,7 @@ test('the likely job comes before the ones with something against', async () => 
     const lacks = (has: string) =>
         JSON.stringify([{ text: 'Go', has, must: true }]);
     await db('jobs').insert([
-        { title: 'Applied there', company: 'Likely Too', score: 95 },
+        { title: 'Applied there', company: 'Ltd (Likely Too)', score: 95 },
         { title: 'Lacks one', score: 88, requirements: lacks('no') },
         { title: 'Unclear place', score: 87, eligible: 'unclear' },
         { title: 'Nothing against' },
@@ -390,6 +391,19 @@ test('the profile keeps a video, only from the web', async () => {
     const bad = await call('PATCH', 'profile', { video: 'javascript:alert(1)' });
     assert.equal(bad.status, 400);
     await call('PATCH', 'profile', { video: '' });
+});
+
+test('the search of the morning runs once a day, from six on', async () => {
+    const at = (hour: number) => new Date(2026, 11, 30, hour, 30);
+    assert.equal(morningOf(at(5)), null);
+    assert.equal(morningOf(at(9))?.getHours(), 6);
+    const hunts = new HuntModel(db);
+    const since = new Date(Date.now() - 60_000);
+    const { id: sites } = await hunts.create(false);
+    assert.equal(await hunts.wentToWeb(since), false);
+    const { id: web } = await hunts.create(true);
+    assert.equal(await hunts.wentToWeb(since), true);
+    await db('hunts').whereIn('id', [sites, web]).delete();
 });
 
 test('the list of searches has the last line of each log', async () => {

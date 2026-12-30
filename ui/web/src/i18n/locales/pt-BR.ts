@@ -1014,7 +1014,8 @@ const ptBR: Messages = {
         auto: 'Busca automática',
         autoHint: 'Busca de novo sozinha enquanto o app está aberto.',
         autoOff: 'Desligada',
-        autoEvery: 'A cada {{count}}h'
+        autoEvery: 'A cada {{count}}h',
+        autoMorning: 'Toda manhã, na web também'
     },
     claudeModels: {
         fable: 'O mais capaz, gasta mais do seu plano',

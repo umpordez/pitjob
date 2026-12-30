@@ -103,7 +103,10 @@ function Contents({ settings }: { settings: Settings }) {
         ['appearance', palette === 'contrast' ? t('settings.contrast') : PALETTES[palette]],
         ['language', LANGUAGES[getCurrentLocale()].name],
         ['ai', t(`providers.${settings.provider}`)],
-        ['auto', hours ? t('settings.autoEvery', { count: hours }) : t('settings.autoOff')],
+        ['auto', [
+            hours > 0 && t('settings.autoEvery', { count: hours }),
+            settings.morning_search && t('settings.autoMorning')
+        ].filter(Boolean).join(', ') || t('settings.autoOff')],
         ['sources', t('settings.sourcesOn', {
             on: sources.length || sites.length, all: sites.length
         })],
@@ -250,6 +253,18 @@ function AutoSettings({ settings }: { settings: Settings }) {
                 value={hours}
                 onChange={value => change.mutate({ auto_hours: value })}
             />
+            <label className="mt-3 flex items-center gap-3">
+                <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={settings.morning_search}
+                    disabled={change.isPending}
+                    onChange={event => change.mutate({
+                        morning_search: event.target.checked
+                    })}
+                />
+                <span>{t('settings.autoMorning')}</span>
+            </label>
         </Section>
     );
 }

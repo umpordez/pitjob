@@ -13,7 +13,7 @@ export class HuntModel {
 
     async list(limit: number, lines = 1): Promise<Hunt[]> {
         return this.db('hunts')
-            .select('id', 'status', 'found', 'created', 'scored', 'sources',
+            .select('id', 'web', 'status', 'found', 'created', 'scored', 'sources',
                 'error', 'utc_finished_on', 'utc_created_on')
             .select(this.db.raw(
                 'jsonb_path_query_array(log, ?::jsonpath) AS log',
@@ -34,10 +34,15 @@ export class HuntModel {
         return hunt;
     }
 
-    async create(): Promise<Hunt> {
+    async create(web: boolean): Promise<Hunt> {
         return first(
-            await this.db<Hunt>('hunts').insert({}).returning('*')
+            await this.db<Hunt>('hunts').insert({ web }).returning('*')
         );
+    }
+
+    async wentToWeb(since: Date): Promise<boolean> {
+        return !!await this.db('hunts').where({ web: true })
+            .where('utc_created_on', '>=', since).first('id');
     }
 
     async say(
