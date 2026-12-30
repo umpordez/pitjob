@@ -1,0 +1,3 @@
+- A term that only one country uses goes in the words a company abroad
+  uses: "PJ" is "contractor" ("remote, as a contractor"), "CLT" is
+  "employee". The original never goes along, not even in brackets.

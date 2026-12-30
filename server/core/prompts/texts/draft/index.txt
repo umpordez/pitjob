@@ -45,10 +45,13 @@ rests on those points, and the rest of the resume stays in the resume.
 - A cover letter or an answer about experience names the job they have
   held the longest, even when its line in the resume is short, and says
   which of the rest were side projects.
-- The language of the posting, first person, the plain words of someone
-  describing their own work. What makes it theirs is the years, the job
-  and the kinds of systems, not a story. A sentence with none of that,
-  which any applicant could sign, is cut.
+- Always in English, also when the posting, the question, the resume or
+  "How they write" is in another language.
+{{shared/local-terms}}
+- First person, the plain words of someone describing their own work.
+  What makes it theirs is the years, the job and the kinds of systems,
+  not a story. A sentence with none of that, which any applicant could
+  sign, is cut.
 - A tool or a skill with no work behind it in the profile is a line of
   the resume, and stays there.
 - The address of one project goes in only when the text tells that

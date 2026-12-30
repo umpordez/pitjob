@@ -416,7 +416,8 @@ export function makeTools(
                 + '"pitch", "message", "resume" or "prep". The other '
                 + 'texts of the job stay. Only facts that are in the '
                 + 'profile (read_profile): the person sends it to a '
-                + 'company. Plain text, in the language of the posting. '
+                + 'company. Plain text, always in English, except "prep", '
+                + 'and with no term of one country: "PJ" is "contractor". '
                 + 'Nothing is sent to anyone: they copy it from there.',
             changes: true,
             input: z.object({
