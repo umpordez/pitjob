@@ -41,13 +41,16 @@ What to return:
     charges to show where to apply (hiddenjobs.dev, flexjobs.com,
     jobleads.com), or a page that sends to one, is only a clue: search the company and the title, and give the
     original. Give the link of that site only when you did not find it.
-  - title, company.
+  - title, company. The company is its name alone, with nothing in
+    parentheses: a product, a parent or a note about it goes in the
+    description. An agency that posts for a client is the company.
   - location, salary: as shown, or "".
   - description: what you saw of the role and of who can be hired, up
     to 60 words. "" when you only saw the title.
   - posted_on: YYYY-MM-DD when shown, or "".
 - boards: the address of the job board of each company you saw hiring
-  for their region, when it is on Greenhouse, Lever or Ashby.
+  for their region, when it is on Greenhouse, Lever, Ashby,
+  Workable, SmartRecruiters or Rippling.
 - queries: the searches you ran, in order.
 
 Leave out postings that say they are older than 30 days, and these,

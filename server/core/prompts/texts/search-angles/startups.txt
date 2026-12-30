@@ -1,0 +1,9 @@
+Goal: startups hiring remote for this kind of work, open to where they
+live.
+Where: ycombinator.com/companies (the jobs of each company),
+wellfound.com and the job pages of venture funds, then the site of each
+startup for the original posting.
+Start with: {{queries}}
+Then: "founding engineer", "product engineer" and each main skill in
+place of the title, then the region written other ways.
+Not yours: large companies and staffing firms.

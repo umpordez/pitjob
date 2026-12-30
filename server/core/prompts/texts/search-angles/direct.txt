@@ -1,0 +1,11 @@
+Goal: companies that make their own product and hire people of
+{{place}}, or of its region, directly and remote.
+Where: the careers pages of the companies themselves and the articles
+and lists that name companies hiring in that region. Read who already
+has a team there: pages that say "we hire in", "our team in" or
+"contractors in" with the country or the region.
+Start with: {{queries}}
+Then: the region written other ways (the continent, its short names,
+the UTC range), then each main skill in place of the title. For each
+company found, open its careers page and take the postings that fit.
+Not yours: staffing firms, talent networks and job boards.
