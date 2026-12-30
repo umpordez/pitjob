@@ -24,7 +24,23 @@ function roleOf(title: string): string {
         .replace(/[^a-z0-9+#.]+/g, ' ').trim();
 }
 
+const namesOf = (company: string): string[] => {
+    const [, outside = '', inside = ''] =
+        /^([^(]+)\(([^)]+)\)\s*$/.exec(company) ?? [];
+    return [outside, inside].map(plainName);
+};
+
+function isSwapped(a: string, b: string): boolean {
+    const [outside, inside] = namesOf(a);
+    const [other, within] = namesOf(b);
+    return (!!inside && inside === (other || plainName(b)))
+        || (!!within && within === (outside || plainName(a)));
+}
+
 function sameCompany(a: string, b: string): boolean {
+    if (isSwapped(a, b)) {
+        return true;
+    }
     const [short = '', long = ''] = [plain(a).trim(), plain(b).trim()]
         .sort((x, y) => x.length - y.length);
     return !!short && (long === short || long.startsWith(`${short} `));

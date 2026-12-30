@@ -344,6 +344,16 @@ test('boards: read from a link or a line, and taken out', async () => {
         assert.equal(boardOfLink(link)?.id, 'manatal:acme');
     }
     assert.equal(boardOfLink('https://acme.com/careers'), null);
+    for (const place of ['acme/jobs/fe8d', 'en-US/acme/jobs']) {
+        assert.equal(
+            boardOfLink(`https://ats.rippling.com/${place}`)?.id,
+            'rippling:acme'
+        );
+    }
+    assert.equal(
+        boardOfLink('https://jobs.smartrecruiters.com/Acme/7440-dev')?.id,
+        'smartrecruiters:Acme'
+    );
 
     const text = '# Mine\nlever:RyzLabs\nashby:acme\nother:acme';
     assert.deepEqual(
@@ -378,6 +388,10 @@ test('versions: one job posted per country is one line', async () => {
     });
     assert.ok(isVersion(hired('Acme'), hired('acme')));
     assert.ok(!isVersion(hired('Acme'), hired('Globex')));
+    const named = (name: string) => job(name, 'Engineer');
+    assert.ok(isVersion(named('Acme (Globex)'), named('Globex (Acme)')));
+    assert.ok(isVersion(named('Acme (Globex)'), named('Globex')));
+    assert.ok(!isVersion(named('Acme (YC S25)'), named('Globex (YC S25)')));
 });
 
 test('first: the one row a query must give, or an error', async () => {

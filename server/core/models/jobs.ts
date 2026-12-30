@@ -89,9 +89,16 @@ const LACKED = `(
         FROM jsonb_array_elements(requirements) one
     )`;
 
-const WHERE_APPLIED = `company <> '' AND lower(trim(company)) IN (
-        SELECT lower(trim(company)) FROM jobs WHERE applied_on IS NOT NULL
-    )`;
+const OUTSIDE = "lower(trim(split_part(company, '(', 1)))";
+const INSIDE = "lower(trim(split_part(split_part(company, '(', 2), ')', 1)))";
+
+const WHERE_APPLIED = `hirer IS DISTINCT FROM 'agency' AND (
+        (${OUTSIDE} <> '' AND ${OUTSIDE} IN (
+            SELECT unnest(ARRAY[${OUTSIDE}, ${INSIDE}]) FROM jobs
+            WHERE applied_on IS NOT NULL
+        )) OR (${INSIDE} <> '' AND ${INSIDE} IN (
+            SELECT ${OUTSIDE} FROM jobs WHERE applied_on IS NOT NULL
+        )))`;
 
 const CHANCE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
     CASE heat ${HEATS.map(heat =>
