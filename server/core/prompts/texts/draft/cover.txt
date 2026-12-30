@@ -1,11 +1,15 @@
-Write the cover letter: 120 to 170 words, three short
+Write the cover letter: 110 to 160 words, three short
 paragraphs and a sign-off with their name.
-First, one or two sentences: the thing they have done that is closest to
-the work of this job, told as a fact. Never tell the company what it
-makes or needs: it knows. The form already says
-which role it is, so the letter does not open by naming the role or by
-saying that they are applying.
-Second: the two cases. For each, what it was for, one detail of how it
-was built, and the number when the profile has one.
-Third: one line on the practical side this posting cares about (time
-zone overlap, contract, start date) when the profile has it.
+First, one or two sentences: what they do and for how long, in the job
+they have held the longest, said through the part of it that is closest
+to the work of this job. Never tell the company what it makes or needs:
+it knows. The form already says which role it is, so the letter does not
+open by naming the role or by saying that they are applying.
+Second: the range. The kinds of things they have built that this posting
+needs, first in that job and then outside it, with the tools the posting
+names and they have used. No single feature or project is told.
+Third: how they like to work, in one sentence, and the practical side
+this posting cares about (time zone overlap, contract, start date) when
+the profile has it.
+Under the name, their own site and their code page, one per line, when
+the profile has them: two at most.

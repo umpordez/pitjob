@@ -393,12 +393,14 @@ export function makeTools(
                 + 'to a form question. Forms ask different things: write '
                 + 'only what was asked for. All but "answer" are kept in '
                 + 'the Apply tab of the job, over the one that was there. '
-                + '`question` is the form question, or what the message '
-                + 'is about. It knows the profile and how the person '
-                + 'writes: use it and give its `text` as it comes. '
-                + '`points` is what the text rests on, `missing` the '
-                + 'facts the profile lacks. It takes up to a minute. To '
-                + 'keep a text you wrote yourself, save_draft.',
+                + '`question` is the form question, what the message is '
+                + 'about, or for the others what the person asked of '
+                + 'the text ("shorter", "no side projects"). It knows '
+                + 'the profile and how the person writes: use it and '
+                + 'give its `text` as it comes. `points` is what the '
+                + 'text rests on, `missing` the facts the profile '
+                + 'lacks. It takes up to a minute. To keep a text you '
+                + 'wrote yourself, save_draft.',
             changes: true,
             input: z.object({
                 id, kind: z.enum(DRAFTS), question: z.string().default('')

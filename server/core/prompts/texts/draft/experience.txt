@@ -1,3 +1,5 @@
 The application form asks for their relevant
-experience. Write 3 to 5 lines, each one case, starting with a verb:
-what, with what, and what came of it.
+experience. Write 3 to 5 lines, each one kind of work this job needs,
+starting with a verb: what they built of it, where, and with what. The
+job they have held the longest comes first, and side projects share one
+line.

@@ -1,8 +1,9 @@
 The application form asks why this company and this role.
 Write the answer: 50 to 90 words, in this order. A plain fact of what
 this company makes or is going through, one that is not true of most
-companies. Then the thing they have done that meets it, with one detail.
-Then what they would want to work on there, in the posting's terms.
+companies. Then the work they have done that meets it: which kind, where
+and for how long. Then what they would want to work on there, in the
+posting's terms.
 The stack, remote work, ownership and impact are what every applicant
 says of every company: none of them is the reason here. When nothing
 particular is known of the company, as with an agency that does not name

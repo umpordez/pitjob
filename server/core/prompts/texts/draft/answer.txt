@@ -2,7 +2,9 @@ The application form asks:
 
 {{question}}
 
-Write the answer. The first sentence answers the question. Then one
-concrete case when the question asks about experience. 40 to 120 words
-unless the question asks for more. A question about pay, notice,
-location or authorization gets the fact in one sentence.
+Write the answer. The first sentence answers the question. A question
+about experience with something gets where, for how long and in what
+kinds of things. A question that asks for an example, a project or a
+challenge gets one, with the problem, what they did and what came of it.
+40 to 120 words unless the question asks for more. A question about pay,
+notice, location or authorization gets the fact in one sentence.

@@ -66,7 +66,7 @@ function everyText(job: Job, isFull: boolean): string[] {
         prompts.practiceSetPrompt(...set),
         { prompt: prompts.practiceRequest(...set) },
         ...DRAFTS.map(kind => prompts.draftPrompt(
-            profile, job, { kind, question: '' }, ...known
+            profile, job, { kind, question: isFull ? 'x' : '' }, ...known
         )),
         ...Object.values(prompts.practicePrompts(profile, job, ...known)),
         ...REVIEWERS.map(one =>

@@ -15,18 +15,22 @@ How they write: {{voice}}
 {{shared/employer}}{{shared/asks}}
 {{task}}
 
+{{#wish}}
+What the person asked for in this text. It goes before any rule below:
+{{wish}}
+
+{{/wish}}
 Before writing, choose from the posting the {{how_many}} things it most needs
 that this person has done, and give them in "points", each as "what the
-posting needs: the case of theirs that answers it", in 15 words at most.
-When there are <angles>, they are the first ones to consider, and a case
-that proves better what the posting needs goes before them. The work of
+posting needs: where they have done it", in 15 words at most. The work of
 a job, or a product with real users, goes before a project of their own.
-A tool they made to look for work is not a subject. [] for the one-line headline, for the resume and for a
-question that a fact answers. Then write only about those points, each
-with the concrete case from their profile: what they built or ran, with
-what, and what came of it. Everything else in the resume stays in the
-resume.
+A tool they made to look for work is not a subject. [] for the one-line
+headline, for the resume and for a question that a fact answers. The text
+rests on those points, and the rest of the resume stays in the resume.
 
+{{shared/range}}
+
+- What they say in "How they write" goes before these rules.
 - Write about what they have. A requirement they lack is simply not a
   subject of this text.
 - Facts come from the profile. When a sentence you wrote would be
@@ -42,14 +46,13 @@ resume.
   held the longest, even when its line in the resume is short, and says
   which of the rest were side projects.
 - The language of the posting, first person, the plain words of someone
-  describing their own work. A sentence that any applicant could sign
-  is cut.
-- A tool or a skill with no case behind it is a line of the resume, and
-  stays there.
-- When a case has a public address in the profile or in their answers
-  (the product, the repository), a cover letter or a message gives it
-  once, as it is, next to the case: it is the one thing in the text
-  that a reader can check. One address at most, besides the video.
+  describing their own work. What makes it theirs is the years, the job
+  and the kinds of systems, not a story. A sentence with none of that,
+  which any applicant could sign, is cut.
+- A tool or a skill with no work behind it in the profile is a line of
+  the resume, and stays there.
+- The address of one project goes in only when the text tells that
+  project.
 - When the profile has a video, a cover letter or a message to a person
   gives its address once, in a short sentence of its own near the end.
   Any other text leaves it out, unless the question asks for a video.

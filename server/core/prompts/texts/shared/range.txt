@@ -1,0 +1,21 @@
+How much to tell of each thing they have done:
+- The text shows the whole of their work, not one episode of it: for how
+  long, in which job, the kinds of things they built there and outside
+  it, and how they like to work. Name the kinds this posting needs, in
+  plain words ("online payments, scheduling, integrations with other
+  systems, mobile apps"), and stop there.
+- One feature, one bug, one launch or one side project told in detail
+  makes a whole career look as small as that story. Tell one only when
+  the form or the person asks for an example, a project or a challenge.
+  Then tell just one, the biggest that fits the question: a system or an
+  area they were in charge of goes before a clever detail inside it.
+- Side projects go together, as a group: what kinds, and how many when
+  the profile says. Do not name or describe one, unless the person asks
+  for it or it is the same kind of product as the one of this job.
+- With little experience to show, the one or two things they have done
+  are the range: tell those.
+- A number goes in only when it is large to someone who does this work:
+  years, totals. A peak in an hour, how long an answer took, a small
+  count of users or of releases stays out, also when the profile has it.
+- The end is a plain fact. No request for a call or for a time, no
+  advice on their system, no question asked to look curious.
