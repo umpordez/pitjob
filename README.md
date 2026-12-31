@@ -44,24 +44,21 @@ to fix it.
 ### Without Node.js
 
 Each release has an executable, with everything inside but
-PostgreSQL:
+PostgreSQL.
 
-| System | File |
-|---|---|
-| Windows | [pitjob-windows-x64.zip](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-windows-x64.zip) |
-| Mac with an Apple chip | [pitjob-macos-arm64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-arm64.tar.gz) |
-| Mac with an Intel chip | [pitjob-macos-x64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-x64.tar.gz) |
-| Linux, Intel or AMD | [pitjob-linux-x64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-linux-x64.tar.gz) |
-| Linux, ARM | [pitjob-linux-arm64.tar.gz](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-linux-arm64.tar.gz) |
-
-The executables are not signed, so the system does not know who made
-them. On Windows, "More info" and "Run anyway". On a Mac, get it by the
-terminal, which does not ask:
+On a Mac or Linux, this gets the one for your system:
 
 ```bash
-curl -L https://github.com/umpordez/pitjob/releases/latest/download/pitjob-macos-arm64.tar.gz | tar xz
+curl -fsSL https://raw.githubusercontent.com/umpordez/pitjob/main/get.sh | sh
 ./pitjob
 ```
+
+On Windows, get
+[pitjob-windows-x64.zip](https://github.com/umpordez/pitjob/releases/latest/download/pitjob-windows-x64.zip).
+It is not signed, so Windows asks: "More info" and "Run anyway".
+
+The files of every system are in the
+[latest release](https://github.com/umpordez/pitjob/releases/latest).
 
 A small Linux may lack one library, and says `libatomic.so.1`:
 `sudo apt install libatomic1`.
