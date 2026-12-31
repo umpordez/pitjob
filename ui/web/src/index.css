@@ -85,6 +85,11 @@
         font-weight: 600;
     }
 
+    .overflow-auto,
+    .overflow-y-auto {
+        position: relative;
+    }
+
     :root {
         accent-color: var(--action);
     }

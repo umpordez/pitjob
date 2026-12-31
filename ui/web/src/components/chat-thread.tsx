@@ -380,7 +380,8 @@ function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
                     ) : (
                         <Button
                             type="submit"
-                            size="sm"
+                            size="icon"
+                            className="shrink-0"
                             disabled={!text}
                             aria-label={t('chat.send')}
                         >
