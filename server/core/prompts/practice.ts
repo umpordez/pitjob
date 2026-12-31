@@ -6,7 +6,7 @@ import type { Locale } from '../../shared/locales.js';
 import { TRACKS } from '../../shared/practice.js';
 import type { Profile } from '../../shared/profile.js';
 import { fill } from './fill.js';
-import { interviewValues, today, type Asks } from './parts.js';
+import { interviewValues, nameOf, today, type Asks } from './parts.js';
 
 export const wordAnswer = z.object({
     text: z.string(),
@@ -62,6 +62,8 @@ export function practicePrompts(
         say_like: 'say_like'
     };
     const ask = <P extends Part>(part: P) => ({
+        event: 'PracticePack' as const,
+        task: `practice ${part}, ${nameOf(job)}`,
         schema: PRACTICE_ANSWERS[part],
         prompt: fill(`practice/${part}`, values)
     });

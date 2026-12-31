@@ -10,6 +10,8 @@ export function originalsPrompt(
     jobs: Pick<Job, 'title' | 'company'>[]
 ): Asks<typeof originalsAnswer> {
     return {
+        event: 'OriginalsSearch',
+        task: `originals of ${jobs.length} jobs`,
         schema: originalsAnswer,
         web: true,
         prompt: fill('originals', {

@@ -64,6 +64,8 @@ export function practiceSetPrompt(
     input: PracticeSetInput, locale: Locale
 ): Asks<typeof practiceSetAnswer> {
     return {
+        event: 'PracticeSet',
+        task: `practice set, ${input.parts.join(', ')}`,
         schema: practiceSetAnswer,
         prompt: fill('practice-set/index', {
             ...valuesOf(profile, answers, job, input, locale),

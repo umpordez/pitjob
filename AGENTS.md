@@ -114,6 +114,9 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `GET /api/stats` | | `stats`: counts and weeks |
 | `GET /api/history` | `group`, `limit` | `rows`, the newest first, each with the title of its job, and `total` |
 | `POST /api/history` | `job_id`, `kind`, `url` | keeps a click that led out of the app; an opened posting is checked for being gone |
+| `GET /api/audit` | `kind` (`request` or `ai`), `search`, `limit` | `rows`, the newest first, and `total`: what went out to the sites and to the AIs. Only in dev mode, as the two below |
+| `GET /api/audit/:id` | | `entry`, with the whole `request` and `response` |
+| `DELETE /api/audit` | | |
 | `GET`, `POST /api/answers`, `PATCH`, `DELETE /api/answers/:id` | `question`, `answer` | the saved answers |
 | `GET`, `POST /api/chats`, `GET`, `DELETE /api/chats/:id` | | the conversations with the assistant |
 | `POST /api/chats/:id/messages` | `text`, `job_id` | one JSON per line, as it works. It goes on if the page closes |
@@ -162,10 +165,12 @@ anything to a company.
 
 ### Add an AI
 
-A file in `server/core/ai/engines/` returning an `Ai` (`../types.ts`), a
-case in `aiFor()` (`ai/index.ts`), the name in
-`PROVIDERS` (`server/shared/settings.ts`) and its texts under `settings`
-in i18n.
+A class in `server/core/ai/engines/` that extends `AiEngine`
+(`engine.ts`), or `ChatEngine` when it speaks the API of OpenAI, a line
+in `engines/index.ts`, the name in `PROVIDERS`, and in `KEYED` when it
+takes a key (`server/shared/settings.ts`), and its texts under
+`settings` in i18n. It asks inside `logged()`, which writes the model
+and the tokens to the console.
 
 ### Add a field to jobs
 
@@ -207,6 +212,13 @@ in i18n.
   `/mcp` needs a token (`apps/mcp/door.ts`), also when the `Host` says
   localhost: a tunnel can send any `Host`. With `--via openai` nothing
   listens, and OpenAI says who gets in.
+- Every request to a site goes through `request` (`core/web/request.ts`),
+  which logs it under the name of who is asked (`askingAs`). In dev mode
+  it is also kept in `audit`, as the prompts are. What has a key gives
+  the `clean` that takes it out of the text: `AiEngine.clean` for an AI,
+  the third argument of `request` for the rest. Each one is one event,
+  written when it ends, named in `shared/audit.ts` (`JobScore`) and kept
+  as `JobScoreSucceeded` or `JobScoreFailed`.
 - The pages run no script written in the HTML: the policy in
   `servePages` (`apps/api/app.ts`) refuses it. A script is a file.
 - A web search opens only public addresses that a result or an opened

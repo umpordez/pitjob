@@ -22,6 +22,7 @@ export interface SettingsInput {
     boards: string;
     auto_hours: number;
     morning_search: boolean;
+    dev_mode: boolean;
     kept_agencies: string[];
     locale: Locale;
 }

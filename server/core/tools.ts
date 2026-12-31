@@ -555,6 +555,8 @@ export function makeTools(
                 }
                 const limit = AbortSignal.timeout(RESEARCH_TIME);
                 const asked = ai.ask({
+                    event: 'WebLookUp',
+                    task: 'look up on the web',
                     prompt: fill('look-up', { today: today(), question }),
                     schema: z.object({
                         answer: z.string(), sources: z.array(z.string())

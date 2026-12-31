@@ -19,7 +19,8 @@ import {
 } from '../../core/job-sources/index.js';
 import { Work } from '../../core/work.js';
 import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
-import { logStep } from '../shared/request-log.js';
+import { logStep } from '../../core/log.js';
+import { askingAs } from '../../core/web/request.js';
 import { findOriginals } from './originals.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
@@ -320,7 +321,10 @@ export class Hunter {
             signal.throwIfAborted();
             try {
                 const found = await this.companies.sign(
-                    site.id, await site.find(profile, signal), signal
+                    site.id, await askingAs(
+                        { source: site.id, event: 'JobSiteRequest' },
+                        () => site.find(profile, signal)
+                    ), signal
                 );
                 await this.jobs.seen(site.id, found, !!site.complete);
                 const kept = await this.jobs.addFound(

@@ -6,6 +6,7 @@ import { type Jobhunter } from '../../core/jobhunter.js';
 import { ROOT } from '../../core/root.js';
 import { handleError, listen, makeApp, notFound } from '../shared/http.js';
 import { answerRoutes } from './routes/answers.js';
+import { auditRoutes } from './routes/audit.js';
 import { chatRoutes } from './routes/chats.js';
 import { historyRoutes } from './routes/history.js';
 import { huntRoutes } from './routes/hunts.js';
@@ -33,6 +34,7 @@ export function makeApi(
     app.use('/api/practice', practiceRoutes(db));
     app.use('/api/stats', statsRoutes(db));
     app.use('/api/history', historyRoutes(db));
+    app.use('/api/audit', auditRoutes(db));
     app.use('/api/chats', chatRoutes(db, jobhunter));
     app.use('/api/mcp', mcpRoutes(db, jobhunter, url));
 

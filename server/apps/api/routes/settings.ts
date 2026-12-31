@@ -21,6 +21,7 @@ const changes = z.object({
     boards: z.string().max(100_000),
     auto_hours: z.number().int().min(0).max(168),
     morning_search: z.boolean(),
+    dev_mode: z.boolean(),
     kept_agencies: z.array(z.string().trim().toLowerCase().max(300)).max(500),
     locale: z.enum(LOCALES),
     custom_url: address,
@@ -107,6 +108,8 @@ export function settingsRoutes(db: Knex): Router {
     router.post('/test', async (_req, res) => {
         const ai = aiFor(await settings.get());
         const { answer } = await ai.ask({
+            event: 'AiTest',
+            task: 'test',
             prompt: 'Say hello in five words or fewer.', schema: hello
         });
         res.json({ ok: true, answer: `${ai.name}: ${answer}` });

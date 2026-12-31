@@ -3,15 +3,35 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { HttpError } from '../../errors.js';
-import { readJson, schemaText, type Ai, type Question } from '../types.js';
+import { readJson, schemaText, type Question } from '../types.js';
+import { AiEngine, count } from './engine.js';
 
 const TIMEOUT = 20 * 60 * 1000;
+
+const usage = z.object({
+    inputTokens: count,
+    outputTokens: count,
+    cacheReadInputTokens: count,
+    cacheCreationInputTokens: count
+});
+
+type Usage = z.infer<typeof usage>;
 
 const result = z.object({
     is_error: z.boolean().optional(),
     result: z.string().optional(),
-    structured_output: z.unknown().optional()
+    structured_output: z.unknown().optional(),
+    modelUsage: z.record(z.string(), usage).catch({})
 });
+
+function parsed(out: string): unknown {
+    try {
+        return JSON.parse(out);
+    } catch (err) {
+        console.error('[ai] claude did not answer in JSON', err);
+        return null;
+    }
+}
 
 export function withUsualPlaces(
     env: NodeJS.ProcessEnv = process.env
@@ -75,48 +95,75 @@ function run(
     });
 }
 
-export function claudeCode(model: string): Ai {
-    return {
-        name: 'Claude Code',
-        canSearch: true,
-        async ask<T>({ prompt, schema, web, effort, signal }: Question<T>) {
-            const tools = web ? 'WebSearch,WebFetch' : '';
-            const args = [
-                '-p',
-                '--output-format', 'json',
-                '--json-schema', schemaText(schema),
-                '--no-session-persistence',
-                ...model ? ['--model', model] : [],
-                ...effort ? ['--effort', effort] : [],
-                ...web ? ['--allowedTools', tools] : [],
-                '--tools', tools
-            ];
+export class ClaudeCode extends AiEngine {
+    readonly name = 'Claude Code';
+    readonly defaultModel = '';
+    readonly canSearch = true;
 
+    async answer<T>(question: Question<T>): Promise<T> {
+        return this.run(question, '');
+    }
+
+    async search<T>(question: Question<T>): Promise<T> {
+        return this.run(question, 'WebSearch,WebFetch');
+    }
+
+    async models(): Promise<string[]> {
+        return ['fable', 'opus', 'sonnet', 'haiku'];
+    }
+
+    private argsFor(
+        { schema, effort }: Question<unknown>, tools: string
+    ): string[] {
+        return [
+            '-p',
+            '--output-format', 'json',
+            '--json-schema', schemaText(schema),
+            '--no-session-persistence',
+            ...this.model ? ['--model', this.model] : [],
+            ...effort ? ['--effort', effort] : [],
+            ...tools ? ['--allowedTools', tools] : [],
+            '--tools', tools
+        ];
+    }
+
+    private async run<T>(question: Question<T>, tools: string): Promise<T> {
+        const { prompt, schema, signal } = question;
+        return this.logged(question, async () => {
             let out: string;
             try {
-                out = await run(args, prompt, signal);
+                out = await run(
+                    this.argsFor(question, tools), prompt, signal
+                );
             } catch (err) {
                 signal?.throwIfAborted();
                 console.error('[ai] claude failed', err);
                 throw new HttpError('aiFailed', 502, (err as Error).message);
             }
 
-            let data: unknown;
-            try {
-                data = JSON.parse(out);
-            } catch (err) {
-                console.error('[ai] claude did not answer in JSON', err);
-            }
-            const answer = result.safeParse(data);
-            if (!answer.success || answer.data.is_error) {
-                const why = answer.data?.result ?? out.slice(0, 500);
-                console.error('[ai] claude answered with an error', why);
-                throw new HttpError('aiFailed', 502, why);
-            }
-            const structured = schema.safeParse(answer.data.structured_output);
-            return structured.success
-                ? structured.data
-                : readJson(answer.data.result ?? '', schema);
-        }
-    };
+            const { data } = result.safeParse(parsed(out));
+            const used = Object.entries(data?.modelUsage ?? {})
+                .sort(([, a], [, b]) => b.outputTokens - a.outputTokens);
+            const sum = (of: (one: Usage) => number): number =>
+                used.reduce((total, [, one]) => total + of(one), 0);
+            return {
+                model: used[0]?.[0],
+                said: out,
+                input: sum(one => one.inputTokens + one.cacheReadInputTokens
+                    + one.cacheCreationInputTokens),
+                output: sum(one => one.outputTokens),
+                read: () => {
+                    if (!data || data.is_error) {
+                        const why = data?.result ?? out.slice(0, 500);
+                        console.error('[ai] claude answered with an error', why);
+                        throw new HttpError('aiFailed', 502, why);
+                    }
+                    const structured = schema.safeParse(data.structured_output);
+                    return structured.success
+                        ? structured.data
+                        : readJson(data.result ?? '', schema);
+                }
+            };
+        });
+    }
 }

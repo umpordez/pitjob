@@ -83,6 +83,7 @@ export default function SettingsPage() {
                                 <McpSettings />
                             </Section>
                         </Part>
+                        <Part id="dev"><DevSettings settings={settings} /></Part>
                     </Columns>
                 </>
             ) : <Skeleton className="h-96" />}
@@ -111,7 +112,8 @@ function Contents({ settings }: { settings: Settings }) {
             on: sources.length || sites.length, all: sites.length
         })],
         ['boards', t('settings.boardsFollowing', { count: readBoards(settings.boards).length })],
-        ['mcp', mcp?.up ? t('mcp.up') : t('mcp.count', { count: mcp?.tools.length ?? 0 })]
+        ['mcp', mcp?.up ? t('mcp.up') : t('mcp.count', { count: mcp?.tools.length ?? 0 })],
+        ['dev', settings.dev_mode ? t('settings.devOn') : t('settings.autoOff')]
     ] as const;
     return (
         <nav
@@ -264,6 +266,25 @@ function AutoSettings({ settings }: { settings: Settings }) {
                     })}
                 />
                 <span>{t('settings.autoMorning')}</span>
+            </label>
+        </Section>
+    );
+}
+
+function DevSettings({ settings }: { settings: Settings }) {
+    const { t } = useTranslation();
+    const change = useChangeSettings();
+    return (
+        <Section title={t('settings.dev')} subtitle={t('settings.devHint')}>
+            <label className="flex items-center gap-3">
+                <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={settings.dev_mode}
+                    disabled={change.isPending}
+                    onChange={event => change.mutate({ dev_mode: event.target.checked })}
+                />
+                <span>{t('settings.devMode')}</span>
             </label>
         </Section>
     );

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { track } from '../audit.js';
 
 const MAC = ['Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium']
     .map(name => `/Applications/${name}.app/Contents/MacOS/${name}`);
@@ -30,18 +31,25 @@ export async function renderPage(url: string): Promise<string> {
         path.join(os.tmpdir(), 'pitjob-browser-')
     );
     try {
-        return await new Promise<string>(resolve => {
+        return await track({
+            kind: 'request',
+            event: 'BrowserPageRequest',
+            source: 'browser',
+            what: `GET ${url}`,
+            request: `GET ${url}`
+        }, seen => new Promise<string>(resolve => {
             execFile(browser, [
                 '--headless=new', '--disable-gpu', '--no-first-run',
                 `--user-data-dir=${profile}`, '--virtual-time-budget=10000',
                 '--dump-dom', url
             ], { timeout: 30_000, maxBuffer: 20_000_000 }, (err, html) => {
-                if (err) {
-                    console.warn(`[browser] ${url}`, err.message);
-                }
+                seen.hasFailed = !!err;
+                seen.error = err?.message ?? '';
+                seen.outcome = err ? 'failed' : 'done';
+                seen.response = html;
                 resolve(html);
             });
-        });
+        }));
     } finally {
         await fs.promises.rm(profile, {
             recursive: true, force: true, maxRetries: 3, retryDelay: 200

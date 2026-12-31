@@ -51,6 +51,8 @@ export function scorePrompt(
     const postings = jobs.map((job, at) =>
         `<posting n="${at + 1}">\n${postingText(job, 8000)}\n</posting>`);
     return {
+        event: 'JobScore',
+        task: `score ${jobs.length} jobs`,
         schema: scoreAnswer,
         effort: 'low',
         prompt: fill('score', {

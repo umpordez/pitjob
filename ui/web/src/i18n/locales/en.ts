@@ -31,7 +31,8 @@ export default {
         resume: 'Resume',
         answers: 'Answers',
         guides: 'Guides',
-        settings: 'Settings'
+        settings: 'Settings',
+        audit: 'Audit'
     },
     chat: {
         readyText: 'Ready to paste',
@@ -705,6 +706,23 @@ export default {
             why: 'Why are you looking for a new role?'
         }
     },
+    audit: {
+        title: 'Audit',
+        empty: 'Nothing kept yet. Search for jobs or ask the AI something.',
+        search: 'Event, site, address or task',
+        clear: 'Clear',
+        clearTitle: 'Clear the audit?',
+        clearBody: 'Every request and prompt kept here is deleted. Your jobs stay.',
+        groups: {
+            all: 'Everything',
+            request: 'Requests',
+            ai: 'AI'
+        },
+        sent: 'Request',
+        prompt: 'Prompt',
+        got: 'Response',
+        nothing: 'Nothing came back.'
+    },
     history: {
         title: 'History',
         empty: 'Nothing here yet',
@@ -919,6 +937,10 @@ export default {
         caseNoArea: 'General'
     },
     settings: {
+        dev: 'Developer',
+        devOn: 'On',
+        devMode: 'Dev mode',
+        devHint: 'Keeps every request to a job site and every question to an AI, whole and without the keys, and shows them in Audit. The last 1,000 of each.',
         title: 'Settings',
         saved: 'Settings saved',
         appearance: 'Appearance',

@@ -85,6 +85,8 @@ export async function converse(
         tell.doing(done.length ? 'reading' : 'thinking', '');
         const { calls, reply } = await ai.ask({
             prompt: prompt(conversation, tools, done, last),
+            event: 'ChatAnswer',
+            task: `chat, round ${round}`,
             schema: turn,
             effort: 'low',
             signal

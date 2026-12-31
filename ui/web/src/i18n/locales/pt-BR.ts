@@ -33,7 +33,8 @@ const ptBR: Messages = {
         resume: 'Currículo',
         answers: 'Respostas',
         guides: 'Guias',
-        settings: 'Ajustes'
+        settings: 'Ajustes',
+        audit: 'Audit'
     },
     chat: {
         readyText: 'Pronto para colar',
@@ -707,6 +708,23 @@ const ptBR: Messages = {
             why: 'Why are you looking for a new role?'
         }
     },
+    audit: {
+        title: 'Audit',
+        empty: 'Nada guardado ainda. Busque vagas ou pergunte algo pra IA.',
+        search: 'Evento, site, endereço ou tarefa',
+        clear: 'Limpar',
+        clearTitle: 'Limpar o audit?',
+        clearBody: 'Todos os requests e prompts guardados aqui são apagados. Suas vagas ficam.',
+        groups: {
+            all: 'Tudo',
+            request: 'Requests',
+            ai: 'IA'
+        },
+        sent: 'Request',
+        prompt: 'Prompt',
+        got: 'Response',
+        nothing: 'Não voltou nada.'
+    },
     history: {
         title: 'Histórico',
         empty: 'Nada por aqui ainda',
@@ -921,6 +939,10 @@ const ptBR: Messages = {
         caseNoArea: 'Geral'
     },
     settings: {
+        dev: 'Desenvolvedor',
+        devOn: 'Ligado',
+        devMode: 'Dev mode',
+        devHint: 'Guarda cada request a um site de vagas e cada pergunta a uma IA, inteiros e sem as chaves, e mostra em Audit. Os últimos 1.000 de cada.',
         title: 'Ajustes',
         saved: 'Ajustes salvos',
         appearance: 'Aparência',

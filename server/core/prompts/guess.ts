@@ -19,6 +19,8 @@ const guessAnswer = z.object({
 });
 export function guessPrompt(resume: string): Asks<typeof guessAnswer> {
     return {
+        event: 'ProfileGuess',
+        task: 'profile from the resume',
         schema: guessAnswer,
         prompt: fill('guess', { resume, areas: AREA_NAMES.join(', ') })
     };

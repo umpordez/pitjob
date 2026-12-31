@@ -9,6 +9,8 @@ export function rewritePrompt(
     mode: Rewrite, resume: string
 ): Asks<typeof rewriteAnswer> {
     return {
+        event: 'ResumeRewrite',
+        task: `rewrite the resume, ${mode}`,
         schema: rewriteAnswer,
         prompt: fill('rewrite/index', {
             task: fill(`rewrite/${mode}`), resume

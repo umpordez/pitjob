@@ -3,11 +3,10 @@ import { HttpError } from '../errors.js';
 import { isGoneFromInhire } from './inhire.js';
 import { postedIn, postingIn, saysClosed } from './posting.js';
 import { toText } from './text.js';
-import { bodyOf } from './http.js';
+import { request } from './request.js';
 import { hasNoAddress, isOutside } from './address.js';
 
 const MAX_CHARS = 30_000;
-const MAX_BYTES = 10_000_000;
 const MAX_HOPS = 5;
 const MAX_READ = 8000;
 const MAX_LINKS = 80;
@@ -34,14 +33,13 @@ async function get(
             if (!await isOutside(new URL(at).hostname)) {
                 break;
             }
-            const response = await fetch(at, {
+            const response = await request(at, {
                 redirect: 'manual',
                 signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
                 headers: { 'User-Agent': 'pitjob' }
             });
             const next = response.headers.get('location');
             if (response.status >= 300 && response.status < 400 && next) {
-                await response.body?.cancel();
                 at = new URL(next, at).href;
                 continue;
             }
@@ -51,11 +49,10 @@ async function get(
                 }
                 return null;
             }
-            const body = await bodyOf(response, MAX_BYTES);
-            return body && {
+            return {
                 url: at,
                 type: response.headers.get('content-type') ?? '',
-                body
+                body: response.body
             };
         }
         console.warn(`[page] ${url} is not read: it leads to ${at}`);

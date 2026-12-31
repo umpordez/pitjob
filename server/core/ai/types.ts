@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import type { AiEvent } from '../../shared/audit.js';
 import { HttpError } from '../errors.js';
 
 export interface Question<T> {
+    event: AiEvent;
+    task: string;
     prompt: string;
     schema: z.ZodType<T>;
     web?: boolean;

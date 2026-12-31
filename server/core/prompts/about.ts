@@ -4,7 +4,7 @@ import { HIRERS } from '../../shared/facts.js';
 import type { Job } from '../../shared/jobs.js';
 import type { Locale } from '../../shared/locales.js';
 import { fill } from './fill.js';
-import { languageOf, postingText, type Asks } from './parts.js';
+import { languageOf, nameOf, postingText, type Asks } from './parts.js';
 
 const about = z.object({
     site: z.string(),
@@ -30,6 +30,8 @@ export function aboutPrompt(
     job: Job, from: string, locale: Locale
 ): Asks<typeof aboutAnswer> {
     return {
+        event: 'CompanyResearch',
+        task: `about the company, ${nameOf(job)}`,
         schema: aboutAnswer,
         web: true,
         prompt: fill('about', {

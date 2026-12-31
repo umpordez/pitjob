@@ -4,12 +4,22 @@ import {
 import type { Profile } from '../../../shared/profile.js';
 import type { BoardFound } from '../../../shared/settings.js';
 import { getJson } from '../../web/http.js';
+import { askingAs, type Asked } from '../../web/request.js';
 import { mayFit } from '../fits.js';
 import { pause } from '../items.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';
 
-async function readKind(
+const asBoard = (kind: BoardKind, slug: string): Asked => ({
+    source: `${kind}:${slug}`, event: 'CompanyBoardRequest'
+});
+
+const readKind = (
+    kind: BoardKind, slug: string, signal: AbortSignal
+): Promise<FoundJob[]> =>
+    askingAs(asBoard(kind, slug), () => jobsOf(kind, slug, signal));
+
+async function jobsOf(
     kind: BoardKind, slug: string, signal: AbortSignal
 ): Promise<FoundJob[]> {
     const { api, spare, parse } = BOARDS[kind];
@@ -35,7 +45,10 @@ async function fillIn(
     }
     await pause(signal);
     const [name, id] = [slug, job.external_id].map(encodeURIComponent);
-    return fill(await getJson(detail(name ?? '', id ?? ''), signal), job);
+    return fill(await askingAs(
+        asBoard(kind, slug),
+        () => getJson(detail(name ?? '', id ?? ''), signal)
+    ), job);
 }
 
 async function readWhole(

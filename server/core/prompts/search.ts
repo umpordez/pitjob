@@ -20,6 +20,8 @@ export function searchPrompt(
     profile: Profile, angle: string, known: string[]
 ): Asks<typeof searchAnswer> {
     return {
+        event: 'JobWebSearch',
+        task: 'search the web',
         schema: searchAnswer,
         web: true,
         effort: 'high',

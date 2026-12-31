@@ -26,6 +26,8 @@ export function reviewPrompt(
     const hits = tells.slice(0, 40).map(tell =>
         `"${tell.quote.trim()}" in: ${tell.line.slice(0, 160)}`);
     return {
+        event: 'ResumeReview',
+        task: `review the resume, ${reviewer}`,
         schema: reviewAnswer,
         prompt: fill('review/index', {
             reviewer: fill(`review/${reviewer}`),

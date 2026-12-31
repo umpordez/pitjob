@@ -21,6 +21,8 @@ export function replyPrompt(
     profile: Profile, text: string, locale: Locale
 ): Asks<typeof replyAnswer> {
     return {
+        event: 'ReplyRead',
+        task: 'read a reply',
         schema: replyAnswer,
         effort: 'low',
         prompt: fill('reply', {

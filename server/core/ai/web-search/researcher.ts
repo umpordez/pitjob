@@ -34,7 +34,7 @@ function addressesIn(text: string): string[] {
 
 export async function research<T>(
     ask: Ask, webSearch: WebSearch,
-    { prompt, schema, effort, signal }: Question<T>
+    { event, task, prompt, schema, effort, signal }: Question<T>
 ): Promise<T> {
     const step = z.object({
         searches: z.array(z.string()),
@@ -93,6 +93,8 @@ export async function research<T>(
             break;
         }
         const next = await ask({
+            event,
+            task: `${task}, web step ${turn}`,
             schema: step, effort, signal,
             prompt: fill('web-search/step', {
                 prompt,
@@ -134,6 +136,8 @@ export async function research<T>(
         throw new HttpError('aiFailed', 502, 'The AI did not search the web');
     }
     return ask({
+        event,
+        task: `${task}, web answer`,
         schema, effort, signal,
         prompt: fill('web-search/end', { prompt, found: history(MAX_TURNS) })
     });

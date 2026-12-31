@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { bodyOf } from './http.js';
+import { request } from './request.js';
 
 const API = 'https://api.inhire.app/job-posts/public/pages';
-const MAX_BYTES = 1_000_000;
 
 const missing = z.object({ message: z.literal('Job page not found') });
 
@@ -35,13 +34,12 @@ export async function isGoneFromInhire(
     }
     const timeout = AbortSignal.timeout(20_000);
     try {
-        const response = await fetch(`${API}/${job.id}`, {
+        const { status, body } = await request(`${API}/${job.id}`, {
             redirect: 'error',
             signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
             headers: { 'User-Agent': 'pitjob', 'X-Tenant': job.tenant }
-        });
-        const body = await bodyOf(response, MAX_BYTES);
-        return !!body && saysMissing(response.status, body.toString());
+        }, { source: 'inhire', event: 'PostingCheckRequest' });
+        return saysMissing(status, body.toString());
     } catch (err) {
         signal?.throwIfAborted();
         console.error(`[inhire] ${url} was not checked`, err);

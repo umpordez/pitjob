@@ -14,6 +14,9 @@ export const today = (): string => new Date().toISOString().slice(0, 10);
 export const languageOf = (locale: Locale): string =>
     LANGUAGES[locale].inEnglish;
 
+export const nameOf = ({ title, company }: Job): string =>
+    company ? `${title}, ${company}` : title;
+
 export function sealed(text: string): string {
     return text.replace(/<(?=\/?[a-z_]+[\s>])/gi, '‹');
 }

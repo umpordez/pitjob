@@ -16,6 +16,8 @@ export function pagePrompt(
     url: string, text: string
 ): Asks<typeof pageAnswer> {
     return {
+        event: 'PostingRead',
+        task: 'read a posting',
         schema: pageAnswer,
         web: !text,
         prompt: fill('page', { url, page: sealed(text) })

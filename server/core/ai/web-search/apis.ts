@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '../../errors.js';
 import { withoutKey } from '../../util.js';
+import { request } from '../../web/request.js';
 
 export interface Hit {
     title: string;
@@ -17,20 +18,21 @@ const TEXT = 400;
 async function post(
     name: string, url: string, key: string, body: object, signal?: AbortSignal
 ): Promise<unknown> {
+    const clean = (text: string) => withoutKey(text, key);
     const timeout = AbortSignal.timeout(30_000);
-    const response = await fetch(url, {
+    const { ok, status, body: answer } = await request(url, {
         method: 'POST',
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         headers: {
             'Content-Type': 'application/json', Authorization: `Bearer ${key}`
         },
         body: JSON.stringify(body)
-    });
-    if (!response.ok) {
-        throw new HttpError('aiFailed', 502, `${name}: ${response.status} `
-            + withoutKey(await response.text(), key).slice(0, 200));
+    }, { source: name.toLowerCase(), event: 'WebSearchRequest', clean });
+    if (!ok) {
+        throw new HttpError('aiFailed', 502, `${name}: ${status} `
+            + clean(answer.toString()).slice(0, 200));
     }
-    return response.json();
+    return JSON.parse(answer.toString());
 }
 
 const text = z.string().nullish().transform(value => value ?? '');

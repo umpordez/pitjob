@@ -4,6 +4,7 @@ import { linkTo } from '../../shared/facts.js';
 import { readBoard, type BoardKind } from '../../shared/boards.js';
 import { markedPosting } from '../web/posting.js';
 import { getText } from '../web/http.js';
+import { askingAs } from '../web/request.js';
 import { decodeEntities } from '../web/text.js';
 
 export interface Company {
@@ -77,8 +78,9 @@ export async function readCompany(
     const found = readBoard(board);
     const page = found && PAGES[found.kind];
     return page
-        ? parseCompany(found.kind, await getText(
-            page.url(encodeURIComponent(found.slug)), signal
+        ? parseCompany(found.kind, await askingAs(
+            { source: found.id, event: 'CompanyBoardRequest' },
+            () => getText(page.url(encodeURIComponent(found.slug)), signal)
         ))
         : null;
 }

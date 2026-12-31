@@ -19,6 +19,7 @@ import {
     spin
 } from './apps/console/terminal.js';
 import { updateNotice } from './apps/console/update.js';
+import { auditTo } from './core/audit.js';
 import { isUpToDate, openDatabase } from './core/db.js';
 import { VERSION } from './core/root.js';
 import { asConfig, asLine } from './shared/mcp.js';
@@ -253,18 +254,24 @@ function refuse(message: string): never {
     process.exit(BAD_USAGE);
 }
 
+async function audited(url: string | undefined): Promise<Knex> {
+    const db = await openDatabase(url);
+    auditTo(db);
+    return db;
+}
+
 async function connect(
     given?: string
 ): Promise<{ db: Knex; url: string | undefined }> {
     const url = given || readConfig().db;
     try {
-        return { db: await openDatabase(url), url };
+        return { db: await audited(url), url };
     } catch (err) {
         if (given || !canAsk() || !isFixable(err)) {
             throw err;
         }
         const fixed = await setUpDatabase(err, url);
-        return { db: await openDatabase(fixed), url: fixed };
+        return { db: await audited(fixed), url: fixed };
     }
 }
 
@@ -309,6 +316,7 @@ async function usable(url: string | undefined): Promise<Knex> {
         if (!await isUpToDate(db)) {
             throw Object.assign(new Error('behind'), { code: 'notSetUp' });
         }
+        auditTo(db);
         return db;
     } catch (err) {
         await db.destroy();
@@ -542,6 +550,7 @@ async function mcp(flags: {
         console.log = console.error;
     }
     const db = port === undefined ? look(url) : await usable(url);
+    auditTo(db);
     await startMcp({
         db, url, port, readOnly: flags['read-only'],
         jobhunterPort: Number(env.jobhunterPort),

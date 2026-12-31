@@ -1,6 +1,7 @@
 import {
     Archive,
     BookOpen,
+    Bug,
     Columns3,
     FileText,
     Footprints,
@@ -35,11 +36,12 @@ import { Toaster } from '@/components/ui/sonner';
 import { AssistantProvider, useAssistant } from '@/hooks/use-assistant';
 import { useHunts } from '@/hooks/use-hunts';
 import { useNow } from '@/hooks/use-now';
-import { useSyncLocale } from '@/hooks/use-settings';
+import { useSettings, useSyncLocale } from '@/hooks/use-settings';
 import { useSetup } from '@/hooks/use-setup';
 import { useStats } from '@/hooks/use-stats';
 import { cn, formatAge, formatAgo } from '@/lib/utils';
 import AnswersPage from '@/pages/answers';
+import AuditPage from '@/pages/audit';
 import ChatPage from '@/pages/chat';
 import GuidesPage from '@/pages/guides';
 import HistoryPage from '@/pages/history';
@@ -62,6 +64,7 @@ const PAGES = [
     { path: '/answers', Page: AnswersPage },
     { path: '/guides', Page: GuidesPage },
     { path: '/settings', Page: SettingsPage },
+    { path: '/audit', Page: AuditPage },
     { path: '/welcome', Page: WelcomePage, narrow: true }
 ];
 
@@ -140,6 +143,7 @@ function Sidebar() {
     const [params] = useSearchParams();
     const { data: stats } = useStats();
     const { data: hunts } = useHunts();
+    const { data: settings } = useSettings();
     const now = useNow();
     const updated = lastUpdate(hunts?.rows ?? [])?.utc_finished_on;
     const onJobs = pathname === '/jobs';
@@ -222,6 +226,7 @@ function Sidebar() {
             <Item to="/answers" icon={MessageSquareText} label={t('nav.answers')} />
             <Item to="/guides" icon={BookOpen} label={t('nav.guides')} />
             <Item to="/settings" icon={Settings} label={t('nav.settings')} />
+            {settings?.dev_mode && <Item to="/audit" icon={Bug} label={t('nav.audit')} />}
 
             <div className="flex shrink-0 gap-1 md:mt-auto md:pt-3">
                 <ThemeToggle />

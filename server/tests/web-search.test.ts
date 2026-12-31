@@ -2,7 +2,11 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import { z } from 'zod';
-import { chat } from '../core/ai/engines/chat.js';
+import { ChatGpt } from '../core/ai/engines/chatgpt.js';
+import { CustomAi } from '../core/ai/engines/custom.js';
+import { DeepSeek } from '../core/ai/engines/deepseek.js';
+import { Gemini } from '../core/ai/engines/gemini.js';
+import { ENGINES } from '../core/ai/engines/index.js';
 import type { WebSearch } from '../core/ai/web-search/apis.js';
 import { research } from '../core/ai/web-search/researcher.js';
 import type { Question } from '../core/ai/types.js';
@@ -70,7 +74,7 @@ test('research: searches, opens what it found, then answers', async () => {
         return schema.parse(steps.shift());
     };
 
-    const answer = await research(ask, webSearch, { prompt: 'Find jobs', schema });
+    const answer = await research(ask, webSearch, { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema });
     assert.deepEqual(answer, { jobs: ['https://acme.com/jobs/1'] });
     assert.deepEqual(queries, ['node remote']);
     assert.deepEqual(sent.map(({ url }) => url), [
@@ -85,19 +89,20 @@ test('research: a key that is refused is an error, not an empty list', async () 
         schema.parse({ searches: ['x'], pages: [], answer: null });
     await assert.rejects(research(ask, async () => {
         throw new Error('401');
-    }, { prompt: 'Find jobs', schema }), /401/);
+    }, { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema }), /401/);
 });
 
 test('research: an answer before any search does not count', async () => {
     const ask = async <T>({ schema }: Question<T>): Promise<T> =>
         schema.parse({ searches: [], pages: [], answer: { jobs: ['made up'] } });
     await assert.rejects(
-        research(ask, async () => [], { prompt: 'Find jobs', schema }),
+        research(ask, async () => [], { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema }),
         /did not search/
     );
 });
 
-const asked = { prompt: 'Find jobs', schema, web: true };
+const asked: Question<z.infer<typeof schema>> = {
+    event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema, web: true };
 const ANSWER = '```json\n{"jobs":["a"]}\n```';
 
 test('chatgpt searches on its side, in the background', async () => {
@@ -109,7 +114,7 @@ test('chatgpt searches on its side, in the background', async () => {
                 { type: 'message', content: [{ type: 'output_text', text: ANSWER }] }
             ]
         });
-    const ai = chat('openai', { key: 'k', model: '' });
+    const ai = new ChatGpt({ key: 'k' });
     assert.ok(ai.canSearch);
     assert.deepEqual(await ai.ask(asked), { jobs: ['a'] });
     assert.equal(sent[0].url, 'https://api.openai.com/v1/responses');
@@ -124,7 +129,7 @@ test('gemini searches on its side', async () => {
             { type: 'model_output', content: [{ type: 'text', text: ANSWER }] }
         ]
     }));
-    const ai = chat('gemini', { key: 'k', model: '' });
+    const ai = new Gemini({ key: 'k' });
     assert.deepEqual(await ai.ask(asked), { jobs: ['a'] });
     assert.equal(sent[0].headers['x-goog-api-key'], 'k');
     assert.equal(sent[0].headers.Authorization, undefined);
@@ -139,13 +144,17 @@ function fakeResearch(): Sent[] {
         const content = JSON.stringify(turn++
             ? { searches: [], pages: [], answer: { jobs: ['a'] } }
             : { searches: ['node'], pages: [], answer: null });
-        return { choices: [{ message: { content } }] };
+        return {
+            choices: [{ message: { content } }],
+            model: 'exact-4.6',
+            usage: { prompt_tokens: 1200, completion_tokens: 30 }
+        };
     });
 }
 
 test('deepseek uses its own search, on the same key', async () => {
     const sent = fakeResearch();
-    const ai = chat('deepseek', { key: 'k', model: '' });
+    const ai = new DeepSeek({ key: 'k' });
     assert.deepEqual(await ai.ask(asked), { jobs: ['a'] });
     assert.equal(sent[1].url, 'https://api.deepseek.com/v1/tools/search');
     assert.equal(sent[1].headers.Authorization, 'Bearer k');
@@ -153,10 +162,10 @@ test('deepseek uses its own search, on the same key', async () => {
 
 test('any other AI searches with a search key, and not without', async () => {
     const local = { key: '', model: 'm', url: 'http://localhost:11434/v1' };
-    assert.equal(chat('custom', local).canSearch, false);
+    assert.equal(new CustomAi(local).canSearch, false);
 
     const sent = fakeResearch();
-    const ai = chat('custom', { ...local, searchKey: 's' });
+    const ai = new CustomAi({ ...local, searchKey: 's' });
     assert.ok(ai.canSearch);
     assert.deepEqual(await ai.ask(asked), { jobs: ['a'] });
     assert.equal(sent[1].url, 'https://api.tavily.com/search');
@@ -172,9 +181,9 @@ test('a key an AI repeats in its error never reaches the person', async () => {
     const told = (work: Promise<unknown>) => work.then(
         () => '', (err: Error) => err.message
     );
-    const fromChat = await told(chat('custom', {
+    const fromChat = await told(new CustomAi({
         key: 'sk-secret-123', model: 'm', url: 'https://ai.example/v1'
-    }).ask({ prompt: 'hi', schema }));
+    }).ask({ event: 'AiTest', task: 'hi', prompt: 'hi', schema }));
     const fromSearch = await told(tavily('sk-secret-123')('node'));
     const logged = JSON.stringify(quiet.mock.calls.map(one => one.arguments));
     for (const text of [fromChat, fromSearch, logged]) {
@@ -182,4 +191,26 @@ test('a key an AI repeats in its error never reaches the person', async () => {
     }
     assert.match(fromChat, /401 Incorrect API key provided: \[key\]/);
     assert.match(fromSearch, /\[key\]/);
+});
+
+test('each question to an AI is logged with its model and tokens', async () => {
+    fakeResearch();
+    const log = mock.method(console, 'log', () => {});
+    await new DeepSeek({ key: 'k-secret', model: 'flash' }).ask(asked);
+    const lines = log.mock.calls.map(one => String(one.arguments[0]));
+    assert.match(lines[0],
+        /\[deepseek\] ~\d+ in \(flash\) search, web step 1\.\.\.$/);
+    assert.match(lines[1],
+        /\[deepseek\] 1\.2K in, 30 out \(exact-4\.6\) search, .+ : done/);
+    assert.match(lines[2],
+        /\[deepseek search\] POST https:\/\/api\.deepseek\.com\S+ : http=200/);
+    assert.match(lines[3], /~\d+ in \(exact-4\.6\) search, web step 2/);
+    assert.doesNotMatch(lines.join('\n'), /k-secret|Find jobs/);
+});
+
+test('each AI takes its own key out of what is kept', () => {
+    for (const Engine of Object.values(ENGINES)) {
+        const ai = new Engine({ key: 'sk-secret-123' });
+        assert.equal(ai.clean('it said sk-secret-123'), 'it said [key]');
+    }
 });

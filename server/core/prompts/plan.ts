@@ -9,6 +9,8 @@ export function planPrompt(
     profile: Profile, count: number, covered: string[]
 ): Asks<typeof planAnswer> {
     return {
+        event: 'WebSearchPlan',
+        task: 'plan the web search',
         schema: planAnswer,
         prompt: fill('plan', {
             ...profileValues(profile),

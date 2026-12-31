@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +12,7 @@ import { HuntModel } from '../core/models/hunts.js';
 import { makeJobhunter } from '../apps/jobhunter/app.js';
 import { makeMcp } from '../apps/mcp/app.js';
 import { listen } from '../apps/shared/http.js';
-import type { Ai } from '../core/ai/index.js';
+import type { Ai, Question } from '../core/ai/index.js';
 import { openDatabase, takePlace } from '../core/db.js';
 import { HttpError } from '../core/errors.js';
 import { Jobhunter } from '../core/jobhunter.js';
@@ -27,6 +28,11 @@ import { SET_EXAMPLE } from '../core/prompts/index.js';
 import {
     PACK_CHARS, practicePack, practiceSet, SET_PARTS
 } from '../shared/practice.js';
+import { auditTo } from '../core/audit.js';
+import { AiEngine } from '../core/ai/engines/engine.js';
+import { withoutKey } from '../core/util.js';
+import { askingAs, request } from '../core/web/request.js';
+import type { AuditRow } from '../shared/audit.js';
 import { connected, told } from './mcp-client.js';
 
 const DATABASE = process.env.TEST_DATABASE_URL
@@ -1623,3 +1629,104 @@ test('a reply moves the job, and is kept in its history', async () => {
         await jobs.remove(id);
     }
 });
+
+class TestAi extends AiEngine {
+    readonly name = 'Test AI';
+    readonly defaultModel = 'test-1';
+    readonly canSearch = false;
+
+    async answer<T>(question: Question<T>): Promise<T> {
+        return this.logged(question, async () => ({
+            input: 1700, output: 200, said: 'Hello s3cret',
+            read: () => question.schema.parse('Hello')
+        }));
+    }
+
+    async search<T>(question: Question<T>): Promise<T> {
+        return this.answer(question);
+    }
+
+    async models(): Promise<string[]> {
+        return [];
+    }
+}
+
+test('dev mode keeps the requests and the prompts, and never a key',
+    async () => {
+        auditTo(db);
+        await db('audit').delete();
+        const site = http.createServer((req, res) => {
+            res.setHeader('content-type', 'application/json');
+            res.end(JSON.stringify({ jobs: [], sent: req.headers }));
+        });
+        const at = `http://127.0.0.1:${await listen(site, 0)}/jobs`;
+        const ask = () => askingAs({
+            source: 'acme',
+            event: 'JobSiteRequest',
+            clean: text => withoutKey(text, 's3cret')
+        }, () => request(
+            `${at}?page=2`, {
+                method: 'POST',
+                body: '{"query":"node"}',
+                headers: { Authorization: 'Bearer s3cret' }
+            }
+        ));
+        const rows = async (count: number): Promise<AuditRow[]> => {
+            for (let tries = 0; tries < 100; tries++) {
+                const { data } = await call('GET', 'audit');
+                if (data.total >= count) {
+                    return data.rows;
+                }
+                await sleep(20);
+            }
+            throw new Error('Nothing was kept');
+        };
+        try {
+            await ask();
+            assert.equal((await call('GET', 'audit')).status, 403);
+            assert.equal((await call('DELETE', 'audit')).status, 403);
+
+            await call('PATCH', 'settings', { dev_mode: true });
+            assert.equal((await call('GET', 'audit')).data.total, 0);
+            const { sent } = JSON.parse((await ask()).body.toString());
+            assert.equal(sent.authorization, 'Bearer s3cret');
+
+            const [row] = await rows(1);
+            assert.equal(row.source, 'acme');
+            assert.equal(row.name, 'JobSiteRequestSucceeded');
+            assert.match(row.summary, /^POST .+page=2 : http=200 \d+\.\d+s$/);
+            const { entry } = (await call('GET', `audit/${row.id}`)).data;
+            assert.match(entry.request, /page=2[\s\S]*{"query":"node"}$/);
+            assert.match(entry.response, /^200 OK\n[\s\S]*"jobs":\[\]/);
+            assert.doesNotMatch(JSON.stringify(entry), /s3cret/);
+
+            await new TestAi({ key: 's3cret' }).ask({
+                event: 'AiTest', task: 'greet', prompt: 'Say hello',
+                schema: z.string()
+            });
+            await rows(2);
+            const { data } = await call('GET', 'audit?kind=ai&search=GREET');
+            assert.equal(data.total, 1);
+            assert.equal(data.rows[0].name, 'AiTestSucceeded');
+            assert.match(data.rows[0].summary,
+                /^1\.7K in, 200 out \(test-1\) greet : done/);
+            const answered = await call('GET', `audit/${data.rows[0].id}`);
+            assert.equal(answered.data.entry.request, 'Say hello');
+            assert.equal(answered.data.entry.response, 'Hello [key]');
+
+            site.close();
+            site.closeAllConnections();
+            await assert.rejects(ask());
+            await rows(3);
+            const failed = await call('GET', 'audit?search=RequestFailed');
+            assert.deepEqual(failed.data.rows.map((one: AuditRow) =>
+                one.name), ['JobSiteRequestFailed']);
+            assert.ok(failed.data.rows[0].error);
+
+            await call('DELETE', 'audit');
+            assert.equal((await call('GET', 'audit')).data.total, 0);
+        } finally {
+            site.close();
+            await call('PATCH', 'settings', { dev_mode: false });
+        }
+    });
