@@ -1245,7 +1245,9 @@ export class JobModel {
     }
 
     async unscored(limit: number, minMatch = 0): Promise<Job[]> {
+        const paid = await this.paid();
         return this.db<Job>('jobs')
+            .whereNotIn('id', paid.map(job => job.id))
             .whereNull('score').whereNull('utc_closed_on')
             .where({ status: 'new' })
             .whereRaw('coalesce(match, 100) >= ?', [minMatch])

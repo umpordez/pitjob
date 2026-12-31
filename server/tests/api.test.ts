@@ -698,9 +698,13 @@ test('a job on a paid site moves to its original', async () => {
     const [paid] = await jobs.paid();
     assert.ok(paid);
     assert.equal(paid.url, url);
+    const isWaiting = async (): Promise<boolean> =>
+        (await jobs.unscored(500)).some(job => job.id === paid.id);
+    assert.equal(await isWaiting(), false);
     await jobs.moveTo(paid, {
         ...FOUND, url: original, description: 'The whole text', location: ''
     });
+    assert.equal(await isWaiting(), true);
     assert.deepEqual(await jobs.paid(), []);
     const moved = await jobs.atUrl(original);
     assert.equal(moved?.id, paid.id);
