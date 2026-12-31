@@ -25,7 +25,7 @@ export class PlainText {
     }
 }
 
-export interface Span {
+interface Span {
     start: number;
     end: number;
 }

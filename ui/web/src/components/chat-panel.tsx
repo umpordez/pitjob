@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { History, SquarePen, X } from 'lucide-react';
+import { History, SquarePen, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { ChatList } from '@/components/chat-list';
@@ -61,42 +61,48 @@ export function ChatPanel() {
                     {t(listing ? 'chat.history' : 'nav.ask')}
                 </h2>
                 {chatId && !listing && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        title={t('chat.new')}
-                        aria-label={t('chat.new')}
+                    <HeaderButton
+                        icon={SquarePen}
+                        label={t('chat.new')}
                         onClick={() => show(null)}
-                    >
-                        <SquarePen />
-                    </Button>
+                    />
                 )}
-                <Button
-                    aria-pressed={listing}
+                <HeaderButton
+                    icon={History}
+                    label={t('chat.history')}
+                    pressed={listing}
                     onClick={() => setListing(!listing)}
-                    variant={listing ? 'secondary' : 'ghost'}
-                    size="icon"
-                    className="h-8 w-8"
-                    title={t('chat.history')}
-                    aria-label={t('chat.history')}
-                >
-                    <History />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    title={t('chat.close')}
-                    aria-label={t('chat.close')}
+                />
+                <HeaderButton
+                    icon={X}
+                    label={t('chat.close')}
                     onClick={() => setOpen(false)}
-                >
-                    <X />
-                </Button>
+                />
             </header>
             {listing
                 ? <ChatList onPick={() => setListing(false)} />
                 : <ChatThread onFollow={() => isNarrow() && setOpen(false)} />}
         </aside>
+    );
+}
+
+function HeaderButton({ icon: Icon, label, pressed, onClick }: {
+    icon: LucideIcon;
+    label: string;
+    pressed?: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <Button
+            variant={pressed ? 'secondary' : 'ghost'}
+            size="icon"
+            className="h-8 w-8"
+            title={label}
+            aria-label={label}
+            aria-pressed={pressed}
+            onClick={onClick}
+        >
+            <Icon />
+        </Button>
     );
 }

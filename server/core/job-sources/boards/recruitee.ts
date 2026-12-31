@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
 import { writtenDay } from '#core/util.js';
-import { toDate, valid } from '../items.js';
+import {
+    joinPlaces, payAsWritten, toDate, uniqueBy, validIn
+} from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -35,37 +37,27 @@ export class RecruiteeBoard extends CompanyBoard {
     }
 
     parse(data: unknown, slug: string): FoundJob[] {
-        const { offers } = z.object({ offers: z.unknown() }).parse(data);
-        const countries = new Map<string, Set<string>>();
-        const jobs = valid(recruiteeJob, offers);
-        for (const { title, locations } of jobs) {
-            const known = countries.get(title) ?? new Set<string>();
-            locations?.forEach(one => one.country && known.add(one.country));
-            countries.set(title, known);
-        }
-        const titles = new Set<string>();
-        return jobs
-            .filter(({ title }) => !titles.has(title) && titles.add(title))
-            .map(found => ({
+        const jobs = validIn(recruiteeJob, data, 'offers');
+        return uniqueBy(jobs, ({ title }) => title).map(found => {
+            const sameTitle = jobs.filter(({ title }) => title === found.title);
+            return {
                 external_id: String(found.id),
                 url: found.careers_url,
                 title: found.title.trim(),
                 company: found.company_name?.trim() || slug,
-                location: [...new Set([
+                location: joinPlaces([
                     found.remote && 'Remote',
                     found.location?.replace(/^remote job$/i, ''),
-                    ...countries.get(found.title) ?? []
-                ])].filter(Boolean).join(', '),
-                salary: found.salary?.min || found.salary?.max
-                    ? [found.salary.currency, found.salary.min,
-                        found.salary.max && `- ${found.salary.max}`,
-                        found.salary.period].filter(Boolean).join(' ')
-                    : '',
+                    ...sameTitle.flatMap(({ locations }) => locations ?? [])
+                        .map(({ country }) => country)
+                ]),
+                salary: payAsWritten(found.salary ?? {}),
                 description: toText(
                     `${found.description ?? ''}\n${found.requirements ?? ''}`
-                ).slice(0, 12_000),
+                ),
                 posted_on: toDate(found.published_at),
                 apply_by: writtenDay(found.close_at)
-            }));
+            };
+        });
     }
 }

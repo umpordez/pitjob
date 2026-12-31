@@ -22,9 +22,7 @@ export const ARCHIVED: Stage = { status: 'archived', icon: Archive, tone: 'quiet
 export const STAGES: Stage[] = [...STEPS, REJECTED];
 
 export function likelyNext(status: Status): Stage[] {
-    const next = STEPS[STEPS.findIndex(step => step.status === status) + 1];
-    if (!next || !STEPS.some(step => step.status === status)) {
-        return [];
-    }
-    return [next, REJECTED];
+    const index = STEPS.findIndex(step => step.status === status);
+    const next = STEPS[index + 1];
+    return index >= 0 && next ? [next, REJECTED] : [];
 }

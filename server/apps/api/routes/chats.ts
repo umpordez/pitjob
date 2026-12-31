@@ -10,6 +10,7 @@ import { ChatModel } from '#core/models/chats.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
 import { SettingsModel } from '#core/models/settings.js';
+import { StatsModel } from '#core/models/stats.js';
 import { makeTools } from '#core/tools.js';
 import { errorText } from '#core/util.js';
 import { idOf } from '#apps/shared/http-app.js';
@@ -69,7 +70,7 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
             history: isAgain ? history.slice(0, -1) : history,
             text,
             job: job_id ? await jobs.get(job_id) : undefined,
-            counts: await jobs.counts()
+            counts: await new StatsModel(db).countByStatus()
         };
 
         answers.start(id, async (send, signal) => {

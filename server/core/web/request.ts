@@ -4,14 +4,15 @@ import type { RequestEvent } from '#shared/audit.js';
 import { track } from '../audit.js';
 
 const MAX_BYTES = 30_000_000;
+const TIMEOUT = 20_000;
 
-export interface Asked {
+interface Asked {
     source: string;
     event: RequestEvent;
     clean?: (text: string) => string;
 }
 
-export interface Answer {
+interface Answer {
     ok: boolean;
     status: number;
     headers: Headers;
@@ -24,6 +25,11 @@ const asking = new AsyncLocalStorage<Asked>();
 
 export const askingAs = <T>(asked: Asked, work: () => T): T =>
     asking.run(asked, work);
+
+export function withTimeout(signal?: AbortSignal): AbortSignal {
+    const timeout = AbortSignal.timeout(TIMEOUT);
+    return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
 
 const asHttpText = (start: string, headers: Headers, body: string): string => [
     start,

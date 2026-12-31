@@ -3,7 +3,9 @@ import { readBoard } from '#shared/boards.js';
 import { nameOfCode } from '#shared/parser/country.js';
 import { skillsNamed } from '#shared/parser/facts.js';
 import type { Profile } from '#shared/profile.js';
-import { range, valid, toDate, toSalary } from '../items.js';
+import {
+    joinParagraphs, joinPlaces, range, validIn, toDate, toSalary
+} from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -84,29 +86,30 @@ export class Freehire extends JobSite {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-        return valid(job, jobs).filter(found => !found.closed_at).map(found => {
+        const open = validIn(job, data, 'data')
+            .filter(found => !found.closed_at);
+        return open.map(found => {
             const more = found.enrichment;
             return {
                 external_id: found.public_slug,
                 url: found.apply_url,
                 title: found.title.trim(),
                 company: found.company?.trim() ?? '',
-                location: [...new Set([
+                location: joinPlaces([
                     'Remote', found.location,
                     ...(found.countries ?? []).map(nameOfCode),
                     ...found.countries?.length
                         ? []
                         : (found.regions ?? []).map(one => REGIONS[one])
-                ])].filter(Boolean).join(', '),
+                ]),
                 salary: toSalary(
                     more?.salary_min, more?.salary_max,
                     more?.salary_currency, more?.salary_period
                 ),
-                description: [
+                description: joinParagraphs([
                     more?.employment_type && `Employment: ${more.employment_type}`,
                     toText(found.description ?? '')
-                ].filter(Boolean).join('\n\n').slice(0, 12_000),
+                ]),
                 posted_on: toDate(found.posted_at),
                 board: boardOf(found),
                 via: found.source ?? ''

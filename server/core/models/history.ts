@@ -35,7 +35,7 @@ export class HistoryModel {
             .insert({ job_id, kind, detail: JSON.stringify(detail) });
     }
 
-    async changed(
+    async addChanges(
         before: Pick<Job, 'status' | 'favorite'>, after: Job
     ): Promise<void> {
         if (before.status !== after.status) {

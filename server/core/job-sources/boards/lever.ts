@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { payAsWritten, toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -38,7 +38,7 @@ export class LeverBoard extends CompanyBoard {
 
     parse(data: unknown, slug: string): FoundJob[] {
         return valid(leverJob, data).map(found => {
-            const { categories, salaryRange: pay } = found;
+            const { categories, salaryRange } = found;
             const places = categories.allLocations?.length
                 ? categories.allLocations
                 : [categories.location];
@@ -50,10 +50,9 @@ export class LeverBoard extends CompanyBoard {
                 location: [
                     ...places, found.workplaceType, categories.commitment
                 ].filter(Boolean).join(', '),
-                salary: pay?.min || pay?.max
-                    ? [pay.currency, pay.min, pay.max && `- ${pay.max}`,
-                        pay.interval].filter(Boolean).join(' ')
-                    : '',
+                salary: payAsWritten({
+                    ...salaryRange, period: salaryRange?.interval
+                }),
                 description: [
                     found.descriptionPlain,
                     ...found.lists.map(list =>

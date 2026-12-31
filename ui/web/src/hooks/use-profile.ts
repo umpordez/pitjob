@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
@@ -13,6 +14,25 @@ export function useProfile() {
         queryFn: async () =>
             (await fetchApi<{ profile: Profile }>('profile')).profile
     });
+}
+
+export function useProfileValues(profile: Profile) {
+    const [values, setValues] = useState<ProfileInput>(() => {
+        const {
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
+        } = profile;
+        return {
+            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
+            terms, cases
+        };
+    });
+    return {
+        values,
+        setValues,
+        change: (changes: Partial<ProfileInput>) =>
+            setValues(current => ({ ...current, ...changes }))
+    };
 }
 
 export function useSaveProfile() {

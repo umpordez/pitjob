@@ -4,13 +4,13 @@ import { invalidate } from '@/lib/query-client';
 import type { Hunt, HuntInput } from '@shared/hunts';
 
 const KEY = ['hunts'];
+const refresh = () => invalidate(KEY);
+
 interface HuntList {
     rows: Hunt[];
     running: boolean;
     up: boolean;
 }
-
-const refresh = () => invalidate(KEY);
 
 export function useHunts() {
     return useQuery({

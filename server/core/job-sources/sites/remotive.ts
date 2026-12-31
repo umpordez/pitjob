@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { valid, toDate } from '../items.js';
+import { validIn, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -25,8 +25,7 @@ export class Remotive extends JobSite {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-        return valid(job, jobs).map(found => ({
+        return validIn(job, data, 'jobs').map(found => ({
             external_id: String(found.id),
             url: found.url,
             title: found.title.trim(),

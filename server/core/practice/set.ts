@@ -3,10 +3,10 @@ import type { Answer } from '#shared/answers.js';
 import type { Job } from '#shared/jobs.js';
 import type { Locale } from '#shared/locales.js';
 import {
-    PHRASE_CHARS,
+    MAX_PHRASE_CHARS,
     practiceSet,
-    SAYK_FILE,
-    SET_WORDS,
+    SAYK_EXTENSION,
+    MAX_SET_WORDS,
     type PracticeSet,
     type PracticeSetInput,
     type SetPart
@@ -14,27 +14,25 @@ import {
 import type { Profile } from '#shared/profile.js';
 import type { Ai } from '../ai/index.js';
 import { HttpError } from '../errors.js';
-import {
-    cut, isSpeakable, kebab, keyPhrasesOf, together, words, wordsOf
-} from './pack.js';
 import { practiceSetPrompt, type practiceSetAnswer } from '../prompts/index.js';
-import { first } from '../util.js';
+import { dayOf, first, runTogether } from '../util.js';
+import {
+    cut, kebab, MAX_NOTE_CHARS, speakableQuestions, words, wordsOf
+} from './text.js';
 
-const MAX_ANSWER_CHARS = 1600;
-const MAX_NOTE_CHARS = 400;
 const SLOT = '{x}';
 const PARTS_PER_QUESTION: SetPart[][] = [
     ['questions'], ['words', 'phrases'], ['sprint', 'mistakes', 'sounds']
 ];
 
 export const setFile = ({ id }: PracticeSet): string =>
-    `sayk-${id}${SAYK_FILE}`;
+    `sayk-${id}${SAYK_EXTENSION}`;
 
 export function toSet(
     { title, about, ...made }: z.infer<typeof practiceSetAnswer>,
     { parts }: Pick<PracticeSetInput, 'parts'>, now = new Date()
 ): PracticeSet {
-    const only = <T>(part: PracticeSetInput['parts'][number], items: T[]) =>
+    const only = <T>(part: SetPart, items: T[]) =>
         parts.includes(part) ? items : [];
     const set = practiceSet.safeParse({
         kind: 'sayk',
@@ -42,24 +40,13 @@ export function toSet(
         id: kebab(title) || 'practice',
         title: cut(title, 100),
         about: cut(about, MAX_NOTE_CHARS),
-        made_on: now.toISOString().slice(0, 10),
-        questions: only('questions', made.questions).flatMap(asked => {
-            const { key_phrases, seconds, ...question } = asked;
-            const sample = cut(question.sample, MAX_ANSWER_CHARS);
-            const keyPhrases = keyPhrasesOf(key_phrases, sample);
-            return keyPhrases.length < 2 || !isSpeakable(sample)
-                || !question.text.trim()
-                ? []
-                : [{
-                    ...question, sample, keyPhrases,
-                    hint: cut(question.hint, MAX_NOTE_CHARS),
-                    seconds: Math.max(45, Math.min(180, Math.round(seconds)))
-                }];
-        }),
-        words: wordsOf(only('words', made.words), SET_WORDS),
+        made_on: dayOf(now),
+        questions: speakableQuestions(only('questions', made.questions)
+            .filter(question => question.text.trim())),
+        words: wordsOf(only('words', made.words), MAX_SET_WORDS),
         phrases: only('phrases', made.phrases)
             .filter(({ text }) =>
-                text.trim() && text.trim().length <= PHRASE_CHARS),
+                text.trim() && text.trim().length <= MAX_PHRASE_CHARS),
         sprint: only('sprint', made.sprint).flatMap(family => {
             const frames = family.frames
                 .filter(frame => frame.split(SLOT).length === 2);
@@ -101,24 +88,24 @@ export async function makeSet(
     const groups = PARTS_PER_QUESTION
         .map(group => group.filter(part => input.parts.includes(part)))
         .filter(group => group.length);
-    const made = await together(stop => groups.map(parts => ai.ask({
+    const made = await runTogether(signal => groups.map(parts => ai.ask({
         ...practiceSetPrompt(
             profile, answers, job, { ...input, parts }, locale
         ),
-        signal: stop
+        signal
     })), signal);
     const { title, about } = first(made, 'part');
-    const of = <P extends SetPart>(part: P) =>
+    const madeFor = <P extends SetPart>(part: P) =>
         made.flatMap((one, at) =>
             groups[at]?.includes(part) ? [one[part]] : []).flat();
     return toSet({
         title,
         about,
-        questions: of('questions'),
-        words: of('words'),
-        phrases: of('phrases'),
-        sprint: of('sprint'),
-        mistakes: of('mistakes'),
-        sounds: of('sounds')
+        questions: madeFor('questions'),
+        words: madeFor('words'),
+        phrases: madeFor('phrases'),
+        sprint: madeFor('sprint'),
+        mistakes: madeFor('mistakes'),
+        sounds: madeFor('sounds')
     }, input);
 }

@@ -70,6 +70,15 @@ const notFound = (area: Area): RequestHandler => req => {
     );
 };
 
+function reasonOf(err: unknown): string {
+    if (err instanceof ZodError) {
+        return prettifyError(err);
+    }
+    return err instanceof SyntaxError
+        ? 'the body is not JSON'
+        : (err as Error).message;
+}
+
 function handleError(area: Area): ErrorRequestHandler {
     return (err, req, res, _next) => {
         const { code, status, detail } = toHttpError(err);
@@ -77,12 +86,7 @@ function handleError(area: Area): ErrorRequestHandler {
         if (status === 500) {
             console.error(route, err);
         } else {
-            const reason = err instanceof ZodError
-                ? prettifyError(err)
-                : err instanceof SyntaxError
-                    ? 'the body is not JSON'
-                    : (err as Error).message;
-            console.warn(`${route}: ${reason}`);
+            console.warn(`${route}: ${reasonOf(err)}`);
         }
         res.status(status).json({ ok: false, code, detail });
     };

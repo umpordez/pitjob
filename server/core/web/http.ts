@@ -1,14 +1,12 @@
-import { request } from './request.js';
+import { request, withTimeout } from './request.js';
 
 const HEADERS = { 'User-Agent': 'pitjob/0.1', Accept: '*/*' };
-const TIMEOUT = 20_000;
 
 export async function getText(
     url: string, signal: AbortSignal
 ): Promise<string> {
     const { ok, status, body } = await request(url, {
-        headers: HEADERS,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)])
+        headers: HEADERS, signal: withTimeout(signal)
     });
     if (!ok) {
         throw new Error(`${new URL(url).host} answered ${status}`);

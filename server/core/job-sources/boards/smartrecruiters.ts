@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { joinParagraphs, toDate, validIn } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { BoardWithPages } from './base-board.js';
 
@@ -45,8 +45,7 @@ export class SmartRecruitersBoard extends BoardWithPages {
     }
 
     parse(data: unknown, slug: string): FoundJob[] {
-        const { content } = z.object({ content: z.unknown() }).parse(data);
-        return valid(smartJob, content).map(found => ({
+        return validIn(smartJob, data, 'content').map(found => ({
             external_id: found.id,
             url: `https://jobs.smartrecruiters.com/${slug}/${found.id}`,
             title: found.name.trim(),
@@ -70,12 +69,12 @@ export class SmartRecruitersBoard extends BoardWithPages {
         } = jobAd.sections;
         return {
             ...job,
-            description: [
+            description: joinParagraphs([
                 typeOfEmployment?.label
                     && `Employment: ${typeOfEmployment.label}`,
                 ...[jobDescription, qualifications, additionalInformation,
                     companyDescription].map(one => toText(one?.text ?? ''))
-            ].filter(Boolean).join('\n\n').slice(0, 12_000)
+            ])
         };
     }
 }

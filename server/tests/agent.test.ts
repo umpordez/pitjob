@@ -6,7 +6,8 @@ import type { Job } from '#shared/jobs.js';
 import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import { converse } from '#apps/api/agent/agent.js';
-import { isPrivate, namesThem, type Tool } from '#core/tools.js';
+import type { Tool } from '#core/tools.js';
+import { isPrivate, namesThem } from '#core/tools/search.js';
 
 const profile = {
     name: 'Ana Souza Lima', headline: '', location: 'Brazil', resume:

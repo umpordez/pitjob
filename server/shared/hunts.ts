@@ -1,6 +1,4 @@
-export const HUNT_STATUSES = ['running', 'done', 'failed', 'stopped'] as const;
-
-export type HuntStatus = typeof HUNT_STATUSES[number];
+export type HuntStatus = 'running' | 'done' | 'failed' | 'stopped';
 
 export interface HuntInput {
     sources: boolean;

@@ -26,7 +26,7 @@ export function ConnectForm({ provider, settings, use, onDone }: {
     provider: Keyed;
     settings: Settings;
     use: boolean;
-    onDone?: () => void;
+    onDone: () => void;
 }) {
     const { t } = useTranslation();
     const connect = useConnect();
@@ -91,7 +91,7 @@ export function ConnectForm({ provider, settings, use, onDone }: {
                     </a>
                 )}
             </div>
-            {connect.error && !connect.isPending ? (
+            {connect.error ? (
                 <div role="alert" className="space-y-1 text-sm">
                     <p className="break-words text-destructive">{connect.error.message}</p>
                     <button

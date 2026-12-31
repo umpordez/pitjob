@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
-import { queries } from '../fits.js';
+import { firstPlaceOf, queries } from '../fits.js';
 import { getJson } from '#core/web/http.js';
-import { pause, unique, valid, toDate } from '../items.js';
+import { joinParagraphs, pause, unique, valid, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob, Source } from '../types.js';
 
@@ -27,9 +27,6 @@ const page = z.object({
     jobs: z.unknown(), nextPageToken: z.string().nullish()
 });
 
-const country = (profile: Profile) =>
-    (profile.location.split(',')[0] ?? '').trim();
-
 export class Workable implements Source {
     readonly id = 'workable';
     readonly label = 'Workable (every company on it)';
@@ -39,12 +36,13 @@ export class Workable implements Source {
         profile: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
         const jobs: FoundJob[] = [];
+        const location = firstPlaceOf(profile);
         for (const query of queries(profile)) {
             let token = '';
             for (let at = 0; at < PAGES; at++) {
                 const search = new URLSearchParams({
                     query, workplace: 'remote',
-                    ...country(profile) && { location: country(profile) },
+                    ...location && { location },
                     ...token && { pageToken: token }
                 });
                 const data = await getJson(`${SEARCH}?${search}`, signal);
@@ -70,13 +68,13 @@ export class Workable implements Source {
                 ...(found.locations ?? []).filter(one => one !== 'TELECOMMUTE')
             ].filter(Boolean).join(', '),
             salary: '',
-            description: [
+            description: joinParagraphs([
                 found.employmentType && `Employment: ${found.employmentType}`,
                 ...[
                     found.description, found.requirementsSection,
                     found.benefitsSection
                 ].map(part => toText(part ?? ''))
-            ].filter(Boolean).join('\n\n').slice(0, 12_000),
+            ]),
             posted_on: toDate(found.created)
         }));
     }

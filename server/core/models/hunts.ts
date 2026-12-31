@@ -5,7 +5,7 @@ import type {
     HuntSource,
     HuntStatus
 } from '#shared/hunts.js';
-import { HttpError } from '../errors.js';
+import { orNotFound } from '../errors.js';
 import { first } from '../util.js';
 
 export class HuntModel {
@@ -22,16 +22,14 @@ export class HuntModel {
             .orderBy('utc_created_on', 'desc').limit(limit);
     }
 
-    async any(): Promise<boolean> {
+    async hasAny(): Promise<boolean> {
         return !!await this.db('hunts').first('id');
     }
 
     async get(id: string): Promise<Hunt> {
-        const hunt = await this.db<Hunt>('hunts').where({ id }).first();
-        if (!hunt) {
-            throw new HttpError('notFound', 404);
-        }
-        return hunt;
+        return orNotFound(
+            await this.db<Hunt>('hunts').where({ id }).first()
+        );
     }
 
     async create(web: boolean): Promise<Hunt> {
@@ -45,7 +43,7 @@ export class HuntModel {
             .where('utc_created_on', '>=', since).first('id');
     }
 
-    async say(
+    async addLine(
         id: string, level: HuntLine['level'], text: string
     ): Promise<void> {
         const line: HuntLine = {

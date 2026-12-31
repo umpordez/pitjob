@@ -20,7 +20,7 @@ export default function AnswersPage() {
     const [editing, setEditing] = useState<string | null>(null);
     const [question, setQuestion] = useState('');
 
-    function handleAdd(text = '') {
+    function startAnswer(text = '') {
         setQuestion(text);
         setEditing('new');
     }
@@ -29,7 +29,7 @@ export default function AnswersPage() {
         <div className="space-y-4">
             <PageHeader title={t('answers.title')}>
                 {!!answers?.length && <TrainButton about={t('answers.title')} />}
-                <Button size="sm" onClick={() => handleAdd()}>
+                <Button size="sm" onClick={() => startAnswer()}>
                     <Plus />
                     {t('answers.add')}
                 </Button>
@@ -55,7 +55,7 @@ export default function AnswersPage() {
                                 key={key}
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleAdd(t(`answers.common.${key}`))}
+                                onClick={() => startAnswer(t(`answers.common.${key}`))}
                             >
                                 {t(`answers.common.${key}`)}
                             </Button>
@@ -89,7 +89,7 @@ function AnswerRow({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
     const copy = useCopy();
     const remove = useDeleteAnswer();
 
-    async function handleDelete() {
+    async function deleteAnswer() {
         const ok = await confirm({
             title: t('answers.deleteTitle'),
             description: answer.question,
@@ -134,7 +134,7 @@ function AnswerRow({ answer, onEdit }: { answer: Answer; onEdit: () => void }) {
                     variant="ghost"
                     className="h-9 w-9 text-muted-foreground hover:text-destructive"
                     title={t('common.delete')}
-                    onClick={() => void handleDelete()}
+                    onClick={() => void deleteAnswer()}
                 >
                     <Trash2 />
                 </Button>
@@ -154,13 +154,13 @@ function AnswerForm({ answer, question = '', onClose }: {
         question: answer?.question ?? question, answer: answer?.answer ?? ''
     });
 
-    function handleSubmit(e: FormEvent) {
+    function saveAnswer(e: FormEvent) {
         e.preventDefault();
         save.mutate({ id: answer?.id, ...values }, { onSuccess: onClose });
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={saveAnswer} className="space-y-3">
             <Field
                 label={t('answers.question')}
                 value={values.question}

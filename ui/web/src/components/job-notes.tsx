@@ -3,7 +3,7 @@ import { Mail, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ChipInput } from '@/components/chips';
-import { Entry } from '@/components/history-entry';
+import { HistoryLine } from '@/components/history-entry';
 import { Section } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { Button } from '@/components/ui/button';
@@ -30,21 +30,22 @@ export function NotesTab({ job, history, onDeleted }: {
     const [replying, setReplying] = useState(false);
     const replies = history.filter(entry => entry.kind === 'replied');
 
-    async function handleDelete() {
+    async function deleteJob() {
         const ok = await confirm({
             title: t('jobs.deleteTitle'),
             description: t('jobs.deleteBody', { title: job.title }),
             confirmLabel: t('common.delete'),
             variant: 'destructive'
         });
-        if (ok) {
-            remove.mutate(job.id, {
-                onSuccess: () => {
-                    toast.success(t('jobs.deleted'));
-                    onDeleted();
-                }
-            });
+        if (!ok) {
+            return;
         }
+        remove.mutate(job.id, {
+            onSuccess: () => {
+                toast.success(t('jobs.deleted'));
+                onDeleted();
+            }
+        });
     }
 
     return (
@@ -76,26 +77,7 @@ export function NotesTab({ job, history, onDeleted }: {
                 )}
             >
                 <ul className="space-y-3 empty:hidden">
-                    {replies.map(({ id, detail, utc_created_on }) => (
-                        <li key={id}>
-                            <p className="text-sm text-muted-foreground">
-                                {`${detail.received_on
-                                    ? formatCalendarDate(detail.received_on)
-                                    : formatDate(utc_created_on)} · ${t(`reply.kinds.${detail.reply}`)}`}
-                            </p>
-                            <p>{detail.said}</p>
-                            {detail.message && (
-                                <details className="mt-1">
-                                    <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-                                        {t('reply.message')}
-                                    </summary>
-                                    <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-                                        {detail.message}
-                                    </p>
-                                </details>
-                            )}
-                        </li>
-                    ))}
+                    {replies.map(reply => <Reply key={reply.id} reply={reply} />)}
                 </ul>
                 <Dialog open={replying} onOpenChange={setReplying}>
                     {replying && <ReplyDialog job={job} onClose={() => setReplying(false)} />}
@@ -133,17 +115,44 @@ export function NotesTab({ job, history, onDeleted }: {
                                 <span className="w-36 shrink-0 text-sm tabular-nums text-muted-foreground">
                                     {formatDateTime(entry.utc_created_on)}
                                 </span>
-                                <Entry entry={entry} />
+                                <HistoryLine entry={entry} />
                             </li>
                         ))}
                     </ul>
                 </Section>
             )}
 
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void handleDelete()}>
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void deleteJob()}>
                 <Trash2 />
                 {t('jobs.deleteTitle')}
             </Button>
         </div>
+    );
+}
+
+type ReplyEntry = Extract<HistoryEntry, { kind: 'replied' }>;
+
+function Reply({ reply: { detail, utc_created_on } }: { reply: ReplyEntry }) {
+    const { t } = useTranslation();
+    const day = detail.received_on
+        ? formatCalendarDate(detail.received_on)
+        : formatDate(utc_created_on);
+    return (
+        <li>
+            <p className="text-sm text-muted-foreground">
+                {`${day} · ${t(`reply.kinds.${detail.reply}`)}`}
+            </p>
+            <p>{detail.said}</p>
+            {detail.message && (
+                <details className="mt-1">
+                    <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+                        {t('reply.message')}
+                    </summary>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                        {detail.message}
+                    </p>
+                </details>
+            )}
+        </li>
     );
 }

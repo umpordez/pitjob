@@ -36,7 +36,7 @@ export interface SettingsChanges extends Partial<SettingsInput> {
     search_key?: string;
 }
 
-export interface SourceInfo {
+interface SourceInfo {
     id: string;
     label: string;
     url: string;

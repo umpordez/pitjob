@@ -12,7 +12,8 @@ import { listen } from '../shared/http-app.js';
 import type { Share } from './door.js';
 import { McpHttpApp, ShareHttpApp } from './http.js';
 import { OnDemandJobhunter } from './on-demand-jobhunter.js';
-import { openTunnel, type OpenAiTunnel } from './openai-tunnel.js';
+import type { OpenAiTunnel } from './openai-api.js';
+import { openTunnel } from './openai-tunnel.js';
 import { PitjobMcp, type Mcp, type Resource } from './server.js';
 
 const RESOURCES = [
@@ -52,50 +53,56 @@ export function makeMcp(
 interface Start {
     db: Knex;
     url: string | undefined;
-    jobhunterPort: number;
     explain(err: unknown): string;
 }
 
 export const onlyReads = (tools: Tool[]): Tool[] =>
     tools.filter(({ changes, goesOut }) => !changes && !goesOut);
 
+const toolsFor = ({ db, url }: Start): Tool[] =>
+    makeTools(db, new OnDemandJobhunter(db, url));
+
+function mcpFor(start: Start, canWrite: boolean): Mcp {
+    const tools = toolsFor(start);
+    return makeMcp(canWrite ? tools : onlyReads(tools), start.explain);
+}
+
 export async function startShare(
-    { db, url, jobhunterPort, explain }: Start, port: number, share: Share
+    start: Start, port: number, share: Share
 ): Promise<number> {
-    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
+    const tools = toolsFor(start);
     const app = new ShareHttpApp({
-        reads: makeMcp(onlyReads(tools), explain),
-        all: makeMcp(tools, explain)
+        reads: makeMcp(onlyReads(tools), start.explain),
+        all: makeMcp(tools, start.explain)
     }, share);
     return listen(http.createServer(app.toExpress()), port);
 }
 
 export function startOpenAi(
-    { db, url, jobhunterPort, explain }: Start,
-    { write, ...to }: OpenAiTunnel & { write: boolean }, stop: AbortSignal
+    start: Start, { write, ...to }: OpenAiTunnel & { write: boolean },
+    stop: AbortSignal
 ): ReturnType<typeof openTunnel> {
-    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
-    const mcp = makeMcp(write ? tools : onlyReads(tools), explain);
-    return openTunnel(mcp, to, stop);
+    return openTunnel(mcpFor(start, write), to, stop);
 }
 
-export async function startMcp({
-    db, url, jobhunterPort, port, readOnly, explain
-}: Start & { port?: number; readOnly: boolean }): Promise<void> {
-    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
-    const mcp = makeMcp(readOnly ? onlyReads(tools) : tools, explain);
-    if (port === undefined) {
-        const serving = serveStdio(() => mcp.server(), {
-            onerror: err => console.error('[mcp]', err)
-        });
-        await finished(process.stdin, { writable: false }).catch(err =>
-            console.error('[mcp] the input broke', err));
-        await serving.close();
-        await mcp.settled();
-        return;
-    }
-    const app = new McpHttpApp(mcp, async () => ({
-        database: (await new SettingsModel(db).get()).id
+export async function startMcpHttp(
+    start: Start, canWrite: boolean, port: number
+): Promise<void> {
+    const app = new McpHttpApp(mcpFor(start, canWrite), async () => ({
+        database: (await new SettingsModel(start.db).get()).id
     }));
     await listen(http.createServer(app.toExpress()), port);
+}
+
+export async function runMcpStdio(
+    start: Start, canWrite: boolean
+): Promise<void> {
+    const mcp = mcpFor(start, canWrite);
+    const serving = serveStdio(() => mcp.server(), {
+        onerror: err => console.error('[mcp]', err)
+    });
+    await finished(process.stdin, { writable: false }).catch(err =>
+        console.error('[mcp] the input broke', err));
+    await serving.close();
+    await mcp.settled();
 }

@@ -148,7 +148,7 @@ function SiteSettings({ settings }: { settings: Settings }) {
     const { all_sources: sites, sources } = settings;
     const on = sources.length ? sources : sites.map(({ id }) => id);
 
-    function toggle(id: string) {
+    function toggleSite(id: string) {
         const next = on.includes(id)
             ? on.filter(other => other !== id)
             : [...on, id];
@@ -193,7 +193,7 @@ function SiteSettings({ settings }: { settings: Settings }) {
                             checked={!off}
                             disabled={last}
                             title={last ? t('settings.lastOne') : undefined}
-                            onChange={() => toggle(id)}
+                            onChange={() => toggleSite(id)}
                         />
                     );
                 }}

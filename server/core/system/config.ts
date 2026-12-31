@@ -14,7 +14,7 @@ const config = z.object({
     }).optional()
 });
 
-export type Config = z.infer<typeof config>;
+type Config = z.infer<typeof config>;
 
 export function fileFor(name: string): string {
     const home = process.env.XDG_CONFIG_HOME

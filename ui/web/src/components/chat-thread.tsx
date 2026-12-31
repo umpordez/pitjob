@@ -1,28 +1,16 @@
-import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react';
-import {
-    ArrowUp, Check, ChevronRight, Copy, PencilLine, RotateCcw, Sparkles, Square, TriangleAlert, X
-} from 'lucide-react';
-import type { TFunction } from 'i18next';
+import { useEffect, useRef, type Ref } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Markdown } from '@/components/markdown';
-import { Tag } from '@/components/page';
+import { Answer, Progress, ToSettings } from '@/components/chat-answer';
+import { Composer } from '@/components/chat-composer';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAssistant, type Doing, type Run } from '@/hooks/use-assistant';
+import { useAssistant } from '@/hooks/use-assistant';
 import { useChats, useMessages } from '@/hooks/use-chats';
-import { useCopy } from '@/hooks/use-copy';
 import { useJob } from '@/hooks/use-jobs';
-import { useSeconds } from '@/hooks/use-seconds';
 import { useOpenJob } from '@/hooks/use-open-job';
 import { useSettings } from '@/hooks/use-settings';
-import type { Messages } from '@/i18n';
-import { parseBlocks, plainText } from '@/lib/markdown';
-import { cn } from '@/lib/utils';
-import type { ChatMessage, ChatStep } from '@shared/chat';
-import type { ErrorCode } from '@shared/errors';
 import type { Job } from '@shared/jobs';
-import type { Settings } from '@shared/settings';
 
 const STARTERS = ['today', 'compare', 'pay', 'profile'] as const;
 const JOB_STARTERS = ['worth', 'write', 'interview', 'company'] as const;
@@ -31,14 +19,12 @@ const NEAR_END = 120;
 
 function useJobOnScreen(): Job | undefined {
     const { id } = useOpenJob();
-    const { leftOut } = useAssistant();
+    const { excludedJobId } = useAssistant();
     const { data } = useJob(id);
-    return id && id !== leftOut ? data?.job : undefined;
+    return id && id !== excludedJobId ? data?.job : undefined;
 }
 
-export function ChatThread({ onFollow }: {
-    onFollow: () => void;
-}) {
+export function ChatThread({ onFollow }: { onFollow: () => void }) {
     const { t } = useTranslation();
     const { chatId, run, send } = useAssistant();
     const { data: settings } = useSettings();
@@ -123,7 +109,7 @@ export function ChatThread({ onFollow }: {
 
 function Question({ text, ref }: {
     text: string;
-    ref?: React.Ref<HTMLDivElement>;
+    ref?: Ref<HTMLDivElement>;
 }) {
     const { t } = useTranslation();
     return (
@@ -132,136 +118,6 @@ function Question({ text, ref }: {
                 <span className="sr-only">{`${t('chat.you')}: `}</span>
                 {text}
             </p>
-        </div>
-    );
-}
-
-function Answer({ message, onFollow }: { message: ChatMessage; onFollow: () => void }) {
-    const { t } = useTranslation();
-    const copy = useCopy();
-    const hasText = parseBlocks(message.text).some(({ type }) => type === 'code');
-    const changed = message.steps.filter(step => step.ok && step.changed).length;
-    return (
-        <div className="space-y-2">
-            {message.steps.length > 0 ? (
-                <details className="group">
-                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-                        <By />
-                        <span className="inline-flex items-center gap-1">
-                            {t('chat.steps', { count: message.steps.length })}
-                            <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
-                        </span>
-                        {changed > 0 && (
-                            <Tag tone="action">
-                                <PencilLine className="h-3 w-3" />
-                                {t('chat.changed', { count: changed })}
-                            </Tag>
-                        )}
-                    </summary>
-                    <div className="mt-2 border-l-2 pl-3">
-                        <Steps steps={message.steps} />
-                    </div>
-                </details>
-            ) : <By />}
-            <Markdown text={message.text} onFollow={onFollow} />
-            {!hasText && (
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    className="-ml-2 h-7 px-2 text-muted-foreground"
-                    onClick={() => void copy(plainText(message.text))}
-                >
-                    <Copy />
-                    {t('jobs.copy')}
-                </Button>
-            )}
-        </div>
-    );
-}
-
-function By() {
-    const { t } = useTranslation();
-    return (
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <Sparkles className="h-4 w-4" />
-            {t('chat.assistant')}
-        </span>
-    );
-}
-
-function stepText(t: TFunction, { tool, detail, label }: ChatStep): string {
-    if (label) {
-        return label;
-    }
-    const text = t(`chat.did.${tool as keyof Messages['chat']['did']}`, { defaultValue: tool });
-    return detail ? `${text}: ${detail}` : text;
-}
-
-function doingText(t: TFunction, { tool, detail }: Doing): string {
-    const text = t(`chat.doing.${tool as keyof Messages['chat']['doing']}`, { defaultValue: '' });
-    return text
-        ? [text, detail].filter(Boolean).join(': ')
-        : stepText(t, { tool, detail, ok: true, changed: false });
-}
-
-function Steps({ steps }: { steps: ChatStep[] }) {
-    const { t } = useTranslation();
-    return (
-        <ul className="space-y-1 text-sm text-muted-foreground">
-            {steps.map((step, at) => {
-                const [Icon, color, hint] = !step.ok
-                    ? [TriangleAlert, 'text-maybe', t('chat.stepFailed')] as const
-                    : step.changed
-                        ? [PencilLine, 'text-primary', t('chat.stepChanged')] as const
-                        : [Check, 'text-muted-foreground', undefined] as const;
-                return (
-                    <li key={at} title={hint} className="flex items-start gap-2">
-                        <Icon aria-label={hint} className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', color)} />
-                        <span className={cn('min-w-0 break-words', step.changed && 'text-foreground')}>
-                            {stepText(t, step)}
-                        </span>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
-function Progress({ run }: { run: Run }) {
-    const { t } = useTranslation();
-    const seconds = useSeconds(run.state === 'working');
-    return (
-        <div className="space-y-2">
-            <By />
-            <Steps steps={run.steps} />
-            {run.state === 'working' && (
-                <p role="status" className="flex items-center gap-2 text-sm">
-                    <span className="mx-[3px] h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
-                    <span className="min-w-0 break-words">{run.doing ? doingText(t, run.doing) : t('chat.sending')}</span>
-                    <span aria-hidden className="shrink-0 tabular-nums text-muted-foreground">
-                        {t('chat.seconds', { seconds })}
-                    </span>
-                </p>
-            )}
-            {run.state === 'stopped' && (
-                <p className="text-sm text-muted-foreground">
-                    {t(run.steps.some(step => step.changed)
-                        ? 'chat.stoppedChanged'
-                        : 'chat.stopped')}
-                </p>
-            )}
-            {run.error && (
-                <div role="alert" className="space-y-2 border-l-2 border-blocker pl-3">
-                    <p>{t(`errors.${run.error.code as ErrorCode}`)}</p>
-                    {run.error.code === 'noAi'
-                        ? <ToSettings />
-                        : run.error.detail && (
-                            <p className="break-words text-sm text-muted-foreground">
-                                {run.error.detail}
-                            </p>
-                        )}
-                </div>
-            )}
         </div>
     );
 }
@@ -291,16 +147,6 @@ function Starters({ job, onPick }: { job?: Job; onPick: (text: string) => void }
     );
 }
 
-function ToSettings() {
-    const { t } = useTranslation();
-    const { setOpen } = useAssistant();
-    return (
-        <Button asChild size="sm" variant="outline">
-            <Link to="/settings" onClick={() => setOpen(false)}>{t('chat.toSettings')}</Link>
-        </Button>
-    );
-}
-
 function NoAi() {
     const { t } = useTranslation();
     return (
@@ -309,99 +155,5 @@ function NoAi() {
             <p className="text-muted-foreground">{t('chat.noAiBody')}</p>
             <ToSettings />
         </div>
-    );
-}
-
-function Composer({ job, settings }: { job?: Job; settings?: Settings }) {
-    const { t } = useTranslation();
-    const { run, draft, setDraft, leaveOut, send, stop } = useAssistant();
-    const working = run?.state === 'working';
-    const text = draft.trim();
-    const box = useRef<HTMLTextAreaElement>(null);
-
-    useEffect(() => {
-        if (working) {
-            box.current?.focus();
-        }
-    }, [working]);
-
-    function submit(e?: FormEvent) {
-        e?.preventDefault();
-        if (text && !working) {
-            void send(text, job?.id);
-        }
-    }
-
-    function handleKey(e: KeyboardEvent) {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            submit();
-        }
-    }
-
-    return (
-        <form onSubmit={submit} className="border-t px-4 py-3">
-            <div className="mx-auto max-w-2xl space-y-2">
-                {job && (
-                    <p className="flex">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-sm bg-primary/10 px-2 py-0.5 text-sm text-primary">
-                            <span className="truncate" title={job.title}>
-                                {t('chat.about', { title: job.title })}
-                            </span>
-                            <button
-                                type="button"
-                                aria-label={t('chat.leaveOut')}
-                                title={t('chat.leaveOut')}
-                                onClick={() => leaveOut(job.id)}
-                            >
-                                <X className="h-3 w-3" />
-                            </button>
-                        </span>
-                    </p>
-                )}
-                <div className="flex items-end gap-2">
-                    <textarea
-                        ref={box}
-                        autoFocus
-                        rows={1}
-                        value={draft}
-                        maxLength={20_000}
-                        onChange={e => setDraft(e.target.value)}
-                        onKeyDown={handleKey}
-                        placeholder={t('chat.placeholder')}
-                        aria-label={t('chat.placeholder')}
-                        className="field-sizing-content max-h-48 min-h-9 min-w-0 flex-1 resize-none rounded-md border bg-background px-3 py-2 placeholder:text-muted-foreground"
-                    />
-                    {working ? (
-                        <Button type="button" size="sm" variant="outline" onClick={stop}>
-                            <Square />
-                            {t('hunt.stop')}
-                        </Button>
-                    ) : (
-                        <Button
-                            type="submit"
-                            size="icon"
-                            className="shrink-0"
-                            disabled={!text}
-                            aria-label={t('chat.send')}
-                        >
-                            <ArrowUp />
-                        </Button>
-                    )}
-                </div>
-                {settings && (
-                    <p className="text-xs text-muted-foreground">
-                        {t('chat.by', {
-                            ai: [
-                                settings.provider === 'custom'
-                                    ? settings.custom_url
-                                    : t(`providers.${settings.provider}`),
-                                settings.model
-                            ].filter(Boolean).join(', ')
-                        })}
-                    </p>
-                )}
-            </div>
-        </form>
     );
 }

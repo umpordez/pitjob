@@ -87,7 +87,7 @@ const PAGES: Partial<Record<BoardKind, Page>> = {
     }
 };
 
-const NOT_THEIRS = [
+const NOT_COMPANY_SITES = [
     'facebook.com', 'twitter.com', 'x.com', 'instagram.com', 'youtube.com',
     'medium.com', 'notion.com', 'notion.site', 'notion.so', 'google.com',
     'crunchbase.com', 't.me', 'bit.ly', 'linktr.ee'
@@ -96,7 +96,7 @@ const NOT_THEIRS = [
 export function siteOf(url: string): string {
     const link = linkTo(url);
     return link?.kind === 'site' && link.host.includes('.')
-        && !isHostOf(link.host, NOT_THEIRS)
+        && !isHostOf(link.host, NOT_COMPANY_SITES)
         ? new URL(url).origin
         : '';
 }
@@ -113,12 +113,13 @@ export async function readCompany(
 ): Promise<Company | null> {
     const found = readBoard(board);
     const page = found && PAGES[found.kind];
-    return page
-        ? parseCompany(found.kind, await askingAs(
-            { source: found.id, event: 'CompanyBoardRequest' },
-            () => getText(page.url(encodeURIComponent(found.slug)), signal)
-        ))
-        : null;
+    if (!page) {
+        return null;
+    }
+    return parseCompany(found.kind, await askingAs(
+        { source: found.id, event: 'CompanyBoardRequest' },
+        () => getText(page.url(encodeURIComponent(found.slug)), signal)
+    ));
 }
 
 const ENDINGS = [
@@ -160,10 +161,10 @@ const employer = z.object({
 export function employerIn(html: string, page: string): Company {
     const { data } = employer.safeParse(markedPosting(html));
     const { name, sameAs, url } = data?.hiringOrganization ?? {};
-    const here = linkTo(page)?.host;
+    const pageHost = linkTo(page)?.host;
     return {
         name: decodeEntities(name ?? '').trim(),
         site: [sameAs, url].flat().map(link => siteOf(link ?? ''))
-            .find(site => site && linkTo(site)?.host !== here) ?? ''
+            .find(site => site && linkTo(site)?.host !== pageHost) ?? ''
     };
 }

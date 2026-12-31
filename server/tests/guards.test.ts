@@ -11,7 +11,7 @@ import {
 import { inhireJob, saysMissing } from '#core/web/inhire.js';
 import { isPaid } from '#shared/parser/links.js';
 import { ledBack } from '#core/web/page.js';
-import { sameTitle } from '#core/job-sources/boards/find.js';
+import { findByTitle } from '#core/job-sources/boards/find.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
@@ -147,7 +147,7 @@ test('the same title on a board: whole first, never a guess of two', () => {
             external_id: title, url: title, title, company: '', location: '',
             salary: '', description: '', posted_on: null
         }));
-    const find = (title: string) => sameTitle(jobs, title)?.title;
+    const find = (title: string) => findByTitle(jobs, title)?.title;
     assert.equal(find('Developer (Vue)'), 'Developer (Vue)');
     assert.equal(find('Developer'), undefined);
     assert.equal(find('Tech Lead'), 'Tech Lead (Go)');

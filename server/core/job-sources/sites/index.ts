@@ -4,7 +4,7 @@ import { FourDayWeek } from './fourdayweek.js';
 import { Freehire } from './freehire.js';
 import { GetOnBoard } from './getonbrd.js';
 import { GitHub } from './github.js';
-import { HackerNews, YCombinator } from './hackernews.js';
+import { HackerNews } from './hackernews.js';
 import { Himalayas } from './himalayas.js';
 import { JobData } from './jobdata.js';
 import { Jobicy } from './jobicy.js';
@@ -17,6 +17,7 @@ import { Remotive } from './remotive.js';
 import { Feed, NorteRemoto, WeWorkRemotely } from './rss.js';
 import { Workable } from './workable.js';
 import { WorkingNomads } from './workingnomads.js';
+import { YCombinator } from './ycombinator.js';
 
 export const SOURCES: Source[] = [
     new Himalayas(),

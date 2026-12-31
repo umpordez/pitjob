@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Knex } from 'knex';
-import type { Hunt } from '#shared/hunts.js';
+import type { Hunt, HuntLine } from '#shared/hunts.js';
 import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
 import type { Status } from './status.js';
@@ -28,44 +28,81 @@ export function progress(hunt: Hunt, doing: string, now = Date.now()): string {
     return `${doing}  (${totals})`;
 }
 
-export async function follow(
-    db: Knex, jobhunter: Jobhunter, id: string
-): Promise<Hunt> {
-    const hunts = new HuntModel(db);
-    const spinner = spin('Starting');
-    let doing = 'Starting';
-    try {
-        for (let shown = 0; ;) {
-            const hunt = await hunts.get(id);
-            for (const { level, text } of hunt.log.slice(shown)) {
-                if (level === 'error') {
-                    spinner.keep(`  ${mark('warn')} ${text}`);
-                } else if (canDraw() && isPassing(text)) {
-                    doing = text;
-                } else {
-                    spinner.keep(`  ${text}`);
-                    doing = text;
-                }
+export class HuntView {
+    private readonly hunts: HuntModel;
+    private readonly spinner = spin('Starting');
+    private doing = 'Starting';
+    private shownLines = 0;
+
+    constructor(
+        db: Knex,
+        private readonly jobhunter: Jobhunter,
+        private readonly id: string
+    ) {
+        this.hunts = new HuntModel(db);
+    }
+
+    async follow(): Promise<Hunt> {
+        try {
+            let hunt = await this.show();
+            while (hunt.status === 'running') {
+                await this.checkJobhunter();
+                await wait(1000);
+                hunt = await this.show();
             }
-            shown = hunt.log.length;
-            spinner.say(progress(hunt, doing));
-            if (hunt.status !== 'running') {
-                return hunt;
-            }
-            if (!await jobhunter.isUp()) {
-                throw new Error('The jobhunter stopped in the middle. What '
-                    + 'happened is where it runs, or in '
-                    + '~/.config/pitjob/jobhunter.log');
-            }
-            await wait(1000);
+            return hunt;
+        } finally {
+            this.spinner.stop();
         }
-    } finally {
-        spinner.stop();
+    }
+
+    private async show(): Promise<Hunt> {
+        const hunt = await this.hunts.get(this.id);
+        hunt.log.slice(this.shownLines).forEach(line => this.showLine(line));
+        this.shownLines = hunt.log.length;
+        this.spinner.say(progress(hunt, this.doing));
+        return hunt;
+    }
+
+    private showLine({ level, text }: HuntLine): void {
+        if (level === 'error') {
+            this.spinner.keep(`  ${mark('warn')} ${text}`);
+            return;
+        }
+        this.doing = text;
+        if (!canDraw() || !isPassing(text)) {
+            this.spinner.keep(`  ${text}`);
+        }
+    }
+
+    private async checkJobhunter(): Promise<void> {
+        if (!await this.jobhunter.isUp()) {
+            throw new Error('The jobhunter stopped in the middle. What '
+                + 'happened is where it runs, or in '
+                + '~/.config/pitjob/jobhunter.log');
+        }
     }
 }
 
+function titleOf({ status, error }: Hunt, time: string): string {
+    if (status === 'done') {
+        return `  ${mark('ok')} ${bold(`Done in ${time}.`)}`;
+    }
+    return status === 'stopped'
+        ? `  ${mark('warn')} ${bold(`Stopped after ${time}.`)}`
+        : `  ${mark('fail')} ${bold(`Failed after ${time}:`)} ${error}`;
+}
+
+function nextStep({ status }: Hunt, inbox: string): string {
+    if (status === 'failed') {
+        return '  What was found is kept. To try again: pitjob hunt';
+    }
+    return inbox
+        ? '  To read them: pitjob'
+        : '  Nothing waiting. A deep search looks further: pitjob hunt --web';
+}
+
 export function summaryLines(hunt: Hunt, status: Status): string[] {
-    const time = took(elapsed(hunt));
     const failed = hunt.sources.filter(({ error }) => error);
     const sites = hunt.sources.filter(({ id }) => id !== 'web').length;
     const names = failed.slice(0, 3).map(({ id }) => id).join(', ')
@@ -78,12 +115,7 @@ export function summaryLines(hunt: Hunt, status: Status): string[] {
 
     return [
         '',
-        hunt.status === 'done'
-            ? `  ${mark('ok')} ${bold(`Done in ${time}.`)}`
-            : hunt.status === 'stopped'
-                ? `  ${mark('warn')} ${bold(`Stopped after ${time}.`)}`
-                : `  ${mark('fail')} ${bold(`Failed after ${time}:`)} `
-                    + hunt.error,
+        titleOf(hunt, took(elapsed(hunt))),
         `    Read ${count(hunt.found, 'job')} on ${count(sites, 'site')}: `
             + `${hunt.created} new, ${hunt.scored} scored.`,
         ...failed.length ? [
@@ -92,11 +124,6 @@ export function summaryLines(hunt: Hunt, status: Status): string[] {
         ] : [],
         ...inbox ? [`    In the inbox: ${inbox}.`] : [],
         '',
-        dim(hunt.status === 'failed'
-            ? '  What was found is kept. To try again: pitjob hunt'
-            : inbox
-                ? '  To read them: pitjob'
-                : '  Nothing waiting. A deep search looks further: '
-                    + 'pitjob hunt --web')
+        dim(nextStep(hunt, inbox))
     ];
 }

@@ -31,6 +31,9 @@ export function livesInBrazil(profile: Pick<Profile, 'location'>): boolean {
     return BRAZIL.areIn(new PlainText(profile.location));
 }
 
+export const firstPlaceOf = ({ location }: Pick<Profile, 'location'>): string =>
+    (location.split(',')[0] ?? '').trim();
+
 const TITLE_POINTS = 3;
 const SKILL_IN_TITLE_POINTS = 2;
 const MIN_RELEVANCE = 2;

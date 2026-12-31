@@ -12,8 +12,9 @@ import { z } from 'zod';
 import { Access, forgetAll } from '#apps/mcp/access.js';
 import { makeMcp, onlyReads } from '#apps/mcp/app.js';
 import { ShareHttpApp } from '#apps/mcp/http.js';
+import { TunnelRefused } from '#apps/mcp/openai-api.js';
 import {
-    limitOf, openTunnel, tunnelIn, TunnelRefused
+    limitOf, openTunnel, tunnelIn
 } from '#apps/mcp/openai-tunnel.js';
 import {
     addressIn, relayArgs, RELAYS, serverArgs

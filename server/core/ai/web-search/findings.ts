@@ -2,7 +2,7 @@ import { sealed } from '#core/prompts/index.js';
 import type { readLinks } from '#core/web/page.js';
 import type { Hit } from './base-search-api.js';
 
-type Page = Awaited<ReturnType<typeof readLinks>>;
+type Page = NonNullable<Awaited<ReturnType<typeof readLinks>>>;
 
 interface Finding {
     turn: number;
@@ -17,6 +17,11 @@ const addressesIn = (text: string): string[] =>
 
 const lineOf = ({ title, url, text, date }: Hit): string =>
     `- ${title}${date && ` (${date})`}\n  ${url}\n  ${text}`;
+
+function textOf({ text, links }: Page): string {
+    const lines = links.map(link => `- ${link.text}: ${link.url}`);
+    return `${text}\n\nLinks on it:\n${lines.join('\n')}`;
+}
 
 const shortened = (text: string): string => text.length > MAX_OLD_CHARS
     ? `${text.slice(0, MAX_OLD_CHARS)}\n[cut]`
@@ -48,12 +53,9 @@ export class Findings {
         this.addSearch(turn, query, 'Failed.');
     }
 
-    addPage(turn: number, url: string, page: Page): void {
+    addPage(turn: number, url: string, page: Page | null): void {
         page?.links.forEach(link => this.knownUrls.add(link.url));
-        const links = page?.links.map(link => `- ${link.text}: ${link.url}`);
-        const text = page && links
-            ? sealed(`${page.text}\n\nLinks on it:\n${links.join('\n')}`)
-            : 'Could not be read.';
+        const text = page ? sealed(textOf(page)) : 'Could not be read.';
         this.entries.push({
             turn, text: `<page url="${sealed(url)}">\n${text}\n</page>`
         });

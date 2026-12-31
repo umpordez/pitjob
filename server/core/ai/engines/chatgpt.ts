@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { askForJson, readJson, type Question } from '../types.js';
-import { ChatEngine } from './base-chat-engine.js';
+import { ChatEngine, outputPart, textOf } from './base-chat-engine.js';
 import { tokenCount } from './base-engine.js';
 
 const MAX_SEARCHES = 50;
@@ -13,10 +13,7 @@ const searched = z.object({
     id: z.string(),
     status: z.string(),
     error: z.object({ message: z.string() }).nullish(),
-    output: z.array(z.object({
-        type: z.string(),
-        content: z.array(z.object({ text: z.string().nullish() })).nullish()
-    })).default([]),
+    output: z.array(outputPart).default([]),
     usage: z.object({
         input_tokens: tokenCount, output_tokens: tokenCount
     }).nullish().catch(null)
@@ -39,9 +36,7 @@ export class ChatGpt extends ChatEngine {
         return this.logged(question, async () => {
             const { model, usage, status, error, output } =
                 await this.searchInBackground(question);
-            const text = output.filter(({ type }) => type === 'message')
-                .flatMap(({ content }) => content ?? [])
-                .map(one => one.text ?? '').join('');
+            const text = textOf(output, 'message');
             return {
                 model,
                 said: text,

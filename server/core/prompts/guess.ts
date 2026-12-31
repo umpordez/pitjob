@@ -17,6 +17,7 @@ const guessAnswer = z.object({
     })),
     answers: z.array(z.object({ question: z.string(), answer: z.string() }))
 });
+
 export function guessPrompt(resume: string): Asks<typeof guessAnswer> {
     return {
         event: 'ProfileGuess',

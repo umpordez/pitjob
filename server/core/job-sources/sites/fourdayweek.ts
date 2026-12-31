@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { countryName } from '#shared/parser/country.js';
-import { range, valid, toDate, toSalary } from '../items.js';
+import { joinPlaces, range, validIn, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -57,19 +57,18 @@ export class FourDayWeek extends JobSite {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-        return valid(job, jobs).map(found => ({
+        return validIn(job, data, 'data').map(found => ({
             external_id: found.id,
             url: found.url,
             title: found.title.trim(),
             company: found.company?.name?.trim() ?? '',
             company_site: found.company?.website ?? '',
-            location: [...new Set([
+            location: joinPlaces([
                 'Remote',
                 ...(found.locations ?? [])
                     .filter(place => place.work_arrangement === 'remote')
                     .map(place => place.country)
-            ])].filter(Boolean).join(', '),
+            ]),
 
             salary: toSalary(
                 inUnits(found.salary_min), inUnits(found.salary_max),

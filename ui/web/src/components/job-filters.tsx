@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -44,23 +44,28 @@ const GROUPS: FacetList[] = [
     { key: 'tag', facets: 'tags' }
 ];
 
-const TEXTS = [FIRST_GROUP, ...GROUPS].map(({ key }) => key as string).concat('posting');
+const TEXT_PARAMS = [FIRST_GROUP, ...GROUPS].map(({ key }) => key as string).concat('posting');
 
-export function pickedIn(params: URLSearchParams): Picked {
+export function readPicked(params: URLSearchParams): Picked {
     return {
-        ...Object.fromEntries([...params].filter(([name]) => TEXTS.includes(name))),
+        ...Object.fromEntries([...params].filter(([name]) => TEXT_PARAMS.includes(name))),
         minScore: Number(params.get('minScore')) || undefined,
         favorite: params.has('starred') || undefined
     };
 }
 
 export function urlOf({ favorite, ...picked }: Picked): UrlChanges {
-    const none = Object.fromEntries(TEXTS.map(name => [name, undefined]));
+    const none = Object.fromEntries(TEXT_PARAMS.map(name => [name, undefined]));
     return { ...none, minScore: undefined, ...picked, starred: favorite && 1 };
 }
 
 const MIN_SCORES = [78, 55];
-const SHOWN = 14;
+const MAX_FACETS = 14;
+
+function putFirst(facets: Facet[], isMine: (value: string) => boolean): Facet[] {
+    return [...facets].sort((a, b) =>
+        Number(isMine(b.value)) - Number(isMine(a.value)));
+}
 
 function useLabel() {
     const { t } = useTranslation();
@@ -111,37 +116,45 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
         if (!open) {
             return;
         }
-        const close = (e: MouseEvent | KeyboardEvent) => {
-            if (e instanceof KeyboardEvent
-                ? e.key === 'Escape'
-                : !box.current?.contains(e.target as Node)) {
+        const closeOutside = (e: MouseEvent) => {
+            if (!box.current?.contains(e.target as Node)) {
                 setOpen(false);
             }
         };
-        window.addEventListener('mousedown', close);
-        window.addEventListener('keydown', close);
+        const closeOnEscape = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setOpen(false);
+            }
+        };
+        window.addEventListener('mousedown', closeOutside);
+        window.addEventListener('keydown', closeOnEscape);
         return () => {
-            window.removeEventListener('mousedown', close);
-            window.removeEventListener('keydown', close);
+            window.removeEventListener('mousedown', closeOutside);
+            window.removeEventListener('keydown', closeOnEscape);
         };
     }, [open]);
 
     const toggle = (key: keyof Picked, value: string | number | boolean) =>
         onChange({ ...picked, [key]: picked[key] === value ? undefined : value });
 
+    function sortFacets(key: Group, found: Facet[]): Facet[] {
+        switch (key) {
+            case 'heat':
+                return HEATS.flatMap(heat => found.filter(({ value }) => value === heat));
+            case 'skill':
+                return putFirst(found, skill => mine.has(skill.toLowerCase()));
+            case 'area':
+                return putFirst(found, area => myAreas.has(area));
+            default:
+                return found;
+        }
+    }
+
     const renderGroup = ({ key, facets }: FacetList) => {
-        const found = (page?.[facets] ?? []) as Facet[];
-        const has = ({ value }: Facet) => Number(key === 'skill'
-            ? mine.has(value.toLowerCase())
-            : myAreas.has(value));
-        const list = key === 'heat'
-            ? HEATS.flatMap(heat => found.filter(({ value }) => value === heat))
-            : key === 'skill' || key === 'area'
-                ? [...found].sort((a, b) => has(b) - has(a))
-                : found;
+        const list = sortFacets(key, (page?.[facets] ?? []) as Facet[]);
         return list.length > 0 && (
             <FacetGroup key={key} title={t(`filters.groups.${key}`)}>
-                {list.slice(0, SHOWN).map(({ value, count: n }) => (
+                {list.slice(0, MAX_FACETS).map(({ value, count: n }) => (
                     <Toggle
                         key={value}
                         on={picked[key] === value}
@@ -214,7 +227,7 @@ export function FilterMenu({ page, picked, mine, myAreas, onChange }: {
     );
 }
 
-function FacetGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FacetGroup({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="mb-5 break-inside-avoid">
             <h3 className="pb-1.5 text-sm font-semibold">{title}</h3>
@@ -227,7 +240,7 @@ function Toggle({ on, count, onClick, children }: {
     on: boolean;
     count?: number;
     onClick: () => void;
-    children: React.ReactNode;
+    children: ReactNode;
 }) {
     return (
         <button

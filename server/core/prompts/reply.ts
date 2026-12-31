@@ -17,6 +17,7 @@ const replyAnswer = z.object({
     received_on: z.string(),
     draft: z.string()
 });
+
 export function replyPrompt(
     profile: Profile, text: string, locale: Locale
 ): Asks<typeof replyAnswer> {

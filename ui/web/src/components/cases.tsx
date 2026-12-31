@@ -17,7 +17,7 @@ export function Cases({ value, onChange }: {
     const { t } = useTranslation();
     const listId = useId();
     const [open, setOpen] = useState<number | null>(null);
-    const edit = (at: number, changes: Partial<Case>) =>
+    const updateCase = (at: number, changes: Partial<Case>) =>
         onChange(value.map((one, index) => index === at ? { ...one, ...changes } : one));
 
     const groups = new Map<string, number[]>();
@@ -26,12 +26,12 @@ export function Cases({ value, onChange }: {
         groups.set(area, [...groups.get(area) ?? [], at]);
     });
 
-    function handleAdd() {
+    function addCase() {
         onChange([...value, { area: '', title: '', text: '' }]);
         setOpen(value.length);
     }
 
-    function handleRemove(at: number) {
+    function removeCase(at: number) {
         onChange(value.filter((_, index) => index !== at));
         setOpen(null);
     }
@@ -41,7 +41,7 @@ export function Cases({ value, onChange }: {
             title={t('profile.cases')}
             subtitle={t('profile.casesHint')}
             action={(
-                <Button type="button" size="sm" variant="outline" onClick={handleAdd}>
+                <Button type="button" size="sm" variant="outline" onClick={addCase}>
                     <Plus />
                     {t('profile.caseAdd')}
                 </Button>
@@ -70,8 +70,8 @@ export function Cases({ value, onChange }: {
                                     open={open === at}
                                     listId={listId}
                                     onToggle={() => setOpen(open === at ? null : at)}
-                                    onChange={changes => edit(at, changes)}
-                                    onRemove={() => handleRemove(at)}
+                                    onChange={changes => updateCase(at, changes)}
+                                    onRemove={() => removeCase(at)}
                                 />
                             );
                         })}

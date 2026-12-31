@@ -18,21 +18,39 @@ function readText(name: string): string {
         .replace(PART, (_tag, part: string) => readText(part));
 }
 
-export function fillText(text: string, values: Values, name = 'text'): string {
-    const valueOf = (key: string): string | number | boolean => {
-        const value = values[key];
+class Blanks {
+    constructor(
+        private readonly values: Values, private readonly name: string
+    ) {}
+
+    fill(text: string): string {
+        return this.chooseSections(text)
+            .replace(BLANK, (_tag, key: string) => String(this.read(key)));
+    }
+
+    private chooseSections(text: string): string {
+        return text.replace(
+            SECTION, (_tag, sign: string, key: string, inside: string) =>
+                !!this.read(key) === (sign === '#')
+                    ? this.chooseSections(inside)
+                    : ''
+        );
+    }
+
+    private read(key: string): string | number | boolean {
+        const value = this.values[key];
         if (value === undefined) {
-            throw new Error(`The prompt ${name} has no value for {{${key}}}`);
+            throw new Error(
+                `The prompt ${this.name} has no value for {{${key}}}`
+            );
         }
         return value;
-    };
-    const choose = (part: string): string => part.replace(
-        SECTION, (_tag, sign: string, key: string, inside: string) =>
-            !!valueOf(key) === (sign === '#') ? choose(inside) : ''
-    );
-    return choose(text)
-        .replace(BLANK, (_tag, key: string) => String(valueOf(key)));
+    }
 }
+
+export const fillText = (
+    text: string, values: Values, name = 'text'
+): string => new Blanks(values, name).fill(text);
 
 export function fill(name: string, values: Values = {}): string {
     return fillText(readText(name), values, name);

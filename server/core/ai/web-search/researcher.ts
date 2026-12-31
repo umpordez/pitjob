@@ -86,12 +86,12 @@ export class Researcher<T> {
     ): Promise<void> {
         this.searchesLeft -= queries.length;
         this.pagesLeft -= urls.length;
-        const alone = this.findings.isEmpty ? 1 : 0;
-        for (const query of queries.slice(0, alone)) {
+        const firstAlone = this.findings.isEmpty ? 1 : 0;
+        for (const query of queries.slice(0, firstAlone)) {
             await this.search(turn, query);
         }
         await Promise.all([
-            ...queries.slice(alone).map(query => this.search(turn, query)),
+            ...queries.slice(firstAlone).map(query => this.search(turn, query)),
             ...urls.map(url => this.open(turn, url))
         ]);
     }

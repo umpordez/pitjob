@@ -11,8 +11,7 @@ import type { Job } from '#shared/jobs.js';
 import { aiFor } from '../ai/index.js';
 import { HttpError } from '../errors.js';
 import { askedAngles } from '../guard.js';
-import { CompanyModel } from '../models/companies.js';
-import { JobModel, type Siteless } from '../models/jobs.js';
+import { CompanyModel, type Siteless } from '../models/companies.js';
 import { ProfileModel } from '../models/profile.js';
 import { SettingsModel } from '../models/settings.js';
 import { readHtml } from '../web/page.js';
@@ -32,19 +31,19 @@ function keyOf(job: Named): string {
     return linkTo(site)?.host ?? plainName(name);
 }
 
+const originOf = (url: string): string => url && new URL(url).origin;
+
 export class Companies {
-    private readonly jobs: JobModel;
     private readonly companies: CompanyModel;
 
     constructor(private readonly db: Knex) {
-        this.jobs = new JobModel(db);
         this.companies = new CompanyModel(db);
     }
 
-    private async of(
+    private async findByBoard(
         board: string, signal?: AbortSignal
     ): Promise<Company | null> {
-        const known = await this.companies.ofBoard(board);
+        const known = await this.companies.findByBoard(board);
         if (known) {
             return known;
         }
@@ -63,43 +62,45 @@ export class Companies {
         }
     }
 
-    async sign(
+    async addCompany(
         source: string, found: FoundJob[], signal: AbortSignal
     ): Promise<FoundJob[]> {
         const { slug } = readBoard(source) ?? {};
-        const company = slug && found.length
-            ? await this.of(source, signal)
-            : null;
-        return company
-            ? found.map(job => ({
-                ...job,
-                company: job.company === slug && company.name
-                    ? company.name
-                    : job.company,
-                company_site: company.site
-            }))
-            : found;
+        if (!slug || !found.length) {
+            return found;
+        }
+        const company = await this.findByBoard(source, signal);
+        if (!company) {
+            return found;
+        }
+        return found.map(job => ({
+            ...job,
+            company: (job.company === slug && company.name)
+                || job.company,
+            company_site: company.site
+        }));
     }
 
-    async find(signal?: AbortSignal, id?: string): Promise<void> {
-        const jobs = await this.jobs.withoutSite(MAX_JOBS, id);
-        const sites = await this.jobs.sites();
+    async fillCompanies(signal?: AbortSignal, id?: string): Promise<void> {
+        const jobs = await this.companies.findJobsWithoutSite(MAX_JOBS, id);
+        const sites = await this.companies.listSites();
         await inParallel(jobs, SITES_AT_ONCE, async job => {
             signal?.throwIfAborted();
-            const { name, site } = await this.behind(job, sites, signal);
+            const { name, site } =
+                await this.findEmployer(job, sites, signal);
             if (site) {
                 sites.set(plainName(name), site);
             }
-            await this.jobs.saveCompany(job.id, name, site);
+            await this.companies.saveJobCompany(job.id, name, site);
         });
     }
 
-    private async behind(
+    private async findEmployer(
         job: Siteless, sites: Map<string, string>, signal?: AbortSignal
     ): Promise<Company> {
         const linked = [job.source, job.board].map(readBoard)
             .find(one => !!one) ?? boardOfLink(job.url);
-        const board = linked && await this.of(linked.id, signal);
+        const board = linked && await this.findByBoard(linked.id, signal);
         const name = board?.name
             && (!job.company || job.company === linked?.slug)
             ? board.name
@@ -118,12 +119,12 @@ export class Companies {
 
     async about(job: Named): Promise<About | null> {
         const key = keyOf(job);
-        return key ? this.companies.about(key) : null;
+        return key ? this.companies.getAbout(key) : null;
     }
 
-    async unknown(limit: number): Promise<Job[]> {
-        const jobs = await this.jobs.toApplyTo();
-        const seen = new Set(await this.companies.keys());
+    async findUnresearched(limit: number): Promise<Job[]> {
+        const jobs = await this.companies.findJobsToApplyTo();
+        const seen = new Set(await this.companies.listKeys());
         return jobs.filter(job => {
             if (job.hirer === 'agency') {
                 return !job.utc_researched_on;
@@ -142,30 +143,27 @@ export class Companies {
             throw new HttpError('noAi', 409, `${ai.name} has no web search`);
         }
         const profile = await new ProfileModel(this.db).get();
-        const {
-            hirer, client: name, client_how, client_why, ...answer
-        } = await ai.ask({
-            ...aboutPrompt(job, profile.location, settings.locale),
-            signal
-        });
+        const { hirer, client: name, client_how, client_why, ...answer } =
+            await ai.ask({
+                ...aboutPrompt(job, profile.location, settings.locale),
+                signal
+            });
         const about: About = {
             ...answer,
             site: isWebUrl(answer.site) ? answer.site : '',
             links: answer.links.filter(isWebUrl).slice(0, 5)
         };
-        const client: Client | null = hirer === 'agency' && name.trim()
-            && client_how !== 'unknown'
-            ? {
-                name: name.trim(),
-                site: about.site && new URL(about.site).origin,
-                how: client_how,
-                why: client_how === 'found' ? client_why : ''
-            }
-            : null;
-
+        const isKnown = hirer === 'agency' && name.trim()
+            && client_how !== 'unknown';
+        const client: Client | null = isKnown ? {
+            name: name.trim(),
+            site: originOf(about.site),
+            how: client_how,
+            why: client_how === 'found' ? client_why : ''
+        } : null;
         const company_site = client
             ? job.company_site
-            : await this.correct(job, about.site);
+            : await this.correctSite(job, about.site);
         const read = { ...job, hirer, client, company_site };
         const key = keyOf(read);
         if (key) {
@@ -178,15 +176,15 @@ export class Companies {
                 signal
             })
             : { angles: [] };
-        await this.jobs.saveResearch(job.id, {
+        await this.companies.saveResearch(job.id, {
             hirer, client, angles: askedAngles(job.description, angles)
         });
         return about;
     }
 
-    private async correct(job: Job, found: string): Promise<string> {
+    private async correctSite(job: Job, found: string): Promise<string> {
         const { company, company_site } = job;
-        const site = found && new URL(found).origin;
+        const site = originOf(found);
         const isSure = company_site
             && await this.companies.isOfBoard(company_site);
         if (
@@ -195,7 +193,7 @@ export class Companies {
         ) {
             return company_site;
         }
-        await this.jobs.moveSite(company, company_site, site);
+        await this.companies.moveSite(company, company_site, site);
         return site;
     }
 }

@@ -32,7 +32,7 @@ export class GemBoard extends CompanyBoard {
                 found.location?.name, found.location_type, found.employment_type
             ].filter(Boolean).join(', '),
             salary: '',
-            description: toText(found.content_plain ?? '').slice(0, 12_000),
+            description: toText(found.content_plain ?? ''),
             posted_on: toDate(found.first_published_at)
         }));
     }

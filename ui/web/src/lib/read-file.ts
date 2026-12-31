@@ -40,17 +40,3 @@ export async function readResume(file: File): Promise<string> {
 export function readPdfText(base64: string): Promise<string> {
     return readPdf(Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer);
 }
-
-export async function copyText(text: string | Promise<string>): Promise<boolean> {
-    try {
-        await (typeof text === 'string'
-            ? navigator.clipboard.writeText(text)
-            : navigator.clipboard.write([new ClipboardItem({
-                'text/plain': text.then(made => new Blob([made], { type: 'text/plain' }))
-            })]));
-        return true;
-    } catch (err) {
-        console.error('[copy] failed', err);
-        return false;
-    }
-}

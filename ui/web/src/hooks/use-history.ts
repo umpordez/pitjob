@@ -16,7 +16,7 @@ export function useHistory(group: HistoryGroup | undefined, page: number) {
     });
 }
 
-export function recordClick(
+function recordClick(
     job_id: string, kind: typeof CLICKS[number], url: string
 ): void {
     fetchApi('history', { job_id, kind, url }, 'POST').then(() => {
@@ -27,7 +27,7 @@ export function recordClick(
     }, err => console.error('[history] a click was not kept', err));
 }
 
-export function clicked(job_id: string, kind: typeof CLICKS[number], url: string) {
+export function clickHandlers(job_id: string, kind: typeof CLICKS[number], url: string) {
     return {
         onClick: () => recordClick(job_id, kind, url),
         onAuxClick: (e: { button: number }) => {

@@ -49,7 +49,7 @@ export function ReplyDialog({ job, onClose }: {
     const [saved, setSaved] = useState<ReplySaved | null>(null);
     const hasAi = settings?.provider !== 'none';
 
-    function handleRead(e: FormEvent) {
+    function readReply(e: FormEvent) {
         e.preventDefault();
         read.mutate(text, { onSuccess: setFound });
     }
@@ -67,7 +67,7 @@ export function ReplyDialog({ job, onClose }: {
                 </DialogDescription>
             </DialogHeader>
             {!found && (
-                <form onSubmit={handleRead} className="space-y-4">
+                <form onSubmit={readReply} className="space-y-4">
                     <Textarea
                         rows={10}
                         required
@@ -105,7 +105,7 @@ export function ReplyDialog({ job, onClose }: {
                     onSaved={setSaved}
                 />
             )}
-            {found && saved && <WhatNow found={found} saved={saved} onClose={onClose} />}
+            {found && saved && <NextSteps found={found} saved={saved} onClose={onClose} />}
         </DialogContent>
     );
 }
@@ -129,19 +129,17 @@ function ReplyForm({ found, isKnown, message, onSaved }: {
         setValues(current => ({ ...current, ...changes }));
     const picked = matches.find(match => match.id === jobId);
 
-    function handleSubmit(e: FormEvent) {
+    function saveReply(e: FormEvent) {
         e.preventDefault();
         save.mutate({
-            job_id: jobId || null, kind, message,
-            title: values.title, company: values.company,
-            summary: values.summary,
+            ...values, job_id: jobId || null, kind, message,
             received_on: reply.received_on,
             applied_on: values.applied_on || null
         }, { onSuccess: onSaved });
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={saveReply} className="space-y-4">
             {matches.length > 0 && !isKnown && (
                 <fieldset className="space-y-2">
                     <legend className="text-sm font-medium">{t('reply.job')}</legend>
@@ -253,7 +251,7 @@ function JobOption({ checked, title, note, onPick }: {
     );
 }
 
-function WhatNow({ found, saved, onClose }: {
+function NextSteps({ found, saved, onClose }: {
     found: ReplyFound;
     saved: ReplySaved;
     onClose: () => void;

@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { livesInBrazil } from '../fits.js';
-import { range, valid, toDate, toSalary } from '../items.js';
+import {
+    joinParagraphs, range, validIn, toDate, toSalary
+} from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -44,8 +46,7 @@ export class Remotar extends JobSite {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-        return valid(job, jobs)
+        return validIn(job, data, 'data')
             .filter(found => found.type === 'remote')
             .map(found => {
                 const pay = found.jobSalary;
@@ -60,13 +61,13 @@ export class Remotar extends JobSite {
                         || found.company?.name || '').trim(),
                     location: 'Remote, Brazil',
                     salary: toSalary(pay?.from, pay?.to, pay?.currency, 'month'),
-                    description: [
+                    description: joinParagraphs([
                         tags && `Tags: ${tags}`,
                         found.subtitle,
                         toText(found.description ?? ''),
                         ...(found.jobRequirements ?? []).map(one =>
                             toText(one.description ?? ''))
-                    ].filter(Boolean).join('\n\n').slice(0, 12_000),
+                    ]),
                     posted_on: toDate(found.createdAt)
                 };
             });

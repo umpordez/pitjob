@@ -109,8 +109,8 @@ export class SshKeeper {
     }
 }
 
-export async function arrives(address: string): Promise<string | undefined> {
-    let why = '';
+export async function findProblemAt(address: string): Promise<string> {
+    let problem = '';
     for (let tries = 0; tries < MAX_TRIES; tries++) {
         await sleep(PAUSE_BETWEEN_TRIES);
         try {
@@ -120,12 +120,12 @@ export async function arrives(address: string): Promise<string | undefined> {
             );
             const { resource } = metadata.parse(await response.json());
             if (resource === `${address}/mcp`) {
-                return undefined;
+                return '';
             }
-            why = 'another server answered';
+            problem = 'another server answered';
         } catch (err) {
-            why = errorText(err);
+            problem = errorText(err);
         }
     }
-    return why;
+    return problem;
 }

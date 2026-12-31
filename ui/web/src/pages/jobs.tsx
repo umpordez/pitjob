@@ -13,9 +13,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AddJob } from '@/components/add-job';
 import { JobDetail } from '@/components/job-detail';
-import { mySkills } from '@/components/job-facts';
 import {
-    ActiveFilters, FilterMenu, pickedIn, urlOf, type Picked
+    ActiveFilters, FilterMenu, readPicked, urlOf, type Picked
 } from '@/components/job-filters';
 import { JobRow } from '@/components/job-row';
 import { Pager } from '@/components/pager';
@@ -32,11 +31,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useJobs, useSweep } from '@/hooks/use-jobs';
-import { changed, useListUrl, useSearchText } from '@/hooks/use-list-url';
+import { withChanges, useListUrl, useSearchText } from '@/hooks/use-list-url';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useOpenJob } from '@/hooks/use-open-job';
 import { useProfile } from '@/hooks/use-profile';
 import { useStats } from '@/hooks/use-stats';
+import { mySkills } from '@/lib/facts';
 import { cn, formatDateTime } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/parser/versions';
@@ -46,7 +46,6 @@ const SWEEP_SCORES = [55, 40, 70];
 
 export default function JobsPage() {
     const { t } = useTranslation();
-    const confirm = useConfirm();
     const navigate = useNavigate();
     const { params, page, search, narrow } = useListUrl();
     const [text, setText] = useSearchText({ pile: undefined });
@@ -61,13 +60,12 @@ export default function JobsPage() {
     const pile = PILES.find(option => option === params.get('pile'))
         ?? (search ? undefined : firstPile);
     const shownPile = inbox ? pile : undefined;
-    const picked = pickedIn(params);
+    const picked = readPicked(params);
     const since = params.get('since') ?? undefined;
     const until = params.get('until') ?? undefined;
     const sort = SORTS.find(option => option === params.get('sort')) ?? 'score';
     const [adding, setAdding] = useState(false);
     const moveJob = useMoveJob();
-    const sweep = useSweep();
     const startHunt = useStartHunt();
     const { data: hunts } = useHunts();
     const { data: stats } = useStats();
@@ -129,20 +127,6 @@ export default function JobsPage() {
         });
     }
 
-    async function handleSweep(score: number) {
-        const ok = await confirm({
-            title: t('jobs.sweepTitle'),
-            description: t('jobs.sweepBody', { score }),
-            confirmLabel: t('jobs.sweepConfirm')
-        });
-        if (ok) {
-            sweep.mutate(score, {
-                onSuccess: ({ archived }) =>
-                    toast.success(t('jobs.swept', { count: archived }))
-            });
-        }
-    }
-
     if (noJobs) {
         return (
             <div className="mx-auto max-w-xl p-10">
@@ -201,32 +185,7 @@ export default function JobsPage() {
                             myAreas={myAreas}
                             onChange={pick}
                         />
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button size="sm" variant="outline" aria-label={t('jobs.more')}>
-                                    <Ellipsis />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => setAdding(true)}>
-                                    <Plus />
-                                    {t('jobs.add')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                {SWEEP_SCORES.map(score => (
-                                    <DropdownMenuItem
-                                        key={score}
-                                        onSelect={() => void handleSweep(score)}
-                                    >
-                                        {t('jobs.sweep', { score })}
-                                    </DropdownMenuItem>
-                                ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem asChild>
-                                    <a href="/api/jobs/export.csv" download>{t('jobs.export')}</a>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <MoreMenu onAdd={() => setAdding(true)} />
                     </div>
                     <ActiveFilters picked={picked} onChange={pick} />
                     {since && (
@@ -373,6 +332,55 @@ export default function JobsPage() {
     );
 }
 
+function MoreMenu({ onAdd }: { onAdd: () => void }) {
+    const { t } = useTranslation();
+    const confirm = useConfirm();
+    const sweep = useSweep();
+
+    async function archiveUnder(score: number) {
+        const ok = await confirm({
+            title: t('jobs.sweepTitle'),
+            description: t('jobs.sweepBody', { score }),
+            confirmLabel: t('jobs.sweepConfirm')
+        });
+        if (ok) {
+            sweep.mutate(score, {
+                onSuccess: ({ archived }) =>
+                    toast.success(t('jobs.swept', { count: archived }))
+            });
+        }
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" aria-label={t('jobs.more')}>
+                    <Ellipsis />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={onAdd}>
+                    <Plus />
+                    {t('jobs.add')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {SWEEP_SCORES.map(score => (
+                    <DropdownMenuItem
+                        key={score}
+                        onSelect={() => void archiveUnder(score)}
+                    >
+                        {t('jobs.sweep', { score })}
+                    </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <a href="/api/jobs/export.csv" download>{t('jobs.export')}</a>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 function Piles({ counts, pile, onPick }: {
     counts: Record<Pile, number>;
     pile: Pile | undefined;
@@ -417,7 +425,7 @@ function OtherFolders({ counts, current, params }: {
             {others.map(status => (
                 <Link
                     key={status}
-                    to={`?${changed(params, {
+                    to={`?${withChanges(params, {
                         status, favorite: undefined, pile: undefined,
                         page: undefined, job: undefined
                     })}`}

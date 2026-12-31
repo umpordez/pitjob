@@ -7,7 +7,7 @@ import {
     datesIn, postingIn, saysClosed, type PostingDates
 } from './posting.js';
 import { toText } from './text.js';
-import { request } from './request.js';
+import { request, withTimeout } from './request.js';
 import { hasNoAddress, isOutside } from './address.js';
 
 const MAX_CHARS = 30_000;
@@ -30,7 +30,7 @@ interface Fetched {
 async function fetchPage(
     url: string, signal?: AbortSignal
 ): Promise<Fetched | null> {
-    const timeout = AbortSignal.timeout(20_000);
+    const stop = withTimeout(signal);
     let at = url;
     try {
         for (let hop = 0; hop <= MAX_REDIRECTS && isPublic(at); hop++) {
@@ -39,7 +39,7 @@ async function fetchPage(
             }
             const response = await request(at, {
                 redirect: 'manual',
-                signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+                signal: stop,
                 headers: { 'User-Agent': 'pitjob' }
             });
             const next = response.headers.get('location');
@@ -47,10 +47,10 @@ async function fetchPage(
                 at = new URL(next, at).href;
                 continue;
             }
+            if (response.status === 404 || response.status === 410) {
+                throw new HttpError('unreachable', 422, `${url} is gone`);
+            }
             if (!response.ok) {
-                if (response.status === 404 || response.status === 410) {
-                    throw new HttpError('unreachable', 422, `${url} is gone`);
-                }
                 return null;
             }
             return {
@@ -74,6 +74,18 @@ async function fetchPage(
     }
 }
 
+async function tryPage(
+    url: string, signal?: AbortSignal
+): Promise<Fetched | null> {
+    try {
+        return await fetchPage(url, signal);
+    } catch (err) {
+        signal?.throwIfAborted();
+        console.warn(`[page] ${url}`, err);
+        return null;
+    }
+}
+
 export async function readPosting(
     url: string, signal?: AbortSignal
 ): Promise<PostingDates & { text: string }> {
@@ -88,14 +100,8 @@ export async function readPosting(
 export async function readHtml(
     url: string, signal?: AbortSignal
 ): Promise<{ url: string; html: string } | null> {
-    try {
-        const page = await fetchPage(url, signal);
-        return page && { url: page.url, html: page.body.toString() };
-    } catch (err) {
-        signal?.throwIfAborted();
-        console.warn(`[page] ${url}`, err);
-        return null;
-    }
+    const page = await tryPage(url, signal);
+    return page && { url: page.url, html: page.body.toString() };
 }
 
 export const isLinkedIn = (url: string): boolean =>
@@ -115,7 +121,7 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
-export interface LinkState extends PostingDates {
+interface LinkState extends PostingDates {
     gone: boolean;
 }
 
@@ -170,12 +176,13 @@ export function linksIn(html: string, base: string): Link[] {
         /<a\b[^>]*?\bhref=["']([^"'#]+)[^>]*>([\s\S]*?)<\/a>/gi
     )) {
         const address = toText(href);
-        if (URL.canParse(address, base)) {
-            const url = new URL(address, base).href;
-            const text = oneLine(toText(inside)).slice(0, 100);
-            if (isPublic(url) && text && !links.has(url)) {
-                links.set(url, { text, url });
-            }
+        if (!URL.canParse(address, base)) {
+            continue;
+        }
+        const url = new URL(address, base).href;
+        const text = oneLine(toText(inside)).slice(0, 100);
+        if (isPublic(url) && text && !links.has(url)) {
+            links.set(url, { text, url });
         }
     }
     return [...links.values()];
@@ -187,35 +194,33 @@ export async function readLinks(
     if (isLinkedIn(url)) {
         return null;
     }
-    try {
-        const page = await fetchPage(url, signal);
-        if (!page || !/html|text|^$/.test(page.type)) {
-            return null;
-        }
-        const html = page.body.toString();
-        return {
-            text: toText(html).slice(0, MAX_READ),
-            links: linksIn(html, page.url).slice(0, MAX_LINKS)
-        };
-    } catch (err) {
-        signal?.throwIfAborted();
-        console.warn(`[page] ${url}`, err);
+    const page = await tryPage(url, signal);
+    if (!page || !/html|text|^$/.test(page.type)) {
         return null;
     }
+    const html = page.body.toString();
+    return {
+        text: toText(html).slice(0, MAX_READ),
+        links: linksIn(html, page.url).slice(0, MAX_LINKS)
+    };
 }
 
-export interface Site {
+interface Site {
     text: string;
     pdf?: string;
 }
 
+const linksAboutThem = (html: string, home: string): Link[] =>
+    linksIn(html, home).filter(({ text, url }) => {
+        const { origin, pathname } = new URL(url);
+        return origin === new URL(home).origin
+            && url !== home
+            && !/\.(pdf|docx?|zip|png|jpe?g)$/i.test(url)
+            && ABOUT_THEM.test(`${text} ${pathname}`);
+    }).slice(0, MAX_ABOUT_PAGES);
+
 export async function readSite(url: string): Promise<Site> {
-    let home: Fetched | null = null;
-    try {
-        home = await fetchPage(url);
-    } catch (err) {
-        console.warn(`[page] ${url}`, err);
-    }
+    const home = await tryPage(url);
     if (!home) {
         return { text: '' };
     }
@@ -225,26 +230,12 @@ export async function readSite(url: string): Promise<Site> {
     const plain = home.body.toString();
     const needsBrowser = toText(plain).length < MIN_TEXT_CHARS;
     const html = needsBrowser ? await renderPage(home.url) || plain : plain;
-    const { origin } = new URL(home.url);
-    const more = linksIn(html, home.url).filter(link =>
-        new URL(link.url).origin === origin
-        && link.url !== home.url
-        && !/\.(pdf|docx?|zip|png|jpe?g)$/i.test(link.url)
-        && ABOUT_THEM.test(`${link.text} ${new URL(link.url).pathname}`)
-    ).slice(0, MAX_ABOUT_PAGES);
-    const others = await Promise.all(more.map(async link => {
-        try {
-            if (needsBrowser) {
-                return toText(await renderPage(link.url));
-            }
-            const page = await fetchPage(link.url);
-            return page ? toText(page.body.toString()) : '';
-        } catch (err) {
-            console.warn(`[page] ${link.url}`, err);
-            return '';
-        }
-    }));
-    const text = [...new Set([toText(html), ...others])]
+    const others = await Promise.all(
+        linksAboutThem(html, home.url).map(async link => needsBrowser
+            ? renderPage(link.url)
+            : (await tryPage(link.url))?.body.toString() ?? '')
+    );
+    const text = [...new Set([html, ...others].map(toText))]
         .filter(Boolean).join('\n\n').slice(0, MAX_CHARS);
     return { text: text.length > MIN_TEXT_CHARS ? text : '' };
 }

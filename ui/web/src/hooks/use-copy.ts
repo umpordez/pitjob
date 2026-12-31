@@ -1,6 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { copyText } from '@/lib/read-file';
+
+async function copyText(text: string | Promise<string>): Promise<boolean> {
+    try {
+        await (typeof text === 'string'
+            ? navigator.clipboard.writeText(text)
+            : navigator.clipboard.write([new ClipboardItem({
+                'text/plain': text.then(made => new Blob([made], { type: 'text/plain' }))
+            })]));
+        return true;
+    } catch (err) {
+        console.error('[copy] failed', err);
+        return false;
+    }
+}
 
 export function useCopy() {
     const { t } = useTranslation();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import type { Provider } from '@shared/settings';
 
 const CLAUDE_MODELS = ['fable', 'opus', 'sonnet', 'haiku'] as const;
 
-const SHORT = 8;
+const MAX_UNFILTERED = 8;
 
 export function ModelPicker({ provider, value, onChange }: {
     provider: Provider;
@@ -17,7 +17,7 @@ export function ModelPicker({ provider, value, onChange }: {
     onChange: (model: string) => void;
 }) {
     const { t } = useTranslation();
-    const { data, isPending, isError } = useModels(provider, true);
+    const { data, isPending, isError } = useModels(provider);
     const [text, setText] = useState('');
     const [changing, setChanging] = useState(false);
 
@@ -29,7 +29,7 @@ export function ModelPicker({ provider, value, onChange }: {
 
     const models = data?.models ?? [];
     const fallback = data?.fallback;
-    const short = !isError && models.length > 0 && models.length <= SHORT;
+    const short = !isError && models.length > 0 && models.length <= MAX_UNFILTERED;
     const hasDefault = provider !== 'custom';
     const typed = text.trim();
     const shown = models.filter(model =>
@@ -39,10 +39,25 @@ export function ModelPicker({ provider, value, onChange }: {
         { model: fallback }
     );
 
-    function pick(model: string) {
-        onChange(model);
+    function close() {
         setText('');
         setChanging(false);
+    }
+
+    function pick(model: string) {
+        onChange(model);
+        close();
+    }
+
+    function handleKey(e: KeyboardEvent) {
+        if (e.key === 'Escape') {
+            close();
+            return;
+        }
+        if (e.key === 'Enter' && typed) {
+            e.preventDefault();
+            pick(shown.length === 1 ? shown[0] ?? typed : typed);
+        }
     }
 
     if (!short && !changing && (value || hasDefault)) {
@@ -85,15 +100,7 @@ export function ModelPicker({ provider, value, onChange }: {
                         : t('settings.modelType')}
                     value={text}
                     onChange={e => setText(e.target.value)}
-                    onKeyDown={e => {
-                        if (e.key === 'Enter' && typed) {
-                            e.preventDefault();
-                            pick(shown.length === 1 ? shown[0] ?? typed : typed);
-                        } else if (e.key === 'Escape') {
-                            setText('');
-                            setChanging(false);
-                        }
-                    }}
+                    onKeyDown={handleKey}
                 />
             )}
             <div

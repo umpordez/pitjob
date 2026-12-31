@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { joinParagraphs, toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { BoardWithPages } from './base-board.js';
 
@@ -63,11 +63,11 @@ export class RipplingBoard extends BoardWithPages {
         return {
             ...job,
             posted_on: toDate(createdOn),
-            description: [
+            description: joinParagraphs([
                 employmentType?.id && `Employment: ${employmentType.id}`,
                 toText(description?.role ?? ''),
                 toText(description?.company ?? '')
-            ].filter(Boolean).join('\n\n').slice(0, 12_000)
+            ])
         };
     }
 }

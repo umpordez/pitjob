@@ -4,7 +4,7 @@ import type { Knex } from 'knex';
 import { z } from 'zod';
 import type { JobhunterHealth } from '#core/apps/jobhunter.js';
 import { currentBuild } from '#core/system/build.js';
-import { takePlace } from '#core/system/db.js';
+import { lockJobhunter } from '#core/system/db.js';
 import { HttpError } from '#core/errors.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { JobModel } from '#core/models/jobs.js';
@@ -13,7 +13,7 @@ import { SettingsModel } from '#core/models/settings.js';
 import { HttpApp, idOf, listen } from '../shared/http-app.js';
 import { Hunter } from './hunter.js';
 
-const QUIT_AFTER_IDLE = 2 * 60 * 1000;
+const SHUTDOWN_AFTER_IDLE = 2 * 60 * 1000;
 
 const huntInput = z.object({
     sources: z.boolean(), web: z.boolean(), score: z.boolean()
@@ -28,7 +28,7 @@ export class JobhunterApp extends HttpApp {
     private readonly build = currentBuild();
     private readonly server = http.createServer();
     private askedAt = Date.now();
-    private isLeaving = false;
+    private isShuttingDown = false;
 
     constructor(
         private readonly db: Knex, private readonly isAttached = false
@@ -63,13 +63,13 @@ export class JobhunterApp extends HttpApp {
                 throw new HttpError('busy', 409, 'A search is running');
             }
             res.json({ ok: true });
-            void this.leave();
+            void this.shutdown();
         });
     }
 
     async start(port: number): Promise<void> {
-        process.on('SIGINT', () => void this.leave());
-        process.on('SIGTERM', () => void this.leave());
+        process.on('SIGINT', () => void this.shutdown());
+        process.on('SIGTERM', () => void this.shutdown());
         await new HuntModel(this.db).closeStale();
         this.server.on('request', this.toExpress());
         this.server.on('request', () => {
@@ -77,7 +77,7 @@ export class JobhunterApp extends HttpApp {
         });
         await listen(this.server, port);
         if (this.isAttached) {
-            setInterval(() => this.leaveIfIdle(), QUIT_AFTER_IDLE / 4);
+            setInterval(() => this.shutdownIfIdle(), SHUTDOWN_AFTER_IDLE / 4);
         }
         const { known } = await new ProfileModel(this.db).get();
         await new JobModel(this.db).fillFacts(known);
@@ -93,18 +93,18 @@ export class JobhunterApp extends HttpApp {
         };
     }
 
-    private leaveIfIdle(): void {
+    private shutdownIfIdle(): void {
         const idleFor = Date.now() - this.askedAt;
-        if (!this.hunter.running && idleFor > QUIT_AFTER_IDLE) {
-            void this.leave();
+        if (!this.hunter.running && idleFor > SHUTDOWN_AFTER_IDLE) {
+            void this.shutdown();
         }
     }
 
-    private async leave(): Promise<void> {
-        if (this.isLeaving) {
+    private async shutdown(): Promise<void> {
+        if (this.isShuttingDown) {
             process.exit(1);
         }
-        this.isLeaving = true;
+        this.isShuttingDown = true;
         this.server.close();
         await this.hunter.close();
         process.exit(0);
@@ -117,7 +117,7 @@ export async function startJobhunter({ db, url, port, attached }: {
     port: number;
     attached: boolean;
 }): Promise<void> {
-    const place = await takePlace(url, err => {
+    const place = await lockJobhunter(url, err => {
         console.error('[jobhunter] lost the database', err);
         process.exit(1);
     });

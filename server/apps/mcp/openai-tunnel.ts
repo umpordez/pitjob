@@ -9,8 +9,6 @@ import {
 } from './openai-commands.js';
 import type { Mcp } from './server.js';
 
-export { TunnelRefused, type OpenAiTunnel };
-
 const CALL_LIMIT = 120_000;
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
@@ -31,7 +29,7 @@ export function limitOf(timeout: string | null | undefined): number {
         : Math.min(Number(amount) * (UNITS[unit] ?? 1), CALL_LIMIT);
 }
 
-function waitFor(tries: number, response?: Response): number {
+function pauseAfter(tries: number, response?: Response): number {
     const asked = Number(response?.headers.get('Retry-After')) * 1000 || 0;
     const wait = FIRST_WAIT * 2 ** Math.min(tries, 6);
     return Math.min(
@@ -85,7 +83,7 @@ class Tunnel {
                 + errorText(err));
         }
         const response = err instanceof PollFailed ? err.response : undefined;
-        await sleep(waitFor(this.failedPolls++, response), undefined, {
+        await sleep(pauseAfter(this.failedPolls++, response), undefined, {
             signal: this.stop
         }).catch(() => {});
     }
@@ -156,7 +154,7 @@ class Tunnel {
                 }
                 return response.ok;
             }
-            await sleep(waitFor(tries, response), undefined, { signal });
+            await sleep(pauseAfter(tries, response), undefined, { signal });
         }
     }
 

@@ -32,7 +32,7 @@ export function AiSettings({ settings }: { settings: Settings }) {
     const test = useTestAi();
     const [open, setOpen] = useState<Provider>(settings.provider);
 
-    function choose(provider: Provider) {
+    function pickProvider(provider: Provider) {
         setOpen(provider);
         const { provider: before, model } = settings;
         if (provider === before || provider === 'custom'
@@ -52,32 +52,18 @@ export function AiSettings({ settings }: { settings: Settings }) {
         });
     }
 
-    function statusOf(provider: Provider): string {
-        if (provider === settings.provider) {
-            return t('settings.inUse');
-        }
-        if (isConnected(provider, settings)) {
-            return t(provider === 'custom' ? 'settings.needsModel' : 'settings.ready');
-        }
-        if (provider === 'claudeCode') {
-            return t('settings.notFound');
-        }
-        return t(provider === 'custom' ? 'settings.needsAddress' : 'settings.needsKey');
-    }
-
     return (
         <ul className="divide-y border-t">
             {ORDER.map(provider => {
                 const used = provider === settings.provider;
-                const connected = isConnected(provider, settings);
-                const missing = provider === 'claudeCode' && !connected;
+                const missing = provider === 'claudeCode' && !settings.has_claude_code;
                 return (
                     <li key={provider}>
                         <button
                             type="button"
                             aria-expanded={provider === 'none' ? undefined : open === provider}
                             aria-current={used || undefined}
-                            onClick={() => choose(provider)}
+                            onClick={() => pickProvider(provider)}
                             className="flex w-full items-center gap-3 py-3 text-left hover:bg-background"
                         >
                             <span
@@ -97,11 +83,7 @@ export function AiSettings({ settings }: { settings: Settings }) {
                                         : `providerHints.${provider}`)}
                                 </span>
                             </span>
-                            {(used || provider !== 'none') && (
-                                <Tag tone={used ? 'action' : connected ? 'go' : 'quiet'}>
-                                    {statusOf(provider)}
-                                </Tag>
-                            )}
+                            <ProviderStatus provider={provider} settings={settings} />
                         </button>
                         {open === provider && provider !== 'none' && !missing && (
                             <div className="space-y-5 pb-5 pt-1 sm:pl-7">
@@ -133,13 +115,12 @@ export function AiSettings({ settings }: { settings: Settings }) {
                                                 : 'settings.test')}
                                         </Button>
                                         <p role="status" className="min-w-0 flex-1 break-words">
-                                            {!test.isPending && (test.error
-                                                ? (
-                                                    <span className="text-destructive">
-                                                        {test.error.message}
-                                                    </span>
-                                                )
-                                                : test.data)}
+                                            {test.error && (
+                                                <span className="text-destructive">
+                                                    {test.error.message}
+                                                </span>
+                                            )}
+                                            {test.data}
                                         </p>
                                     </div>
                                 )}
@@ -150,6 +131,32 @@ export function AiSettings({ settings }: { settings: Settings }) {
             })}
         </ul>
     );
+}
+
+function ProviderStatus({ provider, settings }: {
+    provider: Provider;
+    settings: Settings;
+}) {
+    const { t } = useTranslation();
+    if (provider === settings.provider) {
+        return <Tag tone="action">{t('settings.inUse')}</Tag>;
+    }
+    switch (provider) {
+        case 'none':
+            return null;
+        case 'claudeCode':
+            return settings.has_claude_code
+                ? <Tag tone="go">{t('settings.ready')}</Tag>
+                : <Tag>{t('settings.notFound')}</Tag>;
+        case 'custom':
+            return settings.custom_url
+                ? <Tag tone="go">{t('settings.needsModel')}</Tag>
+                : <Tag>{t('settings.needsAddress')}</Tag>;
+        default:
+            return settings.has_key[provider]
+                ? <Tag tone="go">{t('settings.ready')}</Tag>
+                : <Tag>{t('settings.needsKey')}</Tag>;
+    }
 }
 
 function Details({ provider, settings, onModel }: {
@@ -242,7 +249,12 @@ function Scorer({ settings }: { settings: Settings }) {
     const change = useChangeSettings();
     const [asking, setAsking] = useState(false);
     const deepseek = settings.deepseek_scores && settings.has_key.deepseek;
-    const pickDeepseek = () => change.mutate({ deepseek_scores: true });
+
+    function scoreWith(deepseek_scores: boolean) {
+        setAsking(false);
+        change.mutate({ deepseek_scores });
+    }
+
     return (
         <fieldset className="space-y-2 text-sm">
             <legend className="pb-2 font-medium">{t('settings.scorer')}</legend>
@@ -251,10 +263,7 @@ function Scorer({ settings }: { settings: Settings }) {
                     type="radio"
                     name="scorer"
                     checked={!deepseek && !asking}
-                    onChange={() => {
-                        setAsking(false);
-                        change.mutate({ deepseek_scores: false });
-                    }}
+                    onChange={() => scoreWith(false)}
                 />
                 {t('settings.scorerSame', { provider: t(`providers.${settings.provider}`) })}
             </label>
@@ -264,7 +273,7 @@ function Scorer({ settings }: { settings: Settings }) {
                     name="scorer"
                     checked={deepseek || asking}
                     onChange={() => settings.has_key.deepseek
-                        ? pickDeepseek()
+                        ? scoreWith(true)
                         : setAsking(true)}
                 />
                 <span>
@@ -280,10 +289,7 @@ function Scorer({ settings }: { settings: Settings }) {
                         provider="deepseek"
                         settings={settings}
                         use={false}
-                        onDone={() => {
-                            setAsking(false);
-                            pickDeepseek();
-                        }}
+                        onDone={() => scoreWith(true)}
                     />
                 </div>
             )}

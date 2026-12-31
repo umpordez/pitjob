@@ -23,11 +23,11 @@ export const MATCH_POINTS = {
     stack: 45, title: 20, reach: 20, area: 10, level: 5
 };
 
-export type MatchPart = keyof typeof MATCH_POINTS;
+type MatchPart = keyof typeof MATCH_POINTS;
 
 export const MATCH_PENALTIES = { avoidedStack: 35, onSite: 35 };
 
-export type MatchPenalty = keyof typeof MATCH_PENALTIES;
+type MatchPenalty = keyof typeof MATCH_PENALTIES;
 
 const ENOUGH_SKILLS = 3;
 const UNSAID_STACK = 0.4;
@@ -132,7 +132,7 @@ function isOnSite(location: string): boolean {
     return ON_SITE.areIn(text) && !REMOTE.areIn(text);
 }
 
-export interface Match {
+interface Match {
     shares: Record<MatchPart, number>;
     penalties: MatchPenalty[];
 }

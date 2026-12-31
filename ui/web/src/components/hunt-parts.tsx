@@ -15,7 +15,7 @@ export function HuntStatusTag({ status }: { status: HuntStatus }) {
     return <Tag tone={STATUS_TONES[status]}>{t(`huntStatus.${status}`)}</Tag>;
 }
 
-export function duration(hunt: Hunt): string {
+export function formatDuration(hunt: Hunt): string {
     const end = hunt.utc_finished_on ? new Date(hunt.utc_finished_on).getTime() : Date.now();
     const seconds = Math.max(0, Math.round((end - new Date(hunt.utc_created_on).getTime()) / 1000));
     return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
@@ -28,7 +28,7 @@ export function HuntStats({ hunt }: { hunt: Hunt }) {
             <Stat label={t('hunt.created')} value={formatNumber(hunt.created)} />
             <Stat label={t('hunt.scored')} value={formatNumber(hunt.scored)} />
             <Stat label={t('hunt.found')} value={formatNumber(hunt.found)} />
-            <Stat label={t('hunt.took')} value={duration(hunt)} />
+            <Stat label={t('hunt.took')} value={formatDuration(hunt)} />
         </div>
     );
 }

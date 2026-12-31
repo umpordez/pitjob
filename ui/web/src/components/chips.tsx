@@ -12,7 +12,7 @@ export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
     const listId = useId();
     const [text, setText] = useState('');
 
-    function add() {
+    function addChip() {
         const chip = text.trim();
         if (chip && !value.includes(chip)) {
             onChange([...value, chip]);
@@ -23,8 +23,10 @@ export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
     function handleKey(e: KeyboardEvent<HTMLInputElement>) {
         if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
-            add();
-        } else if (e.key === 'Backspace' && !text && value.length) {
+            addChip();
+            return;
+        }
+        if (e.key === 'Backspace' && !text && value.length) {
             onChange(value.slice(0, -1));
         }
     }
@@ -51,7 +53,7 @@ export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onKeyDown={handleKey}
-                onBlur={add}
+                onBlur={addChip}
                 placeholder={placeholder}
                 aria-label={placeholder}
                 list={listId}
@@ -62,6 +64,24 @@ export function ChipInput({ value, onChange, placeholder, suggestions = [] }: {
                     <option key={s} value={s} />
                 ))}
             </datalist>
+        </div>
+    );
+}
+
+export function ProfileChips({ field, value, onChange }: {
+    field: 'titles' | 'skills' | 'terms';
+    value: string[];
+    onChange: (value: string[]) => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t(`profile.${field}`)}</p>
+            <ChipInput
+                value={value}
+                onChange={onChange}
+                placeholder={t(`profile.${field}Hint`)}
+            />
         </div>
     );
 }

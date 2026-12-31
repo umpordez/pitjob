@@ -79,22 +79,23 @@ function toDay(year: number, month: number, day: number): string[] {
 const isYear = (word = ''): boolean =>
     isDigits(word) && word.length === 4 && word.startsWith('20');
 
-const isShort = (word: string | undefined): word is string =>
+const isOneOrTwoDigits = (word: string | undefined): word is string =>
     isDigits(word) && word.length <= 2;
 
 function numericDate(word: string, isLatin: boolean): WrittenDate | null {
     const mark = ['/', '-', '.'].find(one => word.includes(one)) ?? '/';
     const [one, two, three = '', ...more] = word.split(mark);
-    if (more.length || !isShort(two)) {
+    if (more.length || !isOneOrTwoDigits(two)) {
         return null;
     }
-    if (isYear(one) && isShort(three.slice(0, 2)) && mark === '-') {
+    if (isYear(one) && isOneOrTwoDigits(three.slice(0, 2)) && mark === '-') {
         const day = Number(three.slice(0, 2));
         return { readings: [[Number(two), day]], year: one ?? '' };
     }
-    const hasYear = isYear(three) || (isShort(three) && three.length === 2);
+    const hasYear = isYear(three)
+        || (isOneOrTwoDigits(three) && three.length === 2);
     const isWithoutYear = !three && mark === '.' && two.length === 2;
-    if (!isShort(one) || !(hasYear || isWithoutYear)) {
+    if (!isOneOrTwoDigits(one) || !(hasYear || isWithoutYear)) {
         return null;
     }
     const dayFirst: [number, number] = [Number(two), Number(one)];
@@ -112,7 +113,7 @@ const monthOf = (word = ''): number => MONTH_STARTS.findIndex(starts =>
 function dayOf(word = ''): number {
     const ending = DAY_ENDINGS.find(one => word.endsWith(one)) ?? '';
     const day = word.slice(0, word.length - ending.length);
-    return isShort(day) ? Number(day) : 0;
+    return isOneOrTwoDigits(day) ? Number(day) : 0;
 }
 
 function namedDate([one, two, three]: string[]): WrittenDate | null {
@@ -125,7 +126,8 @@ function namedDate([one, two, three]: string[]): WrittenDate | null {
 }
 
 function firstDate(text: string, isLatin: boolean): WrittenDate | null {
-    const words = splitOn(text, [' ', ',', ':', '(', ')']).map(word => withoutEdges(word, '.;!?*'))
+    const words = splitOn(text, [' ', ',', ':', '(', ')'])
+        .map(word => withoutEdges(word, '.;!?*'))
         .filter(word => word && !JOINING_WORDS.includes(word.toLowerCase()));
     for (const [at, word] of words.entries()) {
         const date = numericDate(word, isLatin)
@@ -142,8 +144,11 @@ function daysOf(date: WrittenDate, since: string | null): string[] {
         if (date.year) {
             return toDay(Number(date.year.padStart(4, '20')), month, day);
         }
-        const year = Number(since?.slice(0, 4));
-        return !since ? [] : [year, year + 1]
+        if (!since) {
+            return [];
+        }
+        const year = Number(since.slice(0, 4));
+        return [year, year + 1]
             .flatMap(one => toDay(one, month, day))
             .filter(found => found >= since).slice(0, 1);
     });

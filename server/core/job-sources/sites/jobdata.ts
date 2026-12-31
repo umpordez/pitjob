@@ -3,7 +3,7 @@ import type { Profile } from '#shared/profile.js';
 import { boardOfLink } from '#shared/boards.js';
 import type { Region } from '#shared/parser/facts.js';
 import { getJson } from '#core/web/http.js';
-import { pause, valid, toDate, toSalary } from '../items.js';
+import { pause, validIn, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob, Source } from '../types.js';
 
@@ -14,6 +14,8 @@ const TITLES = [
 const PLACES: Partial<Record<Region, string>> = {
     latam: '6', brazil: '6', europe: '3', us: '5', canada: '5'
 };
+
+const REMOTE_START = 'Remote, ';
 
 const job = z.object({
     id: z.number(),
@@ -38,8 +40,11 @@ export function onePerRole(jobs: FoundJob[]): FoundJob[] {
         const same = roles.get(key);
         if (!same) {
             roles.set(key, { ...found });
-        } else if (!same.location.includes(found.location.slice(8))) {
-            same.location += `; ${found.location.slice(8)}`;
+            continue;
+        }
+        const place = found.location.slice(REMOTE_START.length);
+        if (!same.location.includes(place)) {
+            same.location += `; ${place}`;
         }
     }
     return [...roles.values()];
@@ -53,8 +58,7 @@ export class JobData implements Source {
     async find(
         { known }: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
-        const region = known.regions.map(one => PLACES[one])
-            .find(one => !!one);
+        const region = known.regions.map(one => PLACES[one]).find(Boolean);
         const jobs: FoundJob[] = [];
         for (const title of TITLES) {
             const search = new URLSearchParams({
@@ -76,8 +80,7 @@ export class JobData implements Source {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { results } = z.object({ results: z.unknown() }).parse(data);
-        return valid(job, results).map(found => ({
+        return validIn(job, data, 'results').map(found => ({
             external_id: String(found.id),
             url: found.application_url,
             title: found.title.trim(),

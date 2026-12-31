@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { countryCode } from '#shared/parser/country.js';
-import { range, valid, toDate } from '../items.js';
+import { range, validIn, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -41,8 +41,7 @@ export class RemoteJobs extends JobSite {
     }
 
     parse(data: unknown): FoundJob[] {
-        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-        return valid(job, jobs).map(found => ({
+        return validIn(job, data, 'data').map(found => ({
             external_id: found.id,
             url: found.url,
             title: toText(found.title),

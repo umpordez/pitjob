@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export function Choices<T extends string | number>({
@@ -11,21 +12,36 @@ export function Choices<T extends string | number>({
     return (
         <div role="group" aria-label={label} className="flex flex-wrap gap-2">
             {options.map(option => (
-                <button
+                <Choice
                     key={option.value}
-                    type="button"
-                    aria-pressed={option.value === value}
+                    picked={option.value === value}
                     onClick={() => onChange(option.value)}
-                    className={cn(
-                        'h-9 rounded-md border px-3 text-sm',
-                        option.value === value
-                            ? 'border-primary bg-primary/10 font-medium text-primary'
-                            : 'hover:bg-accent'
-                    )}
                 >
                     {option.label}
-                </button>
+                </Choice>
             ))}
         </div>
+    );
+}
+
+export function Choice({ picked, onClick, children }: {
+    picked: boolean;
+    onClick: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={picked}
+            onClick={onClick}
+            className={cn(
+                'h-9 rounded-md border px-3 text-sm',
+                picked
+                    ? 'border-primary bg-primary/10 font-medium text-primary'
+                    : 'hover:bg-accent'
+            )}
+        >
+            {children}
+        </button>
     );
 }

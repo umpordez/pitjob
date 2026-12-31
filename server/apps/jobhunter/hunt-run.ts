@@ -13,7 +13,7 @@ import {
 import { SCORE_BATCH, scoreJobs } from '#core/jobs/scoring.js';
 import { isPublic } from '#core/web/page.js';
 import {
-    boardSources, fits, ownBoard, SOURCES, type FoundJob, type Source
+    boardSources, fits, findOwnBoard, SOURCES, type FoundJob, type Source
 } from '#core/job-sources/index.js';
 import { Work } from '#core/jobs/work.js';
 import { chunks, errorText, inParallel, toDay } from '#core/util.js';
@@ -85,7 +85,7 @@ export class HuntRun {
 
     private async say(text: string, isError = false): Promise<void> {
         logStep('jobhunter', isError ? `failed: ${text}` : text);
-        await this.hunts.say(this.id, isError ? 'error' : 'info', text);
+        await this.hunts.addLine(this.id, isError ? 'error' : 'info', text);
     }
 
     private async search(): Promise<void> {
@@ -116,7 +116,7 @@ export class HuntRun {
         if (this.input.score) {
             await this.score(aiFor(settings, 'score'));
         }
-        await this.companies.find(this.signal);
+        await this.companies.fillCompanies(this.signal);
         await checkOldLinks(
             this.jobs, this.work, text => this.say(text), this.signal
         );
@@ -126,7 +126,7 @@ export class HuntRun {
     }
 
     private async lookUp(): Promise<void> {
-        const jobs = await this.companies.unknown(MAX_RESEARCHES);
+        const jobs = await this.companies.findUnresearched(MAX_RESEARCHES);
         if (!jobs.length) {
             return;
         }
@@ -156,12 +156,14 @@ export class HuntRun {
             const { company, urls, titles } = one;
             const known = one.board
                 || urls.find(url => boardOfLink(url)) || '';
-            const board = await ownBoard(company, known, titles, this.signal);
+            const board = await findOwnBoard(
+                company, known, titles, this.signal
+            );
             this.signal.throwIfAborted();
             if (board) {
                 boards.add(board);
             }
-            await this.jobs.boardChecked(company);
+            await this.jobs.saveBoardCheck(company);
         });
         return this.follow([...boards]);
     }
@@ -178,7 +180,7 @@ export class HuntRun {
         await inParallel(sites, SITES_AT_ONCE, async site => {
             this.signal.throwIfAborted();
             try {
-                const found = await this.companies.sign(
+                const found = await this.companies.addCompany(
                     site.id, await askingAs(
                         { source: site.id, event: 'JobSiteRequest' },
                         () => site.find(this.profile, this.signal)
@@ -218,7 +220,7 @@ export class HuntRun {
             ...planPrompt(this.profile, MAX_ANGLES, fixed), signal: this.signal
         });
         const angles = [...fixed, ...planned.angles.slice(0, MAX_ANGLES)];
-        const known = await this.jobs.known(KNOWN_LIMIT);
+        const known = await this.jobs.listTitles(KNOWN_LIMIT);
         const boards = new Set<string>();
         let read = 0;
         let kept = 0;
@@ -267,13 +269,13 @@ export class HuntRun {
             id: 'web', read, kept,
             error: failed ? `${failed} of ${angles.length} searches failed` : ''
         });
-        for (const board of await this.leavePaid(ai)) {
+        for (const board of await this.findPaidOriginals(ai)) {
             boards.add(board);
         }
         return this.follow([...boards]);
     }
 
-    private async leavePaid(ai: Ai): Promise<Set<string>> {
+    private async findPaidOriginals(ai: Ai): Promise<Set<string>> {
         const boards = new Set<string>();
         const jobs = await this.jobs.paid();
         if (!jobs.length) {
@@ -307,7 +309,7 @@ export class HuntRun {
     private async replacePaid(
         job: PaidJob, found: FoundJob
     ): Promise<void> {
-        const listed = await this.jobs.atUrl(found.url);
+        const listed = await this.jobs.findByUrl(found.url);
         if (!listed) {
             await this.jobs.moveTo(job, found);
             return;

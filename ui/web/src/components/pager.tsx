@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { changed, type UrlChanges } from '@/hooks/use-list-url';
+import { withChanges, type UrlChanges } from '@/hooks/use-list-url';
 import { cn } from '@/lib/utils';
 import type { Page } from '@shared/page';
 
@@ -23,7 +23,7 @@ export function Pager({ data: { page, totalPages }, keep, className }: {
     const [params] = useSearchParams();
     const nav = useRef<HTMLElement>(null);
     const last = Math.max(1, totalPages);
-    const linkTo = (to: number) => `?${changed(params, {
+    const linkTo = (to: number) => `?${withChanges(params, {
         ...keep, job: undefined, page: to > 1 && to
     })}`;
 
@@ -83,11 +83,14 @@ function Step({ icon: Icon, label, to }: {
     label: string;
     to: string | false;
 }) {
-    return to
-        ? (
-            <Button asChild variant="ghost" className={SIZE}>
-                <Link to={to} aria-label={label}><Icon /></Link>
-            </Button>
-        )
-        : <Button disabled variant="ghost" className={SIZE} aria-label={label}><Icon /></Button>;
+    if (!to) {
+        return (
+            <Button disabled variant="ghost" className={SIZE} aria-label={label}><Icon /></Button>
+        );
+    }
+    return (
+        <Button asChild variant="ghost" className={SIZE}>
+            <Link to={to} aria-label={label}><Icon /></Link>
+        </Button>
+    );
 }

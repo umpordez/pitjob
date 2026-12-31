@@ -131,7 +131,7 @@ const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-s
     + 'text-muted-foreground hover:bg-accent hover:text-foreground';
 const CURRENT = 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary';
 
-const IN_PIPELINE: string[] = ['applied', 'interview', 'offer', 'rejected'];
+const IN_PIPELINE: string[] = [...APPLIED, 'rejected'];
 
 function Sidebar() {
     const { t } = useTranslation();
@@ -166,12 +166,7 @@ function Sidebar() {
             <Rule />
             <Item to="/hunt" icon={Radar} label={t('nav.hunt')}>
                 {hunts?.running
-                    ? (
-                        <span
-                            title={t('hunt.running')}
-                            className="h-2 w-2 animate-pulse rounded-full bg-primary"
-                        />
-                    )
+                    ? <WorkingDot title={t('hunt.running')} />
                     : updated && (
                         <span
                             title={t('hunt.updated', { when: formatAgo(updated, now) })}
@@ -212,7 +207,6 @@ function Sidebar() {
                 name="archived"
                 icon={Archive}
                 current={onJobs && folder === 'archived'}
-                count={undefined}
             />
             <Item to="/history" icon={Footprints} label={t('nav.history')} />
 
@@ -247,12 +241,7 @@ function Ask() {
             <Sparkles className="h-4 w-4" />
             <span className="flex-1">{t('nav.ask')}</span>
             {run?.state === 'working'
-                ? (
-                    <span
-                        title={t('chat.working')}
-                        className="h-2 w-2 animate-pulse rounded-full bg-primary"
-                    />
-                )
+                ? <WorkingDot title={t('chat.working')} />
                 : (
                     <kbd className="hidden font-sans text-xs text-muted-foreground md:inline">
                         {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
@@ -260,6 +249,10 @@ function Ask() {
                 )}
         </button>
     );
+}
+
+function WorkingDot({ title }: { title: string }) {
+    return <span title={title} className="h-2 w-2 animate-pulse rounded-full bg-primary" />;
 }
 
 function Rule() {
@@ -271,7 +264,7 @@ function Folder({ to, name, icon: Icon, current, count }: {
     name: Status | 'favorite';
     icon: LucideIcon;
     current: boolean;
-    count: number | undefined;
+    count?: number;
 }) {
     const { t } = useTranslation();
     return (

@@ -1,16 +1,13 @@
 import { z } from 'zod';
 import { askForJson, readJson, type Question } from '../types.js';
-import { ChatEngine } from './base-chat-engine.js';
+import { ChatEngine, outputPart, textOf } from './base-chat-engine.js';
 import { tokenCount } from './base-engine.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 const searched = z.object({
     model: z.string().nullish().catch(null),
-    steps: z.array(z.object({
-        type: z.string(),
-        content: z.array(z.object({ text: z.string().nullish() })).nullish()
-    })),
+    steps: z.array(outputPart),
     usage: z.object({
         total_input_tokens: tokenCount,
         total_tool_use_tokens: tokenCount,
@@ -43,9 +40,7 @@ export class Gemini extends ChatEngine {
                 })
             }, { 'x-goog-api-key': this.key, 'Api-Revision': '2026-05-20' });
             const { steps, usage, model } = searched.parse(data);
-            const text = steps.filter(({ type }) => type === 'model_output')
-                .flatMap(({ content }) => content ?? [])
-                .map(one => one.text ?? '').join('');
+            const text = textOf(steps, 'model_output');
             return {
                 model,
                 said: text,

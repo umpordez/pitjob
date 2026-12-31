@@ -1,6 +1,8 @@
 import { setTimeout as wait } from 'node:timers/promises';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { decodeEntities } from '../web/text.js';
+
+const MAX_DESCRIPTION_CHARS = 12_000;
 
 export async function pause(signal: AbortSignal, ms = 400): Promise<void> {
     await wait(ms, undefined, { signal });
@@ -19,27 +21,39 @@ export function valid<T>(schema: z.ZodType<T>, items: unknown): T[] {
     });
 }
 
-export function unique<T extends { external_id: string }>(
-    jobs: T[], limit = 300
+export function validIn<T>(
+    schema: z.ZodType<T>, data: unknown, key: string
 ): T[] {
-    const seen = new Set<string>();
-    return jobs.filter(job => {
-        if (seen.has(job.external_id)) {
-            return false;
-        }
-        seen.add(job.external_id);
-        return true;
-    }).slice(0, limit);
+    const found = z.object({ [key]: z.unknown() }).parse(data);
+    return valid(schema, found[key]);
 }
+
+export function uniqueBy<T>(items: T[], keyOf: (item: T) => string): T[] {
+    const seen = new Set<string>();
+    return items.filter(item => {
+        const key = keyOf(item);
+        const isNew = !seen.has(key);
+        seen.add(key);
+        return isNew;
+    });
+}
+
+export const unique = <T extends { external_id: string }>(
+    jobs: T[], limit = 300
+): T[] => uniqueBy(jobs, job => job.external_id).slice(0, limit);
+
+type Part = string | false | null | undefined;
+
+export const joinPlaces = (places: Part[]): string =>
+    [...new Set(places)].filter(Boolean).join(', ');
+
+export const joinParagraphs = (parts: Part[]): string =>
+    parts.filter(Boolean).join('\n\n').slice(0, MAX_DESCRIPTION_CHARS);
 
 export function toDate(value: string | number | null | undefined):
     string | null {
-    if (value === null || value === undefined || value === '') {
-        return null;
-    }
-    const date = typeof value === 'number'
-        ? new Date(value < 1e11 ? value * 1000 : value)
-        : new Date(value);
+    const isSeconds = typeof value === 'number' && value < 1e11;
+    const date = new Date(isSeconds ? value * 1000 : value ?? '');
     return Number.isNaN(date.getTime())
         ? null
         : date.toISOString().slice(0, 10);
@@ -60,6 +74,21 @@ export function toSalary(
     return [
         currency, [...new Set(amounts)].join(' - '), period && `/ ${period}`
     ].filter(Boolean).join(' ');
+}
+
+interface WrittenPay {
+    min?: string | number | null | undefined;
+    max?: string | number | null | undefined;
+    currency?: string | null | undefined;
+    period?: string | null | undefined;
+}
+
+export function payAsWritten(
+    { min, max, currency, period }: WrittenPay
+): string {
+    return min || max
+        ? [currency, min, max && `- ${max}`, period].filter(Boolean).join(' ')
+        : '';
 }
 
 export function xmlItems(xml: string): Record<string, string>[] {

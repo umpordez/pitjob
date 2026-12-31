@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ROLE_WORDS } from '#shared/parser/words/roles.js';
 import type { Profile } from '#shared/profile.js';
 import { Phrases, PlainText } from '#shared/parser/phrases.js';
-import { valid, toDate } from '../items.js';
+import { joinParagraphs, uniqueBy, valid, toDate } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
 
@@ -72,11 +72,10 @@ export class GitHub extends JobSite {
     protected override async readAllPages(
         profile: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
-        const seen = new Set<string>();
-        return (await super.readAllPages(profile, signal)).filter(job => {
-            const key = `${job.title}|${job.company}`.toLowerCase();
-            return !seen.has(key) && !!seen.add(key);
-        });
+        return uniqueBy(
+            await super.readAllPages(profile, signal),
+            job => `${job.title}|${job.company}`.toLowerCase()
+        );
     }
 
     parse(data: unknown): FoundJob[] {
@@ -89,8 +88,9 @@ export class GitHub extends JobSite {
                     url: found.html_url,
                     ...readTitle(found.title.trim()),
                     salary: '',
-                    description: [labels && `Labels: ${labels}`, found.body]
-                        .filter(Boolean).join('\n\n').slice(0, 12_000),
+                    description: joinParagraphs([
+                        labels && `Labels: ${labels}`, found.body
+                    ]),
                     posted_on: toDate(found.created_at)
                 };
             });

@@ -3,7 +3,7 @@ import { readFacts } from '#shared/parser/facts.js';
 import type { Profile } from '#shared/profile.js';
 import { countryName } from '#shared/parser/country.js';
 import { getJson } from '#core/web/http.js';
-import { pause, unique, valid, toDate } from '../items.js';
+import { joinPlaces, pause, unique, validIn, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob, Source } from '../types.js';
 
@@ -42,12 +42,12 @@ const job = z.object({
 
 type Home = Pick<Profile, 'location' | 'known'>;
 
-function takes(places: string[], { location, known }: Home): boolean {
+function isOpenTo({ location, known }: Home, places: string[]): boolean {
     const country = countryName(location);
     const { regions } = readFacts({
         title: '', company: '', description: '', location: places.join(', ')
     });
-    return places.some(place => place === country)
+    return places.includes(country)
         || regions.some(region => known.regions.includes(region));
 }
 
@@ -81,8 +81,7 @@ export class GetOnBoard implements Source {
     }
 
     parse(data: unknown, home: Home): FoundJob[] {
-        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-        return valid(job, jobs)
+        return validIn(job, data, 'data')
             .map(found => ({
                 ...found,
                 places: [
@@ -92,16 +91,16 @@ export class GetOnBoard implements Source {
             }))
             .filter(({ attributes: { remote_modality }, places }) =>
                 remote_modality === 'fully_remote'
-                || (remote_modality === 'remote_local' && takes(places, home)))
+                || (remote_modality === 'remote_local' && isOpenTo(home, places)))
             .map(({ id, attributes: found, links, places }) => ({
                 external_id: id,
                 url: links.public_url,
                 title: found.title.trim(),
                 company: found.company?.data.attributes.name.trim() ?? '',
-                location: [...new Set([
+                location: joinPlaces([
                     'Remote', found.remote_zone, ...places,
                     ...found.countries ?? []
-                ])].filter(Boolean).join(', '),
+                ]),
                 salary: found.min_salary || found.max_salary
                     ? `USD ${[found.min_salary, found.max_salary]
                         .filter(Boolean).join(' - ')} a month`

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { toDate, valid } from '../items.js';
+import {
+    joinParagraphs, joinPlaces, toDate, validIn
+} from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -30,22 +32,20 @@ export class AshbyBoard extends CompanyBoard {
     }
 
     parse(data: unknown, slug: string): FoundJob[] {
-        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-        return valid(ashbyJob, jobs)
+        return validIn(ashbyJob, data, 'jobs')
             .filter(found => found.isListed)
             .map(found => ({
                 external_id: found.id,
                 url: found.jobUrl,
                 title: found.title.trim(),
                 company: slug,
-                location: [...new Set([
+                location: joinPlaces([
                     found.location,
                     ...found.secondaryLocations.map(place => place.location),
                     found.workplaceType, found.employmentType
-                ])].filter(Boolean).join(', '),
+                ]),
                 salary: found.compensation?.compensationTierSummary ?? '',
-                description: (found.descriptionPlain ?? '').trim()
-                    .slice(0, 12_000),
+                description: joinParagraphs([found.descriptionPlain?.trim()]),
                 posted_on: toDate(found.publishedAt)
             }));
     }

@@ -12,9 +12,7 @@ export const STATUSES = [
 
 export type Status = typeof STATUSES[number];
 
-export const VERDICTS = ['go', 'maybe', 'no'] as const;
-
-export type Verdict = typeof VERDICTS[number];
+export type Verdict = 'go' | 'maybe' | 'no';
 
 export const PILES = ['go', 'maybe', 'unread', 'no'] as const;
 
@@ -42,20 +40,20 @@ export type Posting = typeof POSTINGS[number];
 
 export const SORTS = ['score', 'newest'] as const;
 
-export type Sort = typeof SORTS[number];
+type Sort = typeof SORTS[number];
 
 export const DRAFTS = [
     'cover', 'why', 'about', 'experience', 'pitch', 'message', 'resume',
     'prep', 'answer'
 ] as const;
 
-export type DraftKind = typeof DRAFTS[number];
+type DraftKind = typeof DRAFTS[number];
 
 export type KitText = Exclude<DraftKind, 'answer'>;
 
 export const KIT_TEXTS = DRAFTS.filter(kind => kind !== 'answer');
 
-export type Kit = Partial<Record<KitText, string>>;
+type Kit = Partial<Record<KitText, string>>;
 
 export const HAS = ['yes', 'partly', 'no'] as const;
 
@@ -184,8 +182,4 @@ export interface Draft {
     text: string;
     points: string[];
     missing: string[];
-}
-
-export interface SweepInput {
-    maxScore: number;
 }

@@ -17,7 +17,7 @@ export {
 export { replyPrompt } from './reply.js';
 export { reviewPrompt } from './review.js';
 export { rewritePrompt } from './rewrite.js';
-export { scorePrompt, type Taste } from './score.js';
+export { scorePrompt } from './score.js';
 export { searchPrompt } from './search.js';
 export { sitePrompt } from './site.js';
 export { tldrPrompt } from './tldr.js';

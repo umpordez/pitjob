@@ -1,41 +1,20 @@
-import { useState, type KeyboardEvent } from 'react';
-import {
-    ArrowLeft,
-    Ban,
-    Check,
-    Copy,
-    ExternalLink,
-    Inbox,
-    Mail,
-    RotateCcw,
-    Sparkles,
-    Star,
-    X
-} from 'lucide-react';
+import type { KeyboardEvent } from 'react';
+import { ArrowLeft, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { JobActions } from '@/components/job-actions';
 import { ApplyTab } from '@/components/job-apply';
 import { NotesTab } from '@/components/job-notes';
 import { ReadTab } from '@/components/job-read';
 import { ScoreTile } from '@/components/job-score';
 import { JobStage } from '@/components/job-stage';
-import { ReplyDialog } from '@/components/reply-dialog';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAssistant } from '@/hooks/use-assistant';
-import { clicked } from '@/hooks/use-history';
-import { useCloseJob, useJob, useSaveJob } from '@/hooks/use-jobs';
-import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
+import { useJob } from '@/hooks/use-jobs';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useNow } from '@/hooks/use-now';
 import { TABS, useOpenJob } from '@/hooks/use-open-job';
+import { sentOn, titleWithDate } from '@/lib/facts';
 import {
     cn,
     formatAgo,
@@ -45,12 +24,9 @@ import {
 import { employerOf, type About } from '@shared/company';
 import { linkTo } from '@shared/parser/links';
 import type { HistoryEntry } from '@shared/history';
-import {
-    APPLIED,
-    type Applied,
-    type Job,
-    type Status
-} from '@shared/jobs';
+import type { Applied, Job, Status } from '@shared/jobs';
+
+const TAB_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 interface Shared {
     versions?: Job[];
@@ -105,19 +81,14 @@ function Detail({
     const { t } = useTranslation();
     const now = useNow();
     const opened = history.find(({ kind }) => kind === 'opened');
-    const save = useSaveJob();
-    const close = useCloseJob();
-    const closed = !!job.utc_closed_on;
-    const sent = APPLIED.some(status => status === job.status) && job.applied_on;
-    const [replying, setReplying] = useState(false);
+    const sent = sentOn(job);
     const { askAbout } = useAssistant();
     const { tab, setTab, open } = useOpenJob();
     const moveJob = useMoveJob();
     const move = onMove ?? moveJob;
-    const link = linkTo(job.url);
 
-    function handleTabKey(e: KeyboardEvent) {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    function moveBetweenTabs(e: KeyboardEvent) {
+        const step = TAB_STEPS[e.key];
         if (!step) {
             return;
         }
@@ -144,7 +115,7 @@ function Detail({
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl font-semibold leading-tight md:text-2xl">
                             {job.title}
-                            {closed && (
+                            {job.utc_closed_on && (
                                 <span className="ml-2 inline-block rounded bg-destructive/10 px-2 py-0.5 align-middle text-sm font-medium text-destructive">
                                     {t('heats.closed')}
                                 </span>
@@ -162,7 +133,7 @@ function Detail({
                                         : ` (${t('hirers.agency').toLowerCase()})`}
                                 </span>
                             )}
-                            {link && opened && (
+                            {linkTo(job.url) && opened && (
                                 <span className="text-sm text-muted-foreground">
                                     {employerOf(job).name && ' · '}
                                     {t('history.openedAgo', {
@@ -177,7 +148,7 @@ function Detail({
                                 onClick={() => open(original.id)}
                                 className="block text-left text-sm text-maybe hover:underline"
                             >
-                                {t('duplicate.of', { title: jobLine(original) })}
+                                {t('duplicate.of', { title: titleWithDate(original) })}
                             </button>
                         )}
                         {!original && applied.map(other => (
@@ -198,93 +169,13 @@ function Detail({
                     <ScoreTile job={job} />
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                    {link && (
-                        <Button asChild size="sm">
-                            <a
-                                href={job.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                {...clicked(job.id, 'opened', job.url)}
-                            >
-                                <ExternalLink />
-                                {t(job.via ? 'jobs.openVia' : 'jobs.openOn', {
-                                    host: link.host, via: job.via
-                                })}
-                            </a>
-                        </Button>
-                    )}
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        aria-pressed={job.favorite}
-                        onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
-                    >
-                        <Star className={cn(job.favorite && 'fill-maybe text-maybe')} />
-                        {t('jobs.favorite')}
-                    </Button>
-                    {job.status === 'new' && (
-                        <>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => move(job, 'archived')}
-                            >
-                                {t('jobs.dismiss')}
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => move(job, 'applied')}
-                            >
-                                <Check />
-                                {t('jobs.markApplied')}
-                            </Button>
-                        </>
-                    )}
-                    {APPLIED.some(status => status === job.status) && (
-                        <Button size="sm" variant="outline" onClick={() => setReplying(true)}>
-                            <Mail />
-                            {t('reply.got')}
-                        </Button>
-                    )}
-                    {!original && ['applied', 'archived'].includes(job.status) && (
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-muted-foreground"
-                            onClick={() => move(job, 'new')}
-                        >
-                            <Inbox />
-                            {t('jobs.toInbox')}
-                        </Button>
-                    )}
-                    <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-muted-foreground"
-                        disabled={close.isPending}
-                        onClick={() => close.mutate({ id: job.id, closed: !closed })}
-                    >
-                        {closed ? <RotateCcw /> : <Ban />}
-                        {t(closed ? 'jobs.markOpen' : 'jobs.markClosed')}
-                    </Button>
-                    {original && (
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-muted-foreground"
-                            onClick={() => move(job, job.applied_on ? 'applied' : 'new')}
-                        >
-                            <RotateCcw />
-                            {t('duplicate.unmark')}
-                        </Button>
-                    )}
-                    {same.length > 0 && (
-                        <DuplicateMenu job={job} same={same} onMarked={open} />
-                    )}
-                </div>
-
+                <JobActions
+                    job={job}
+                    isDuplicate={!!original}
+                    same={same}
+                    onMove={move}
+                    onDuplicate={open}
+                />
                 {job.status !== 'new' && <JobStage job={job} onMove={move} />}
                 {sent && (
                     <p className="mt-3 text-sm text-muted-foreground">
@@ -293,9 +184,6 @@ function Detail({
                         })}
                     </p>
                 )}
-                <Dialog open={replying} onOpenChange={setReplying}>
-                    {replying && <ReplyDialog job={job} onClose={() => setReplying(false)} />}
-                </Dialog>
 
                 <div className="mt-3 flex items-end gap-1">
                     <div role="tablist" className="-mb-px flex flex-1 gap-5">
@@ -309,7 +197,7 @@ function Detail({
                                 aria-controls={`panel-${option}`}
                                 tabIndex={option === tab ? 0 : -1}
                                 onClick={() => setTab(option)}
-                                onKeyDown={handleTabKey}
+                                onKeyDown={moveBetweenTabs}
                                 className={cn(
                                     'border-b-2 border-transparent pb-2.5 text-muted-foreground',
                                     'hover:text-foreground',
@@ -362,38 +250,5 @@ function Detail({
                 </div>
             ))}
         </article>
-    );
-}
-
-const jobLine = ({ title, applied_on }: Applied): string =>
-    applied_on ? `${title}, ${formatCalendarDate(applied_on)}` : title;
-
-function DuplicateMenu({ job, same, onMarked }: {
-    job: Job;
-    same: Applied[];
-    onMarked: (id: string) => void;
-}) {
-    const { t } = useTranslation();
-    const mark = useMarkDuplicate();
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" className="text-muted-foreground">
-                    <Copy />
-                    {t('duplicate.mark')}
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 max-w-md overflow-y-auto">
-                <DropdownMenuLabel>{t('duplicate.which')}</DropdownMenuLabel>
-                {same.map(other => (
-                    <DropdownMenuItem
-                        key={other.id}
-                        onSelect={() => mark(job, other.id, () => onMarked(other.id))}
-                    >
-                        {jobLine(other)}
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
     );
 }

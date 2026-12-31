@@ -26,7 +26,7 @@ export function cleanUrl(url: string): string {
     return clean.toString();
 }
 
-export interface Verified {
+interface Verified {
     jobs: FoundJob[];
     dropped: number;
     boards: string[];

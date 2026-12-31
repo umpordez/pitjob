@@ -4,6 +4,7 @@ import { hasClaudeCode, modelsFor } from '#core/ai/index.js';
 import {
     SettingsModel, type StoredSettings
 } from '#core/models/settings.js';
+import { connect } from './database.js';
 import {
     ask, askSecret, choose, confirm, dim, mark, spin
 } from './terminal.js';
@@ -93,4 +94,13 @@ export async function askForAi(db: Knex): Promise<void> {
     }
     await settings.update(changes);
     console.log(dim('Saved. Change it any time in Settings, or: pitjob setup'));
+}
+
+export async function runSetup(flags: { db?: string }): Promise<void> {
+    const { db } = await connect(flags.db);
+    try {
+        await askForAi(db);
+    } finally {
+        await db.destroy();
+    }
 }

@@ -13,24 +13,24 @@ import { JobhunterApp } from '#apps/jobhunter/app.js';
 import { makeMcp } from '#apps/mcp/app.js';
 import { listen } from '#apps/shared/http-app.js';
 import type { Ai, Question } from '#core/ai/index.js';
-import { openDatabase, takePlace } from '#core/system/db.js';
+import { openDatabase, lockJobhunter } from '#core/system/db.js';
 import { HttpError } from '#core/errors.js';
 import { Jobhunter } from '#core/apps/jobhunter.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
 import {
-    fileOf, fileText, makePack, toPack, together
+    fileOf, fileText, makePack, toPack
 } from '#core/practice/pack.js';
 import { makeTools } from '#core/tools.js';
 import { makeSet, toSet } from '#core/practice/set.js';
 import { SET_EXAMPLE } from '#core/prompts/index.js';
 import {
-    PACK_CHARS, practicePack, practiceSet, SET_PARTS
+    MAX_PACK_CHARS, practicePack, practiceSet, SET_PARTS
 } from '#shared/practice.js';
 import { auditTo } from '#core/audit.js';
 import { AiEngine } from '#core/ai/engines/base-engine.js';
-import { withoutKey } from '#core/util.js';
+import { runTogether, withoutKey } from '#core/util.js';
 import { askingAs, request } from '#core/web/request.js';
 import type { AuditRow } from '#shared/audit.js';
 import { connected, told } from './mcp-client.js';
@@ -509,7 +509,7 @@ test('companies to look the board of: good jobs from other sites', async () => {
     const names = found.map(({ company }) => company);
     assert.ok(!names.includes('Bad Co') && !names.includes('Read Co'));
 
-    await jobs.boardChecked('Best Co');
+    await jobs.saveBoardCheck('Best Co');
     assert.ok(!(await jobs.withoutBoard(50)).some(
         ({ company }) => company === 'Best Co'));
 });
@@ -628,10 +628,10 @@ test('a database has one jobhunter at a time', async () => {
     const fail = (err: Error) => {
         throw err;
     };
-    const first = await takePlace(DATABASE, fail);
-    assert.equal(await takePlace(DATABASE, fail), null);
+    const first = await lockJobhunter(DATABASE, fail);
+    assert.equal(await lockJobhunter(DATABASE, fail), null);
     await first?.end();
-    const next = await takePlace(DATABASE, fail);
+    const next = await lockJobhunter(DATABASE, fail);
     assert.ok(next);
     await next.end();
 });
@@ -669,7 +669,7 @@ test('a page that sends to a paid site counts as one', async () => {
     const paid = await jobs.paid();
     assert.deepEqual(paid.map(({ url }) => url), [pages[0]?.url]);
     for (const { url } of pages) {
-        const job = await jobs.atUrl(url);
+        const job = await jobs.findByUrl(url);
         await call('DELETE', `jobs/${job?.id}`);
     }
 });
@@ -706,7 +706,7 @@ test('a job on a paid site moves to its original', async () => {
     });
     assert.equal(await isWaiting(), true);
     assert.deepEqual(await jobs.paid(), []);
-    const moved = await jobs.atUrl(original);
+    const moved = await jobs.findByUrl(original);
     assert.equal(moved?.id, paid.id);
     assert.equal(moved?.description, 'The whole text');
     assert.equal(moved?.location, FOUND.location);
@@ -1012,19 +1012,19 @@ test('links: a job worth a click is checked a day after it was seen',
         const waiting = async () => (await jobs.withLinkToCheck(500))
             .some(({ id }) => id === job.id);
         assert.ok(await waiting());
-        await jobs.linkChecked(job.id, false);
+        await jobs.saveLinkCheck(job.id, false);
         assert.ok(!await waiting());
         await db('jobs').where({ id: job.id }).update({
             utc_link_checked_on: db.raw("now() - interval '2 days'")
         });
         assert.ok(await waiting());
-        await jobs.linkChecked(job.id, true);
+        await jobs.saveLinkCheck(job.id, true);
         assert.ok((await jobs.get(job.id)).utc_closed_on);
         assert.ok(!await waiting());
-        await jobs.linkChecked(job.id, false, {
+        await jobs.saveLinkCheck(job.id, false, {
             posted_on: '2026-01-05', apply_by: '2026-12-20'
         });
-        await jobs.linkChecked(job.id, false, {
+        await jobs.saveLinkCheck(job.id, false, {
             posted_on: '2026-02-05', apply_by: '2026-12-30'
         });
         const dated = await jobs.get(job.id);
@@ -1053,7 +1053,7 @@ test('links: a job with no date is checked for one, once a week', async () => {
     await checkedDaysAgo(8);
     assert.ok(await isWaiting());
 
-    await jobs.linkChecked(id, false, {
+    await jobs.saveLinkCheck(id, false, {
         posted_on: '2026-12-01', apply_by: '2027-01-31'
     });
     await checkedDaysAgo(8);
@@ -1322,7 +1322,7 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.equal(first.id, 'tell-me-about-project-0');
     assert.equal(interview.questions.at(-2)?.id, 'tell-me-about-project-0-2');
     assert.equal(interview.questions.at(-1)?.id, 'q-ask-0');
-    assert.ok(fileText(pack).length < PACK_CHARS);
+    assert.ok(fileText(pack).length < MAX_PACK_CHARS);
     assert.equal(first.stage, 'recruiter-call');
     assert.equal(interview.questions[1].stage, 'technical-interview');
     assert.equal(first.seconds, 180);
@@ -1388,7 +1388,7 @@ const setAnswered = {
 test('practice: when one part fails, the others stop', async () => {
     let stopped = 0;
     const failed = new HttpError('aiFailed', 502, 'no');
-    await assert.rejects(together(stop => [
+    await assert.rejects(runTogether(stop => [
         Promise.reject(failed),
         new Promise((_resolve, reject) => {
             stop.addEventListener('abort', () => {

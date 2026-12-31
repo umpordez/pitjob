@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function PageHeader({ title, subtitle, children }: {
@@ -37,8 +36,6 @@ export function Columns({ side, children }: {
 export function Section({ title, subtitle, action, children }: {
     title: ReactNode;
     subtitle?: ReactNode;
-    icon?: LucideIcon;
-    color?: string;
     action?: ReactNode;
     children: ReactNode;
 }) {

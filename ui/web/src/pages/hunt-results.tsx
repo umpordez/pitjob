@@ -4,13 +4,14 @@ import { Link, useParams } from 'react-router-dom';
 import {
     HuntLog, HuntSources, HuntStats, HuntStatusTag
 } from '@/components/hunt-parts';
-import { payOf, useFactsLine } from '@/components/job-facts';
+import { useFactsLine } from '@/components/job-facts';
 import { JobLink } from '@/components/job-link';
 import { Columns, PageHeader, Section, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHunt } from '@/hooks/use-hunts';
 import { useJobsOfHunt } from '@/hooks/use-jobs';
+import { payOf } from '@/lib/facts';
 import { formatDateTime } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import { periodOf, type Hunt } from '@shared/hunts';

@@ -27,9 +27,10 @@ export function AddJob({ onClose, onAdded }: {
     });
     const change = (changes: Partial<typeof values>) =>
         setValues(current => ({ ...current, ...changes }));
+    const pendingLabel = byHand ? 'common.saving' : 'jobs.reading';
     const pending = fromUrl.isPending || save.isPending;
 
-    function handleSubmit(e: FormEvent) {
+    function addJob(e: FormEvent) {
         e.preventDefault();
         const onSuccess = ({ job }: { job: Job }) => {
             toast.success(t('jobs.added'));
@@ -60,7 +61,7 @@ export function AddJob({ onClose, onAdded }: {
                     </Button>
                 ))}
             </div>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={addJob} className="space-y-4">
                 {byHand && (
                     <>
                         <Field
@@ -106,9 +107,7 @@ export function AddJob({ onClose, onAdded }: {
                         {t('common.cancel')}
                     </Button>
                     <Button type="submit" disabled={pending}>
-                        {t(pending
-                            ? (byHand ? 'common.saving' : 'jobs.reading')
-                            : 'jobs.add')}
+                        {t(pending ? pendingLabel : 'jobs.add')}
                     </Button>
                 </DialogFooter>
             </form>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { SourceStats } from '@shared/settings';
 
-export interface SourceRow {
+interface SourceRow {
     id: string;
     name: string;
     url: string;

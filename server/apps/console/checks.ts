@@ -3,7 +3,7 @@ import path from 'node:path';
 import knex, { type Knex } from 'knex';
 import pg from 'pg';
 import type { Hunt } from '#shared/hunts.js';
-import { KEYED, type Keyed } from '#shared/settings.js';
+import { KEYED } from '#shared/settings.js';
 import { hasClaudeCode, keyOf } from '#core/ai/index.js';
 import { fileFor, readConfig } from '#core/system/config.js';
 import { Jobhunter } from '#core/apps/jobhunter.js';
@@ -12,8 +12,8 @@ import { isFilled } from '#core/models/profile.js';
 import type { StoredSettings } from '#core/models/settings.js';
 import { HOW_TO_UPDATE, ROOT, VERSION } from '#core/system/root.js';
 import type { Profile } from '#shared/profile.js';
-import { isRefused } from './database-setup.js';
 import { first } from '#core/util.js';
+import { connectionOf, isRefused } from './database-setup.js';
 import { ago, mark, dim, type State } from './terminal.js';
 import { isNewer, latestVersion } from './update.js';
 
@@ -31,9 +31,6 @@ const AI_NAMES = {
     openai: 'ChatGPT', gemini: 'Gemini', deepseek: 'DeepSeek',
     custom: 'your own server'
 };
-
-const isKeyed = (provider: string): provider is Keyed =>
-    (KEYED as readonly string[]).includes(provider);
 
 export function nodeCheck(version = process.versions.node): Check {
     const [major = 0, minor = 0] = version.split('.').map(Number);
@@ -62,26 +59,30 @@ export function whereIs(url?: string): string {
     }
 }
 
+async function noAiCheck(): Promise<Check> {
+    const [key] = KEYED.filter(one => keyOf({} as StoredSettings, one))
+        .map(one => `a key of ${AI_NAMES[one]} is set`);
+    const found = await hasClaudeCode()
+        ? 'Claude Code is on this computer'
+        : key;
+    return {
+        name: 'AI', state: 'off',
+        text: found
+            ? `none picked yet. ${found}: the browser offers it`
+            : 'none picked yet. Without one there are no scores',
+        fix: 'Pick it in the browser, or: pitjob setup'
+    };
+}
+
 export async function aiCheck(
     settings: StoredSettings | undefined
 ): Promise<Check> {
-    const name = 'AI';
-    const provider = settings?.provider ?? 'none';
-    if (!settings || provider === 'none') {
-        const found = await hasClaudeCode()
-            ? 'Claude Code is on this computer'
-            : KEYED.filter(one => keyOf({} as StoredSettings, one))
-                .map(one => `a key of ${AI_NAMES[one]} is set`)[0];
-        return {
-            name, state: 'off',
-            text: found
-                ? `none picked yet. ${found}: the browser offers it`
-                : 'none picked yet. Without one there are no scores',
-            fix: 'Pick it in the browser, or: pitjob setup'
-        };
+    if (!settings || settings.provider === 'none') {
+        return noAiCheck();
     }
-    const model = settings.model ? `, ${settings.model}` : '';
-    const text = AI_NAMES[provider] + model;
+    const name = 'AI';
+    const { provider, model } = settings;
+    const text = AI_NAMES[provider] + (model ? `, ${model}` : '');
     if (provider === 'claudeCode' && !await hasClaudeCode()) {
         return {
             name, state: 'fail',
@@ -90,7 +91,7 @@ export async function aiCheck(
         };
     }
     if (
-        isKeyed(provider) && provider !== 'custom'
+        provider !== 'claudeCode' && provider !== 'custom'
         && !keyOf(settings, provider)
     ) {
         return {
@@ -132,12 +133,6 @@ export function searchCheck(last: Hunt | undefined): Check {
             text: `${when}, ${last.created} new`
                 + (last.status === 'stopped' ? ', stopped before the end' : '')
         };
-}
-
-export function connectionOf(
-    url?: string
-): { database: string } | { connectionString: string } {
-    return url ? { connectionString: url } : { database: 'pitjob' };
 }
 
 async function migrationsCheck(db: Knex): Promise<Check> {
@@ -226,35 +221,27 @@ async function versionCheck(isOffline: boolean): Promise<Check> {
         };
 }
 
-function configCheck(given?: string): Check & { url?: string } {
+function originOf(given: string | undefined, saved?: string): string {
+    if (given) {
+        return 'from --db or the environment';
+    }
+    return saved ? `from ${fileFor('config.json')}` : 'the usual place';
+}
+
+function configCheck(given?: string): Check {
     const name = 'Database';
     try {
-        const saved = readConfig().db;
-        const url = given || saved;
+        const { db: saved } = readConfig();
         return {
-            name, state: 'ok', url,
-            text: `${whereIs(url)}, ${given
-                ? 'from --db or the environment'
-                : saved ? `from ${fileFor('config.json')}` : 'the usual place'}`
+            name, state: 'ok',
+            text: `${whereIs(given || saved)}, ${originOf(given, saved)}`
         };
     } catch (err) {
         return { name, state: 'fail', text: (err as Error).message };
     }
 }
 
-export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
-    given?: string;
-    sitePort: number;
-    jobhunterPort: number;
-    isOffline: boolean;
-}): Promise<Check[]> {
-    const config = configCheck(given);
-    const { url, ...address } = config;
-    const checks = [nodeCheck(), await versionCheck(isOffline), address];
-    if (config.state === 'fail') {
-        return checks;
-    }
-
+async function serverCheck(url: string | undefined): Promise<Check> {
     const name = 'PostgreSQL';
     const client = new pg.Client({
         ...connectionOf(url), connectionTimeoutMillis: 5000
@@ -264,51 +251,76 @@ export async function examine({ given, sitePort, jobhunterPort, isOffline }: {
         const { rows } = await client.query<{
             version: string;
         }>("SELECT current_setting('server_version') AS version");
-        const { version } = first(rows);
-        checks.push({
-            name, state: 'ok', text: `answers, version ${version.split(' ')[0]}`
-        });
+        const [version] = first(rows).version.split(' ');
+        return { name, state: 'ok', text: `answers, version ${version}` };
     } catch (err) {
         const { code, message } = err as NodeJS.ErrnoException;
-        checks.push(code === '3D000'
-            ? {
+        if (code === '3D000') {
+            return {
                 name, state: 'off',
                 text: 'answers, and the database is not there yet',
                 fix: 'The next start creates it: pitjob'
-            }
-            : {
-                name, state: 'fail',
-                text: isRefused(err)
-                    ? `did not let you in: ${message}`
-                    : `is not answering (${code || message})`,
-                fix: 'Run "pitjob" in a terminal: it helps to start or '
-                    + 'install one'
-            });
-        return checks;
+            };
+        }
+        return {
+            name, state: 'fail',
+            text: isRefused(err)
+                ? `did not let you in: ${message}`
+                : `is not answering (${code || message})`,
+            fix: 'Run "pitjob" in a terminal: it helps to start or '
+                + 'install one'
+        };
     } finally {
         await client.end().catch(err => console.warn('[db]', err.message));
+    }
+}
+
+interface Examined {
+    given?: string;
+    sitePort: number;
+    jobhunterPort: number;
+    isOffline: boolean;
+}
+
+async function dataChecks(
+    db: Knex, { sitePort, jobhunterPort }: Examined
+): Promise<Check[]> {
+    const tables = await migrationsCheck(db);
+    if (tables.state === 'off' || tables.state === 'fail') {
+        return [tables];
+    }
+    const settings = await db<StoredSettings>('settings').first();
+    const profile = await db<Profile>('profile').first();
+    const [last] = await new HuntModel(db).list(1);
+    return [
+        tables,
+        await aiCheck(settings),
+        profileCheck(profile),
+        searchCheck(last),
+        await siteCheck(sitePort),
+        settings
+            ? await jobhunterCheck(jobhunterPort, settings.id)
+            : { name: 'Jobhunter', state: 'off', text: 'off' }
+    ];
+}
+
+export async function examine(asked: Examined): Promise<Check[]> {
+    const config = configCheck(asked.given);
+    const checks = [nodeCheck(), await versionCheck(asked.isOffline), config];
+    if (config.state === 'fail') {
+        return checks;
+    }
+
+    const url = asked.given || readConfig().db;
+    const server = await serverCheck(url);
+    checks.push(server);
+    if (server.state !== 'ok') {
+        return checks;
     }
 
     const db = knex({ client: 'pg', connection: connectionOf(url) });
     try {
-        const tables = await migrationsCheck(db);
-        checks.push(tables);
-        if (tables.state === 'off' || tables.state === 'fail') {
-            return checks;
-        }
-        const settings = await db<StoredSettings>('settings').first();
-        const profile = await db<Profile>('profile').first();
-        const [last] = await new HuntModel(db).list(1);
-        checks.push(
-            await aiCheck(settings),
-            profileCheck(profile),
-            searchCheck(last),
-            await siteCheck(sitePort),
-            settings
-                ? await jobhunterCheck(jobhunterPort, settings.id)
-                : { name: 'Jobhunter', state: 'off', text: 'off' }
-        );
-        return checks;
+        return [...checks, ...await dataChecks(db, asked)];
     } finally {
         await db.destroy();
     }

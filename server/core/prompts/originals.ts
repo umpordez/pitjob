@@ -6,6 +6,7 @@ import { sealed, type Asks } from './parts.js';
 const originalsAnswer = z.object({
     found: z.array(z.object({ number: z.number(), url: z.string() }))
 });
+
 export function originalsPrompt(
     jobs: Pick<Job, 'title' | 'company'>[]
 ): Asks<typeof originalsAnswer> {

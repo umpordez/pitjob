@@ -5,11 +5,12 @@ import type { Job } from '#shared/jobs.js';
 import { LANGUAGES, type Locale } from '#shared/locales.js';
 import type { Profile } from '#shared/profile.js';
 import type { Question } from '../ai/index.js';
+import { dayOf } from '../util.js';
 import type { Values } from './fill.js';
 
 export type Asks<S extends z.ZodType> = Question<z.infer<S>>;
 
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => dayOf(new Date());
 
 export const languageOf = (locale: Locale): string =>
     LANGUAGES[locale].inEnglish;
@@ -75,7 +76,7 @@ export const answersText = (answers: Answer[]): string =>
     answers.map(({ question, answer }) => `Q: ${question}\nA: ${answer}`)
         .join('\n\n');
 
-export function asksValues(job: Job): Values {
+function asksValues(job: Job): Values {
     return {
         areas: job.areas.join(', '),
         have: listOf(job.requirements.filter(one => one.has !== 'no')

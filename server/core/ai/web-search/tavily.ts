@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { SearchApi, type Hit } from './base-search-api.js';
-
-const text = z.string().nullish().transform(value => value ?? '');
+import { optionalText, SearchApi, type Hit } from './base-search-api.js';
 
 const answer = z.object({
     results: z.array(z.object({
-        title: text, url: z.string(), content: text, published_date: text
+        title: optionalText,
+        url: z.string(),
+        content: optionalText,
+        published_date: optionalText
     }))
 });
 
@@ -23,7 +24,7 @@ export class Tavily extends SearchApi {
         return answer.parse(data).results.map(found => ({
             title: found.title,
             url: found.url,
-            text: found.content.slice(0, this.maxTextLength),
+            text: found.content,
             date: found.published_date
         }));
     }

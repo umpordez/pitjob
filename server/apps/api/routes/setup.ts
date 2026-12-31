@@ -36,7 +36,7 @@ export function setupRoutes(db: Knex): Router {
             has_ai: provider !== 'none',
             has_profile: isFilled(await profiles.get()),
             has_jobs: await jobs.hasAny(),
-            has_hunted: await hunts.any(),
+            has_hunted: await hunts.hasAny(),
             found,
             suggested
         };

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Entry } from '@/components/history-entry';
+import { HistoryLine } from '@/components/history-entry';
 import { JobLink } from '@/components/job-link';
 import { PageHeader } from '@/components/page';
 import { Pager } from '@/components/pager';
@@ -89,7 +89,7 @@ function Row({ row }: { row: HistoryRow }) {
                 {formatTime(row.utc_created_on)}
             </time>
             <span className="min-w-0 @2xl:w-80 @2xl:shrink-0">
-                <Entry entry={row} />
+                <HistoryLine entry={row} />
             </span>
             <JobLink
                 id={row.job_id}

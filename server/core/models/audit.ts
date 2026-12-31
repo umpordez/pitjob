@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 import type { AuditEntry, AuditKind, AuditRow } from '#shared/audit.js';
 import { pageOf, type Page, type Paging } from '#shared/page.js';
 import type { SettingsInput } from '#shared/settings.js';
-import { HttpError } from '../errors.js';
+import { orNotFound } from '../errors.js';
 import { first } from '../util.js';
 
 export type NewAudit = Omit<AuditEntry, 'id' | 'utc_created_on'>;
@@ -50,11 +50,9 @@ export class AuditModel {
     }
 
     async get(id: string): Promise<AuditEntry> {
-        const entry = await this.db<AuditEntry>('audit').where({ id }).first();
-        if (!entry) {
-            throw new HttpError('notFound', 404);
-        }
-        return entry;
+        return orNotFound(
+            await this.db<AuditEntry>('audit').where({ id }).first()
+        );
     }
 
     async clear(): Promise<void> {

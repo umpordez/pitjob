@@ -1,13 +1,9 @@
 import type { KitText, Status } from './jobs.js';
 import type { ReplyKind } from './replies.js';
 
-export const HISTORY_KINDS = [
-    'opened', 'site', 'status', 'favorite', 'wrote', 'researched', 'added',
-    'practice', 'practiced', 'replied', 'closed',
-    'duplicate'
-] as const;
-
-export type HistoryKind = typeof HISTORY_KINDS[number];
+export type HistoryKind =
+    | 'opened' | 'site' | 'status' | 'favorite' | 'wrote' | 'researched'
+    | 'added' | 'practice' | 'practiced' | 'replied' | 'closed' | 'duplicate';
 
 export const CLICKS = ['opened', 'site'] as const;
 
@@ -35,7 +31,7 @@ export interface HistoryDetail {
     received_on?: string | null;
 }
 
-export interface ReplyDetail {
+interface ReplyDetail {
     reply: ReplyKind;
     said: string;
     message: string;

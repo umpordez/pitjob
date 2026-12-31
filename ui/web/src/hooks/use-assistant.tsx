@@ -5,10 +5,10 @@ import { CHATS_KEY, useChats } from '@/hooks/use-chats';
 import { ask } from '@/lib/ask';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate, queryClient, showError } from '@/lib/query-client';
-import type { Chat, ChatInput, ChatStep } from '@shared/chat';
+import type { Chat, ChatEvent, ChatInput, ChatStep } from '@shared/chat';
 
-const ON_SCREEN = 'pitjob-chat';
-const CHANGES = [['jobs'], ['profile'], ['answers'], ['hunts']];
+const STORAGE_KEY = 'pitjob-chat';
+const CHANGEABLE_KEYS = [['jobs'], ['profile'], ['answers'], ['hunts']];
 
 export interface Doing {
     tool: string;
@@ -32,36 +32,56 @@ interface Assistant {
     run: Run | null;
     draft: string;
     setDraft: (draft: string) => void;
-    leftOut: string | null;
-    leaveOut: (jobId: string | null) => void;
+    excludedJobId: string | null;
+    excludeJob: (jobId: string | null) => void;
     askAbout: (jobId: string) => void;
     send: (text: string, jobId?: string) => Promise<void>;
     stop: () => void;
 }
 
+function changesAfter(event: ChatEvent, { steps }: Run): Partial<Run> {
+    switch (event.type) {
+        case 'doing':
+            return { doing: { tool: event.tool, detail: event.detail } };
+        case 'step':
+            return { steps: [...steps, event.step] };
+        case 'error':
+            return {
+                state: 'failed', error: { code: event.code, detail: event.detail }
+            };
+        case 'stopped':
+            return { state: 'stopped' };
+        case 'message':
+            return {};
+    }
+}
+
+const mayHaveChangedData = (event: ChatEvent): boolean =>
+    event.type === 'stopped' || (event.type === 'step' && event.step.changed);
+
 const AssistantContext = createContext<Assistant | null>(null);
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
-    const [chatId, setChatId] = useState(() => sessionStorage.getItem(ON_SCREEN));
+    const [chatId, setChatId] = useState(() => sessionStorage.getItem(STORAGE_KEY));
     const [chatJobId, setChatJobId] = useState<string | null>(null);
     const [run, setRun] = useState<Run | null>(null);
     const [draft, setDraft] = useState('');
-    const [leftOut, leaveOut] = useState<string | null>(null);
+    const [excludedJobId, excludeJob] = useState<string | null>(null);
     const busy = useRef(false);
     const { data: chats } = useChats();
     const waiting = chats?.find(({ working }) => working)?.id;
 
-    const change = (changes: (current: Run) => Partial<Run>) =>
+    const updateRun = (changes: (current: Run) => Partial<Run>) =>
         setRun(current => current && { ...current, ...changes(current) });
 
     function show(id: string | null, jobId: string | null = null) {
         setChatId(id);
         setChatJobId(jobId);
         if (id) {
-            sessionStorage.setItem(ON_SCREEN, id);
+            sessionStorage.setItem(STORAGE_KEY, id);
         } else {
-            sessionStorage.removeItem(ON_SCREEN);
+            sessionStorage.removeItem(STORAGE_KEY);
         }
     }
 
@@ -69,7 +89,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         if (jobId !== chatJobId) {
             show(null, jobId);
         }
-        leaveOut(null);
+        excludeJob(null);
         setOpen(true);
     }
 
@@ -82,27 +102,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         });
         try {
             taken = await ask(id, input, event => {
-                if (event.type === 'doing') {
-                    const { tool, detail } = event;
-                    change(() => ({ doing: { tool, detail } }));
-                } else if (event.type === 'step') {
-                    change(({ steps }) => ({ steps: [...steps, event.step] }));
-                    if (event.step.changed) {
-                        invalidate(...CHANGES);
-                    }
-                } else if (event.type === 'error') {
-                    const { code, detail } = event;
-                    change(() => ({ state: 'failed', error: { code, detail } }));
-                } else if (event.type === 'stopped') {
-                    invalidate(...CHANGES);
-                    change(() => ({ state: 'stopped' }));
-                } else {
-                    answered = true;
+                answered ||= event.type === 'message';
+                updateRun(current => changesAfter(event, current));
+                if (mayHaveChangedData(event)) {
+                    invalidate(...CHANGEABLE_KEYS);
                 }
             });
         } catch (err) {
             console.error('[assistant] failed', err);
-            change(() => ({
+            updateRun(() => ({
                 state: 'failed', error: { code: 'network', detail: '' }
             }));
         }
@@ -112,7 +120,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         if (answered || (!input && !taken)) {
             setRun(null);
         } else {
-            change(() => ({ question: null }));
+            updateRun(() => ({ question: null }));
         }
         return taken;
     }
@@ -159,7 +167,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         <AssistantContext.Provider
             value={{
                 open, setOpen, chatId, show, run, draft, setDraft,
-                leftOut, leaveOut, askAbout, send, stop: () => void stop()
+                excludedJobId, excludeJob, askAbout, send, stop: () => void stop()
             }}
         >
             {children}

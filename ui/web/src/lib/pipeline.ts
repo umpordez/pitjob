@@ -1,14 +1,13 @@
-import { payOf } from '@/components/job-facts';
+import { payOf } from '@/lib/facts';
 import { daysUntil } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
 import { isVersion, normalizedText } from '@shared/parser/versions';
 
 const QUIET_DAYS = 21;
+const DAY_MS = 86_400_000;
 
 export const isQuiet = (job: Job): boolean => job.status === 'applied'
     && !!job.applied_on && daysUntil(job.applied_on) <= -QUIET_DAYS;
-
-const DAY_MS = 86_400_000;
 
 const startOf = (day: string): number => new Date(`${day}T00:00`).getTime();
 
@@ -58,7 +57,9 @@ export function repeatsIn(jobs: Job[]): Repeats {
     return repeats;
 }
 
-export const passes = (job: Job, name: PipelineFilter, repeats: Repeats): boolean =>
+export const passesFilter = (
+    job: Job, name: PipelineFilter, repeats: Repeats
+): boolean =>
     name === 'repeated' ? repeats.has(job.id) : PIPELINE_FILTERS[name](job);
 
 const latest = (a: Job, b: Job) => lastMove(b) - lastMove(a);
@@ -70,9 +71,7 @@ export const PIPELINE_SORTS = {
     company: (a, b) => a.company.localeCompare(b.company) || latest(a, b)
 } satisfies Record<string, (a: Job, b: Job) => number>;
 
-export type PipelineSort = keyof typeof PIPELINE_SORTS;
-
-export const SORT_NAMES = Object.keys(PIPELINE_SORTS) as PipelineSort[];
+export const SORT_NAMES = Object.keys(PIPELINE_SORTS) as (keyof typeof PIPELINE_SORTS)[];
 
 const textOf = (job: Job): string => normalizedText([
     job.title, job.company, job.client?.name, job.notes, job.location,
@@ -81,10 +80,11 @@ const textOf = (job: Job): string => normalizedText([
 
 export function searchJobs(jobs: Job[], search: string): Job[] {
     const words = normalizedText(search).split(/\s+/).filter(Boolean);
-    return words.length
-        ? jobs.filter(job => {
-            const text = textOf(job);
-            return words.every(word => text.includes(word));
-        })
-        : jobs;
+    if (!words.length) {
+        return jobs;
+    }
+    return jobs.filter(job => {
+        const text = textOf(job);
+        return words.every(word => text.includes(word));
+    });
 }

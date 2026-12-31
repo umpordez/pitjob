@@ -10,7 +10,7 @@ import { usePractice, usePracticed } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { formatCalendarDate, formatDate } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
-import type { PracticeReport } from '@shared/practice';
+import { itemOf, type PracticeReport } from '@shared/practice';
 
 const fileOf = (id: string) => `/api/jobs/${id}/practice.json`;
 
@@ -26,7 +26,7 @@ function triesOf(text: string, jobId: string): string {
     if (!Array.isArray(attempts)) {
         return text;
     }
-    const mine = `pack:${jobId.toLowerCase()}:`;
+    const mine = itemOf(jobId);
     return JSON.stringify({
         attempts: attempts.flatMap((row: Record<string, unknown> | null) => {
             const { transcript: _said, ...rest } = row ?? {};
@@ -50,13 +50,13 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     const { pack, report } = job.practice ?? {};
     const [interview] = pack?.interviews ?? [];
 
-    function handleMake(refresh: boolean) {
+    function makePack(refresh: boolean) {
         make.mutate({ id: job.id, refresh }, {
             onSuccess: () => window.location.assign(fileOf(job.id))
         });
     }
 
-    function handleRead(text: string) {
+    function readExport(text: string) {
         read.mutate({ id: job.id, export: triesOf(text, job.id) }, {
             onSuccess: () => {
                 setPasted('');
@@ -98,7 +98,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                     className="tabular-nums"
                     title={pack ? t('practice.againHint') : undefined}
                     disabled={!hasAi || make.isPending}
-                    onClick={() => handleMake(!!pack)}
+                    onClick={() => makePack(!!pack)}
                 >
                     {pack ? <RefreshCw /> : <Sparkles />}
                     {make.isPending
@@ -142,7 +142,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                                 size="sm"
                                 variant="outline"
                                 disabled={read.isPending || !pasted.trim()}
-                                onClick={() => handleRead(pasted)}
+                                onClick={() => readExport(pasted)}
                             >
                                 <ClipboardPaste />
                                 {t('practice.read')}
@@ -155,7 +155,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                                 onChange={e => {
                                     const [file] = e.target.files ?? [];
                                     e.target.value = '';
-                                    file?.text().then(handleRead).catch(err => {
+                                    file?.text().then(readExport).catch(err => {
                                         console.error('[practice] file not read', err);
                                     });
                                 }}

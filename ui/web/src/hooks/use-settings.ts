@@ -17,6 +17,9 @@ import type {
 } from '@shared/settings';
 
 const KEY = ['settings'];
+const SCOPE = { id: 'settings' };
+
+const showErrorInPlace = (): void => undefined;
 
 export function useSettings() {
     return useQuery({
@@ -36,7 +39,7 @@ export function useSaveSettings() {
 
 export function useChangeSettings() {
     return useMutation({
-        scope: { id: 'settings' },
+        scope: SCOPE,
         mutationFn: (changes: Partial<SettingsInput>) =>
             fetchApi('settings', changes, 'PATCH'),
         onMutate: async changes => {
@@ -46,7 +49,7 @@ export function useChangeSettings() {
         },
         onSettled: () => {
             if (queryClient.isMutating({ predicate: ({ options }) =>
-                options.scope?.id === 'settings' }) === 1) {
+                options.scope?.id === SCOPE.id }) === 1) {
                 void queryClient.invalidateQueries({ queryKey: KEY, exact: true });
             }
         }
@@ -70,7 +73,7 @@ export function useSyncLocale() {
     }, [saved, locale, mutate]);
 }
 
-export interface Connection {
+interface Connection {
     provider: Keyed;
     key: string;
     custom_url?: string;
@@ -87,7 +90,7 @@ export function useConnect() {
             queryClient.setQueryData(KEY, settings);
             invalidate([...KEY, 'models']);
         },
-        onError: () => undefined
+        onError: showErrorInPlace
     });
 }
 
@@ -112,7 +115,7 @@ export function useAgencies() {
 
 export function useKeepAgencies() {
     return useMutation({
-        scope: { id: 'settings' },
+        scope: SCOPE,
         mutationFn: (kept_agencies: string[]) =>
             fetchApi('settings', { kept_agencies }, 'PATCH'),
         onSettled: () => invalidate(KEY, ['jobs'])
@@ -123,7 +126,7 @@ export function useFindBoards() {
     return useMutation({
         mutationFn: async (text: string) =>
             (await fetchApi<{ boards: BoardFound[] }>('settings/boards', { text })).boards,
-        onError: () => undefined
+        onError: showErrorInPlace
     });
 }
 
@@ -131,15 +134,15 @@ export function useTestAi() {
     return useMutation({
         mutationFn: async () =>
             (await fetchApi<{ answer: string }>('settings/test', {}, 'POST')).answer,
-        onError: () => undefined
+        onError: showErrorInPlace
     });
 }
 
-export function useModels(provider: Provider, enabled: boolean) {
+export function useModels(provider: Provider) {
     return useQuery({
         queryKey: [...KEY, 'models', provider],
         queryFn: () => fetchApi<ModelList>('settings/models', { provider }),
-        enabled: enabled && provider !== 'none',
+        enabled: provider !== 'none',
         retry: false,
         staleTime: 5 * 60 * 1000
     });

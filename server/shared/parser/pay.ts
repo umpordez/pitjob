@@ -1,6 +1,6 @@
 import { Phrases, PlainText } from './phrases.js';
 
-export interface MonthlyPay {
+interface MonthlyPay {
     currency: string;
     min: number;
     max: number;

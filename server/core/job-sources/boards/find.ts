@@ -13,7 +13,7 @@ import { BOARDS } from './index.js';
 
 const MAX_BOARD_WAIT = 30_000;
 
-async function readWhole(
+async function readJobs(
     kind: BoardKind, slug: string, profile: Profile, signal: AbortSignal
 ): Promise<FoundJob[]> {
     const board = BOARDS[kind];
@@ -32,7 +32,7 @@ export function boardSources(boards: string): Source[] {
         label: `${slug} (${kind})`,
         url,
         complete: true,
-        find: (profile, signal) => readWhole(kind, slug, profile, signal)
+        find: (profile, signal) => readJobs(kind, slug, profile, signal)
     }));
 }
 
@@ -40,7 +40,7 @@ export async function findBoards(
     text: string, signal: AbortSignal
 ): Promise<BoardFound[]> {
     const exact = readBoard(text) ?? boardOfLink(text);
-    const ids = exact ? [exact.id] : namedLike(text);
+    const ids = exact ? [exact.id] : boardIdsFor(text);
     const found = await readBoardsWithJobs(ids, signal);
     return found.map(({ id, url, jobs }) => ({ id, url, jobs: jobs.length }));
 }
@@ -50,7 +50,7 @@ const slugsOf = (name: string) => [
     name.replace(/[^a-z0-9.]+/gi, '-').replace(/^-|-$/g, '')
 ].filter(Boolean);
 
-function namedLike(company: string): string[] {
+function boardIdsFor(company: string): string[] {
     const name = company.trim();
     const capital = name.charAt(0).toUpperCase() + name.slice(1);
     return [...new Set([
@@ -65,16 +65,11 @@ async function readBoardsWithJobs(
     ids: string[], signal: AbortSignal
 ): Promise<(Board & { jobs: FoundJob[] })[]> {
     const found = await Promise.all(readBoards(ids.join('\n')).map(
-        async board => {
-            try {
-                return {
-                    ...board,
-                    jobs: await BOARDS[board.kind].listJobs(board.slug, signal)
-                };
-            } catch {
-                return { ...board, jobs: [] };
-            }
-        }
+        async board => ({
+            ...board,
+            jobs: await BOARDS[board.kind].listJobs(board.slug, signal)
+                .catch(() => [])
+        })
     ));
     return found.filter(({ jobs }) => jobs.length > 0)
         .sort((a, b) => b.jobs.length - a.jobs.length);
@@ -84,18 +79,19 @@ const normalizedTitle = (title: string): string =>
     lettersOnly(withoutParentheses(title));
 
 function guessesFor(company: string): string[] {
-    const guesses = namedLike(withoutLegalEnding(company));
+    const guesses = boardIdsFor(withoutLegalEnding(company));
     const usual = guesses.filter(id =>
         id.startsWith('workable:')).at(-1);
     return guesses.filter(id =>
         !id.startsWith('workable:') || id === usual);
 }
 
-export function sameTitle(jobs: FoundJob[], title: string): FoundJob | null {
+export function findByTitle(jobs: FoundJob[], title: string): FoundJob | null {
     const wanted = normalizedTitle(title);
     const alike = jobs.filter(job => normalizedTitle(job.title) === wanted);
+    const [first = null, ...others] = alike;
     return alike.find(job => lettersOnly(job.title) === lettersOnly(title))
-        ?? (alike.length === 1 ? alike[0] : null) ?? null;
+        ?? (others.length ? null : first);
 }
 
 export async function postingOf(
@@ -104,7 +100,7 @@ export async function postingOf(
     const guesses = [...new Set(names.flatMap(guessesFor))];
     const boards = await readBoardsWithJobs(guesses, signal);
     for (const { kind, slug, jobs } of boards) {
-        const job = sameTitle(jobs, title);
+        const job = findByTitle(jobs, title);
         if (job) {
             return BOARDS[kind].loadDetails(job, slug, signal);
         }
@@ -139,7 +135,7 @@ export async function datesOnBoard(
     }
 }
 
-export async function ownBoard(
+export async function findOwnBoard(
     company: string, known: string, titles: string[], signal: AbortSignal
 ): Promise<string | null> {
     const exact = readBoard(known) ?? boardOfLink(known);

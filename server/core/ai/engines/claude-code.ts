@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
+import { errorText } from '#core/util.js';
 import { readJson, schemaText, type Question } from '../types.js';
 import { AiEngine, tokenCount } from './base-engine.js';
 
@@ -15,7 +16,9 @@ const modelUsage = z.object({
     cacheCreationInputTokens: tokenCount
 });
 
-type Usage = z.infer<typeof modelUsage>;
+const inputOf = (usage: z.infer<typeof modelUsage>): number =>
+    usage.inputTokens + usage.cacheReadInputTokens
+        + usage.cacheCreationInputTokens;
 
 const claudeAnswer = z.object({
     is_error: z.boolean().optional(),
@@ -31,6 +34,21 @@ function parseJson(out: string): unknown {
         console.error('[ai] claude did not answer in JSON', err);
         return null;
     }
+}
+
+function readAnswer<T>(
+    data: z.infer<typeof claudeAnswer> | undefined, out: string,
+    schema: z.ZodType<T>
+): T {
+    if (!data || data.is_error) {
+        const why = data?.result ?? out.slice(0, 500);
+        console.error('[ai] claude answered with an error', why);
+        throw new HttpError('aiFailed', 502, why);
+    }
+    const structured = schema.safeParse(data.structured_output);
+    return structured.success
+        ? structured.data
+        : readJson(data.result ?? '', schema);
 }
 
 export function withUsualPlaces(
@@ -128,42 +146,35 @@ export class ClaudeCode extends AiEngine {
     }
 
     private async run<T>(question: Question<T>, tools: string): Promise<T> {
-        const { prompt, schema, signal } = question;
         return this.logged(question, async () => {
-            let out: string;
-            try {
-                out = await runClaude(
-                    this.argsFor(question, tools), prompt, signal
-                );
-            } catch (err) {
-                signal?.throwIfAborted();
-                console.error('[ai] claude failed', err);
-                throw new HttpError('aiFailed', 502, (err as Error).message);
-            }
-
+            const out = await this.outputOf(question, tools);
             const { data } = claudeAnswer.safeParse(parseJson(out));
             const used = Object.entries(data?.modelUsage ?? {})
                 .sort(([, a], [, b]) => b.outputTokens - a.outputTokens);
-            const sum = (of: (one: Usage) => number): number =>
-                used.reduce((total, [, one]) => total + of(one), 0);
             return {
                 model: used[0]?.[0],
                 said: out,
-                input: sum(one => one.inputTokens + one.cacheReadInputTokens
-                    + one.cacheCreationInputTokens),
-                output: sum(one => one.outputTokens),
-                read: () => {
-                    if (!data || data.is_error) {
-                        const why = data?.result ?? out.slice(0, 500);
-                        console.error('[ai] claude answered with an error', why);
-                        throw new HttpError('aiFailed', 502, why);
-                    }
-                    const structured = schema.safeParse(data.structured_output);
-                    return structured.success
-                        ? structured.data
-                        : readJson(data.result ?? '', schema);
-                }
+                input: used.reduce((sum, [, one]) => sum + inputOf(one), 0),
+                output: used.reduce(
+                    (sum, [, one]) => sum + one.outputTokens, 0
+                ),
+                read: () => readAnswer(data, out, question.schema)
             };
         });
+    }
+
+    private async outputOf(
+        question: Question<unknown>, tools: string
+    ): Promise<string> {
+        const { prompt, signal } = question;
+        try {
+            return await runClaude(
+                this.argsFor(question, tools), prompt, signal
+            );
+        } catch (err) {
+            signal?.throwIfAborted();
+            console.error('[ai] claude failed', err);
+            throw new HttpError('aiFailed', 502, errorText(err));
+        }
     }
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Profile } from '#shared/profile.js';
 import {
-    boardSources, findBoards, ownBoard
+    boardSources, findBoards, findOwnBoard
 } from '#core/job-sources/boards/find.js';
 import { AshbyBoard } from '#core/job-sources/boards/ashby.js';
 import {
@@ -27,9 +27,8 @@ import { Freehire } from '#core/job-sources/sites/freehire.js';
 import { fits, queries, relevance } from '#core/job-sources/fits.js';
 import { countryCode } from '#shared/parser/country.js';
 import { GitHub } from '#core/job-sources/sites/github.js';
-import {
-    HackerNews, latestThread, YCombinator
-} from '#core/job-sources/sites/hackernews.js';
+import { HackerNews, latestThread } from '#core/job-sources/sites/hackernews.js';
+import { YCombinator } from '#core/job-sources/sites/ycombinator.js';
 import { Himalayas } from '#core/job-sources/sites/himalayas.js';
 import { unique, toDate, toSalary } from '#core/job-sources/items.js';
 import { SOURCES } from '#core/job-sources/index.js';
@@ -867,7 +866,7 @@ test('remotejobs: names without entities, and the country code', () => {
     assert.equal(countryCode('Porto, Portugal'), 'PT');
 });
 
-test('ownBoard: by name, only with one of the same jobs', async t => {
+test('findOwnBoard: by name, only with one of the same jobs', async t => {
     t.mock.method(globalThis, 'fetch', async (url: string) =>
         url.includes('ashbyhq') && url.includes('/acme?')
             ? Response.json({
@@ -879,7 +878,7 @@ test('ownBoard: by name, only with one of the same jobs', async t => {
             : new Response('', { status: 404 }));
     const { signal } = new AbortController();
     const look = (known: string, title: string) =>
-        ownBoard('Acme, Inc.', known, [title], signal);
+        findOwnBoard('Acme, Inc.', known, [title], signal);
     assert.equal(await look('', 'Backend Engineer'), 'ashby:acme');
     assert.equal(await look('', 'Florist'), null);
     assert.equal(await look('ashby:acme', 'Florist'), 'ashby:acme');

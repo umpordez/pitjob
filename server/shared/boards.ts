@@ -135,7 +135,7 @@ greenhouse:monks
 ashby:partsbase
 ashby:xbowcareers`;
 
-export const BOARD_PAGES = {
+const BOARD_PAGES = {
     greenhouse: (slug: string) => `https://job-boards.greenhouse.io/${slug}`,
     lever: (slug: string) => `https://jobs.lever.co/${slug}`,
     ashby: (slug: string) => `https://jobs.ashbyhq.com/${slug}`,

@@ -13,7 +13,7 @@ const LOOKUPS_AT_ONCE = 2;
 const JOBS_PER_QUESTION = 6;
 const ASKS_AT_ONCE = 3;
 
-export interface Original {
+interface Original {
     job: PaidJob;
     found: FoundJob | null;
     board: string | null;

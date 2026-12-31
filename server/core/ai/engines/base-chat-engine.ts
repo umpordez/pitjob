@@ -17,6 +17,17 @@ const reply = z.object({
     }).nullish().catch(null)
 });
 
+export const outputPart = z.object({
+    type: z.string(),
+    content: z.array(z.object({ text: z.string().nullish() })).nullish()
+});
+
+export const textOf = (
+    parts: z.infer<typeof outputPart>[], wanted: string
+): string => parts.filter(({ type }) => type === wanted)
+    .flatMap(({ content }) => content ?? [])
+    .map(({ text }) => text ?? '').join('');
+
 const NOT_CHAT = new RegExp([
     'embed', 'whisper', 'tts', 'dall-e', 'image', 'audio', 'realtime',
     'moderation', 'transcribe', 'sora', 'veo', 'davinci', 'babbage'

@@ -1,17 +1,22 @@
+import type { TFunction } from 'i18next';
 import { Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-    ago, DeadlineTag, payOf, postedOn, useFactsLine
-} from '@/components/job-facts';
+import { DeadlineTag, useFactsLine } from '@/components/job-facts';
 import { Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { StarButton } from '@/components/star-button';
-import { heatText } from '@/lib/facts';
+import { ago, ELIGIBLE_TONES, heatText, payOf, postedOn, sentOn } from '@/lib/facts';
 import { cn, formatCalendarDate } from '@/lib/utils';
 import { employerOf } from '@shared/company';
-import { APPLIED, type Job } from '@shared/jobs';
+import type { Job } from '@shared/jobs';
 
-const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
+function ageText(t: TFunction, job: Job): string {
+    const sent = sentOn(job);
+    if (sent) {
+        return t('jobs.sentAgo', { when: ago(t, sent) });
+    }
+    return job.heat === 'undated' ? t('heats.undated') : ago(t, postedOn(job));
+}
 
 export function JobRow({ job, others, selected, onSelect }: {
     job: Job;
@@ -23,7 +28,7 @@ export function JobRow({ job, others, selected, onSelect }: {
     const facts = useFactsLine()(job);
     const pay = payOf(job);
     const closed = !!job.utc_closed_on;
-    const sent = APPLIED.some(status => status === job.status) && job.applied_on;
+    const sent = sentOn(job);
     return (
         <div className="relative">
             <button
@@ -62,11 +67,7 @@ export function JobRow({ job, others, selected, onSelect }: {
                                 : heatText(t, job.heat_why)}
                             className="shrink-0 text-xs tabular-nums text-muted-foreground"
                         >
-                            {sent
-                                ? t('jobs.sentAgo', { when: ago(t, sent) })
-                                : job.heat === 'undated'
-                                    ? t('heats.undated')
-                                    : ago(t, postedOn(job))}
+                            {ageText(t, job)}
                         </span>
                     </span>
                     <span className="flex flex-wrap gap-1.5 pt-0.5 empty:hidden">

@@ -4,177 +4,129 @@ import type { About, Interview } from '#shared/company.js';
 import type { Job } from '#shared/jobs.js';
 import type { Locale } from '#shared/locales.js';
 import {
-    INTERVIEW_PHRASES,
-    INTERVIEW_WORDS,
-    itemOf,
-    PACK_CHARS,
-    PARTS,
-    PHRASE_CHARS,
+    MAX_INTERVIEW_PHRASES,
+    MAX_INTERVIEW_WORDS,
+    MAX_PACK_CHARS,
+    MAX_PHRASE_CHARS,
     practicePack,
-    SAYK_FILE,
-    TAKEN,
+    SAYK_EXTENSION,
+    RESERVED_IDS,
     TRACKS,
-    WORD_CHARS,
-    type Part,
     type PracticePack,
-    type PracticeReport,
-    type PracticeWord,
     type Track
 } from '#shared/practice.js';
 import type { Profile } from '#shared/profile.js';
-import type { Ai, Question } from '../ai/index.js';
+import type { Ai } from '../ai/index.js';
 import { HttpError } from '../errors.js';
+import { practicePrompts, type PRACTICE_ANSWERS } from '../prompts/index.js';
+import { dayOf, first, runTogether } from '../util.js';
 import {
-    practicePrompts, type PRACTICE_ANSWERS, type wordAnswer
-} from '../prompts/index.js';
-import { first } from '../util.js';
+    cut, kebab, MAX_ANSWER_CHARS, MAX_NOTE_CHARS, speakableQuestions, words,
+    wordsOf
+} from './text.js';
 
-const PHRASE_WORDS = 3;
-const SENTENCE_WORDS = 16;
-const MAX_ANSWER_CHARS = 1600;
-const MAX_NOTE_CHARS = 400;
-const SAMPLE_WORDS = [30, 260] as const;
+const MAX_STAGES = 6;
+const MAX_QUESTIONS = 20;
+const MAX_TO_ASK = 6;
+const MAX_TO_PRESS = 3;
+const MAX_SUMMARY_CHARS = 600;
+const MAX_PHRASE_WORDS = 16;
 
-export const cut = (text: string, most: number) => text.trim().slice(0, most);
+type PracticeMade = z.infer<typeof PRACTICE_ANSWERS.talk>
+    & z.infer<typeof PRACTICE_ANSWERS.lines>;
 
-export const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
-
-export function isSpeakable(sample: string): boolean {
-    const size = words(sample).length;
-    return size >= SAMPLE_WORDS[0] && size <= SAMPLE_WORDS[1];
-}
-
-export function kebab(text: string, most = 6): string {
-    return words(text.normalize('NFD').toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '').replace(/-/g, ' '))
-        .slice(0, most).join('-').slice(0, 50).replace(/-$/, '');
-}
-
-export function keyPhrasesOf(phrases: string[], sample: string): string[] {
-    const said = sample.toLowerCase();
-    return [...new Set(phrases.map(phrase => phrase.trim()))]
-        .filter(phrase => phrase
-            && words(phrase).length <= PHRASE_WORDS
-            && said.includes(phrase.toLowerCase()))
-        .slice(0, 5);
-}
-
-export function wordsOf(
-    made: z.infer<typeof wordAnswer>[], most: number
-): PracticeWord[] {
+function uniqueIds(names: string[]): string[] {
     const taken = new Set<string>();
-    return made.flatMap(({ text, meaning, example, say_like }) => {
-        const name = text.trim();
-        const key = name.toLowerCase();
-        if (!name || name.length > WORD_CHARS.text || taken.has(key)) {
-            return [];
+    return names.map((name, at) => {
+        const made = kebab(name) || `n${at + 1}`;
+        const base = RESERVED_IDS.test(made) ? `q-${made}` : made;
+        let id = base;
+        for (let again = 2; taken.has(id); again++) {
+            id = `${base}-${again}`;
         }
-        taken.add(key);
-        return [{
-            text: name,
-            meaning: cut(meaning, WORD_CHARS.meaning),
-            example: cut(example, WORD_CHARS.example),
-            sayLike: cut(say_like, WORD_CHARS.sayLike)
-        }];
-    }).slice(0, most);
-}
-
-function named<T>(items: T[], nameOf: (item: T) => string): string[] {
-    const taken = new Set<string>();
-    return items.map((item, at) => {
-        const made = nameOf(item) || `n${at + 1}`;
-        const base = TAKEN.test(made) ? `q-${made}` : made;
-        let name = base;
-        for (let again = 2; taken.has(name); again++) {
-            name = `${base}-${again}`;
-        }
-        taken.add(name);
-        return name;
+        taken.add(id);
+        return id;
     });
 }
 
-export type PracticeMade = z.infer<typeof PRACTICE_ANSWERS.talk>
-    & z.infer<typeof PRACTICE_ANSWERS.lines>;
+function stagesOf(made: PracticeMade['stages']) {
+    const stages = made.slice(0, MAX_STAGES);
+    const ids = uniqueIds(stages.map(stage => stage.name));
+    return stages.map((stage, at) => ({ ...stage, id: ids[at] }));
+}
 
-function placed(
-    stages: PracticeMade['stages'], ids: string[]
-): (track: Track) => string | undefined {
-    const seen = new Map<Track, number>();
-    return track => {
-        const having = ids.filter((_id, at) =>
-            stages[at]?.tracks.includes(track));
-        const turn = seen.get(track) ?? 0;
-        seen.set(track, turn + 1);
-        return having[turn % having.length] ?? ids.at(-1);
+class StageTurns {
+    private readonly turns = new Map<Track, number>();
+
+    constructor(private readonly stages: ReturnType<typeof stagesOf>) {}
+
+    next(track: Track): string | undefined {
+        const having = this.stages.filter(({ tracks }) =>
+            tracks.includes(track));
+        const turn = this.turns.get(track) ?? 0;
+        this.turns.set(track, turn + 1);
+        return (having[turn % having.length] ?? this.stages.at(-1))?.id;
+    }
+}
+
+function questionsOf(
+    made: PracticeMade['questions'], stages: ReturnType<typeof stagesOf>
+) {
+    const inOrder = [...made].sort((a, b) =>
+        TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track));
+    const questions = speakableQuestions(inOrder).slice(0, MAX_QUESTIONS);
+    const ids = uniqueIds(questions.map(question => question.text));
+    const turns = new StageTurns(stages);
+    return questions.map((question, at) => ({
+        ...question,
+        id: ids[at],
+        stage: turns.next(question.track),
+        text: cut(question.text, MAX_NOTE_CHARS)
+    }));
+}
+
+function interviewOf(job: Job, made: PracticeMade) {
+    const stages = stagesOf(made.stages);
+    return {
+        id: job.id,
+        title: job.title,
+        company: job.client?.name || job.company,
+        url: job.url,
+        summary: (made.summary || job.summary).slice(0, MAX_SUMMARY_CHARS),
+        skills: job.skills,
+        stages: stages.map(stage => ({
+            ...stage,
+            minutes: stage.minutes > 0 ? Math.round(stage.minutes) : null
+        })),
+        questions: questionsOf(made.questions, stages),
+        ask: [...new Set(made.ask.map(one => cut(one, MAX_NOTE_CHARS)))]
+            .filter(Boolean).slice(0, MAX_TO_ASK),
+        press: made.press
+            .map(({ gap, answer }) => ({
+                gap: cut(gap, MAX_NOTE_CHARS),
+                answer: cut(answer, MAX_ANSWER_CHARS)
+            }))
+            .filter(({ gap, answer }) => gap && answer)
+            .slice(0, MAX_TO_PRESS),
+        words: wordsOf(made.words, MAX_INTERVIEW_WORDS),
+        phrases: made.phrases
+            .filter(({ text }) => text.trim()
+                && text.trim().length <= MAX_PHRASE_CHARS
+                && words(text).length <= MAX_PHRASE_WORDS)
+            .slice(0, MAX_INTERVIEW_PHRASES)
     };
 }
 
 export function toPack(
-    job: Job, answer: PracticeMade, now = new Date()
+    job: Job, made: PracticeMade, now = new Date()
 ): PracticePack {
-    const stages = answer.stages.slice(0, 6);
-    const stageIds = named(stages, stage => kebab(stage.name));
-    const stageFor = placed(stages, stageIds);
-    const inOrder = [...answer.questions].sort((a, b) =>
-        TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track));
-    const kept = inOrder.flatMap(asked => {
-        const question = {
-            ...asked, sample: cut(asked.sample, MAX_ANSWER_CHARS)
-        };
-        const keyPhrases = keyPhrasesOf(
-            question.key_phrases, question.sample
-        );
-        return keyPhrases.length < 2 || !isSpeakable(question.sample)
-            ? []
-            : [{ ...question, keyPhrases }];
-    }).slice(0, 20);
-    const ids = named(kept, question => kebab(question.text));
-
     const pack = practicePack.safeParse({
         kind: 'sayk',
         version: 2,
         id: job.id,
         title: job.title,
-        made_on: now.toISOString().slice(0, 10),
-        interviews: [{
-            id: job.id,
-            title: job.title,
-            company: job.client?.name || job.company,
-            url: job.url,
-            summary: (answer.summary || job.summary).slice(0, 600),
-            skills: job.skills,
-            stages: stages.map(({ name, minutes, about }, at) => ({
-                id: stageIds[at], name, about,
-                minutes: minutes > 0 ? Math.round(minutes) : null
-            })),
-            questions: kept.map((question, at) => ({
-                id: ids[at],
-                stage: stageFor(question.track),
-                track: question.track,
-                text: cut(question.text, MAX_NOTE_CHARS),
-                hint: cut(question.hint, MAX_NOTE_CHARS),
-                keyPhrases: question.keyPhrases,
-                sample: question.sample,
-                seconds: Math.max(
-                    45, Math.min(180, Math.round(question.seconds))
-                )
-            })),
-            ask: [...new Set(answer.ask.map(one => cut(one, MAX_NOTE_CHARS)))]
-                .filter(Boolean).slice(0, 6),
-            press: answer.press
-                .map(({ gap, answer: said }) => ({
-                    gap: cut(gap, MAX_NOTE_CHARS),
-                    answer: cut(said, MAX_ANSWER_CHARS)
-                }))
-                .filter(({ gap, answer: said }) => gap && said)
-                .slice(0, 3),
-            words: wordsOf(answer.words, INTERVIEW_WORDS),
-            phrases: answer.phrases
-                .filter(({ text }) => text.trim()
-                    && text.trim().length <= PHRASE_CHARS
-                    && words(text).length <= SENTENCE_WORDS)
-                .slice(0, INTERVIEW_PHRASES)
-        }]
+        made_on: dayOf(now),
+        interviews: [interviewOf(job, made)]
     });
     if (!pack.success) {
         const { path, message } = first(pack.error.issues, 'issue');
@@ -182,7 +134,7 @@ export function toPack(
         throw new HttpError('aiFailed', 502, 'The AI made a practice that '
             + `cannot be used (${path.join('.') || 'pack'}: ${message})`);
     }
-    if (fileText(pack.data).length >= PACK_CHARS) {
+    if (fileText(pack.data).length >= MAX_PACK_CHARS) {
         throw new HttpError(
             'aiFailed', 502, 'The AI made a practice too long for SayK'
         );
@@ -192,20 +144,6 @@ export function toPack(
 
 export function fileText(pack: PracticePack): string {
     return JSON.stringify(pack, null, 4);
-}
-
-export async function together<T extends readonly unknown[]>(
-    start: (stop: AbortSignal) => T, signal?: AbortSignal
-): Promise<{ -readonly [at in keyof T]: Awaited<T[at]> }> {
-    const over = new AbortController();
-    try {
-        return await Promise.all(start(
-            signal ? AbortSignal.any([over.signal, signal]) : over.signal
-        ));
-    } catch (err) {
-        over.abort();
-        throw err;
-    }
 }
 
 export async function makePack(
@@ -220,115 +158,24 @@ export async function makePack(
     },
     signal?: AbortSignal
 ): Promise<PracticePack> {
-    const prompts = practicePrompts(
+    const { talk, work, tech, build, lines } = practicePrompts(
         profile, job, answers, about, interview, locale
     );
-    const [talk, lines, ...others] = await together(stop => {
-        const ask = <T>(question: Question<T>) =>
-            ai.ask({ ...question, signal: stop });
-        return [
-            ask(prompts.talk),
-            ask(prompts.lines),
-            ask(prompts.work),
-            ask(prompts.tech),
-            ask(prompts.build)
-        ] as const;
-    }, signal);
+    const [talked, lined, ...others] = await runTogether(signal => [
+        ai.ask({ ...talk, signal }),
+        ai.ask({ ...lines, signal }),
+        ai.ask({ ...work, signal }),
+        ai.ask({ ...tech, signal }),
+        ai.ask({ ...build, signal })
+    ] as const, signal);
     return toPack(job, {
-        ...talk,
-        ...lines,
-        questions: [talk, ...others].flatMap(one => one.questions)
+        ...talked,
+        ...lined,
+        questions: [talked, ...others].flatMap(one => one.questions)
     });
 }
 
 export function fileOf({ interviews: [job] }: PracticePack): string {
     const name = kebab(`${job.company} ${job.title}`, 12);
-    return `sayk-${name || 'practice'}${SAYK_FILE}`;
-}
-
-const exported = z.looseObject({ attempts: z.array(z.unknown()) });
-
-const when = z.union([z.string(), z.number()]).nullish().catch(null);
-
-const attempt = z.looseObject({
-    item_id: z.string().optional(),
-    itemId: z.string().optional(),
-    score: z.number().nullish().catch(null),
-    created_at: when,
-    createdAt: when
-});
-
-interface Tried {
-    count: number;
-    scores: number[];
-    times: string[];
-}
-
-function timeOf(value: string | number | null | undefined): string | null {
-    const time = new Date(value ?? NaN);
-    return Number.isNaN(time.getTime()) ? null : time.toISOString();
-}
-
-export function reportOf(
-    { interviews: [interview] }: PracticePack, text: string,
-    now = new Date()
-): PracticeReport {
-    let data: unknown;
-    try {
-        data = JSON.parse(
-            text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)
-        );
-    } catch (err) {
-        throw new HttpError(
-            'invalid', 400, `Not an export of SayK: ${(err as Error).message}`
-        );
-    }
-    const { success, data: file } = exported.safeParse(data);
-    if (!success) {
-        throw new HttpError(
-            'invalid', 400, 'Not an export of SayK: it has no "attempts"'
-        );
-    }
-    const mine = itemOf(interview.id);
-    const tries = new Map<string, Tried>();
-    for (const row of file.attempts) {
-        const one = attempt.safeParse(row);
-        const item = (one.data?.item_id ?? one.data?.itemId ?? '')
-            .toLowerCase();
-        if (!one.success || !item.startsWith(mine)) {
-            continue;
-        }
-        const id = item.slice(mine.length);
-        const tried = tries.get(id) ?? { count: 0, scores: [], times: [] };
-        const { score, created_at, createdAt } = one.data;
-        const time = timeOf(created_at ?? createdAt);
-        tried.count++;
-        if (typeof score === 'number') {
-            tried.scores.push(score);
-        }
-        if (time) {
-            tried.times.push(time);
-        }
-        tries.set(id, tried);
-    }
-    const questions = interview.questions.map(({ id, text: asked }) => {
-        const tried = tries.get(id);
-        return {
-            id,
-            text: asked,
-            tries: tried?.count ?? 0,
-            best: tried?.scores.length ? Math.max(...tried.scores) : null,
-            last: tried?.times.sort().at(-1) ?? null
-        };
-    });
-    const tried = (part: Part) => interview[part]
-        .map((_one, at) => tries.has(`${PARTS[part]}-${at}`));
-    return {
-        utc_read_on: now.toISOString(),
-        questions,
-        never: questions.filter(one => !one.tries).map(one => one.id),
-        press: tried('press'),
-        ask: tried('ask'),
-        phrases: tried('phrases')
-    };
+    return `sayk-${name || 'practice'}${SAYK_EXTENSION}`;
 }

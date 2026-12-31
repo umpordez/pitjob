@@ -10,8 +10,8 @@ import { useChangeSettings, useFindBoards, useSourceStats } from '@/hooks/use-se
 import { readBoard, readBoards, withoutBoard } from '@shared/boards';
 import type { Settings } from '@shared/settings';
 
-const FEW = 8;
-const ENOUGH = 20;
+const MAX_FOLDED = 8;
+const MIN_SCORED = 20;
 
 export function BoardSettings({ settings }: { settings: Settings }) {
     const { t } = useTranslation();
@@ -19,55 +19,25 @@ export function BoardSettings({ settings }: { settings: Settings }) {
     const { data: stats } = useSourceStats();
     const [filter, setFilter] = useState('');
     const [all, setAll] = useState(false);
-    const [text, setText] = useState<string | null>(null);
+    const [editing, setEditing] = useState(false);
 
-    if (text !== null) {
-        return (
-            <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">{t('settings.boardsTextHint')}</p>
-                <Textarea
-                    rows={16}
-                    className="text-sm"
-                    aria-label={t('settings.boards')}
-                    value={text}
-                    onChange={e => setText(e.target.value)}
-                />
-                <div className="flex gap-2">
-                    <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                            change.mutate({ boards: text });
-                            setText(null);
-                        }}
-                    >
-                        {t('common.save')}
-                    </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setText(null)}
-                    >
-                        {t('settings.boardsList')}
-                    </Button>
-                </div>
-            </div>
-        );
+    if (editing) {
+        return <BoardsText boards={settings.boards} onClose={() => setEditing(false)} />;
     }
 
     const { boards } = settings;
     const following = readBoards(boards);
     const sorted = byResults(following, stats).filter(({ id }) =>
         id.toLowerCase().includes(filter.trim().toLowerCase()));
-    const shown = all || filter ? sorted : sorted.slice(0, FEW);
+    const shown = all || filter ? sorted : sorted.slice(0, MAX_FOLDED);
 
     const useless = following.filter(({ id }) => {
         const found = stats?.get(id);
-        return found && found.scored >= ENOUGH && !found.good && !found.maybe;
+        return found && found.scored >= MIN_SCORED && !found.good && !found.maybe;
     });
+    const uselessNames = useless.map(({ slug }) => slug).join(', ');
 
-    function remove(ids: string[], name: string) {
+    function removeBoards(ids: string[], name: string) {
         change.mutate({ boards: ids.reduce(withoutBoard, boards) });
         toast(t('settings.boardRemoved', { name }), {
             action: {
@@ -87,11 +57,11 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                 <button
                     type="button"
                     className="text-primary hover:underline"
-                    onClick={() => setText(boards)}
+                    onClick={() => setEditing(true)}
                 >
                     {t('settings.boardsText')}
                 </button>
-                {following.length > FEW && (
+                {following.length > MAX_FOLDED && (
                     <Input
                         type="search"
                         className="ml-auto h-9 w-52"
@@ -106,18 +76,14 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-maybe/10 p-3 text-sm">
                     <p className="min-w-0 flex-1 basis-60">
                         {t('settings.boardsUseless', {
-                            count: useless.length,
-                            names: useless.map(({ slug }) => slug).join(', ')
+                            count: useless.length, names: uselessNames
                         })}
                     </p>
                     <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => remove(
-                            useless.map(({ id }) => id),
-                            useless.map(({ slug }) => slug).join(', ')
-                        )}
+                        onClick={() => removeBoards(useless.map(({ id }) => id), uselessNames)}
                     >
                         {t('settings.boardsDrop')}
                     </Button>
@@ -135,7 +101,7 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                             type="button"
                             aria-label={t('common.removeChip', { chip: name })}
                             className="rounded-sm p-1 text-muted-foreground hover:bg-blocker/10 hover:text-blocker"
-                            onClick={() => remove([id], name)}
+                            onClick={() => removeBoards([id], name)}
                         >
                             <X className="h-4 w-4" />
                         </button>
@@ -146,7 +112,7 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                     {t(filter ? 'common.noResults' : 'settings.boardsEmpty')}
                 </p>
             )}
-            {!filter && sorted.length > FEW && (
+            {!filter && sorted.length > MAX_FOLDED && (
                 <button
                     type="button"
                     className="text-sm text-primary hover:underline"
@@ -157,6 +123,38 @@ export function BoardSettings({ settings }: { settings: Settings }) {
                         : t('settings.boardAll', { count: sorted.length })}
                 </button>
             )}
+        </div>
+    );
+}
+
+function BoardsText({ boards, onClose }: { boards: string; onClose: () => void }) {
+    const { t } = useTranslation();
+    const change = useChangeSettings();
+    const [text, setText] = useState(boards);
+
+    function saveBoards() {
+        change.mutate({ boards: text });
+        onClose();
+    }
+
+    return (
+        <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t('settings.boardsTextHint')}</p>
+            <Textarea
+                rows={16}
+                className="text-sm"
+                aria-label={t('settings.boards')}
+                value={text}
+                onChange={e => setText(e.target.value)}
+            />
+            <div className="flex gap-2">
+                <Button type="button" size="sm" onClick={saveBoards}>
+                    {t('common.save')}
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={onClose}>
+                    {t('settings.boardsList')}
+                </Button>
+            </div>
         </div>
     );
 }
@@ -195,7 +193,7 @@ function AddBoard({ settings }: { settings: Settings }) {
             </form>
             <div role="status" className="text-sm">
                 {find.error && <p className="text-destructive">{find.error.message}</p>}
-                {find.data && !find.isPending && (find.data.length ? (
+                {find.data && (find.data.length ? (
                     <ul className="divide-y border-y">
                         {find.data.map(({ id, url, jobs }) => {
                             const board = readBoard(id);

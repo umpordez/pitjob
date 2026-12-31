@@ -4,7 +4,7 @@ export type Reviewer = typeof REVIEWERS[number];
 
 export const SEVERITIES = ['high', 'medium', 'low'] as const;
 
-export type Severity = typeof SEVERITIES[number];
+type Severity = typeof SEVERITIES[number];
 
 export interface Finding {
     severity: Severity;

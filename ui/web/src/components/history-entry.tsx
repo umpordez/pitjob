@@ -62,7 +62,7 @@ function entryText(t: TFunction, entry: HistoryEntry): string {
     }
 }
 
-export function Entry({ entry }: { entry: HistoryEntry }) {
+export function HistoryLine({ entry }: { entry: HistoryEntry }) {
     const { t } = useTranslation();
     const Icon = ICONS[entry.kind];
     return (

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { joinPlaces, toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -39,13 +39,13 @@ export class BreezyBoard extends CompanyBoard {
                 url: found.url,
                 title: found.name.trim(),
                 company: found.company?.name?.trim() || slug,
-                location: [...new Set([
+                location: joinPlaces([
                     places.some(place => place?.is_remote) && 'Remote',
                     ...places.map(place => place?.name),
                     found.type?.name
-                ])].filter(Boolean).join(', '),
+                ]),
                 salary: found.salary ?? '',
-                description: toText(found.description ?? '').slice(0, 12_000),
+                description: toText(found.description ?? ''),
                 posted_on: toDate(found.published_date)
             };
         });

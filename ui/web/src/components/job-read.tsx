@@ -1,16 +1,8 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import {
-    Check,
-    CircleDashed,
-    ExternalLink,
-    Minus,
-    Send,
-    Sparkles
-} from 'lucide-react';
+import type { TFunction } from 'i18next';
+import { Check, CircleDashed, Minus, Send, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-    ago, deadlineOf, mySkills, payOf, postedOn, sortSkills, whereOf
-} from '@/components/job-facts';
+import { AboutCompany, Company, HowTheyInterview } from '@/components/job-company';
 import { JobScore } from '@/components/job-score';
 import { Section, Tag } from '@/components/page';
 import { Panel } from '@/components/panel';
@@ -18,20 +10,18 @@ import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDropVersions } from '@/hooks/use-drop-versions';
-import { clicked } from '@/hooks/use-history';
-import { useAbout, useInterview, useTldr } from '@/hooks/use-jobs';
+import { useTldr } from '@/hooks/use-jobs';
 import { useOpenJob } from '@/hooks/use-open-job';
 import { useProfile } from '@/hooks/use-profile';
-import { useSeconds } from '@/hooks/use-seconds';
-import { useSettings } from '@/hooks/use-settings';
-import { areaName, heatText } from '@/lib/facts';
+import {
+    ago, areaName, deadlineOf, ELIGIBLE_TONES, heatText, mySkills,
+    payOf, postedOn, sortSkills, whereOf
+} from '@/lib/facts';
 import { cn, formatCalendarDate, formatNumber } from '@/lib/utils';
-import { ABOUT_FACTS, employerOf, type About } from '@shared/company';
+import type { About } from '@shared/company';
 import { linkTo } from '@shared/parser/links';
 import type { Job } from '@shared/jobs';
 import { monthlyPay } from '@shared/parser/pay';
-
-const WHITEBOARDS = 'https://github.com/poteto/hiring-without-whiteboards';
 
 export function ReadTab({
     job, description, about, versions
@@ -56,25 +46,30 @@ export function ReadTab({
 
             <HowToApply job={job} />
             <Requirements job={job} />
-            <AboutCompany key={job.id} job={job} about={about} />
+            <AboutCompany job={job} about={about} />
             <HowTheyInterview job={job} />
 
             <Section title={t('read.posting')}>
-                {description === undefined
-                    ? (
-                        <div className="space-y-3">
-                            {[1, 2, 3, 4, 5, 6].map(n => <Skeleton key={n} className="h-5" />)}
-                        </div>
-                    )
-                    : description
-                        ? <Posting text={description} />
-                        : <p className="text-muted-foreground">{t('jobs.noDescription')}</p>}
+                <Description text={description} />
             </Section>
         </div>
     );
 }
 
-const ELIGIBLE_TONES = { yes: 'go', unclear: 'maybe', no: 'blocker' } as const;
+function Description({ text }: { text: string | undefined }) {
+    const { t } = useTranslation();
+    if (text === undefined) {
+        return (
+            <div className="space-y-3">
+                {[1, 2, 3, 4, 5, 6].map(n => <Skeleton key={n} className="h-5" />)}
+            </div>
+        );
+    }
+    return text
+        ? <Posting text={text} />
+        : <p className="text-muted-foreground">{t('jobs.noDescription')}</p>;
+}
+
 const HEAT_TONES = {
     hot: 'action', warm: 'quiet', undated: 'quiet', cold: 'maybe', ghost: 'blocker'
 } as const;
@@ -91,9 +86,7 @@ function TlDr({ job, mine, readable }: {
         rows.push({ name: t('tldr.company'), value: <Company job={job} /> });
     }
     if (job.tldr) {
-        rows.push(
-            { name: t('tldr.work'), value: job.tldr.work }
-        );
+        rows.push({ name: t('tldr.work'), value: job.tldr.work });
     }
     if (job.skills.length) {
         rows.push({
@@ -139,210 +132,6 @@ function TlDr({ job, mine, readable }: {
     );
 }
 
-function Company({ job }: { job: Job }) {
-    const { t } = useTranslation();
-    const { name, site } = employerOf(job);
-    const { client } = job;
-    return (
-        <>
-            <Named jobId={job.id} name={name} site={site} />
-            {job.hirer === 'agency' && (
-                <span className="block text-sm text-muted-foreground">
-                    {client
-                        ? (
-                            <>
-                                {t('client.postedBy')}
-                                {' '}
-                                <Named
-                                    jobId={job.id}
-                                    name={job.company}
-                                    site={job.company_site}
-                                    quiet
-                                />
-                            </>
-                        )
-                        : t('client.unknown')}
-                </span>
-            )}
-            {client?.how === 'found' && (
-                <span className="my-1 block border-l-2 border-maybe pl-3 text-sm">
-                    <span className="font-semibold text-maybe">{t('client.found')}</span>
-                    {` ${client.why}`}
-                </span>
-            )}
-            {job.tldr && (
-                <span className={cn('block', !job.tldr.company && 'text-muted-foreground')}>
-                    {job.tldr.company || t('tldr.unsaid')}
-                </span>
-            )}
-        </>
-    );
-}
-
-function Named({ jobId, name, site, quiet = false }: {
-    jobId: string;
-    name: string;
-    site: string;
-    quiet?: boolean;
-}) {
-    const { t } = useTranslation();
-    const link = site && linkTo(site);
-    return (
-        <>
-            <span className={cn(!quiet && 'font-semibold')}>{name}</span>
-            {link ? (
-                <a
-                    href={site}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ml-2 inline-flex items-center gap-1 text-primary hover:underline"
-                    {...clicked(jobId, 'site', site)}
-                >
-                    {link.host}
-                    <ExternalLink className="h-3 w-3" />
-                </a>
-            ) : name && !quiet && (
-                <a
-                    href={`https://www.google.com/search?q=${encodeURIComponent(`"${name}"`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ml-2 text-sm text-muted-foreground hover:underline"
-                >
-                    {t('company.search')}
-                </a>
-            )}
-        </>
-    );
-}
-
-function AboutCompany({ job, about }: { job: Job; about: About | null | undefined }) {
-    const { t } = useTranslation();
-    const { data: settings } = useSettings();
-    const facts = ABOUT_FACTS.filter(fact => about?.[fact]);
-    const hunts = job.hirer === 'agency' && !job.client;
-    if (!job.company || about === undefined || (!about && !settings?.can_search)) {
-        return null;
-    }
-    return (
-        <Section title={t('company.title', { company: employerOf(job).name })}>
-            <Angles angles={job.angles} />
-            {about && (
-                <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_1fr] sm:gap-y-2">
-                    {facts.map(fact => (
-                        <div key={fact} className="contents">
-                            <dt className="text-sm text-muted-foreground sm:pt-0.5">
-                                {t(`company.${fact}`)}
-                            </dt>
-                            <dd className={cn('max-w-[68ch]', fact === 'watch' && 'text-maybe')}>
-                                {about[fact]}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            )}
-            {about && !facts.length && (
-                <p className="text-muted-foreground">{t('company.nothing')}</p>
-            )}
-            {!!about?.links.length && (
-                <p className="flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
-                    <span className="text-muted-foreground">{t('company.links')}</span>
-                    {about.links.map(url => (
-                        <a
-                            key={url}
-                            href={url}
-                            title={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-primary hover:underline"
-                        >
-                            {linkTo(url)?.host}
-                        </a>
-                    ))}
-                </p>
-            )}
-            {settings?.can_search && (
-                <div className={cn('flex flex-wrap items-center gap-3', about && 'pt-3')}>
-                    <ResearchButton job={job} />
-                    {!job.utc_researched_on && (
-                        <p className="text-sm text-muted-foreground">
-                            {t(hunts ? 'client.hint' : 'company.hint')}
-                        </p>
-                    )}
-                </div>
-            )}
-        </Section>
-    );
-}
-
-function HowTheyInterview({ job }: { job: Job }) {
-    const { t } = useTranslation();
-    const { data } = useInterview(job);
-    const interview = data?.interview;
-    if (!interview) {
-        return null;
-    }
-    return (
-        <Section title={t('company.interview')}>
-            <p className="max-w-[68ch]">{interview.steps}</p>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 pt-3 text-sm">
-                <span className="text-muted-foreground">{t('company.links')}</span>
-                {[
-                    ['Hiring Without Whiteboards', WHITEBOARDS],
-                    [linkTo(interview.url)?.host, interview.url]
-                ].map(([name, url]) => (
-                    <a
-                        key={url}
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary hover:underline"
-                    >
-                        {name}
-                    </a>
-                ))}
-            </p>
-        </Section>
-    );
-}
-
-export function ResearchButton({ job }: { job: Job }) {
-    const { t } = useTranslation();
-    const ask = useAbout();
-    const seconds = useSeconds(ask.isPending);
-    const hunts = job.hirer === 'agency' && !job.client;
-    return (
-        <Button
-            size="sm"
-            variant="outline"
-            className="tabular-nums"
-            disabled={ask.isPending}
-            onClick={() => ask.mutate(job.id)}
-        >
-            <Sparkles />
-            {ask.isPending
-                ? `${t('company.asking')} ${t('chat.seconds', { seconds })}`
-                : t(job.utc_researched_on
-                    ? 'company.askAgain'
-                    : hunts ? 'client.ask' : 'company.ask')}
-        </Button>
-    );
-}
-
-export function Angles({ angles }: { angles: string[] }) {
-    const { t } = useTranslation();
-    if (!angles.length) {
-        return null;
-    }
-    return (
-        <div className="mb-4 max-w-[72ch] border-l-2 border-primary pl-4">
-            <h4 className="font-semibold">{t('client.angles')}</h4>
-            <ol className="mt-1 list-decimal space-y-2 pl-5">
-                {angles.map(angle => <li key={angle}>{angle}</li>)}
-            </ol>
-        </div>
-    );
-}
-
 function Marked({ items }: { items: { name: string; has: boolean }[] }) {
     return (
         <span className="flex flex-wrap gap-x-4">
@@ -362,27 +151,40 @@ function Marked({ items }: { items: { name: string; has: boolean }[] }) {
     );
 }
 
+interface Term {
+    name: string;
+    value: string;
+    note?: string;
+    tone?: ComponentProps<typeof Tag>['tone'];
+}
+
+function heatNote(t: TFunction, job: Job): Pick<Term, 'note' | 'tone'> {
+    if (job.utc_closed_on) {
+        return { note: t('fit.closed'), tone: 'blocker' };
+    }
+    const why = job.heat === 'ghost' ? job.heat_why : job.heat_why.slice(0, 1);
+    return {
+        note: heatText(t, why),
+        tone: job.heat ? HEAT_TONES[job.heat] : undefined
+    };
+}
+
 function Terms({ job }: { job: Job }) {
     const { t } = useTranslation();
-    const monthly = monthlyPay(payOf(job));
+    const pay = payOf(job);
+    const monthly = monthlyPay(pay);
     const posted = postedOn(job);
     const deadline = deadlineOf(job);
-    const terms: {
-        name: string;
-        value: string;
-        note?: string;
-        tone?: ComponentProps<typeof Tag>['tone'];
-    }[] = [
+    const terms: Term[] = [
         {
             name: t('facts.pay'),
-            value: payOf(job),
+            value: pay,
             note: monthly
                 ? t('facts.aMonth', {
                     pay: `${monthly.currency} ${[...new Set([monthly.min, monthly.max])]
                         .map(formatNumber).join(' - ')}`
                 })
-                : undefined,
-            tone: 'quiet'
+                : undefined
         },
         { name: t('facts.contract'), value: job.contract && t(`contracts.${job.contract}`) },
         {
@@ -396,10 +198,7 @@ function Terms({ job }: { job: Job }) {
             value: posted
                 ? `${formatCalendarDate(posted)} (${ago(t, posted)})`
                 : '',
-            note: job.utc_closed_on
-                ? t('fit.closed')
-                : heatText(t, job.heat === 'ghost' ? job.heat_why : job.heat_why.slice(0, 1)),
-            tone: job.utc_closed_on ? 'blocker' : job.heat ? HEAT_TONES[job.heat] : undefined
+            ...heatNote(t, job)
         },
         ...job.apply_by ? [{
             name: t('facts.applyBy'),

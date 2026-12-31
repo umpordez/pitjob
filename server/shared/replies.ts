@@ -6,7 +6,7 @@ export const REPLY_KINDS = [
 
 export type ReplyKind = typeof REPLY_KINDS[number];
 
-export interface ReplyRead {
+interface ReplyRead {
     kind: ReplyKind;
     company: string;
     title: string;

@@ -153,12 +153,12 @@ different AIs.
 
 ### Add a tool for the AIs
 
-One entry in `makeTools` (`server/core/tools.ts`) and its texts under
-`chat.did` (what the assistant did) and `mcp.tools` (what an AI app
-can do, in Settings), in every language. The assistant and MCP both get it. Its
-`about` is all an AI knows of it: what it does, when, what comes back
-and what comes next. None that deletes, reads the settings or sends
-anything to a company.
+One entry in the file of its subject in `server/core/tools/` and its
+texts under `chat.did` (what the assistant did) and `mcp.tools` (what an
+AI app can do, in Settings), in every language. The assistant and MCP
+both get it. Its `about` is all an AI knows of it: what it does, when,
+what comes back and what comes next. None that deletes, reads the
+settings or sends anything to a company.
 
 ### Add an AI
 

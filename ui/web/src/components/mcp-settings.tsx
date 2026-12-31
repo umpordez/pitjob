@@ -1,9 +1,7 @@
-import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { CopyButton } from '@/components/copy-button';
 import { Tag } from '@/components/page';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCopy } from '@/hooks/use-copy';
 import { useMcp } from '@/hooks/use-mcp';
 import type { Messages } from '@/i18n';
 import { asConfig, asLine } from '@shared/mcp';
@@ -74,23 +72,12 @@ function Code({ text, about }: {
     text: string;
     about: string;
 }) {
-    const { t } = useTranslation();
-    const copy = useCopy();
     return (
         <div className="flex items-start gap-2 rounded-md bg-accent p-3">
             <pre className="min-w-0 flex-1 overflow-x-auto text-xs leading-relaxed">
                 <code>{text}</code>
             </pre>
-            <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                aria-label={`${t('jobs.copy')}: ${about}`}
-                onClick={() => void copy(text)}
-            >
-                <Copy />
-                {t('jobs.copy')}
-            </Button>
+            <CopyButton text={text} about={about} />
         </div>
     );
 }

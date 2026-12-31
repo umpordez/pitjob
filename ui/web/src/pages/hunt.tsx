@@ -6,9 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-    duration, HuntLog, HuntSources, HuntStats, HuntStatusTag
+    formatDuration, HuntLog, HuntSources, HuntStats, HuntStatusTag
 } from '@/components/hunt-parts';
-import { ago, postedOn } from '@/components/job-facts';
 import { JobLink } from '@/components/job-link';
 import { Columns, PageHeader, Section, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
@@ -18,17 +17,19 @@ import { useJobs } from '@/hooks/use-jobs';
 import { useNow } from '@/hooks/use-now';
 import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
+import { ago, postedOn } from '@/lib/facts';
 import { invalidate } from '@/lib/query-client';
 import { cn, formatAgo, formatDateTime, formatNumber } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import { isDeep, lastUpdate, periodOf, type Hunt } from '@shared/hunts';
+import type { Profile } from '@shared/profile';
 
 const WAYS = [
     { id: 'quick', web: false, icon: RefreshCw },
     { id: 'deep', web: true, icon: Radar }
 ] as const;
-const BEST = 6;
-const DAY = 24 * 60 * 60 * 1000;
+const MAX_BEST_JOBS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function linkedInSearch(title: string, place: string): string {
     return 'https://www.linkedin.com/jobs/search/?' + new URLSearchParams({
@@ -41,7 +42,6 @@ export default function HuntPage() {
     const { data } = useHunts();
     const { data: settings } = useSettings();
     const { data: profile } = useProfile();
-    const navigate = useNavigate();
     const start = useStartHunt();
     const stop = useStopHunt();
     const [latest] = data?.rows ?? [];
@@ -62,7 +62,7 @@ export default function HuntPage() {
         }
     }, [status]);
 
-    function handleStart(web: boolean) {
+    function startHunt(web: boolean) {
         start.mutate({ sources: true, web, score: hasAi }, {
             onSuccess: () => toast.success(t('hunt.started'))
         });
@@ -75,79 +75,8 @@ export default function HuntPage() {
             <Columns
                 side={(
                     <>
-                        {!!profile?.titles.length && (
-                            <Section title={t('hunt.linkedin')} subtitle={t('hunt.linkedinHint')}>
-                                <ul className="flex flex-wrap gap-x-5 gap-y-2">
-                                    {profile.titles.map(title => (
-                                        <li key={title}>
-                                            <a
-                                                href={linkedInSearch(
-                                                    title, profile.location.split(',')[0] ?? ''
-                                                )}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="inline-flex items-center gap-1.5 text-primary hover:underline"
-                                            >
-                                                {title}
-                                                <ExternalLink className="h-3.5 w-3.5" />
-                                            </a>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </Section>
-                        )}
-
-                        <Section title={t('hunt.history')}>
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-left text-muted-foreground">
-                                        <th className="p-2 font-normal">{t('hunt.when')}</th>
-                                        <th className="p-2 font-normal">{t('hunt.status')}</th>
-                                        <th className="p-2 text-right font-normal">{t('hunt.found')}</th>
-                                        <th className="p-2 text-right font-normal">{t('hunt.created')}</th>
-                                        <th className="p-2 text-right font-normal">{t('hunt.scored')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data?.rows.map(hunt => (
-                                        <tr
-                                            key={hunt.id}
-                                            onClick={() => void navigate(`/hunt/${hunt.id}`)}
-                                            className="cursor-pointer border-b last:border-0 hover:bg-background"
-                                        >
-                                            <td className="p-2">
-                                                <Link
-                                                    to={`/hunt/${hunt.id}`}
-                                                    onClick={e => e.stopPropagation()}
-                                                    className="text-primary hover:underline"
-                                                >
-                                                    {formatDateTime(hunt.utc_created_on)}
-                                                </Link>
-                                                {isDeep(hunt) && (
-                                                    <Radar
-                                                        aria-label={t('hunt.deep')}
-                                                        className="ml-2 inline h-3.5 w-3.5 text-primary"
-                                                    />
-                                                )}
-                                            </td>
-                                            <td className="p-2"><HuntStatusTag status={hunt.status} /></td>
-                                            <td className="p-2 text-right tabular-nums">
-                                                {formatNumber(hunt.found)}
-                                            </td>
-                                            <td className="p-2 text-right tabular-nums">{hunt.created}</td>
-                                            <td className="p-2 text-right tabular-nums">{hunt.scored}</td>
-                                        </tr>
-                                    ))}
-                                    {data && !data.rows.length && (
-                                        <tr>
-                                            <td colSpan={5} className="p-8 text-center text-muted-foreground">
-                                                {t('hunt.empty')}
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </Section>
+                        {!!profile?.titles.length && <LinkedInSearches profile={profile} />}
+                        <HuntHistory hunts={data?.rows} />
                     </>
                 )}
             >
@@ -180,7 +109,7 @@ export default function HuntPage() {
                                 last={lastUpdate(data?.rows ?? [], web)}
                                 off={web && !canWeb}
                                 disabled={start.isPending || !data?.up}
-                                onStart={() => handleStart(web)}
+                                onStart={() => startHunt(web)}
                             />
                         ))}
                     </section>
@@ -198,6 +127,94 @@ export default function HuntPage() {
     );
 }
 
+function LinkedInSearches({ profile: { titles, location } }: { profile: Profile }) {
+    const { t } = useTranslation();
+    return (
+        <Section title={t('hunt.linkedin')} subtitle={t('hunt.linkedinHint')}>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {titles.map(title => (
+                    <li key={title}>
+                        <a
+                            href={linkedInSearch(title, location.split(',')[0] ?? '')}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-primary hover:underline"
+                        >
+                            {title}
+                            <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </Section>
+    );
+}
+
+function HuntHistory({ hunts }: { hunts?: Hunt[] }) {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    return (
+        <Section title={t('hunt.history')}>
+            <table className="w-full text-sm">
+                <thead>
+                    <tr className="border-b text-left text-muted-foreground">
+                        <th className="p-2 font-normal">{t('hunt.when')}</th>
+                        <th className="p-2 font-normal">{t('hunt.status')}</th>
+                        <th className="p-2 text-right font-normal">{t('hunt.found')}</th>
+                        <th className="p-2 text-right font-normal">{t('hunt.created')}</th>
+                        <th className="p-2 text-right font-normal">{t('hunt.scored')}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {hunts?.map(hunt => (
+                        <tr
+                            key={hunt.id}
+                            onClick={() => void navigate(`/hunt/${hunt.id}`)}
+                            className="cursor-pointer border-b last:border-0 hover:bg-background"
+                        >
+                            <td className="p-2">
+                                <Link
+                                    to={`/hunt/${hunt.id}`}
+                                    onClick={e => e.stopPropagation()}
+                                    className="text-primary hover:underline"
+                                >
+                                    {formatDateTime(hunt.utc_created_on)}
+                                </Link>
+                                {isDeep(hunt) && (
+                                    <Radar
+                                        aria-label={t('hunt.deep')}
+                                        className="ml-2 inline h-3.5 w-3.5 text-primary"
+                                    />
+                                )}
+                            </td>
+                            <td className="p-2"><HuntStatusTag status={hunt.status} /></td>
+                            <td className="p-2 text-right tabular-nums">
+                                {formatNumber(hunt.found)}
+                            </td>
+                            <td className="p-2 text-right tabular-nums">{hunt.created}</td>
+                            <td className="p-2 text-right tabular-nums">{hunt.scored}</td>
+                        </tr>
+                    ))}
+                    {hunts && !hunts.length && (
+                        <tr>
+                            <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                                {t('hunt.empty')}
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </Section>
+    );
+}
+
+function iconColors(isUpdated: boolean, isOld: boolean): string {
+    if (isOld) {
+        return 'bg-maybe/10 text-maybe';
+    }
+    return isUpdated ? 'bg-go/10 text-go' : 'bg-primary/10 text-primary';
+}
+
 function Way({ id, icon: Icon, last, off, disabled, onStart }: {
     id: typeof WAYS[number]['id'];
     icon: LucideIcon;
@@ -210,14 +227,13 @@ function Way({ id, icon: Icon, last, off, disabled, onStart }: {
     const now = useNow();
     const quick = id === 'quick';
     const when = last && formatAgo(last.utc_finished_on ?? last.utc_created_on, now);
-    const old = quick && !!last && now - new Date(last.utc_created_on).getTime() > DAY;
+    const old = quick && !!last && now - new Date(last.utc_created_on).getTime() > DAY_MS;
     return (
         <div className="flex flex-wrap items-center gap-4 p-5">
             <span
                 className={cn(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                    old ? 'bg-maybe/10 text-maybe'
-                        : last && quick ? 'bg-go/10 text-go' : 'bg-primary/10 text-primary'
+                    iconColors(quick && !!last, old)
                 )}
             >
                 <Icon className="h-5 w-5" />
@@ -228,11 +244,9 @@ function Way({ id, icon: Icon, last, off, disabled, onStart }: {
                 </h2>
                 {last && when && (
                     <p className={cn('mt-1', old && 'text-maybe')}>
-                        {old
-                            ? t('hunt.old')
-                            : quick
-                                ? t('hunt.brought', { count: last.created })
-                                : t('hunt.lastRun', { when, jobs: formatNumber(last.created) })}
+                        {quick
+                            ? t(old ? 'hunt.old' : 'hunt.brought', { count: last.created })
+                            : t('hunt.lastRun', { when, jobs: formatNumber(last.created) })}
                     </p>
                 )}
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -262,7 +276,7 @@ function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
                     {t('hunt.running')}
                     {hunt && (
                         <span className="font-normal tabular-nums text-muted-foreground">
-                            {` ${duration(hunt)}`}
+                            {` ${formatDuration(hunt)}`}
                         </span>
                     )}
                 </h2>
@@ -314,7 +328,7 @@ function Best({ hunt }: { hunt: Hunt }) {
     const { t } = useTranslation();
     const running = hunt.status === 'running';
     const { data } = useJobs({
-        ...periodOf(hunt), hideNo: true, sort: 'score', page: 1, limit: BEST
+        ...periodOf(hunt), hideNo: true, sort: 'score', page: 1, limit: MAX_BEST_JOBS
     }, running);
     if (!data || !hunt.created) {
         return null;

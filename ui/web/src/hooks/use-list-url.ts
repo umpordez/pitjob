@@ -5,7 +5,7 @@ const TYPING_PAUSE = 300;
 
 export type UrlChanges = Record<string, string | number | boolean | undefined>;
 
-export function changed(params: URLSearchParams, changes: UrlChanges): URLSearchParams {
+export function withChanges(params: URLSearchParams, changes: UrlChanges): URLSearchParams {
     const next = new URLSearchParams(params);
     for (const [name, value] of Object.entries(changes)) {
         next.delete(name);
@@ -23,7 +23,7 @@ export function useListUrl() {
         page: Math.max(1, Math.trunc(Number(params.get('page'))) || 1),
         search: params.get('search') || undefined,
         narrow: (changes: UrlChanges, options?: NavigateOptions) =>
-            setParams(changed(params, { page: undefined, ...changes }), options)
+            setParams(withChanges(params, { page: undefined, ...changes }), options)
     };
 }
 

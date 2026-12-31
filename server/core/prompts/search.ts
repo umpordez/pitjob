@@ -16,6 +16,7 @@ const searchAnswer = z.object({
     boards: z.array(z.string()),
     queries: z.array(z.string())
 });
+
 export function searchPrompt(
     profile: Profile, angle: string, known: string[]
 ): Asks<typeof searchAnswer> {

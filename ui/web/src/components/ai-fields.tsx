@@ -18,14 +18,13 @@ export function KeyField({ provider, settings, keys, onChange }: {
     onChange: (keys: Keys) => void;
 }) {
     const { t } = useTranslation();
+    const unsaved = provider === 'custom' ? 'settings.keyOptional' : 'settings.keyPaste';
     return (
         <Field
             label={t(`keys.${provider}`)}
             type="password"
             autoComplete="off"
-            placeholder={t(settings.has_key[provider]
-                ? 'settings.keySaved'
-                : provider === 'custom' ? 'settings.keyOptional' : 'settings.keyPaste')}
+            placeholder={t(settings.has_key[provider] ? 'settings.keySaved' : unsaved)}
             value={keys[`${provider}_key`] ?? ''}
             onChange={e => onChange({ ...keys, [`${provider}_key`]: e.target.value })}
         />

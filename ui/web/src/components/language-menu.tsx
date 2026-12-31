@@ -12,10 +12,6 @@ import { LANGUAGES, LOCALES, matchLocale, setLocale } from '@/i18n';
 export function LanguageMenu() {
     const { t, i18n } = useTranslation();
 
-    if (LOCALES.length < 2) {
-        return null;
-    }
-
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>

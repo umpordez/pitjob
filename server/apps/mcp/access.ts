@@ -37,9 +37,9 @@ const client = z.object({
     redirects: z.array(z.string().max(300).refine(isKnownApp)).min(1).max(5)
 });
 
-export type Client = z.infer<typeof client>;
+type Client = z.infer<typeof client>;
 
-export interface Tokens {
+interface Tokens {
     access_token: string;
     refresh_token: string;
     token_type: 'Bearer';

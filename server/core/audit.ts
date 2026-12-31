@@ -20,7 +20,7 @@ async function saveWhenOn(entry: NewAudit): Promise<void> {
     }
 }
 
-export interface Operation {
+interface Operation {
     kind: AuditKind;
     event: AuditEvent;
     source: string;
@@ -29,7 +29,7 @@ export interface Operation {
     clean?: (text: string) => string;
 }
 
-export interface Seen {
+interface Seen {
     what: string;
     outcome: string;
     hasFailed: boolean;

@@ -8,6 +8,8 @@ import { first } from '../util.js';
 const MIGRATIONS = path.join(ROOT, 'migrations');
 const MIGRATION_LOCK = 5858;
 const JOBHUNTER_LOCK = 5859;
+const NO_DATABASE = '3D000';
+const CREATED_BY_ANOTHER = ['42P04', '23505'];
 
 pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
 
@@ -40,40 +42,41 @@ function connectionTo(
     return { connectionString: target.href };
 }
 
+const codeOf = (err: unknown): string | undefined =>
+    (err as { code?: string }).code;
+
+async function createDatabase(
+    url: string | undefined, name: string
+): Promise<void> {
+    const admin = new pg.Client(connectionTo(url, 'postgres'));
+    await admin.connect();
+    try {
+        await admin.query(`CREATE DATABASE ${pg.escapeIdentifier(name)}`);
+    } catch (err) {
+        if (!CREATED_BY_ANOTHER.includes(codeOf(err) ?? '')) {
+            throw err;
+        }
+    } finally {
+        await admin.end();
+    }
+    console.log(`Created the database "${name}"`);
+}
+
 async function createIfMissing(url?: string): Promise<void> {
     const client = new pg.Client(connectionTo(url));
     try {
         await client.connect();
     } catch (err) {
-        if ((err as { code?: string }).code !== '3D000') {
+        if (codeOf(err) !== NO_DATABASE || !client.database) {
             throw err;
         }
-        const name = client.database;
-        if (!name) {
-            throw err;
-        }
-        const admin = new pg.Client(connectionTo(url, 'postgres'));
-        await admin.connect();
-        try {
-            await admin.query(
-                `CREATE DATABASE ${pg.escapeIdentifier(name)}`
-            );
-        } catch (err) {
-            if (!['42P04', '23505'].includes(
-                (err as { code?: string }).code ?? ''
-            )) {
-                throw err;
-            }
-        } finally {
-            await admin.end();
-        }
-        console.log(`Created the database "${client.database}"`);
+        await createDatabase(url, client.database);
         return;
     }
     await client.end();
 }
 
-export async function takePlace(
+export async function lockJobhunter(
     url: string | undefined, onLost: (err: Error) => void
 ): Promise<pg.Client | null> {
     const client = new pg.Client(connectionTo(url));
@@ -98,16 +101,16 @@ export async function isUpToDate(db: Knex): Promise<boolean> {
 export async function openDatabase(url?: string): Promise<Knex> {
     await createIfMissing(url);
     const db = knex({ client: 'pg', connection: connectionTo(url) });
-    const turn = new pg.Client(connectionTo(url));
-    await turn.connect();
+    const lock = new pg.Client(connectionTo(url));
+    await lock.connect();
     try {
-        await turn.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK]);
+        await lock.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK]);
         await db.migrate.latest({ migrationSource });
     } catch (err) {
         await db.destroy();
         throw err;
     } finally {
-        await turn.end();
+        await lock.end();
     }
     return db;
 }

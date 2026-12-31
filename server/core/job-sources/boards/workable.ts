@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { joinParagraphs, toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -41,10 +41,10 @@ export class WorkableBoard extends CompanyBoard {
                     [place.city, place.country].filter(Boolean).join(', '))
             ].filter(Boolean).join(', '),
             salary: '',
-            description: [
+            description: joinParagraphs([
                 found.employment_type && `Employment: ${found.employment_type}`,
                 toText(found.description ?? '')
-            ].filter(Boolean).join('\n\n').slice(0, 12_000),
+            ]),
             posted_on: toDate(found.published_on ?? found.created_at)
         }));
     }

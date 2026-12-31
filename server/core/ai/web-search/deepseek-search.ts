@@ -1,13 +1,14 @@
 import { z } from 'zod';
-import { SearchApi, type Hit } from './base-search-api.js';
+import { optionalText, SearchApi, type Hit } from './base-search-api.js';
 
 const MAX_QUERY_CHARS = 128;
 
-const text = z.string().nullish().transform(value => value ?? '');
-
 const answer = z.object({
     results: z.array(z.object({
-        title: text, url: z.string(), snippet: text, date: text
+        title: optionalText,
+        url: z.string(),
+        snippet: optionalText,
+        date: optionalText
     }))
 });
 
@@ -25,7 +26,7 @@ export class DeepSeekSearch extends SearchApi {
         return answer.parse(data).results.map(found => ({
             title: found.title,
             url: found.url,
-            text: found.snippet.slice(0, this.maxTextLength),
+            text: found.snippet,
             date: found.date
         }));
     }

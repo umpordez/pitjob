@@ -4,7 +4,7 @@ import { SCRIPT } from '#core/system/root.js';
 
 const RESTART_AFTER = 5000;
 
-export interface App {
+interface App {
     name: string;
     args: string[];
     blocked(): Promise<string>;

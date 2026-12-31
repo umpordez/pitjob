@@ -79,7 +79,7 @@ export async function startApi({ db, url, port, jobhunter, dev = false }: {
     port: number;
     jobhunter: Jobhunter;
     dev?: boolean;
-}): Promise<{ port: number }> {
+}): Promise<number> {
     const app = new ApiApp(db, jobhunter, url).toExpress();
     const server = http.createServer(app);
 
@@ -93,5 +93,5 @@ export async function startApi({ db, url, port, jobhunter, dev = false }: {
     } else {
         servePages(app, path.join(ROOT, 'dist/web'));
     }
-    return { port: await listen(server, port) };
+    return listen(server, port);
 }

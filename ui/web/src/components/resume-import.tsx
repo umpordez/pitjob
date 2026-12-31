@@ -8,7 +8,7 @@ import { useReadSite } from '@/hooks/use-profile';
 import { readResume, RESUME_FILES } from '@/lib/read-file';
 import { cn } from '@/lib/utils';
 
-const MIN_TEXT = 50;
+const MIN_RESUME_CHARS = 50;
 
 export function ResumeImport({ onText }: { onText: (text: string) => void }) {
     const { t } = useTranslation();
@@ -17,29 +17,29 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
     const [url, setUrl] = useState('');
     const [over, setOver] = useState(false);
 
-    function done(text: string) {
-        if (text.trim().length < MIN_TEXT) {
+    function importText(text: string) {
+        if (text.trim().length < MIN_RESUME_CHARS) {
             toast.error(t('resumeImport.noText'));
             return;
         }
         onText(text);
     }
 
-    async function handleFile(file: File | undefined) {
+    async function importFile(file: File | undefined) {
         if (!file) {
             return;
         }
         try {
-            done(await readResume(file));
+            importText(await readResume(file));
         } catch (err) {
             console.error('[resume] import failed', err);
             toast.error(t('resumeImport.failed'));
         }
     }
 
-    function handleSite() {
+    function importSite() {
         if (url.trim() && !site.isPending) {
-            site.mutate(url.trim(), { onSuccess: done });
+            site.mutate(url.trim(), { onSuccess: importText });
         }
     }
 
@@ -53,7 +53,7 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
             onDrop={e => {
                 e.preventDefault();
                 setOver(false);
-                void handleFile(e.dataTransfer.files[0]);
+                void importFile(e.dataTransfer.files[0]);
             }}
             className={cn(
                 'grid gap-4 rounded-md sm:grid-cols-2',
@@ -68,7 +68,7 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                     accept={RESUME_FILES}
                     className="hidden"
                     onChange={e => {
-                        void handleFile(e.target.files?.[0]);
+                        void importFile(e.target.files?.[0]);
                         e.target.value = '';
                     }}
                 />
@@ -94,7 +94,7 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                         onKeyDown={(e: KeyboardEvent) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
-                                handleSite();
+                                importSite();
                             }
                         }}
                     />
@@ -103,7 +103,7 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                         variant="outline"
                         className="h-10"
                         disabled={!url.trim() || site.isPending}
-                        onClick={handleSite}
+                        onClick={importSite}
                     >
                         <LinkIcon />
                         {t(site.isPending ? 'resumeImport.reading' : 'resumeImport.read')}
@@ -113,7 +113,7 @@ export function ResumeImport({ onText }: { onText: (text: string) => void }) {
                     role="status"
                     className={cn('text-xs text-muted-foreground', site.error && 'text-destructive')}
                 >
-                    {site.error && !site.isPending
+                    {site.error
                         ? site.error.message
                         : t(site.isPending ? 'resumeImport.siteWait' : 'resumeImport.siteHint')}
                 </p>

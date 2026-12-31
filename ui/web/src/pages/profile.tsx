@@ -1,9 +1,9 @@
-import { useId, useState } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Cases } from '@/components/cases';
-import { ChipInput } from '@/components/chips';
+import { ProfileChips } from '@/components/chips';
 import { Field } from '@/components/field';
 import { Columns, PageHeader, Section } from '@/components/page';
 import { VideoField, VoiceField } from '@/components/profile-voice';
@@ -12,8 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useGuessProfile, useProfile, useSaveProfile } from '@/hooks/use-profile';
-import type { Profile, ProfileInput } from '@shared/profile';
+import {
+    useGuessProfile, useProfile, useProfileValues, useSaveProfile
+} from '@/hooks/use-profile';
+import type { Profile } from '@shared/profile';
 
 export default function ProfilePage() {
     const { t } = useTranslation();
@@ -32,25 +34,23 @@ function ProfileForm({ profile }: { profile: Profile }) {
     const guess = useGuessProfile();
     const wantsId = useId();
     const [hadResume] = useState(() => !!profile.resume.trim());
-    const [values, setValues] = useState<ProfileInput>(() => {
-        const {
-            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
-            terms, cases
-        } = profile;
-        return {
-            name, headline, location, resume, wants, avoid, voice, video, titles, skills,
-            terms, cases
-        };
-    });
-    const change = (changes: Partial<ProfileInput>) =>
-        setValues(current => ({ ...current, ...changes }));
+    const { values, change } = useProfileValues(profile);
 
-    function handleGuess() {
+    function fillFromResume() {
         guess.mutate(values.resume, {
             onSuccess: ({ cases, answers: _answers, ...found }) => {
                 change({ ...found, ...!values.cases.length && { cases } });
                 toast.success(t('profile.guessed'));
             }
+        });
+    }
+
+    function saveProfile(e: FormEvent) {
+        e.preventDefault();
+        const cases = values.cases.filter(one => one.title.trim());
+        change({ cases });
+        save.mutate({ ...values, cases }, {
+            onSuccess: () => toast.success(t('profile.saved'))
         });
     }
 
@@ -63,7 +63,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
                     size="sm"
                     variant="outline"
                     disabled={guess.isPending || !values.resume.trim()}
-                    onClick={handleGuess}
+                    onClick={fillFromResume}
                 >
                     <Sparkles />
                     {t(guess.isPending ? 'profile.guessing' : 'profile.guess')}
@@ -85,14 +85,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
     return (
         <form
             className="space-y-4"
-            onSubmit={e => {
-                e.preventDefault();
-                const cases = values.cases.filter(one => one.title.trim());
-                change({ cases });
-                save.mutate({ ...values, cases }, {
-                    onSuccess: () => toast.success(t('profile.saved'))
-                });
-            }}
+            onSubmit={saveProfile}
         >
             {!hadResume && resumeSection}
 
@@ -129,9 +122,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
                             value={values.video}
                             onChange={video => change({ video })}
                         />
-                        <Chips
-                            label={t('profile.skills')}
-                            hint={t('profile.skillsHint')}
+                        <ProfileChips
+                            field="skills"
                             value={values.skills}
                             onChange={skills => change({ skills })}
                         />
@@ -140,15 +132,13 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
                 <Section title={t('profile.looking')}>
                     <div className="space-y-4">
-                        <Chips
-                            label={t('profile.titles')}
-                            hint={t('profile.titlesHint')}
+                        <ProfileChips
+                            field="titles"
                             value={values.titles}
                             onChange={titles => change({ titles })}
                         />
-                        <Chips
-                            label={t('profile.terms')}
-                            hint={t('profile.termsHint')}
+                        <ProfileChips
+                            field="terms"
                             value={values.terms}
                             onChange={terms => change({ terms })}
                         />
@@ -190,19 +180,5 @@ function ProfileForm({ profile }: { profile: Profile }) {
                 </Button>
             </div>
         </form>
-    );
-}
-
-function Chips({ label, hint, value, onChange }: {
-    label: string;
-    hint: string;
-    value: string[];
-    onChange: (value: string[]) => void;
-}) {
-    return (
-        <div className="space-y-1.5">
-            <p className="text-sm font-medium">{label}</p>
-            <ChipInput value={value} onChange={onChange} placeholder={hint} />
-        </div>
     );
 }

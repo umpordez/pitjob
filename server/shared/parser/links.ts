@@ -1,6 +1,6 @@
 import { withoutStart } from './clean.js';
 
-export type LinkKind = 'apply' | 'board' | 'site';
+type LinkKind = 'apply' | 'board' | 'site';
 
 const APPLY_HOSTS = [
     'greenhouse.io', 'lever.co', 'ashbyhq.com', 'workable.com',

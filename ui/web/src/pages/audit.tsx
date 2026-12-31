@@ -31,7 +31,7 @@ export default function AuditPage() {
         return <Navigate to="/settings#dev" replace />;
     }
 
-    async function handleClear() {
+    async function clearAudit() {
         const ok = await confirm({
             title: t('audit.clearTitle'),
             description: t('audit.clearBody'),
@@ -70,7 +70,7 @@ export default function AuditPage() {
                     variant="outline"
                     className="ml-auto"
                     disabled={!data?.total || clear.isPending}
-                    onClick={() => void handleClear()}
+                    onClick={() => void clearAudit()}
                 >
                     {t('audit.clear')}
                 </Button>

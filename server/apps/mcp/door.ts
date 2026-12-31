@@ -1,4 +1,4 @@
-import express, { Router, type Response } from 'express';
+import express, { Router, type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 import { APPS, Refused, type Access } from './access.js';
 import { askPage, policyFor } from './page.js';
@@ -22,9 +22,10 @@ const typed = z.object({
     code: z.string().max(40), write: z.literal('on').optional()
 });
 
-function refuse(res: Response, err: unknown): void {
+const handleRefused: ErrorRequestHandler = (err, _req, res, next) => {
     if (!(err instanceof Refused) && !(err instanceof z.ZodError)) {
-        throw err;
+        next(err);
+        return;
     }
     const code = err instanceof Refused ? err.code : 'invalid_request';
     console.warn(`[tunnel] ${code}`);
@@ -34,7 +35,7 @@ function refuse(res: Response, err: unknown): void {
             ? err.message
             : 'Something is missing or wrong in the request'
     });
-}
+};
 
 export function originsOf({ address }: Share): string[] {
     return [address, ...APPS];
@@ -103,80 +104,70 @@ export function makeDoor(share: Share): Router {
     });
 
     router.post('/register', express.json({ limit: MAX_BODY }), (req, res) => {
-        try {
-            const asked = registration.parse(req.body);
-            const { id, client } = access.register({
-                name: asked.client_name, redirects: asked.redirect_uris
-            });
-            res.status(201).json({
-                client_id: id,
-                client_id_issued_at: Math.floor(Date.now() / 1000),
-                client_name: client.name,
-                redirect_uris: client.redirects,
-                grant_types: ['authorization_code', 'refresh_token'],
-                response_types: ['code'],
-                token_endpoint_auth_method: 'none'
-            });
-        } catch (err) {
-            refuse(res, err);
-        }
+        const asked = registration.parse(req.body);
+        const { id, client } = access.register({
+            name: asked.client_name, redirects: asked.redirect_uris
+        });
+        res.status(201).json({
+            client_id: id,
+            client_id_issued_at: Math.floor(Date.now() / 1000),
+            client_name: client.name,
+            redirect_uris: client.redirects,
+            grant_types: ['authorization_code', 'refresh_token'],
+            response_types: ['code'],
+            token_endpoint_auth_method: 'none'
+        });
     });
 
     const form = express.urlencoded({ extended: false, limit: MAX_BODY });
 
     router.all('/authorize', form, (req, res) => {
-        try {
-            const asked = question.parse(req.query);
-            const { name, redirects } = access.clientOf(asked.client_id);
-            const redirect = asked.redirect_uri;
-            if (!redirects.includes(redirect)) {
-                throw new Refused('invalid_request', 'Another address');
-            }
-            const isAnswer = req.method === 'POST';
-            if (isAnswer) {
-                const { code: given, write } = typed.parse(req.body);
-                const code = access.approve(given, {
-                    client: asked.client_id, redirect,
-                    challenge: asked.code_challenge,
-                    write: canWrite && write === 'on'
-                });
-                if (code) {
-                    const back = new URL(redirect);
-                    back.searchParams.set('code', code);
-                    back.searchParams.set('iss', share.address);
-                    if (asked.state !== undefined) {
-                        back.searchParams.set('state', asked.state);
-                    }
-                    res.redirect(303, back.href);
-                    return;
-                }
-            }
-            res.status(isAnswer ? 403 : 200).set({
-                'Content-Security-Policy': policyFor(redirect),
-                'Referrer-Policy': 'same-origin'
-            }).type('html').send(askPage({
-                name, redirect, canWrite, isWrong: isAnswer
-            }));
-        } catch (err) {
-            refuse(res, err);
+        const asked = question.parse(req.query);
+        const { name, redirects } = access.clientOf(asked.client_id);
+        const redirect = asked.redirect_uri;
+        if (!redirects.includes(redirect)) {
+            throw new Refused('invalid_request', 'Another address');
         }
+        const isAnswer = req.method === 'POST';
+        if (isAnswer) {
+            const { code: given, write } = typed.parse(req.body);
+            const code = access.approve(given, {
+                client: asked.client_id, redirect,
+                challenge: asked.code_challenge,
+                write: canWrite && write === 'on'
+            });
+            if (code) {
+                const back = new URL(redirect);
+                back.searchParams.set('code', code);
+                back.searchParams.set('iss', share.address);
+                if (asked.state !== undefined) {
+                    back.searchParams.set('state', asked.state);
+                }
+                res.redirect(303, back.href);
+                return;
+            }
+        }
+        res.status(isAnswer ? 403 : 200).set({
+            'Content-Security-Policy': policyFor(redirect),
+            'Referrer-Policy': 'same-origin'
+        }).type('html').send(askPage({
+            name, redirect, canWrite, isWrong: isAnswer
+        }));
     });
 
     router.post('/token', form, (req, res) => {
-        try {
-            const asked = exchange.parse(req.body);
-            access.clientOf(asked.client_id);
-            res.json(asked.grant_type === 'refresh_token'
-                ? access.renew(asked.refresh_token, asked.client_id)
-                : access.exchange({
-                    code: asked.code, client: asked.client_id,
-                    redirect: asked.redirect_uri,
-                    verifier: asked.code_verifier
-                }));
-        } catch (err) {
-            refuse(res, err);
-        }
+        const asked = exchange.parse(req.body);
+        access.clientOf(asked.client_id);
+        res.json(asked.grant_type === 'refresh_token'
+            ? access.renew(asked.refresh_token, asked.client_id)
+            : access.exchange({
+                code: asked.code, client: asked.client_id,
+                redirect: asked.redirect_uri,
+                verifier: asked.code_verifier
+            }));
     });
+
+    router.use(handleRefused);
 
     router.all('/mcp', (req, res, next) => {
         const [, given] = /^Bearer ([\w-]+)$/i

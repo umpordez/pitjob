@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 
 const BULLET = /^\s*(?:[-*•·▪◦\u2013]|\d{1,2}[.)])\s+/;
-const MAX_HEADING = 60;
-const URL = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/;
+const MAX_HEADING_CHARS = 60;
+const LINK = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?])/;
 
 function isShort(line: string): boolean {
     const text = line.trim();
-    return !!text && text.length <= MAX_HEADING && !BULLET.test(text)
-        && !URL.test(text) && !/[.,;!?]$/.test(text)
+    return !!text && text.length <= MAX_HEADING_CHARS && !BULLET.test(text)
+        && !LINK.test(text) && !/[.,;!?]$/.test(text)
         && !/:\s+\S/.test(text) && text.split(/\s+/).length <= 8;
 }
 
@@ -25,7 +25,7 @@ const unmark = (text: string) => text
     .replace(/\*\*(.+?)\*\*/g, '$1').replace(/\\([-*_.#+&])/g, '$1');
 
 function linked(text: string): ReactNode {
-    return unmark(text).split(URL).map((part, at) => at % 2
+    return unmark(text).split(LINK).map((part, at) => at % 2
         ? (
             <a
                 key={at}
@@ -40,54 +40,84 @@ function linked(text: string): ReactNode {
         : part);
 }
 
+const headingText = (text: string) => unmark(text).replace(/:$/, '');
+
+function titleIn(line: string, next: string | undefined): string | null {
+    const marked = MARKED_TITLE.exec(line);
+    if (marked) {
+        return marked[1] ?? marked[2] ?? '';
+    }
+    return isHeading(line, next) ? line.trim() : null;
+}
+
+class PostingBlocks {
+    private readonly blocks: ReactNode[] = [];
+    private items: string[] = [];
+    private paragraph: string[] = [];
+
+    build(text: string): ReactNode[] {
+        const lines = text.replace(/\r/g, '').split('\n');
+        lines.forEach((line, at) =>
+            this.addLine(line, lines.slice(at + 1).find(other => other.trim())));
+        this.closeBlock();
+        return this.blocks;
+    }
+
+    private addLine(line: string, next: string | undefined): void {
+        if (!line.trim()) {
+            this.addBlank(next);
+            return;
+        }
+        const title = titleIn(line, next);
+        if (title !== null) {
+            this.closeBlock();
+            this.blocks.push(<h4 key={this.blocks.length}>{headingText(title)}</h4>);
+            return;
+        }
+        if (BULLET.test(line)) {
+            this.closeParagraph();
+            this.items.push(line.trim().replace(BULLET, ''));
+            return;
+        }
+        this.closeList();
+        this.paragraph.push(line.trim());
+    }
+
+    private addBlank(next: string | undefined): void {
+        const isInsideList = this.items.length > 0 && !!next && BULLET.test(next);
+        if (!isInsideList) {
+            this.closeBlock();
+        }
+    }
+
+    private closeBlock(): void {
+        this.closeList();
+        this.closeParagraph();
+    }
+
+    private closeList(): void {
+        if (!this.items.length) {
+            return;
+        }
+        this.blocks.push(
+            <ul key={this.blocks.length}>
+                {this.items.map((item, at) => <li key={at}>{linked(item)}</li>)}
+            </ul>
+        );
+        this.items = [];
+    }
+
+    private closeParagraph(): void {
+        if (!this.paragraph.length) {
+            return;
+        }
+        this.blocks.push(<p key={this.blocks.length}>{linked(this.paragraph.join(' '))}</p>);
+        this.paragraph = [];
+    }
+}
+
 export function Posting({ text }: { text: string }) {
-    const lines = text.replace(/\r/g, '').split('\n');
-    const blocks: ReactNode[] = [];
-    let items: string[] = [];
-    let paragraph: string[] = [];
-
-    const flush = () => {
-        if (items.length) {
-            blocks.push(
-                <ul key={blocks.length}>
-                    {items.map((item, at) => <li key={at}>{linked(item)}</li>)}
-                </ul>
-            );
-            items = [];
-        }
-        if (paragraph.length) {
-            blocks.push(<p key={blocks.length}>{linked(paragraph.join(' '))}</p>);
-            paragraph = [];
-        }
-    };
-
-    lines.forEach((line, at) => {
-        const trimmed = line.trim();
-        const next = lines.slice(at + 1).find(other => other.trim());
-        if (!trimmed) {
-            if (!items.length || !next || !BULLET.test(next)) {
-                flush();
-            }
-        } else if (MARKED_TITLE.test(line)) {
-            const [, hash, bold = ''] = MARKED_TITLE.exec(line) ?? [];
-            flush();
-            blocks.push(<h4 key={blocks.length}>{unmark(hash ?? bold).replace(/:$/, '')}</h4>);
-        } else if (BULLET.test(line)) {
-            if (paragraph.length) {
-                flush();
-            }
-            items.push(trimmed.replace(BULLET, ''));
-        } else if (isHeading(line, next)) {
-            flush();
-            blocks.push(<h4 key={blocks.length}>{unmark(trimmed).replace(/:$/, '')}</h4>);
-        } else {
-            if (items.length) {
-                flush();
-            }
-            paragraph.push(trimmed);
-        }
-    });
-    flush();
-
-    return <div className="prose-posting break-words">{blocks}</div>;
+    return (
+        <div className="prose-posting break-words">{new PostingBlocks().build(text)}</div>
+    );
 }

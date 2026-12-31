@@ -11,9 +11,7 @@ export interface Tell {
     line: string;
 }
 
-export const TELL_LEVELS = ['clean', 'some', 'heavy'] as const;
-
-export type TellLevel = typeof TELL_LEVELS[number];
+export type TellLevel = 'clean' | 'some' | 'heavy';
 
 const WORDS = [
     'delv(?:e|es|ed|ing)', 'underscor(?:e|es|ed|ing)',
@@ -141,5 +139,8 @@ export function tellLevel(text: string, tells = findTells(text)): TellLevel {
         (sum, tell) => sum + (tell.kind === 'weak' ? 1 / 3 : 1), 0
     );
     const density = weight / Math.max(words, 60) * 100;
-    return density >= HEAVY_DENSITY ? 'heavy' : density >= SOME_DENSITY ? 'some' : 'clean';
+    if (density >= HEAVY_DENSITY) {
+        return 'heavy';
+    }
+    return density >= SOME_DENSITY ? 'some' : 'clean';
 }

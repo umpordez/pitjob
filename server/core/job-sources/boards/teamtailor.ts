@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
-import { toDate, valid } from '../items.js';
+import { joinPlaces, toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -42,11 +42,11 @@ export class TeamtailorBoard extends CompanyBoard {
                 title: found.title.trim(),
                 company: posting?.hiringOrganization?.name?.trim()
                     || company?.trim() || slug,
-                location: [...new Set([
+                location: joinPlaces([
                     posting?.jobLocationType === 'TELECOMMUTE' && 'Remote',
                     ...(posting?.jobLocation ?? []).flatMap(({ address }) =>
                         [address?.addressLocality, address?.addressCountry])
-                ])].filter(Boolean).join(', '),
+                ]),
                 salary: '',
                 description: toText(found.content_html ?? ''),
                 posted_on: toDate(found.date_published)

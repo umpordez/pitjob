@@ -1,14 +1,8 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
 import type { About } from '#shared/company.js';
-import {
-    APPLIED,
-    type Draft,
-    type DraftInput,
-    type Job,
-    type JobInput,
-    type KitText,
-    type Status
+import type {
+    Draft, DraftInput, Job, JobInput, KitText
 } from '#shared/jobs.js';
 import type {
     Practice,
@@ -33,19 +27,18 @@ import { SettingsModel } from '../models/settings.js';
 import { interviewAt } from '../company/interviews.js';
 import { datesOnBoard } from '../job-sources/index.js';
 import { checkLink, readPosting } from '../web/page.js';
-import { makePack, reportOf } from '../practice/pack.js';
+import { makePack } from '../practice/pack.js';
+import { reportOf } from '../practice/report.js';
 import { makeSet } from '../practice/set.js';
 import {
     draftPrompt, pagePrompt, practiceRequest, replyPrompt, tldrPrompt
 } from '../prompts/index.js';
-import { matchReply } from './replies.js';
+import { isSent, matchReply } from './replies.js';
 import { scoreJobs } from './scoring.js';
 import { inParallel } from '../util.js';
 
 const LINKS_AT_ONCE = 4;
 const NEXT_JOBS = 3;
-
-const isSent = (status: Status) => APPLIED.some(one => one === status);
 
 const dayIn = (text: string) => z.iso.date().safeParse(text).data ?? null;
 
@@ -84,10 +77,10 @@ export class Work {
             salary: page.salary,
             description: page.description
         });
-        await this.jobs.linkChecked(job.id, false, {
+        await this.jobs.saveLinkCheck(job.id, false, {
             ...marked, posted_on: marked.posted_on ?? dayIn(page.posted_on)
         });
-        await this.companies.find(signal, job.id);
+        await this.companies.fillCompanies(signal, job.id);
         await this.history.add(job.id, 'added');
         return this.jobs.get(job.id);
     }
@@ -97,7 +90,7 @@ export class Work {
     ): Promise<{ before: Job; after: Job; versions: string[] }> {
         const before = await this.jobs.get(id);
         const after = await this.jobs.update(id, changes);
-        await this.history.changed(before, after);
+        await this.history.addChanges(before, after);
         const versions = isSent(after.status) && !isSent(before.status)
             ? await this.dropVersions(id)
             : [];
@@ -171,7 +164,7 @@ export class Work {
             const { gone: isGone, ...marked } =
                 await checkLink(job.url, signal);
             const isDated = isGone || job.posted_on || marked.posted_on;
-            await this.jobs.linkChecked(job.id, isGone, isDated
+            await this.jobs.saveLinkCheck(job.id, isGone, isDated
                 ? marked
                 : await datesOnBoard(job.url, signal));
             gone += Number(isGone);
@@ -212,13 +205,12 @@ export class Work {
             signal
         });
         if (input.kind !== 'answer') {
-            await this.jobs.update(id, { kit: { [input.kind]: draft.text } });
-            await this.history.add(id, 'wrote', { text: input.kind });
+            await this.saveDraft(id, input.kind, draft.text);
         }
         return draft;
     }
 
-    async keepDraft(
+    async saveDraft(
         id: string, kind: KitText, text: string
     ): Promise<void> {
         await this.jobs.update(id, { kit: { [kind]: text } });
@@ -239,10 +231,7 @@ export class Work {
             );
         }
         return {
-            reply: {
-                ...read,
-                received_on: dayIn(read.received_on)
-            },
+            reply: { ...read, received_on: dayIn(read.received_on) },
             ...matchReply(read, await this.jobs.toMatch())
         };
     }
@@ -316,7 +305,7 @@ export class Work {
         );
     }
 
-    async practiced(id: string, exported: string): Promise<Practice> {
+    async savePracticeReport(id: string, exported: string): Promise<Practice> {
         const { practice } = await this.jobs.get(id);
         if (!practice) {
             throw new HttpError(

@@ -52,7 +52,7 @@ const HOME: [Phrases, Region[]][] = [
     [ASIA, ['asia']]
 ];
 
-export function knownOf(profile: Stored): Known {
+function knownOf(profile: Stored): Known {
     const cases = profile.cases.map(one => `${one.title}\n${one.text}`);
     const skills = [...new Set([
         ...skillsNamed(profile.skills), ...skillsIn(cases.join('\n'))

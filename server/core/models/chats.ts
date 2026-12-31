@@ -3,7 +3,7 @@ import type {
     Chat as ShownChat, ChatMessage, ChatStep
 } from '#shared/chat.js';
 import { oneLine } from '#shared/parser/clean.js';
-import { HttpError } from '../errors.js';
+import { HttpError, orNotFound } from '../errors.js';
 import { first } from '../util.js';
 
 type Chat = Omit<ShownChat, 'working'>;
@@ -23,11 +23,9 @@ export class ChatModel {
     }
 
     async get(id: string): Promise<Chat> {
-        const chat = await this.db<Chat>('chats').where({ id }).first();
-        if (!chat) {
-            throw new HttpError('notFound', 404);
-        }
-        return chat;
+        return orNotFound(
+            await this.db<Chat>('chats').where({ id }).first()
+        );
     }
 
     async messages(id: string): Promise<ChatMessage[]> {

@@ -21,7 +21,7 @@ export function ChatList({ onPick }: { onPick: () => void }) {
         onPick();
     }
 
-    async function handleDelete(chat: Chat) {
+    async function deleteChat(chat: Chat) {
         const ok = await confirm({
             title: t('chat.deleteTitle'),
             description: t('chat.deleteBody', { title: chat.title }),
@@ -83,7 +83,7 @@ export function ChatList({ onPick }: { onPick: () => void }) {
                             className="h-8 w-8 text-muted-foreground lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover:opacity-100"
                             aria-label={t('chat.deleteTitle')}
                             title={t('chat.deleteTitle')}
-                            onClick={() => void handleDelete(chat)}
+                            onClick={() => void deleteChat(chat)}
                         >
                             <Trash2 />
                         </Button>

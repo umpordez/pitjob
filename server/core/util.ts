@@ -10,6 +10,20 @@ export async function inParallel<T>(
     await Promise.all(runners);
 }
 
+export async function runTogether<T extends readonly unknown[]>(
+    start: (signal: AbortSignal) => T, signal?: AbortSignal
+): Promise<{ -readonly [at in keyof T]: Awaited<T[at]> }> {
+    const failed = new AbortController();
+    try {
+        return await Promise.all(start(
+            signal ? AbortSignal.any([failed.signal, signal]) : failed.signal
+        ));
+    } catch (err) {
+        failed.abort();
+        throw err;
+    }
+}
+
 export function first<T>(items: readonly T[], what = 'row'): T {
     const [item] = items;
     if (item === undefined) {
@@ -26,11 +40,16 @@ export function chunks<T>(items: T[], size: number): T[][] {
     return groups;
 }
 
+export const DAY = 86_400_000;
+
+export const daysBetween = (from: string, to: string): number =>
+    (Date.parse(to) - Date.parse(from)) / DAY;
+
+export const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+
 export function toDay(text: string | null | undefined): string | null {
     const time = text ? Date.parse(text) : NaN;
-    return Number.isNaN(time)
-        ? null
-        : new Date(time).toISOString().slice(0, 10);
+    return Number.isNaN(time) ? null : dayOf(new Date(time));
 }
 
 export const writtenDay = (date: string | null | undefined): string | null =>

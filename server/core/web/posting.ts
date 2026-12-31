@@ -3,7 +3,7 @@ import { splitOn } from '#shared/parser/clean.js';
 import {
     AnyOf, everyMix, Phrases, PlainText
 } from '#shared/parser/phrases.js';
-import { writtenDay } from '../util.js';
+import { dayOf, daysBetween, writtenDay } from '../util.js';
 import { toText, withoutElements } from './text.js';
 
 const MIN_POSTING = 400;
@@ -14,7 +14,6 @@ const MARKED_JSON = new RegExp(
 const CLOCKS_A_PERSON_PICKS = ['00:00', '30:00', '59:00', '59:59'];
 const DAYS_A_SITE_ADDS = [30, 60, 90];
 const MAX_DAYS_AHEAD = 180;
-const DAY = 86_400_000;
 
 const AROUND_POSTING = [
     'header', 'nav', 'footer', 'aside', 'form', 'dialog', 'button', 'svg',
@@ -99,7 +98,7 @@ function markedDate(html: string, name: string): string {
 
 export function postedIn(html: string): string | null {
     const day = writtenDay(markedDate(html, 'datePosted'));
-    return day && day <= new Date().toISOString().slice(0, 10) ? day : null;
+    return day && day <= dayOf(new Date()) ? day : null;
 }
 
 function isPickedByPerson(date: string): boolean {
@@ -113,10 +112,8 @@ function applyByIn(html: string, postedOn: string | null): string | null {
     if (!day || !isPickedByPerson(said)) {
         return null;
     }
-    const daysUp = postedOn
-        ? (Date.parse(day) - Date.parse(postedOn)) / DAY
-        : 0;
-    const daysAhead = (Date.parse(day) - Date.now()) / DAY;
+    const daysUp = postedOn ? daysBetween(postedOn, day) : 0;
+    const daysAhead = daysBetween(new Date().toISOString(), day);
     return daysUp >= 0 && !DAYS_A_SITE_ADDS.includes(daysUp)
         && daysAhead <= MAX_DAYS_AHEAD ? day : null;
 }
@@ -133,7 +130,7 @@ function fromJson(html: string): string {
         : toText(toText(description));
 }
 
-function inside(html: string, opening: RegExp): string {
+function contentOf(html: string, opening: RegExp): string {
     const start = opening.exec(html);
     if (!start) {
         return '';
@@ -170,8 +167,10 @@ export function postingIn(html: string): string {
     );
     const readers = [
         () => fromJson(html),
-        () => toText(inside(clean, /<(\w+)[^>]*itemprop="description"[^>]*>/i)),
-        () => toText(inside(clean, /<(main)\b[^>]*>/i)),
+        () => toText(contentOf(
+            clean, /<(\w+)[^>]*itemprop="description"[^>]*>/i
+        )),
+        () => toText(contentOf(clean, /<(main)\b[^>]*>/i)),
         () => toText(clean)
     ];
     for (const read of readers) {

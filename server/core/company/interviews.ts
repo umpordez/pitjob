@@ -1,7 +1,7 @@
 import {
     employerOf, plainName, type Interview
 } from '#shared/company.js';
-import { linkTo } from '#shared/parser/links.js';
+import { isHostOf, linkTo } from '#shared/parser/links.js';
 import type { Job } from '#shared/jobs.js';
 import { readHtml } from '../web/page.js';
 import { getText } from '../web/http.js';
@@ -27,12 +27,9 @@ export function parseInterviews(text: string): Interview[] {
     );
 }
 
-const isWithin = (host: string, site: string) =>
-    host === site || host.endsWith(`.${site}`);
-
 export function isSameSite(one: string, other: string): boolean {
     const [a, b] = [linkTo(one)?.host, linkTo(other)?.host];
-    return !!a && !!b && (isWithin(a, b) || isWithin(b, a));
+    return !!a && !!b && (isHostOf(a, [b]) || isHostOf(b, [a]));
 }
 
 export const mayBeOther = (listed: string, known: string): boolean =>

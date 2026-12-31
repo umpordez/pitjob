@@ -25,7 +25,7 @@ export interface Found {
     container: boolean;
 }
 
-export interface Fix {
+interface Fix {
     label: string;
     commands: string[][];
     db?: string;
@@ -39,6 +39,15 @@ function output(command: string, args: string[]): Promise<string | null> {
             resolve(err ? null : stdout.trim());
         });
     });
+}
+
+function dockerState(
+    version: string | null, containers: string | null
+): Found['docker'] {
+    if (version === null) {
+        return 'missing';
+    }
+    return containers === null ? 'stopped' : 'running';
 }
 
 async function inspectSystem(): Promise<Found> {
@@ -62,88 +71,91 @@ async function inspectSystem(): Promise<Found> {
             .sort().pop() ?? '',
         apt: apt !== null,
         server: !!server,
-        docker: docker === null
-            ? 'missing'
-            : containers === null ? 'stopped' : 'running',
+        docker: dockerState(docker, containers),
         container: !!containers?.split('\n').includes(CONTAINER)
     };
 }
 
-export function fixesFor(
-    found: Found, refused: boolean, password: string
-): Fix[] {
-    const { platform, user, brew, formula, apt, server } = found;
+function installedFix(
+    { platform, user, brew, formula, apt, server }: Found, refused: boolean
+): Fix | undefined {
     const linux = platform === 'linux';
-    const fixes: Fix[] = [];
     const role = [
         'sudo', '-u', 'postgres', 'createuser', '--createdb', user
     ];
 
     if (refused) {
-        if (linux) {
-            fixes.push({
-                label: `Let your user "${user}" create databases`,
-                commands: [role], db: SOCKET, optional: 0
-            });
-        }
-    } else if (formula) {
-        fixes.push({
+        return linux ? {
+            label: `Let your user "${user}" create databases`,
+            commands: [role], db: SOCKET, optional: 0
+        } : undefined;
+    }
+    if (formula) {
+        return {
             label: 'Start the PostgreSQL you have',
             commands: [['brew', 'services', 'start', formula]]
-        });
-    } else if (brew) {
-        fixes.push({
+        };
+    }
+    if (brew) {
+        return {
             label: 'Install PostgreSQL with Homebrew',
             commands: [
                 ['brew', 'install', `postgresql@${VERSION}`],
                 ['brew', 'services', 'start', `postgresql@${VERSION}`]
             ]
-        });
-    } else if (linux && server) {
-        fixes.push({
+        };
+    }
+    if (linux && server) {
+        return {
             label: 'Start the PostgreSQL you have',
             commands: [['sudo', 'systemctl', 'start', 'postgresql'], role],
             db: SOCKET, optional: 1
-        });
-    } else if (linux && apt) {
-        fixes.push({
-            label: 'Install PostgreSQL with apt',
-            commands: [
-                ['sudo', 'apt-get', 'install', '-y', 'postgresql'],
-                ['sudo', 'systemctl', 'enable', '--now', 'postgresql'],
-                role
-            ],
-            db: SOCKET, optional: 2
-        });
+        };
     }
-
-    if (found.docker === 'running') {
-        if (found.container) {
-            fixes.unshift({
-                label: 'Start the one pitjob made in Docker',
-                commands: [['docker', 'start', CONTAINER]]
-            });
-        } else {
-            fixes.push({
-                label: 'Run PostgreSQL in Docker',
-                commands: [[
-                    'docker', 'run', '-d', '--name', CONTAINER,
-                    '--restart', 'unless-stopped',
-                    '-p', `127.0.0.1:${DOCKER_PORT}:5432`,
-                    '-v', 'pitjob-data:/var/lib/postgresql',
-                    '-e', 'POSTGRES_PASSWORD',
-                    `postgres:${VERSION}`
-                ]],
-                env: { POSTGRES_PASSWORD: password },
-                db: `postgres://postgres:${password}`
-                    + `@127.0.0.1:${DOCKER_PORT}/pitjob`
-            });
-        }
-    }
-    return fixes;
+    return linux && apt ? {
+        label: 'Install PostgreSQL with apt',
+        commands: [
+            ['sudo', 'apt-get', 'install', '-y', 'postgresql'],
+            ['sudo', 'systemctl', 'enable', '--now', 'postgresql'],
+            role
+        ],
+        db: SOCKET, optional: 2
+    } : undefined;
 }
 
-function byHand({ platform, docker }: Found): string {
+const START_CONTAINER: Fix = {
+    label: 'Start the one pitjob made in Docker',
+    commands: [['docker', 'start', CONTAINER]]
+};
+
+const containerFix = (password: string): Fix => ({
+    label: 'Run PostgreSQL in Docker',
+    commands: [[
+        'docker', 'run', '-d', '--name', CONTAINER,
+        '--restart', 'unless-stopped',
+        '-p', `127.0.0.1:${DOCKER_PORT}:5432`,
+        '-v', 'pitjob-data:/var/lib/postgresql',
+        '-e', 'POSTGRES_PASSWORD',
+        `postgres:${VERSION}`
+    ]],
+    env: { POSTGRES_PASSWORD: password },
+    db: `postgres://postgres:${password}@127.0.0.1:${DOCKER_PORT}/pitjob`
+});
+
+export function fixesFor(
+    found: Found, refused: boolean, password: string
+): Fix[] {
+    const installed = installedFix(found, refused);
+    const fixes = installed ? [installed] : [];
+    if (found.docker !== 'running') {
+        return fixes;
+    }
+    return found.container
+        ? [START_CONTAINER, ...fixes]
+        : [...fixes, containerFix(password)];
+}
+
+function installHint({ platform, docker }: Found): string {
     const site = platform === 'darwin'
         ? 'Postgres.app, from https://postgresapp.com,'
         : `PostgreSQL, from https://www.postgresql.org/download/${
@@ -167,10 +179,15 @@ function run(
     });
 }
 
-async function problem(url?: string): Promise<unknown> {
+export function connectionOf(
+    url?: string
+): { database: string } | { connectionString: string } {
+    return url ? { connectionString: url } : { database: 'pitjob' };
+}
+
+async function findProblem(url?: string): Promise<unknown> {
     const client = new pg.Client({
-        ...url ? { connectionString: url } : { database: 'pitjob' },
-        connectionTimeoutMillis: 5000
+        ...connectionOf(url), connectionTimeoutMillis: 5000
     });
     client.on('error', err => console.warn('[db]', err.message));
     try {
@@ -195,103 +212,122 @@ export function isFixable(err: unknown): boolean {
         || ['ECONNREFUSED', 'ENOENT', 'ENOTFOUND', 'ETIMEDOUT'].includes(code);
 }
 
-async function waitFor(url: string | undefined): Promise<unknown> {
-    let last = await problem(url);
+async function waitUntilReady(url: string | undefined): Promise<unknown> {
+    let last = await findProblem(url);
     for (let at = 1; at < READY_TRIES && last && !isRefused(last); at++) {
         await setTimeout(1000);
-        last = await problem(url);
+        last = await findProblem(url);
     }
     return last;
 }
 
-export async function setUpDatabase(
-    first: unknown, saved?: string
-): Promise<string | undefined> {
-    console.log('');
-    console.log(`${bold('pitjob')} keeps your jobs in PostgreSQL,`
-        + ' a database on this computer.');
-    let err = first;
-    let url = saved;
+async function runFix({ commands, env, optional }: Fix): Promise<void> {
+    for (const [at, command] of commands.entries()) {
+        console.log(dim(`$ ${command.join(' ')}`));
+        try {
+            await run(command, env);
+        } catch (err) {
+            if (at !== optional) {
+                throw err;
+            }
+        }
+    }
+}
 
-    for (;;) {
-        const refused = isRefused(err);
+function confirmFix({ commands }: Fix): Promise<boolean> {
+    console.log('');
+    console.log('This runs on your computer:');
+    for (const command of commands) {
+        console.log(`  ${paint('cyan', `$ ${command.join(' ')}`)}`);
+    }
+    return confirm('Go ahead?');
+}
+
+interface Way {
+    label: string;
+    hint?: string;
+    fix?: Fix;
+    act(): Promise<string | undefined>;
+}
+
+class DatabaseSetup {
+    private url: string | undefined;
+
+    constructor(
+        private problem: unknown, private readonly saved: string | undefined
+    ) {
+        this.url = saved;
+    }
+
+    async run(): Promise<string | undefined> {
+        console.log('');
+        console.log(`${bold('pitjob')} keeps your jobs in PostgreSQL,`
+            + ' a database on this computer.');
+        while (this.problem) {
+            await this.tryOnce();
+        }
+        if (this.url !== this.saved) {
+            const file = saveConfig({ db: this.url });
+            console.log(dim(`Address saved in ${file}`));
+        }
+        console.log(`${mark('ok')} PostgreSQL is answering.`);
+        return this.url;
+    }
+
+    private async tryOnce(): Promise<void> {
+        const refused = isRefused(this.problem);
         console.log(`${mark('warn')} ${refused
-            ? `It is running, but did not let you in: ${(err as Error).message}`
+            ? 'It is running, but did not let you in: '
+                + (this.problem as Error).message
             : 'It is not answering.'}`);
 
-        const found = await inspectSystem();
-        const fixes = fixesFor(
-            found, refused, crypto.randomBytes(18).toString('hex')
+        const { fix, act } = await choose(
+            'What should I do?', await this.findWays(refused)
         );
-        if (!fixes.length) {
-            console.log(byHand(found));
+        if (fix && !await confirmFix(fix)) {
+            return;
         }
-        const picked = await choose('What should I do?', [
+        try {
+            const url = await act();
+            const waiting = spin('Waiting for it to answer');
+            this.problem = await (fix ? waitUntilReady(url) : findProblem(url))
+                .finally(() => waiting.stop());
+            this.url = url;
+        } catch (err) {
+            console.log(paint('red', (err as Error).message));
+        }
+    }
+
+    private async findWays(refused: boolean): Promise<Way[]> {
+        const found = await inspectSystem();
+        const password = crypto.randomBytes(18).toString('hex');
+        const fixes = fixesFor(found, refused, password);
+        if (!fixes.length) {
+            console.log(installHint(found));
+        }
+        return [
             ...fixes.map(fix => ({
                 label: fix.label,
                 hint: fix.commands.map(one => one.join(' ')).join(' && '),
-                starts: true,
+                fix,
                 act: async () => {
-                    for (const [at, command] of fix.commands.entries()) {
-                        console.log(dim(`$ ${command.join(' ')}`));
-                        try {
-                            await run(command, fix.env);
-                        } catch (error) {
-                            if (at !== fix.optional) {
-                                throw error;
-                            }
-                        }
-                    }
-                    return fix.db ?? url;
+                    await runFix(fix);
+                    return fix.db ?? this.url;
                 }
             })),
             {
                 label: 'Use another one: type its address',
                 hint: 'postgres://user:password@localhost/pitjob',
-                starts: false,
-                act: async () => await ask('Address: ') || url
+                act: async () => await ask('Address: ') || this.url
             },
-            {
-                label: 'Try again', hint: '', starts: false,
-                act: async () => url
-            },
-            {
-                label: 'Leave', hint: '', starts: false,
-                act: async () => process.exit(1)
-            }
-        ]);
-
-        if (picked.starts) {
-            console.log('');
-            console.log('This runs on your computer:');
-            for (const line of picked.hint.split(' && ')) {
-                console.log(`  ${paint('cyan', `$ ${line}`)}`);
-            }
-            if (!await confirm('Go ahead?')) {
-                continue;
-            }
-        }
-
-        try {
-            const next = await picked.act();
-            const waiting = spin('Waiting for it to answer');
-            try {
-                err = await (picked.starts ? waitFor(next) : problem(next));
-            } finally {
-                waiting.stop();
-            }
-            url = next;
-        } catch (error) {
-            console.log(paint('red', (error as Error).message));
-            continue;
-        }
-        if (!err) {
-            if (url !== saved) {
-                const file = saveConfig({ db: url });
-                console.log(dim(`Address saved in ${file}`));
-            }
-            console.log(`${mark('ok')} PostgreSQL is answering.`);
-            return url;
-        }
+            { label: 'Try again', act: async () => this.url },
+            { label: 'Leave', act: async () => process.exit(1) }
+        ];
     }
+}
+
+export function setUpDatabase(
+    problem: unknown, saved?: string
+): Promise<string | undefined> {
+    return new DatabaseSetup(problem, saved).run();
 }

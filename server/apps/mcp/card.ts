@@ -5,10 +5,10 @@ export const CARD_TYPE = 'text/html;profile=mcp-app';
 export const FILE_KEY = 'pitjob/file';
 export const WORKING_KEY = 'pitjob/working';
 
-type Said = 'making' | 'download' | 'copy' | 'saved' | 'blocked' | 'copied'
+type TextKey = 'making' | 'download' | 'copy' | 'saved' | 'blocked' | 'copied'
     | 'byHand' | 'failed' | 'lost';
 
-const TEXTS: Record<Locale, Record<Said, string>> = {
+const TEXTS: Record<Locale, Record<TextKey, string>> = {
     en: {
         making: 'Making the practice...',
         download: 'Download',
@@ -68,9 +68,9 @@ const SCRIPT = String.raw`
 const find = id => document.getElementById(id);
 const waiting = new Map();
 let last = 0;
-let can = {};
+let capabilities = {};
 let file;
-let asked;
+let isWaiting = false;
 let words = TEXTS.en;
 
 const post = message =>
@@ -86,7 +86,7 @@ const say = key => {
     find('status').textContent = key ? words[key] : '';
 };
 
-function speak(locale) {
+function setLanguage(locale) {
     const language = String(locale || '').slice(0, 2).toLowerCase();
     const known = Object.keys(TEXTS)
         .find(one => one.slice(0, 2) === language) || 'en';
@@ -96,29 +96,29 @@ function speak(locale) {
     find('copy').textContent = words.copy;
 }
 
-function dress({ locale, theme } = {}) {
+function applyContext({ locale, theme } = {}) {
     if (locale) {
-        speak(locale);
+        setLanguage(locale);
     }
     if (theme) {
         document.documentElement.style.colorScheme = theme;
     }
 }
 
-function show(made) {
+function showFile(made) {
     file = made;
     find('name').textContent = made.name;
     find('buttons').hidden = false;
     say('');
 }
 
-async function take(result) {
+async function showResult(result) {
     const meta = result?._meta || {};
     if (file) {
         return;
     }
     if (meta[FILE_KEY]) {
-        show(meta[FILE_KEY]);
+        showFile(meta[FILE_KEY]);
         return;
     }
     const id = meta[WORKING_KEY];
@@ -126,24 +126,27 @@ async function take(result) {
         say(result?.isError ? 'failed' : 'lost');
         return;
     }
-    if (asked) {
-        return;
+    if (!isWaiting) {
+        await waitForResult(id);
     }
-    asked = true;
+}
+
+async function waitForResult(id) {
+    isWaiting = true;
     say('making');
     try {
         const next = await ask('tools/call', {
             name: 'wait_for', arguments: { id }
         });
-        asked = false;
-        await take(next);
+        isWaiting = false;
+        await showResult(next);
     } catch (err) {
         console.error('[card] the wait broke', err);
         say('lost');
     }
 }
 
-function byHost() {
+function downloadByHost() {
     return ask('ui/download-file', {
         contents: [{
             type: 'resource',
@@ -156,7 +159,7 @@ function byHost() {
     });
 }
 
-async function byChatGpt() {
+async function downloadByChatGpt() {
     const { fileId } = await window.openai.uploadFile(
         new File([file.text], file.name, { type: 'application/json' })
     );
@@ -167,7 +170,7 @@ async function byChatGpt() {
     });
 }
 
-function byLink() {
+function downloadByLink() {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(
         new Blob([file.text], { type: 'application/json' })
@@ -181,9 +184,9 @@ function byLink() {
 async function download() {
     const openai = window.openai || {};
     const ways = [
-        can.downloadFile && byHost,
+        capabilities.downloadFile && downloadByHost,
         openai.uploadFile && openai.getFileDownloadUrl
-            && openai.openExternal && byChatGpt
+            && openai.openExternal && downloadByChatGpt
     ].filter(Boolean);
     for (const way of ways) {
         try {
@@ -197,7 +200,7 @@ async function download() {
             console.error('[card] a download failed', err);
         }
     }
-    byLink();
+    downloadByLink();
     say('blocked');
 }
 
@@ -227,32 +230,39 @@ const once = (button, act) => button.addEventListener('click', async () => {
     }
 });
 
+function settle({ id, error, result }) {
+    const { resolve, reject } = waiting.get(id);
+    waiting.delete(id);
+    if (error) {
+        reject(new Error(error.message));
+        return;
+    }
+    resolve(result);
+}
+
+const NOTIFICATIONS = new Map([
+    ['ui/notifications/tool-result', showResult],
+    ['ui/notifications/tool-cancelled', () => say('failed')],
+    ['ui/notifications/host-context-changed', applyContext]
+]);
+
 window.addEventListener('message', ({ source, data }) => {
     if (source !== window.parent || data?.jsonrpc !== '2.0') {
         return;
     }
-    if (data.method === 'ui/notifications/tool-result') {
-        void take(data.params);
-    } else if (data.method === 'ui/notifications/tool-cancelled') {
-        say('failed');
-    } else if (data.method === 'ui/notifications/host-context-changed') {
-        dress(data.params);
+    const notify = NOTIFICATIONS.get(data.method);
+    if (notify) {
+        void notify(data.params);
     } else if (data.method && data.id !== undefined) {
         post({ id: data.id, result: {} });
     } else if (waiting.has(data.id)) {
-        const { resolve, reject } = waiting.get(data.id);
-        waiting.delete(data.id);
-        if (data.error) {
-            reject(new Error(data.error.message));
-        } else {
-            resolve(data.result);
-        }
+        settle(data);
     }
 });
 
 once(find('download'), download);
 once(find('copy'), copy);
-speak(navigator.language);
+setLanguage(navigator.language);
 say('making');
 
 new ResizeObserver(() => post({
@@ -268,8 +278,8 @@ ask('ui/initialize', {
     appInfo: { name: 'pitjob', version: '1' },
     appCapabilities: {}
 }).then(({ hostCapabilities, hostContext }) => {
-    can = hostCapabilities || {};
-    dress(hostContext);
+    capabilities = hostCapabilities || {};
+    applyContext(hostContext);
     say(file ? '' : 'making');
     post({ method: 'ui/notifications/initialized' });
 }).catch(err => console.error('[card] the app did not answer', err));

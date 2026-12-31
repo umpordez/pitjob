@@ -9,3 +9,10 @@ export class HttpError extends Error {
         super(detail || code);
     }
 }
+
+export function orNotFound<T>(row: T | undefined): T {
+    if (row === undefined) {
+        throw new HttpError('notFound', 404);
+    }
+    return row;
+}

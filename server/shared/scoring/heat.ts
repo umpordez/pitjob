@@ -14,26 +14,23 @@ export interface Postable {
     pool: boolean;
 }
 
-export const HEAT_CODES = [
-    'first_week', 'still_hiring', 'past_usual_time', 'no_date_seen_today',
-    'no_date_seen_days_ago', 'created_not_published', 'date_of_the_board',
-    'starts_right_away', 'replaces_someone', 'first_hire',
-    'several_openings', 'company_opened_jobs', 'vacancy_exists',
-    'posted_times', 'posted_again', 'talent_pool', 'open_for_days',
-    'always_hiring', 'urgent_for_days', 'staffing_firm_over_a_month',
-    'scam_asks_you_to_pay', 'scam_only_by_chat', 'scam_free_email',
-    'scam_short_link', 'scam_asks_for_documents', 'scam_run_their_code',
-    'scam_easy_money'
-] as const;
-
-export type HeatCode = typeof HEAT_CODES[number];
+type HeatCode =
+    | 'first_week' | 'still_hiring' | 'past_usual_time' | 'no_date_seen_today'
+    | 'no_date_seen_days_ago' | 'created_not_published' | 'date_of_the_board'
+    | 'starts_right_away' | 'replaces_someone' | 'first_hire'
+    | 'several_openings' | 'company_opened_jobs' | 'vacancy_exists'
+    | 'posted_times' | 'posted_again' | 'talent_pool' | 'open_for_days'
+    | 'always_hiring' | 'urgent_for_days' | 'staffing_firm_over_a_month'
+    | 'scam_asks_you_to_pay' | 'scam_only_by_chat' | 'scam_free_email'
+    | 'scam_short_link' | 'scam_asks_for_documents' | 'scam_run_their_code'
+    | 'scam_easy_money';
 
 export interface HeatReason {
     code: HeatCode;
     count?: number;
 }
 
-export interface Temperature {
+interface Temperature {
     heat: Heat;
     why: HeatReason[];
 }
@@ -41,6 +38,8 @@ export interface Temperature {
 const WEEK = 7;
 const MONTH = 30;
 const DAY = 86_400_000;
+const MAX_OPEN_DAYS = 90;
+const MIN_COMPANY_OPENINGS = 3;
 
 const daysSince = (date: string | Date, now: Date) =>
     Math.max(0, Math.floor((now.getTime() - new Date(date).getTime()) / DAY));
@@ -79,29 +78,42 @@ function levelOf(
         : ['warm', { code: 'still_hiring' }];
 }
 
+function undatedReason(
+    isCreationDate: boolean, date: string | null, seenDays: number
+): HeatReason | null {
+    if (isCreationDate) {
+        return { code: 'created_not_published' };
+    }
+    if (date) {
+        return null;
+    }
+    return seenDays
+        ? { code: 'no_date_seen_days_ago', count: seenDays }
+        : { code: 'no_date_seen_today' };
+}
+
 export function heatOf(
     job: Postable, opened = 0, now = new Date()
 ): Temperature {
     const title = new PlainText(job.title);
     const text = new PlainText(`${job.title} ${job.description}`);
     const [system, slug] = job.source.split(':');
-    const seen = daysSince(job.utc_created_on, now);
+    const seenDays = daysSince(job.utc_created_on, now);
     const date = job.first_posted_on ?? job.posted_on;
-    const told = date ? daysSince(date, now) : 0;
-    const isMade = system === 'lever' && told > MONTH;
-    const age = isMade ? seen : Math.max(seen, told);
+    const postedDays = date ? daysSince(date, now) : 0;
+    const isCreationDate = system === 'lever' && postedDays > MONTH;
+    const age = isCreationDate ? seenDays : Math.max(seenDays, postedDays);
     const isUrgent = words.URGENT.areIn(text);
     const reposted: HeatReason = {
         code: 'posted_times', count: job.reposts + 1
     };
 
-    const scam = scamSigns(text);
-    const sure = [...scam, ...pick([
+    const sure = [...scamSigns(text), ...pick([
         [job.pool || words.POOL_TITLE.areIn(title)
             || words.NOT_OPEN.areIn(text), { code: 'talent_pool' }]
     ])];
     const hints = pick([
-        [age > 90, { code: 'open_for_days', count: age }],
+        [age > MAX_OPEN_DAYS, { code: 'open_for_days', count: age }],
         [job.reposts > 1, reposted],
         [words.ALWAYS.areIn(text), { code: 'always_hiring' }],
         [isUrgent && age > MONTH, { code: 'urgent_for_days', count: age }],
@@ -112,11 +124,9 @@ export function heatOf(
         return { heat: 'ghost', why: sure.length ? sure : hints };
     }
 
-    const [heat, reason] = levelOf(age, isMade
-        ? { code: 'created_not_published' }
-        : date ? null : seen
-            ? { code: 'no_date_seen_days_ago', count: seen }
-            : { code: 'no_date_seen_today' });
+    const [heat, reason] = levelOf(
+        age, undatedReason(isCreationDate, date, seenDays)
+    );
     return {
         heat,
         why: [reason, ...pick([
@@ -126,7 +136,8 @@ export function heatOf(
             [words.FIRST_TITLE.areIn(title) || words.FIRST.areIn(text),
                 { code: 'first_hire' }],
             [words.SEVERAL.areIn(text), { code: 'several_openings' }],
-            [opened >= 3, { code: 'company_opened_jobs', count: opened }],
+            [opened >= MIN_COMPANY_OPENINGS,
+                { code: 'company_opened_jobs', count: opened }],
             [words.EXISTING.areIn(text), { code: 'vacancy_exists' }],
             [job.reposts > 1, reposted],
             [job.reposts === 1, { code: 'posted_again' }]

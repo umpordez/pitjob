@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { toText } from '#core/web/text.js';
 import { writtenDay } from '#core/util.js';
-import { toDate, valid } from '../items.js';
+import { toDate, validIn } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { CompanyBoard } from './base-board.js';
 
@@ -26,8 +26,7 @@ export class GreenhouseBoard extends CompanyBoard {
     }
 
     parse(data: unknown, slug: string): FoundJob[] {
-        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-        return valid(greenhouseJob, jobs).map(found => ({
+        return validIn(greenhouseJob, data, 'jobs').map(found => ({
             external_id: String(found.id),
             url: found.absolute_url,
             title: found.title.trim(),

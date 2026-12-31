@@ -40,7 +40,8 @@ const scoreAnswer = z.object({
         tags: z.array(z.string())
     }))
 });
-export interface Taste {
+
+interface Taste {
     liked: string[];
     dismissed: string[];
 }

@@ -36,28 +36,22 @@ export function draftPrompt(
     const values = interviewValues(
         profile, job, answers, about, interview, locale
     );
-    const event = EVENTS[kind];
-    const task = `draft ${kind}, ${nameOf(job)}`;
-    if (kind === 'prep') {
-        return {
-            event, task, schema: draftAnswer,
-            prompt: fill('draft/prep', values)
-        };
-    }
     return {
-        event,
-        task,
+        event: EVENTS[kind],
+        task: `draft ${kind}, ${nameOf(job)}`,
         schema: draftAnswer,
-        prompt: fill('draft/index', {
-            ...values,
-            voice: profile.voice || 'plain and direct',
-            known: !!values.company || job.hirer === 'agency',
-            angles: kind === 'answer' ? listOf(job.angles) : '',
-            wish: OWN_QUESTION.includes(kind) ? '' : question,
-            agency: job.hirer === 'agency',
-            guessed: job.client?.how === 'found',
-            task: fill(`draft/${kind}`, { question }),
-            how_many: kind === 'experience' ? 'three to five' : 'two to four'
-        })
+        prompt: kind === 'prep'
+            ? fill('draft/prep', values)
+            : fill('draft/index', {
+                ...values,
+                voice: profile.voice || 'plain and direct',
+                known: !!values.company || job.hirer === 'agency',
+                angles: kind === 'answer' ? listOf(job.angles) : '',
+                wish: OWN_QUESTION.includes(kind) ? '' : question,
+                agency: job.hirer === 'agency',
+                guessed: job.client?.how === 'found',
+                task: fill(`draft/${kind}`, { question }),
+                how_many: kind === 'experience' ? 'three to five' : 'two to four'
+            })
     };
 }

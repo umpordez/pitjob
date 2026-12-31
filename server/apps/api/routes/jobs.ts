@@ -223,7 +223,7 @@ export function jobRoutes(db: Knex): Router {
     router.post('/:id/practice/report', async (req, res) => {
         const id = idOf(req);
         const { export: exported } = reportInput.parse(req.body);
-        const practice = await work.practiced(id, exported);
+        const practice = await work.savePracticeReport(id, exported);
         res.json({ ok: true, practice });
     });
 

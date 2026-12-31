@@ -28,7 +28,7 @@ export class Jobhunter extends LocalApp<JobhunterHealth> {
         await this.post(`/hunts/${id}/stop`);
     }
 
-    async quit(): Promise<void> {
+    async shutdown(): Promise<void> {
         await this.post('/quit');
     }
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { countryCode, countryName } from '#shared/parser/country.js';
 import { queries } from '../fits.js';
-import { range, valid, toDate, toSalary } from '../items.js';
+import { range, validIn, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -39,8 +39,7 @@ export class Himalayas extends JobSite {
 
     parse(data: unknown, profile: Profile): FoundJob[] {
         const home = countryName(profile.location);
-        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-        return valid(job, jobs).map(found => {
+        return validIn(job, data, 'jobs').map(found => {
             const countries = [...found.locationRestrictions ?? []]
                 .sort((a, b) => Number(b === home) - Number(a === home));
             return {

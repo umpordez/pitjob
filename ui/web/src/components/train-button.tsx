@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Copy, Download, MessageSquareShare, Mic, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Choice } from '@/components/choices';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -15,9 +16,8 @@ import { useCopy } from '@/hooks/use-copy';
 import { usePracticeRequest, usePracticeSet } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
-import { cn } from '@/lib/utils';
 import {
-    SAYK_FILE,
+    SAYK_EXTENSION,
     SET_PARTS,
     type PracticeSet,
     type SetPart
@@ -25,7 +25,7 @@ import {
 
 const fileText = (set: PracticeSet) => JSON.stringify(set, null, 4);
 
-const LINES: { [part in SetPart]: (set: PracticeSet) => string[] } = {
+const LINES: Record<SetPart, (set: PracticeSet) => string[]> = {
     questions: set => set.questions.map(one => one.text),
     words: set => set.words.map(({ text, meaning }) =>
         meaning ? `${text}: ${meaning}` : text),
@@ -37,6 +37,9 @@ const LINES: { [part in SetPart]: (set: PracticeSet) => string[] } = {
 };
 
 const keyOf = (part: SetPart, at: number) => `${part}-${at}`;
+
+const toggled = <T,>(list: T[], one: T): T[] =>
+    list.includes(one) ? list.filter(other => other !== one) : [...list, one];
 
 function without(set: PracticeSet, out: string[]): PracticeSet {
     const kept = (part: SetPart) => (_one: unknown, at: number) =>
@@ -58,7 +61,7 @@ function download(set: PracticeSet) {
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `sayk-${set.id}${SAYK_FILE}`;
+    link.download = `sayk-${set.id}${SAYK_EXTENSION}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -107,27 +110,22 @@ function TrainDialog({ about, text, jobId }: {
     const [requested, setRequested] = useState(false);
     const set = make.data?.set;
     const hasAi = settings?.provider !== 'none';
+    const hint = hasAi ? 'train.hint' : 'train.hintNoAi';
     const input = { want: want.trim() || about, text, job_id: jobId, parts };
 
-    function handleSubmit(e: FormEvent) {
+    function makeSet(e: FormEvent) {
         e.preventDefault();
         if (hasAi) {
             make.mutate(input);
-        } else {
-            void handleRequest();
+            return;
         }
+        void copyRequest();
     }
 
-    async function handleRequest() {
+    async function copyRequest() {
         setRequested(await copy(
             request.mutateAsync(input).then(made => made.text)
         ));
-    }
-
-    function toggle(part: SetPart) {
-        setParts(parts.includes(part)
-            ? parts.filter(one => one !== part)
-            : [...parts, part]);
     }
 
     return (
@@ -137,13 +135,13 @@ function TrainDialog({ about, text, jobId }: {
                     {set ? set.title : t('train.title')}
                 </DialogTitle>
                 <DialogDescription>
-                    {set ? t('train.ready') : t(hasAi ? 'train.hint' : 'train.hintNoAi', { about })}
+                    {set ? t('train.ready') : t(hint, { about })}
                 </DialogDescription>
             </DialogHeader>
             {set ? (
                 <MadeSet set={set} />
             ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={makeSet} className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="train-want">{t('train.want')}</Label>
                         <Textarea
@@ -161,20 +159,13 @@ function TrainDialog({ about, text, jobId }: {
                         className="flex flex-wrap gap-2"
                     >
                         {SET_PARTS.map(part => (
-                            <button
+                            <Choice
                                 key={part}
-                                type="button"
-                                aria-pressed={parts.includes(part)}
-                                onClick={() => toggle(part)}
-                                className={cn(
-                                    'h-9 rounded-md border px-3 text-sm',
-                                    parts.includes(part)
-                                        ? 'border-primary bg-primary/10 font-medium text-primary'
-                                        : 'hover:bg-accent'
-                                )}
+                                picked={parts.includes(part)}
+                                onClick={() => setParts(toggled(parts, part))}
                             >
                                 {t(`train.parts.${part}`)}
-                            </button>
+                            </Choice>
                         ))}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -196,7 +187,7 @@ function TrainDialog({ about, text, jobId }: {
                             size="sm"
                             variant={hasAi ? 'outline' : 'default'}
                             disabled={request.isPending || !parts.length}
-                            onClick={hasAi ? () => void handleRequest() : undefined}
+                            onClick={hasAi ? () => void copyRequest() : undefined}
                         >
                             <MessageSquareShare />
                             {t('train.request')}
@@ -218,10 +209,6 @@ function MadeSet({ set }: { set: PracticeSet }) {
     const chosen = without(set, out);
     const isEmpty = SET_PARTS.every(part => !chosen[part].length);
 
-    function toggle(key: string) {
-        setOut(out.includes(key) ? out.filter(one => one !== key) : [...out, key]);
-    }
-
     return (
         <div className="min-w-0 space-y-4">
             <div className="divide-y rounded-md border">
@@ -241,7 +228,7 @@ function MadeSet({ set }: { set: PracticeSet }) {
                                             type="checkbox"
                                             className="mt-0.5 h-4 w-4 shrink-0"
                                             checked={!out.includes(keyOf(part, at))}
-                                            onChange={() => toggle(keyOf(part, at))}
+                                            onChange={() => setOut(toggled(out, keyOf(part, at)))}
                                         />
                                         <span className="min-w-0 break-words">{line}</span>
                                     </label>

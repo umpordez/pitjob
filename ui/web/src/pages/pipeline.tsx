@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ago, DeadlineTag, payOf, useFactsLine } from '@/components/job-facts';
+import { DeadlineTag, useFactsLine } from '@/components/job-facts';
 import { JobLink } from '@/components/job-link';
 import { PageHeader, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
@@ -29,11 +29,12 @@ import { useAllJobs } from '@/hooks/use-jobs';
 import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { useStats } from '@/hooks/use-stats';
+import { ago, payOf } from '@/lib/facts';
 import {
     FILTER_NAMES,
     hasSentTime,
     isQuiet,
-    passes,
+    passesFilter,
     PIPELINE_SORTS,
     repeatsIn,
     searchJobs,
@@ -50,6 +51,8 @@ import type { Job, Status } from '@shared/jobs';
 import type { Stats } from '@shared/stats';
 
 const READ_ORDER: Status[] = ['offer', 'interview', 'applied', 'rejected'];
+const STAGES_IN_READ_ORDER = READ_ORDER.flatMap(status =>
+    STAGES.filter(stage => stage.status === status));
 
 type Move = (job: Job, to: Status) => void;
 
@@ -67,12 +70,12 @@ export default function PipelinePage() {
     const repeats = useMemo(() => repeatsIn(jobs ?? []), [jobs]);
     const found = searchJobs(jobs ?? [], search);
     const shown = found
-        .filter(job => picked.every(name => passes(job, name, repeats)))
+        .filter(job => picked.every(name => passesFilter(job, name, repeats)))
         .sort(PIPELINE_SORTS[sort]);
     const narrowed = !!search.trim() || picked.length > 0;
     const inStage = (status: Status) => shown.filter(job => job.status === status);
 
-    function change(edit: (next: URLSearchParams) => void) {
+    function editUrl(edit: (next: URLSearchParams) => void) {
         setParams(current => {
             const next = new URLSearchParams(current);
             edit(next);
@@ -81,23 +84,23 @@ export default function PipelinePage() {
     }
 
     function setSearch(text: string) {
-        change(next => text ? next.set('q', text) : next.delete('q'));
+        editUrl(next => text ? next.set('q', text) : next.delete('q'));
     }
 
-    function toggle(name: PipelineFilter) {
-        change(next => picked.includes(name)
+    function toggleFilter(name: PipelineFilter) {
+        editUrl(next => picked.includes(name)
             ? next.delete('only', name)
             : next.append('only', name));
     }
 
-    function clear() {
-        change(next => {
+    function clearFilters() {
+        editUrl(next => {
             next.delete('q');
             next.delete('only');
         });
     }
 
-    function handleDrop(status: Status) {
+    function moveDragged(status: Status) {
         if (dragging) {
             move(dragging, status);
         }
@@ -115,11 +118,7 @@ export default function PipelinePage() {
             <Dialog open={replying} onOpenChange={setReplying}>
                 {replying && <ReplyDialog onClose={() => setReplying(false)} />}
             </Dialog>
-            {stats ? (
-                <>
-                    <Numbers stats={stats} />
-                </>
-            ) : <Skeleton className="h-28" />}
+            {stats ? <Numbers stats={stats} /> : <Skeleton className="h-28" />}
             <div className="z-20 space-y-2 bg-background py-2 md:sticky md:top-0">
                 <div className="flex flex-wrap items-center gap-2">
                     <SearchBox value={search} onChange={setSearch} />
@@ -127,15 +126,15 @@ export default function PipelinePage() {
                         <FilterChip
                             key={name}
                             name={name}
-                            count={found.filter(job => passes(job, name, repeats)).length}
+                            count={found.filter(job => passesFilter(job, name, repeats)).length}
                             on={picked.includes(name)}
-                            onToggle={() => toggle(name)}
+                            onToggle={() => toggleFilter(name)}
                         />
                     ))}
                     <select
                         value={sort}
                         aria-label={t('jobs.sort')}
-                        onChange={e => change(next => next.set('sort', e.target.value))}
+                        onChange={e => editUrl(next => next.set('sort', e.target.value))}
                         className="ml-auto h-9 rounded-md border bg-card px-2 text-sm"
                     >
                         {SORT_NAMES.map(name => (
@@ -146,7 +145,7 @@ export default function PipelinePage() {
                 <StageBar
                     countOf={status => jobs && inStage(status).length}
                     dragging={dragging}
-                    onDrop={handleDrop}
+                    onDrop={moveDragged}
                 />
             </div>
             {!jobs && <Skeleton className="h-60" />}
@@ -156,7 +155,7 @@ export default function PipelinePage() {
                     {' '}
                     <button
                         type="button"
-                        onClick={clear}
+                        onClick={clearFilters}
                         className="text-primary hover:underline"
                     >
                         {t('pipeline.clear')}
@@ -167,19 +166,18 @@ export default function PipelinePage() {
                     {t('pipeline.empty')}
                 </Link>
             ))}
-            {READ_ORDER.flatMap(status => STAGES.filter(stage => stage.status === status))
-                .map(stage => (
-                    <StageList
-                        key={stage.status}
-                        stage={stage}
-                        rows={inStage(stage.status)}
-                        repeats={repeats}
-                        open={narrowed || stage.status !== 'rejected'}
-                        dragging={dragging}
-                        onDrag={setDragging}
-                        onMove={move}
-                    />
-                ))}
+            {STAGES_IN_READ_ORDER.map(stage => (
+                <StageList
+                    key={stage.status}
+                    stage={stage}
+                    rows={inStage(stage.status)}
+                    repeats={repeats}
+                    open={narrowed || stage.status !== 'rejected'}
+                    dragging={dragging}
+                    onDrag={setDragging}
+                    onMove={move}
+                />
+            ))}
         </div>
     );
 }
@@ -383,10 +381,8 @@ function Row({ job, first, faded, onDrag, onMove }: {
     onMove: Move;
 }) {
     const { t } = useTranslation();
-    const markDuplicate = useMarkDuplicate();
     const facts = useFactsLine()(job);
     const pay = payOf(job);
-    const others = [...STAGES, ARCHIVED].filter(({ status }) => status !== job.status);
     const sent = job.status === 'applied' ? job.applied_on : null;
     const sentOn = sent && (hasSentTime(job)
         ? formatDateTime(job.utc_status_on)
@@ -475,63 +471,76 @@ function Row({ job, first, faded, onDrag, onMove }: {
                     </p>
                 )}
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-                {likelyNext(job.status).map(({ status, icon: Icon }) => (
+            <RowActions job={job} first={first} onMove={onMove} />
+        </li>
+    );
+}
+
+function RowActions({ job, first, onMove }: {
+    job: Job;
+    first?: Job;
+    onMove: Move;
+}) {
+    const { t } = useTranslation();
+    const markDuplicate = useMarkDuplicate();
+    const others = [...STAGES, ARCHIVED].filter(({ status }) => status !== job.status);
+    return (
+        <div className="flex shrink-0 items-center gap-1">
+            {likelyNext(job.status).map(({ status, icon: Icon }) => (
+                <button
+                    key={status}
+                    type="button"
+                    title={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
+                    aria-label={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
+                    onClick={() => onMove(job, status)}
+                    className={cn(
+                        'relative z-10 inline-flex h-8 items-center gap-1.5 rounded-md border',
+                        'bg-card px-2 text-sm text-muted-foreground',
+                        'hover:border-primary hover:text-foreground'
+                    )}
+                >
+                    <Icon className="h-4 w-4" />
+                    <span className="hidden @5xl:inline">{t(`status.${status}`)}</span>
+                </button>
+            ))}
+            <StarButton job={job} className="relative z-10" />
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                     <button
-                        key={status}
                         type="button"
-                        title={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
-                        aria-label={`${t('pipeline.moveTo')}: ${t(`status.${status}`)}`}
-                        onClick={() => onMove(job, status)}
+                        title={t('pipeline.actions')}
+                        aria-label={t('pipeline.actions')}
                         className={cn(
-                            'relative z-10 inline-flex h-8 items-center gap-1.5 rounded-md border',
-                            'bg-card px-2 text-sm text-muted-foreground',
-                            'hover:border-primary hover:text-foreground'
+                            'relative z-10 rounded-md p-1',
+                            'text-muted-foreground hover:bg-accent'
                         )}
                     >
-                        <Icon className="h-4 w-4" />
-                        <span className="hidden @5xl:inline">{t(`status.${status}`)}</span>
+                        <Ellipsis className="h-4 w-4" />
                     </button>
-                ))}
-                <StarButton job={job} className="relative z-10" />
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <button
-                            type="button"
-                            title={t('pipeline.actions')}
-                            aria-label={t('pipeline.actions')}
-                            className={cn(
-                                'relative z-10 rounded-md p-1',
-                                'text-muted-foreground hover:bg-accent'
-                            )}
-                        >
-                            <Ellipsis className="h-4 w-4" />
-                        </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        {first && (
-                            <>
-                                <DropdownMenuItem onSelect={() => markDuplicate(job, first.id)}>
-                                    <Copy />
-                                    {t('duplicate.mark')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                            </>
-                        )}
-                        <DropdownMenuLabel>{t('pipeline.moveTo')}</DropdownMenuLabel>
-                        {others.map(stage => (
-                            <DropdownMenuItem
-                                key={stage.status}
-                                onSelect={() => onMove(job, stage.status)}
-                            >
-                                <stage.icon />
-                                {t(`status.${stage.status}`)}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    {first && (
+                        <>
+                            <DropdownMenuItem onSelect={() => markDuplicate(job, first.id)}>
+                                <Copy />
+                                {t('duplicate.mark')}
                             </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-        </li>
+                            <DropdownMenuSeparator />
+                        </>
+                    )}
+                    <DropdownMenuLabel>{t('pipeline.moveTo')}</DropdownMenuLabel>
+                    {others.map(stage => (
+                        <DropdownMenuItem
+                            key={stage.status}
+                            onSelect={() => onMove(job, stage.status)}
+                        >
+                            <stage.icon />
+                            {t(`status.${stage.status}`)}
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
     );
 }
 

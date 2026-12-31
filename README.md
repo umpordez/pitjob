@@ -291,7 +291,8 @@ server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
 server/apps/shared/     who gets in, request log, errors, what starts
                         the apps
-server/core/            tools for the AIs, audit, errors, log
+server/core/            audit, errors, log
+server/core/tools/      what the AIs can do here, a file per subject
 server/core/apps/       how one app asks another: a class for each
 server/core/system/     env, config, db, and how an AI app runs mcp
 server/core/jobs/       what is done with a job: score, apply, replies

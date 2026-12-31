@@ -17,7 +17,7 @@ export type AiEvent = 'JobScore' | 'JobTldr' | 'PostingRead' | 'ReplyRead'
 
 export type AuditEvent = RequestEvent | AiEvent;
 
-export type EventName =
+type EventName =
     `${AuditEvent}${'Succeeded' | 'Failed'}`;
 
 export interface AuditRow {

@@ -95,6 +95,7 @@ function ScoreButton({ job }: { job: Job }) {
     const score = useScoreJob(job.id);
     const scoring = useIsScoring(job.id);
     const scored = job.score !== null;
+    const label = scored ? 'jobs.scoreAgain' : 'jobs.score';
     const Icon = scored ? RotateCcw : Sparkles;
     return (
         <Button
@@ -104,7 +105,7 @@ function ScoreButton({ job }: { job: Job }) {
             onClick={() => score.mutate()}
         >
             {scoring ? <LoaderCircle className="animate-spin" /> : <Icon />}
-            {t(scoring ? 'jobs.scoring' : scored ? 'jobs.scoreAgain' : 'jobs.score')}
+            {t(scoring ? 'jobs.scoring' : label)}
         </Button>
     );
 }

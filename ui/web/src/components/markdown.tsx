@@ -7,7 +7,7 @@ type Follow = () => void;
 
 export const Markdown = memo(function Markdown({ text, onFollow }: {
     text: string;
-    onFollow?: Follow;
+    onFollow: Follow;
 }) {
     return (
         <div className="space-y-2.5 break-words">
@@ -35,7 +35,7 @@ export const Markdown = memo(function Markdown({ text, onFollow }: {
     );
 });
 
-function ListBlock({ list, onFollow }: { list: List; onFollow?: Follow }) {
+function ListBlock({ list, onFollow }: { list: List; onFollow: Follow }) {
     const items = list.items.map((item, at) => (
         <li key={at}>
             <span className="whitespace-pre-line">{inline(item.text, onFollow)}</span>
@@ -52,7 +52,7 @@ function ListBlock({ list, onFollow }: { list: List; onFollow?: Follow }) {
         : <ul className={`list-disc ${look}`}>{items}</ul>;
 }
 
-function inline(text: string, onFollow?: Follow): ReactNode[] {
+function inline(text: string, onFollow: Follow): ReactNode[] {
     return parseInline(text).map((part, at) => {
         switch (part.type) {
             case 'bold':

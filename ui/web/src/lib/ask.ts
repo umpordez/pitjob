@@ -3,7 +3,7 @@ import type { ChatEvent, ChatInput } from '@shared/chat';
 export async function ask(
     chatId: string,
     input: ChatInput | null,
-    tell: (event: ChatEvent) => void
+    onEvent: (event: ChatEvent) => void
 ): Promise<boolean> {
     const response = await fetch(`/api/chats/${chatId}/messages`, input ? {
         method: 'POST',
@@ -13,28 +13,26 @@ export async function ask(
     if (!response.ok || !response.body) {
         const { code = 'internal', detail = '' } = await response.json()
             .catch(() => ({}));
-        tell({ type: 'error', code, detail });
+        onEvent({ type: 'error', code, detail });
         return false;
     }
 
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let rest = '';
     let finished = false;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done) {
-            break;
-        }
-        const lines = (rest + value).split('\n');
+    for (
+        let chunk = await reader.read(); !chunk.done; chunk = await reader.read()
+    ) {
+        const lines = (rest + chunk.value).split('\n');
         rest = lines.pop() ?? '';
         for (const line of lines.filter(Boolean)) {
             const event = JSON.parse(line) as ChatEvent;
             finished ||= !['doing', 'step'].includes(event.type);
-            tell(event);
+            onEvent(event);
         }
     }
     if (!finished) {
-        tell({ type: 'error', code: 'network', detail: '' });
+        onEvent({ type: 'error', code: 'network', detail: '' });
     }
     return true;
 }

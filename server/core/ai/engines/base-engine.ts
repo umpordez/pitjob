@@ -48,10 +48,6 @@ export abstract class AiEngine implements Ai {
         return this.options.model || this.defaultModel;
     }
 
-    get version(): string {
-        return versionsSeen.get(this.versionKey) ?? (this.model || 'default model');
-    }
-
     async ask<T>(question: Question<T>): Promise<T> {
         return question.web ? this.search(question) : this.answer(question);
     }
@@ -78,6 +74,11 @@ export abstract class AiEngine implements Ai {
             seen.response = said;
             return read();
         });
+    }
+
+    private get version(): string {
+        return versionsSeen.get(this.versionKey)
+            ?? (this.model || 'default model');
     }
 
     private get versionKey(): string {

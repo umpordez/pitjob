@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pathOf, uuidIn } from '#shared/parser/links.js';
-import { request } from './request.js';
+import { request, withTimeout } from './request.js';
 
 const API = 'https://api.inhire.app/job-posts/public/pages';
 
@@ -34,11 +34,10 @@ export async function isGoneFromInhire(
     if (!job) {
         return false;
     }
-    const timeout = AbortSignal.timeout(20_000);
     try {
         const { status, body } = await request(`${API}/${job.id}`, {
             redirect: 'error',
-            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            signal: withTimeout(signal),
             headers: { 'User-Agent': 'pitjob', 'X-Tenant': job.tenant }
         }, { source: 'inhire', event: 'PostingCheckRequest' });
         return saysMissing(status, body.toString());

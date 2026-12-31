@@ -7,7 +7,7 @@ export const TRACKS = [
 
 export type Track = typeof TRACKS[number];
 
-export const SAYK_FILE = '.json';
+export const SAYK_EXTENSION = '.json';
 
 export const itemOf = (jobId: string, part = ''): string =>
     `pack:${jobId.toLowerCase()}:${part}`;
@@ -16,36 +16,36 @@ export const PARTS = { press: 'press', ask: 'ask', phrases: 'phrase' } as const;
 
 export type Part = keyof typeof PARTS;
 
-export const TAKEN = /^(press|phrase|ask)-\d+$/;
+export const RESERVED_IDS = /^(press|phrase|ask)-\d+$/;
 
-export const PACK_CHARS = 300_000;
+export const MAX_PACK_CHARS = 300_000;
 
 const kebab = z.string().max(60).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const line = z.string().trim().min(1);
 
-export const WORD_CHARS = {
+export const MAX_WORD_CHARS = {
     text: 60, meaning: 240, example: 300, sayLike: 60
 } as const;
 
-export const PHRASE_CHARS = 160;
+export const MAX_PHRASE_CHARS = 160;
 
-export const INTERVIEW_WORDS = 40;
+export const MAX_INTERVIEW_WORDS = 40;
 
-export const INTERVIEW_PHRASES = 40;
+export const MAX_INTERVIEW_PHRASES = 40;
 
-export const SET_WORDS = 200;
+export const MAX_SET_WORDS = 200;
 
 const word = z.object({
-    text: line.max(WORD_CHARS.text),
-    meaning: z.string().max(WORD_CHARS.meaning),
-    example: z.string().max(WORD_CHARS.example),
-    sayLike: z.string().max(WORD_CHARS.sayLike)
+    text: line.max(MAX_WORD_CHARS.text),
+    meaning: z.string().max(MAX_WORD_CHARS.meaning),
+    example: z.string().max(MAX_WORD_CHARS.example),
+    sayLike: z.string().max(MAX_WORD_CHARS.sayLike)
 });
 
 export type PracticeWord = z.infer<typeof word>;
 
 const phrase = z.object({
-    text: line.max(PHRASE_CHARS), meaning: z.string()
+    text: line.max(MAX_PHRASE_CHARS), meaning: z.string()
 });
 
 const saykFile = z.object({
@@ -55,6 +55,14 @@ const saykFile = z.object({
     title: line,
     made_on: z.iso.date()
 });
+
+const questionFields = {
+    text: line,
+    hint: z.string(),
+    keyPhrases: z.array(line).min(2).max(5),
+    sample: line,
+    seconds: z.number().int().min(45).max(180)
+};
 
 const interview = z.object({
     id: z.uuid(),
@@ -73,20 +81,16 @@ const interview = z.object({
         id: kebab,
         stage: kebab,
         track: z.enum(TRACKS),
-        text: line,
-        hint: z.string(),
-        keyPhrases: z.array(line).min(2).max(5),
-        sample: line,
-        seconds: z.number().int().min(45).max(180)
+        ...questionFields
     })).min(8).max(20),
     ask: z.array(line).min(3).max(6),
     press: z.array(z.object({ gap: line, answer: line })).max(3),
-    words: z.array(word).max(INTERVIEW_WORDS),
-    phrases: z.array(phrase).max(INTERVIEW_PHRASES)
+    words: z.array(word).max(MAX_INTERVIEW_WORDS),
+    phrases: z.array(phrase).max(MAX_INTERVIEW_PHRASES)
 }).refine(({ stages, questions }) => {
     const known = new Set(stages.map(stage => stage.id));
     return questions.every(question =>
-        known.has(question.stage) && !TAKEN.test(question.id))
+        known.has(question.stage) && !RESERVED_IDS.test(question.id))
         && new Set(questions.map(question => question.id)).size
             === questions.length;
 }, 'Every question has an id of its own and the id of a stage');
@@ -97,7 +101,7 @@ export const practicePack = saykFile.extend({
 
 export type PracticePack = z.infer<typeof practicePack>;
 
-export interface Practiced {
+interface Practiced {
     id: string;
     text: string;
     tries: number;
@@ -145,13 +149,9 @@ export const practiceSet = saykFile.extend({
     questions: z.array(z.object({
         track: z.enum(TRACKS),
         level: z.enum(SET_LEVELS),
-        text: line,
-        hint: z.string(),
-        keyPhrases: z.array(line).min(2).max(5),
-        sample: line,
-        seconds: z.number().int().min(45).max(180)
+        ...questionFields
     })).max(60),
-    words: z.array(word).max(SET_WORDS),
+    words: z.array(word).max(MAX_SET_WORDS),
     phrases: z.array(phrase.extend({
         category: z.enum(SET_CATEGORIES)
     })).max(200),

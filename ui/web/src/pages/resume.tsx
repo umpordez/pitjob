@@ -10,7 +10,8 @@ import {
     useProfile,
     useReviewResume,
     useRewriteResume,
-    useSaveProfile
+    useSaveProfile,
+    type Rewritten
 } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import {
@@ -48,15 +49,14 @@ function Workbench({ saved }: { saved: string }) {
     const review = useReviewResume();
     const rewrite = useRewriteResume();
     const [text, setText] = useState(saved);
-    const [proposed, setProposed] = useState<string | null>(null);
-    const [added, setAdded] = useState<string[]>([]);
+    const [proposal, setProposal] = useState<Rewritten | null>(null);
     const [reports, setReports] = useState<Report[]>([]);
 
     const tells = findTells(text);
     const hasAi = !!settings && settings.provider !== 'none';
     const canAsk = hasAi && !!text.trim();
 
-    function handleSelect({ index, quote }: Tell) {
+    function selectTell({ index, quote }: Tell) {
         const element = textarea.current;
         if (!element) {
             return;
@@ -74,7 +74,7 @@ function Workbench({ saved }: { saved: string }) {
         )));
     }
 
-    function handleApply(report: Report, finding: Finding) {
+    function applyFix(report: Report, finding: Finding) {
         setText(current => current.replace(finding.quote, () => finding.fix));
         removeFinding(report, finding);
     }
@@ -90,10 +90,7 @@ function Workbench({ saved }: { saved: string }) {
                             variant="outline"
                             disabled={!canAsk || rewrite.isPending}
                             onClick={() => rewrite.mutate({ resume: text, mode }, {
-                                onSuccess: rewritten => {
-                                    setProposed(rewritten.text);
-                                    setAdded(rewritten.added);
-                                }
+                                onSuccess: setProposal
                             })}
                         >
                             <Sparkles />
@@ -136,98 +133,18 @@ function Workbench({ saved }: { saved: string }) {
             </div>
 
             <div className="min-w-0 space-y-4">
-                {proposed !== null && (
-                    <Section
-                        title={t('resume.proposed')}
-                        subtitle={t('resume.proposedHint')}
-                        action={(
-                            <span className="text-xs tabular-nums text-muted-foreground">
-                                {t('resume.tellsChange', {
-                                    before: tells.length, after: findTells(proposed).length
-                                })}
-                            </span>
-                        )}
-                    >
-                        <div className="space-y-3">
-                            {added.length > 0 && (
-                                <div className="rounded-md bg-maybe/10 p-3 text-sm">
-                                    <p className="font-medium text-maybe">{t('resume.added')}</p>
-                                    <p className="mt-1 text-sm">{added.join(', ')}</p>
-                                </div>
-                            )}
-                            <Textarea
-                                readOnly
-                                rows={20}
-                                className="text-sm leading-relaxed md:text-sm"
-                                aria-label={t('resume.proposed')}
-                                value={proposed}
-                            />
-                            <div className="flex gap-2">
-                                <Button
-                                    size="sm"
-                                    onClick={() => {
-                                        setText(proposed);
-                                        setProposed(null);
-                                    }}
-                                >
-                                    <Check />
-                                    {t('resume.use')}
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setProposed(null)}
-                                >
-                                    <X />
-                                    {t('resume.discard')}
-                                </Button>
-                            </div>
-                        </div>
-                    </Section>
+                {proposal && (
+                    <Proposal
+                        proposal={proposal}
+                        tellsBefore={tells.length}
+                        onUse={() => {
+                            setText(proposal.text);
+                            setProposal(null);
+                        }}
+                        onDiscard={() => setProposal(null)}
+                    />
                 )}
-
-                <Section
-                    title={t('resume.tells')}
-                    subtitle={t('resume.tellsHint')}
-                    action={(
-                        <Tag tone={LEVEL_TONES[tellLevel(text, tells)]}>
-                            {t(`tellLevels.${tellLevel(text, tells)}`)}
-                            {tells.length > 0 && `: ${tells.length}`}
-                        </Tag>
-                    )}
-                >
-                    <div className="space-y-4">
-                        {!tells.length && (
-                            <p className="text-sm text-muted-foreground">{t('resume.noTells')}</p>
-                        )}
-                        {TELL_KINDS.map(kind => {
-                            const found = tells.filter(tell => tell.kind === kind);
-                            return found.length > 0 && (
-                                <div key={kind} className="space-y-1">
-                                    <p className="text-sm font-medium">
-                                        {t(`tellKinds.${kind}`)}
-                                        <span className="ml-2 tabular-nums text-muted-foreground">
-                                            {found.length}
-                                        </span>
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {t(`tellHints.${kind}`)}
-                                    </p>
-                                    {found.map(tell => (
-                                        <button
-                                            key={tell.index}
-                                            type="button"
-                                            onClick={() => handleSelect(tell)}
-                                            className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
-                                        >
-                                            <TellLine tell={tell} text={text} />
-                                        </button>
-                                    ))}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </Section>
+                <Tells text={text} tells={tells} onSelect={selectTell} />
 
                 <Section
                     title={t('resume.review')}
@@ -253,12 +170,113 @@ function Workbench({ saved }: { saved: string }) {
                         key={report.reviewer}
                         report={report}
                         text={text}
-                        onApply={finding => handleApply(report, finding)}
+                        onApply={finding => applyFix(report, finding)}
                         onDismiss={finding => removeFinding(report, finding)}
                     />
                 ))}
             </div>
         </div>
+    );
+}
+
+function Proposal({ proposal: { text, added }, tellsBefore, onUse, onDiscard }: {
+    proposal: Rewritten;
+    tellsBefore: number;
+    onUse: () => void;
+    onDiscard: () => void;
+}) {
+    const { t } = useTranslation();
+    return (
+        <Section
+            title={t('resume.proposed')}
+            subtitle={t('resume.proposedHint')}
+            action={(
+                <span className="text-xs tabular-nums text-muted-foreground">
+                    {t('resume.tellsChange', {
+                        before: tellsBefore, after: findTells(text).length
+                    })}
+                </span>
+            )}
+        >
+            <div className="space-y-3">
+                {added.length > 0 && (
+                    <div className="rounded-md bg-maybe/10 p-3 text-sm">
+                        <p className="font-medium text-maybe">{t('resume.added')}</p>
+                        <p className="mt-1 text-sm">{added.join(', ')}</p>
+                    </div>
+                )}
+                <Textarea
+                    readOnly
+                    rows={20}
+                    className="text-sm leading-relaxed md:text-sm"
+                    aria-label={t('resume.proposed')}
+                    value={text}
+                />
+                <div className="flex gap-2">
+                    <Button size="sm" onClick={onUse}>
+                        <Check />
+                        {t('resume.use')}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={onDiscard}>
+                        <X />
+                        {t('resume.discard')}
+                    </Button>
+                </div>
+            </div>
+        </Section>
+    );
+}
+
+function Tells({ text, tells, onSelect }: {
+    text: string;
+    tells: Tell[];
+    onSelect: (tell: Tell) => void;
+}) {
+    const { t } = useTranslation();
+    const level = tellLevel(text, tells);
+    return (
+        <Section
+            title={t('resume.tells')}
+            subtitle={t('resume.tellsHint')}
+            action={(
+                <Tag tone={LEVEL_TONES[level]}>
+                    {t(`tellLevels.${level}`)}
+                    {tells.length > 0 && `: ${tells.length}`}
+                </Tag>
+            )}
+        >
+            <div className="space-y-4">
+                {!tells.length && (
+                    <p className="text-sm text-muted-foreground">{t('resume.noTells')}</p>
+                )}
+                {TELL_KINDS.map(kind => {
+                    const found = tells.filter(tell => tell.kind === kind);
+                    return found.length > 0 && (
+                        <div key={kind} className="space-y-1">
+                            <p className="text-sm font-medium">
+                                {t(`tellKinds.${kind}`)}
+                                <span className="ml-2 tabular-nums text-muted-foreground">
+                                    {found.length}
+                                </span>
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {t(`tellHints.${kind}`)}
+                            </p>
+                            {found.map(tell => (
+                                <button
+                                    key={tell.index}
+                                    type="button"
+                                    onClick={() => onSelect(tell)}
+                                    className="-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-1 text-left text-sm hover:bg-accent"
+                                >
+                                    <TellLine tell={tell} text={text} />
+                                </button>
+                            ))}
+                        </div>
+                    );
+                })}
+            </div>
+        </Section>
     );
 }
 

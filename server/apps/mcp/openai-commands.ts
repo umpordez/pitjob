@@ -72,8 +72,9 @@ export class Answerer {
         { command_type: type, jsonrpc, headers }: Command, signal: AbortSignal
     ): Promise<Answer | undefined> {
         if (type === 'session_termination') {
-            return { resp_type: 'session_termination_response',
-                resp_code: 204 };
+            return {
+                resp_type: 'session_termination_response', resp_code: 204
+            };
         }
         if (type !== 'jsonrpc' || !jsonrpc) {
             console.error(`[tunnel] a command pitjob does not know: ${type}`);

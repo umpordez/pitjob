@@ -16,7 +16,7 @@ export interface Resource {
     read(): Promise<unknown>;
 }
 
-export interface Parts {
+interface Parts {
     tools: Tool[];
     resources: Resource[];
     starters: Starter[];

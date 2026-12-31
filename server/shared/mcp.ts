@@ -1,4 +1,4 @@
-export interface McpTool {
+interface McpTool {
     name: string;
     changes: boolean;
 }

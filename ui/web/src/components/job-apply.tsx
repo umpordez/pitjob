@@ -1,29 +1,24 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { BookmarkPlus, Check, Copy, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
-import { Field } from '@/components/field';
+import { CopyButton } from '@/components/copy-button';
+import { Angles, ResearchButton } from '@/components/job-company';
 import { PracticeBlock } from '@/components/job-practice';
-import { Angles, HowToApply, ResearchButton } from '@/components/job-read';
+import { HowToApply } from '@/components/job-read';
+import { QuestionBlock, TextBlock } from '@/components/job-texts';
 import { Section } from '@/components/page';
-import { TellSummary } from '@/components/tells';
-import { TextSize } from '@/components/text-size';
 import { TrainButton } from '@/components/train-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { useAnswers, useSaveAnswer } from '@/hooks/use-answers';
+import { useAnswers } from '@/hooks/use-answers';
 import { useCopy } from '@/hooks/use-copy';
-import { useDraft, useSaveJob } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
-import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import type { Answer } from '@shared/answers';
-import { KIT_TEXTS, type Job, type KitText } from '@shared/jobs';
+import { KIT_TEXTS, type Job } from '@shared/jobs';
 
-
-const FILTER_FROM = 7;
+const MIN_TO_FILTER = 7;
 
 const FORM_TEXTS = KIT_TEXTS.filter(kind => kind !== 'prep');
 
@@ -131,162 +126,6 @@ function Basis({ job, canSearch }: { job: Job; canSearch: boolean }) {
     );
 }
 
-const followUpOf = (sent: string | null) =>
-    `a follow-up on their application, sent on ${sent} with no reply yet. `
-    + 'Short: asks if there is any news and says they are still interested.';
-
-const ROWS: Partial<Record<KitText, number>> = {
-    cover: 12, pitch: 2, resume: 18, prep: 24
-};
-
-function TextBlock({ job, kind, hasAi, main = kind === 'cover' }: {
-    job: Job;
-    kind: KitText;
-    hasAi: boolean;
-    main?: boolean;
-}) {
-    const { t } = useTranslation();
-    const draft = useDraft();
-    const save = useSaveJob();
-    const saved = job.kit?.[kind] ?? '';
-    const [text, setText] = useState(saved);
-    const title = t(`kit.texts.${kind}`);
-
-    useEffect(() => {
-        setText(saved);
-    }, [saved]);
-
-    return (
-        <section className="space-y-2 py-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <div className="min-w-48 flex-1">
-                    <h3 className="font-semibold">{title}</h3>
-                    <p className="text-sm text-muted-foreground">{t(`kit.hints.${kind}`)}</p>
-                </div>
-                {text && <CopyButton text={text} about={title} />}
-                {text && kind !== 'resume' && (
-                    <TrainButton about={title} text={text} jobId={job.id} />
-                )}
-                {kind === 'message' && job.status === 'applied' && job.applied_on && (
-                    <WriteButton
-                        label={t('follow.write')}
-                        about={title}
-                        writing={draft.isPending && !!draft.variables.question}
-                        disabled={!hasAi || draft.isPending}
-                        onClick={() => draft.mutate({
-                            id: job.id, kind, question: followUpOf(job.applied_on)
-                        })}
-                    />
-                )}
-                <WriteButton
-                    label={t(text ? 'kit.again' : 'kit.write')}
-                    about={title}
-                    main={main && !text}
-                    writing={draft.isPending && !draft.variables.question}
-                    disabled={!hasAi || draft.isPending}
-                    onClick={() => draft.mutate({ id: job.id, kind, question: '' })}
-                />
-            </div>
-            {(text || saved) && (
-                <>
-                    <Textarea
-                        rows={ROWS[kind] ?? 6}
-                        value={text}
-                        aria-label={title}
-                        className="text-base leading-relaxed"
-                        onChange={e => setText(e.target.value)}
-                        onBlur={() => {
-                            if (text !== saved) {
-                                save.mutate({ id: job.id, kit: { [kind]: text } });
-                            }
-                        }}
-                    />
-                    <TextSize text={text} />
-                    {kind !== 'prep' && <TellSummary text={text} />}
-                </>
-            )}
-            <Points points={draft.data?.points} />
-            <MissingFacts facts={draft.data?.missing} />
-        </section>
-    );
-}
-
-function QuestionBlock({ jobId, hasAi }: { jobId: string; hasAi: boolean }) {
-    const { t } = useTranslation();
-    const draft = useDraft();
-    const keep = useSaveAnswer();
-    const [question, setQuestion] = useState('');
-    const [text, setText] = useState('');
-    const [kept, setKept] = useState('');
-    const isKept = kept === `${question}\n${text}`;
-
-    function handleSubmit(e: FormEvent) {
-        e.preventDefault();
-        draft.mutate({ id: jobId, kind: 'answer', question }, {
-            onSuccess: data => setText(data.text)
-        });
-    }
-
-    function handleKeep() {
-        keep.mutate({ question: question.trim(), answer: text.trim() }, {
-            onSuccess: () => {
-                setKept(`${question}\n${text}`);
-                toast.success(t('kit.kept'));
-            }
-        });
-    }
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-3">
-            <Field
-                label={t('jobs.question')}
-                value={question}
-                maxLength={1000}
-                onChange={e => setQuestion(e.target.value)}
-            />
-            <div className="flex flex-wrap gap-2">
-                <WriteButton
-                    submit
-                    label={t(text ? 'kit.again' : 'kit.write')}
-                    about={t('kit.question')}
-                    writing={draft.isPending}
-                    disabled={!hasAi || !question.trim()}
-                />
-                {text && <CopyButton text={text} about={t('jobs.draft')} />}
-                {text && <TrainButton about={question} text={text} jobId={jobId} />}
-                {text && (
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        title={t('kit.keepHint')}
-                        disabled={keep.isPending || isKept || !question.trim()}
-                        onClick={handleKeep}
-                    >
-                        {isKept ? <Check /> : <BookmarkPlus />}
-                        {t(isKept ? 'kit.kept' : 'kit.keep')}
-                    </Button>
-                )}
-            </div>
-            {draft.data && (
-                <>
-                    <Textarea
-                        rows={8}
-                        value={text}
-                        aria-label={t('jobs.draft')}
-                        className="text-base leading-relaxed"
-                        onChange={e => setText(e.target.value)}
-                    />
-                    <TextSize text={text} />
-                    <TellSummary text={text} />
-                </>
-            )}
-            <Points points={draft.data?.points} />
-            <MissingFacts facts={draft.data?.missing} />
-        </form>
-    );
-}
-
 function SavedAnswers({ answers }: { answers: Answer[] }) {
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
@@ -297,7 +136,7 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
     return (
         <Section
             title={t('kit.answers')}
-            action={answers.length >= FILTER_FROM && (
+            action={answers.length >= MIN_TO_FILTER && (
                 <Input
                     type="search"
                     value={search}
@@ -324,84 +163,5 @@ function SavedAnswers({ answers }: { answers: Answer[] }) {
                 ))}
             </ul>
         </Section>
-    );
-}
-
-function CopyButton({ text, about, quiet = false }: {
-    text: string;
-    about: string;
-    quiet?: boolean;
-}) {
-    const { t } = useTranslation();
-    const copy = useCopy();
-    return (
-        <Button
-            type="button"
-            size="sm"
-            variant={quiet ? 'ghost' : 'outline'}
-            title={quiet ? t('jobs.copy') : undefined}
-            aria-label={`${t('jobs.copy')}: ${about}`}
-            onClick={() => void copy(text)}
-        >
-            <Copy />
-            {!quiet && t('jobs.copy')}
-        </Button>
-    );
-}
-
-function WriteButton({
-    label, about, main = false, submit = false, writing, disabled = false, onClick
-}: {
-    label: string;
-    about: string;
-    main?: boolean;
-    submit?: boolean;
-    writing: boolean;
-    disabled?: boolean;
-    onClick?: () => void;
-}) {
-    const { t } = useTranslation();
-    const seconds = useSeconds(writing);
-
-    return (
-        <Button
-            type={submit ? 'submit' : 'button'}
-            size="sm"
-            variant={main ? 'default' : 'outline'}
-            className="tabular-nums"
-            aria-label={`${label}: ${about}`}
-            disabled={writing || disabled}
-            onClick={onClick}
-        >
-            <Sparkles />
-            {writing ? t('kit.writing', { seconds }) : label}
-        </Button>
-    );
-}
-
-function Points({ points = [] }: { points?: string[] }) {
-    const { t } = useTranslation();
-    return points.length > 0 && (
-        <div className="border-l-2 border-primary pl-3 text-sm">
-            <p className="font-semibold">{t('kit.points')}</p>
-            <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                {points.map(point => <li key={point}>{point}</li>)}
-            </ul>
-        </div>
-    );
-}
-
-function MissingFacts({ facts = [] }: { facts?: string[] }) {
-    const { t } = useTranslation();
-    return facts.length > 0 && (
-        <div className="border-l-2 border-maybe pl-3 text-sm">
-            <p className="font-semibold">{t('kit.missing')}</p>
-            <ul className="mt-1 space-y-0.5 text-muted-foreground">
-                {facts.map(fact => <li key={fact}>{fact}</li>)}
-            </ul>
-            <Link to="/profile" className="mt-1 inline-block text-primary hover:underline">
-                {t('kit.missingFix')}
-            </Link>
-        </div>
     );
 }

@@ -70,8 +70,7 @@ export class ClaudeApi extends AiEngine {
     }
 
     async search<T>(question: Question<T>): Promise<T> {
-        const { prompt, schema, effort, signal } = question;
-        const { client } = this;
+        const { prompt, schema } = question;
         return this.logged(question, async () => {
             const messages: Anthropic.Beta.BetaMessageParam[] = [
                 { role: 'user', content: askForJson(prompt, schema) }
@@ -80,24 +79,9 @@ export class ClaudeApi extends AiEngine {
             let container: string | undefined;
 
             for (let turn = 0; turn < MAX_TURNS; turn++) {
-                const message = await client.beta.messages.create({
-                    model: this.model,
-                    max_tokens: 32000,
-                    tools: [{
-                        type: 'web_search_20260318',
-                        name: 'web_search',
-                        max_uses: MAX_SEARCHES
-                    }, {
-                        type: 'web_fetch_20260318',
-                        name: 'web_fetch',
-                        max_uses: MAX_PAGES
-                    }],
-                    ...effort && { output_config: { effort } },
-                    container,
-                    messages,
-                    ...fallback(this.model)
-                }, { signal });
-
+                const message = await this.nextTurn(
+                    question, messages, container
+                );
                 turns.push(message);
                 if (message.stop_reason !== 'pause_turn') {
                     return replyOf(turns, () => {
@@ -139,6 +123,30 @@ export class ClaudeApi extends AiEngine {
                 return parsed;
             });
         });
+    }
+
+    private nextTurn(
+        { effort, signal }: Question<unknown>,
+        messages: Anthropic.Beta.BetaMessageParam[],
+        container: string | undefined
+    ): Promise<Message> {
+        return this.client.beta.messages.create({
+            model: this.model,
+            max_tokens: 32000,
+            tools: [{
+                type: 'web_search_20260318',
+                name: 'web_search',
+                max_uses: MAX_SEARCHES
+            }, {
+                type: 'web_fetch_20260318',
+                name: 'web_fetch',
+                max_uses: MAX_PAGES
+            }],
+            ...effort && { output_config: { effort } },
+            container,
+            messages,
+            ...fallback(this.model)
+        }, { signal });
     }
 
     async models(): Promise<string[]> {

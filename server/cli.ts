@@ -1,211 +1,100 @@
 #!/usr/bin/env node
 
 import { parseArgs } from 'node:util';
-import knex, { type Knex } from 'knex';
+import type { Knex } from 'knex';
 import open from 'open';
-import { fileFor, readConfig, saveConfig } from './core/system/config.js';
+import { startApi } from './apps/api/app.js';
+import { whereIs } from './apps/console/checks.js';
 import {
-    aiCheck, checkLines, connectionOf, examine, profileCheck, searchCheck,
-    whereIs
-} from './apps/console/checks.js';
+    connect, openReady, openUnchecked
+} from './apps/console/database.js';
+import { runDoctor } from './apps/console/doctor.js';
 import {
-    isFixable, setUpDatabase
-} from './apps/console/database-setup.js';
+    explain, explainFor, printError, refuse
+} from './apps/console/errors.js';
 import {
     DB_ENV, help, mcpHelp, tunnelHelp
 } from './apps/console/help.js';
-import { follow, summaryLines } from './apps/console/hunt-view.js';
-import { askForAi } from './apps/console/setup.js';
-import { readStatus, statusLines } from './apps/console/status.js';
+import { runHunt } from './apps/console/hunt.js';
+import { runSetup } from './apps/console/setup.js';
+import { showStatus } from './apps/console/status.js';
 import {
-    ask, askSecret, bold, canAsk, choose, closest, confirm, dim, mark, paint,
-    spin
+    ask, askSecret, bold, canAsk, choose, closest, confirm, dim, mark
 } from './apps/console/terminal.js';
 import { updateNotice } from './apps/console/update.js';
-import { auditTo } from './core/audit.js';
-import { isUpToDate, openDatabase } from './core/system/db.js';
-import { VERSION } from './core/system/root.js';
-import { startApi } from './apps/api/app.js';
+import { welcomeLines } from './apps/console/welcome.js';
 import { startJobhunter } from './apps/jobhunter/app.js';
 import { Access, forgetAll } from './apps/mcp/access.js';
 import {
-    startMcp, startOpenAi, startShare
+    runMcpStdio, startMcpHttp, startOpenAi, startShare
 } from './apps/mcp/app.js';
-import { tunnelIn } from './apps/mcp/openai-tunnel.js';
 import type { Share } from './apps/mcp/door.js';
+import { tunnelIn } from './apps/mcp/openai-tunnel.js';
 import {
-    addressIn, arrives, RELAYS, relayArgs, serverArgs, SshKeeper, type Relay
+    addressIn, findProblemAt, RELAYS, relayArgs, serverArgs, SshKeeper,
+    type Relay
 } from './apps/mcp/ssh.js';
-import { Keeper } from './apps/shared/keeper.js';
+import { findJobhunter, Keeper } from './apps/shared/keeper.js';
 import { Launcher } from './apps/shared/launch.js';
+import { auditTo } from './core/audit.js';
+import { fileFor, readConfig, saveConfig } from './core/system/config.js';
 import { env } from './core/system/env.js';
-import { Jobhunter } from './core/apps/jobhunter.js';
-import { HuntModel } from './core/models/hunts.js';
-import { ProfileModel } from './core/models/profile.js';
-import {
-    SettingsModel, type StoredSettings
-} from './core/models/settings.js';
+import { VERSION } from './core/system/root.js';
 
-const COMMANDS = [
-    'site', 'jobhunter', 'mcp', 'tunnel', 'setup', 'hunt', 'status',
-    'doctor', 'help'
-];
-const BAD_USAGE = 2;
-const INTERRUPTED = 130;
+type Flags = ReturnType<typeof readFlags>['values'];
+type Command = (flags: Flags) => void | Promise<void>;
+
+const COMMANDS = new Map<string, Command>([
+    ['site', runSite],
+    ['jobhunter', runJobhunter],
+    ['mcp', runMcp],
+    ['tunnel', runTunnel],
+    ['setup', runSetup],
+    ['hunt', runHunt],
+    ['status', showStatus],
+    ['doctor', runDoctor],
+    ['help', showHelp]
+]);
+
+const HELPS = new Map<string, Command>([
+    ['mcp', ({ db }) => console.log(mcpHelp(db))],
+    ['tunnel', () => console.log(tunnelHelp())]
+]);
 
 function readFlags() {
-    return parseArgs({
-        allowNegative: true,
-        allowPositionals: true,
-        options: {
-            web: { type: 'boolean', default: false },
-            http: { type: 'boolean', default: false },
-            url: { type: 'string' },
-            via: { type: 'string' },
-            'read-only': { type: 'boolean', default: false },
-            forget: { type: 'boolean', default: false },
-            port: { type: 'string', default: env.apiPort },
-            db: { type: 'string', default: env.database },
-            open: { type: 'boolean', default: true },
-            json: { type: 'boolean', default: false },
-            dev: { type: 'boolean', default: false },
-            attached: { type: 'boolean', default: false },
-            version: { type: 'boolean', short: 'v' },
-            help: { type: 'boolean', short: 'h' }
-        }
-    });
-}
-
-function explain(err: unknown, port?: string): string {
-    const { code, message } = err as NodeJS.ErrnoException;
-    switch (code) {
-        case 'EADDRINUSE':
-            return `Port ${port} is in use. Is it already running? `
-                + 'Otherwise pick another one: --port for the site, '
-                + 'JOBHUNTER_HTTP_PORT for the jobhunter, MCP_HTTP_PORT '
-                + 'for "mcp --http" and "tunnel".';
-        case 'ECONNREFUSED':
-        case 'ENOTFOUND':
-        case 'ETIMEDOUT':
-            return 'PostgreSQL is not answering. Start it, or point to '
-                + `another one with --db or ${DB_ENV}. Run "pitjob" in a `
-                + 'terminal, without --db, to get help with it.';
-        case '28P01':
-        case '28000':
-            return `PostgreSQL refused the login: ${message}\n`
-                + 'Use --db postgres://user:password@localhost/pitjob';
-        case '42501':
-            return `PostgreSQL did not allow it: ${message}\n`
-                + 'Your user has to own the database. Create it with '
-                + '"createdb pitjob", or point to one you own with --db.';
-        case 'ERR_INVALID_URL':
-            return 'That is not the address of a database. It looks like '
-                + 'postgres://user:password@localhost/pitjob';
-        case 'ERR_SOCKET_BAD_PORT':
-            return `"${port}" is not a port. Use a number, like `
-                + '--port 6000.';
-        case 'noProfile':
-            return 'pitjob does not know you yet. Run "pitjob" and give it '
-                + 'your resume first.';
-        case 'notSetUp':
-            return 'pitjob has not run with this database yet, or an '
-                + 'update is waiting. Run "pitjob" once, with the same '
-                + '--db if you gave one.';
-        case 'hunterDown':
-            return `The jobhunter is not answering. ${message}\n`
-                + 'Run "pitjob doctor" to see what is in the way.';
-        default:
-            return message;
-    }
-}
-
-function refuse(message: string): never {
-    console.error(`${paint('red', message, process.stderr)}\n`
-        + 'To see what there is: pitjob --help');
-    process.exit(BAD_USAGE);
-}
-
-async function audited(url: string | undefined): Promise<Knex> {
-    const db = await openDatabase(url);
-    auditTo(db);
-    return db;
-}
-
-async function connect(
-    given?: string
-): Promise<{ db: Knex; url: string | undefined }> {
-    const url = given || readConfig().db;
     try {
-        return { db: await audited(url), url };
+        return parseArgs({
+            allowNegative: true,
+            allowPositionals: true,
+            options: {
+                web: { type: 'boolean', default: false },
+                http: { type: 'boolean', default: false },
+                url: { type: 'string' },
+                via: { type: 'string' },
+                'read-only': { type: 'boolean', default: false },
+                forget: { type: 'boolean', default: false },
+                port: { type: 'string', default: env.apiPort },
+                db: { type: 'string', default: env.database },
+                open: { type: 'boolean', default: true },
+                json: { type: 'boolean', default: false },
+                dev: { type: 'boolean', default: false },
+                attached: { type: 'boolean', default: false },
+                version: { type: 'boolean', short: 'v' },
+                help: { type: 'boolean', short: 'h' }
+            }
+        });
     } catch (err) {
-        if (given || !canAsk() || !isFixable(err)) {
-            throw err;
-        }
-        const fixed = await setUpDatabase(err, url);
-        return { db: await audited(fixed), url: fixed };
+        const [reason = ''] = (err as Error).message.split('. ');
+        refuse(reason.replace(/\.?$/, '.'));
     }
 }
 
-function look(url: string | undefined): Knex {
-    return knex({
-        client: 'pg',
-        connection: connectionOf(url),
-        log: { warn() {}, error() {} }
-    });
+function showHelp(): void {
+    console.log(help());
 }
 
-function unready(err: unknown): unknown {
-    const { code = '' } = err as { code?: string };
-    return ['3D000', '42P01', '42703'].includes(code)
-        ? Object.assign(new Error(code), { code: 'notSetUp' })
-        : err;
-}
-
-async function peek<T>(
-    given: string | undefined, read: (db: Knex) => Promise<T>
-): Promise<T> {
-    const db = look(given || readConfig().db);
-    try {
-        return await read(db);
-    } catch (err) {
-        throw unready(err);
-    } finally {
-        await db.destroy();
-    }
-}
-
-function reached(url: string | undefined, err: unknown): unknown {
-    return !url || URL.canParse(url)
-        ? unready(err)
-        : Object.assign(new Error(url), { code: 'ERR_INVALID_URL' });
-}
-
-async function usable(url: string | undefined): Promise<Knex> {
-    const db = look(url);
-    try {
-        await db('settings').first('id');
-        if (!await isUpToDate(db)) {
-            throw Object.assign(new Error('behind'), { code: 'notSetUp' });
-        }
-        auditTo(db);
-        return db;
-    } catch (err) {
-        await db.destroy();
-        throw reached(url, err);
-    }
-}
-
-const explainFor = (url: string | undefined) => (err: unknown): string => {
-    const known = reached(url, err) as { code?: string };
-    return `${known.code ?? 'internal'}: ${explain(known)}`;
-};
-
-interface TunnelFlags {
-    db?: string;
-    via?: string;
-    url?: string;
-    'read-only': boolean;
-    forget: boolean;
+function showVersion(): void {
+    console.log(VERSION);
 }
 
 function outsideAddress(url: string): string {
@@ -250,13 +139,12 @@ async function askForWayOut(): Promise<WayOut> {
         : { via };
 }
 
-async function wayOut(flags: TunnelFlags): Promise<WayOut> {
-    const saved = readConfig().tunnel;
-    const isNew = flags.via !== undefined || flags.url !== undefined;
-    const isKept = saved?.via !== undefined || saved?.url !== undefined;
-    const { via, url } = isNew
-        ? flags
-        : isKept ? saved : await askForWayOut();
+const isGiven = (way?: WayOut): way is WayOut =>
+    way?.via !== undefined || way?.url !== undefined;
+
+async function findWayOut(flags: WayOut): Promise<WayOut> {
+    const { via, url } = [flags, readConfig().tunnel].find(isGiven)
+        ?? await askForWayOut();
     if (via === undefined) {
         return { url: outsideAddress(url ?? '') };
     }
@@ -300,29 +188,30 @@ async function askForOpenAi(): Promise<{
     return { tunnel: id, key, write };
 }
 
-async function tunnelOpenAi(
-    db: Knex, url: string | undefined, readOnly: boolean
+async function runOpenAiTunnel(
+    db: Knex, url: string | undefined, canWrite: boolean
 ): Promise<void> {
     const stop = new AbortController();
-    const { tunnel: saved } = readConfig();
-    const given = saved?.openai ?? await askForOpenAi();
-    const write = given.write && !readOnly;
-    const { name, ended } = await startOpenAi({
-        db, url, jobhunterPort: Number(env.jobhunterPort),
-        explain: explainFor(url)
-    }, { ...given, write }, stop.signal);
+    const given = readConfig().tunnel?.openai ?? await askForOpenAi();
+    const write = given.write && canWrite;
+    const reach = write ? 'It reads and changes.' : 'It only reads.';
+    const { name, ended } = await startOpenAi(
+        { db, url, explain: explainFor(url) }, { ...given, write }, stop.signal
+    );
     saveConfig({ tunnel: { via: 'openai', openai: given } });
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
         process.once(signal, () => stop.abort());
     }
-    console.log(['', `  ${mark('ok')} Connected to OpenAI, tunnel `
-        + `${bold(name)}. ${write ? 'It reads and changes.'
-            : 'It only reads.'}`,
-    `  ${bold('Database')}  ${whereIs(url)}`,
-    '', '  Once, in https://chatgpt.com/plugins: +, Add custom MCP server,',
-    `  Connection: ${bold('Tunnel')}, paste ${bold(given.tunnel)}`,
-    `  Authentication: ${bold('No authentication')}`, '',
-    dim('  Ctrl+C closes it.'), ''].join('\n'));
+    console.log(`
+  ${mark('ok')} Connected to OpenAI, tunnel ${bold(name)}. ${reach}
+  ${bold('Database')}  ${whereIs(url)}
+
+  Once, in https://chatgpt.com/plugins: +, Add custom MCP server,
+  Connection: ${bold('Tunnel')}, paste ${bold(given.tunnel)}
+  Authentication: ${bold('No authentication')}
+
+${dim('  Ctrl+C closes it.')}
+`);
     await ended;
 }
 
@@ -337,18 +226,17 @@ class PublicTunnel {
         private readonly db: Knex,
         private readonly url: string | undefined,
         private readonly way: WayOut,
-        readOnly: boolean
+        canWrite: boolean
     ) {
         this.share = {
-            address: way.url ?? '', access: this.access, canWrite: !readOnly
+            address: way.url ?? '', access: this.access, canWrite
         };
     }
 
     async open(): Promise<void> {
         const { db, url, way } = this;
         const port = await startShare({
-            db, url, jobhunterPort: Number(env.jobhunterPort),
-            explain: explainFor(url)
+            db, url, explain: explainFor(url)
         }, Number(env.mcpPort), this.share);
         const { openai } = readConfig().tunnel ?? {};
         saveConfig({ tunnel: { openai, ...way } });
@@ -395,307 +283,144 @@ class PublicTunnel {
     }
 
     private async show(address: string, port: number): Promise<void> {
-        console.log(['', `  ${bold('Address')}  ${address}/mcp`,
-            `  ${bold('Code')}     ${this.code}`,
-            `  ${bold('Database')} ${whereIs(this.url)}`, '',
-            '  In ChatGPT, https://chatgpt.com/plugins: +, Add custom MCP '
-                + 'server,', '  paste the address, OAuth, and type the code.',
-            '', dim('  Ctrl+C closes it. To disconnect every app: '
-                + 'pitjob tunnel --forget'), ''].join('\n'));
-        const problem = await arrives(address);
+        console.log(`
+  ${bold('Address')}  ${address}/mcp
+  ${bold('Code')}     ${this.code}
+  ${bold('Database')} ${whereIs(this.url)}
+
+  In ChatGPT, https://chatgpt.com/plugins: +, Add custom MCP server,
+  paste the address, OAuth, and type the code.
+
+${dim('  Ctrl+C closes it. To disconnect every app: pitjob tunnel --forget')}
+`);
+        const problem = await findProblemAt(address);
         if (address !== this.share.address) {
             return;
         }
-        console.log(problem === undefined
-            ? `  ${mark('ok')} It answers from outside.`
-            : `  ${mark('warn')} ${address} does not get here: ${problem}. `
-                + `See if it goes to 127.0.0.1:${port}.`);
+        console.log(problem
+            ? `  ${mark('warn')} ${address} does not get here: ${problem}. `
+                + `See if it goes to 127.0.0.1:${port}.`
+            : `  ${mark('ok')} It answers from outside.`);
     }
 }
 
-async function tunnel(flags: TunnelFlags): Promise<void> {
+function forgetTunnel(): void {
+    const count = forgetAll(fileFor('tunnel.json'));
+    const hadKey = !!readConfig().tunnel?.openai;
+    saveConfig({ tunnel: undefined });
+    console.log(`Disconnected: ${count}. To let an app in again, add it `
+        + `again there.${hadKey ? ' The key of OpenAI is gone from '
+            + 'here, delete it there too.' : ''}`);
+}
+
+async function runTunnel(flags: Flags): Promise<void> {
     if (flags.forget) {
-        const count = forgetAll(fileFor('tunnel.json'));
-        const hadKey = !!readConfig().tunnel?.openai;
-        saveConfig({ tunnel: undefined });
-        console.log(`Disconnected: ${count}. To let an app in again, add it `
-            + `again there.${hadKey ? ' The key of OpenAI is gone from '
-                + 'here, delete it there too.' : ''}`);
+        forgetTunnel();
         return;
     }
-    const way = await wayOut(flags);
+    const way = await findWayOut(flags);
     const url = flags.db || readConfig().db;
-    const db = await usable(url);
+    const db = await openReady(url);
+    const canWrite = !flags['read-only'];
     if (way.via !== 'openai') {
-        return new PublicTunnel(db, url, way, flags['read-only']).open();
+        await new PublicTunnel(db, url, way, canWrite).open();
+        return;
     }
     try {
-        await tunnelOpenAi(db, url, flags['read-only']);
+        await runOpenAiTunnel(db, url, canWrite);
     } finally {
         await db.destroy();
     }
 }
 
-async function mcp(flags: {
-    db?: string; http: boolean; 'read-only': boolean;
-}): Promise<void> {
+async function runMcp(flags: Flags): Promise<void> {
     const url = flags.db || readConfig().db;
-    const port = flags.http ? Number(env.mcpPort) : undefined;
-    if (port === undefined) {
-        console.log = console.error;
+    const canWrite = !flags['read-only'];
+    const explain = explainFor(url);
+    if (flags.http) {
+        const port = Number(env.mcpPort);
+        const db = await openReady(url);
+        await startMcpHttp({ db, url, explain }, canWrite, port);
+        console.log(`mcp on http://127.0.0.1:${port}/mcp`);
+        return;
     }
-    const db = port === undefined ? look(url) : await usable(url);
+    console.log = console.error;
+    const db = openUnchecked(url);
     auditTo(db);
-    await startMcp({
-        db, url, port, readOnly: flags['read-only'],
-        jobhunterPort: Number(env.jobhunterPort),
-        explain: explainFor(url)
+    await runMcpStdio({ db, url, explain }, canWrite);
+    await db.destroy();
+}
+
+async function runJobhunter(flags: Flags): Promise<void> {
+    const { db, url } = await connect(flags.db);
+    const port = Number(env.jobhunterPort);
+    await startJobhunter({ db, url, port, attached: flags.attached });
+    console.log(`jobhunter on http://127.0.0.1:${port}`);
+}
+
+async function runSite(flags: Flags): Promise<void> {
+    const { db, url } = await connect(flags.db);
+    const jobhunter = await findJobhunter(db);
+    const port = await startApi({
+        db, url, jobhunter, port: Number(flags.port), dev: flags.dev
     });
-    if (port === undefined) {
-        await db.destroy();
-        return;
-    }
-    console.log(`mcp on http://127.0.0.1:${port}/mcp`);
+    const address = `http://localhost:${port}`;
+    const opening = flags.open ? open(address) : null;
+
+    const notice = flags.dev ? null : updateNotice();
+    console.log([
+        ...await welcomeLines(db, jobhunter, address, url), '',
+        ...notice ? [`  ${mark('warn')} ${notice}`, ''] : [],
+        dim('  Ctrl+C to stop'), ''
+    ].join('\n'));
+    await opening;
 }
 
-async function doctor(flags: { db?: string; port: string; json: boolean }) {
-    const checking = spin('Looking');
-    const checks = await examine({
-        given: flags.db,
-        sitePort: Number(flags.port),
-        jobhunterPort: Number(env.jobhunterPort),
-        isOffline: env.noUpdateCheck
-    }).finally(() => checking.stop());
-    const failed = checks.filter(({ state }) => state === 'fail').length;
-    const warned = checks.filter(({ state }) => state === 'warn').length;
-
-    if (flags.json) {
-        console.log(JSON.stringify({
-            ok: !failed, version: VERSION, checks
-        }, null, 4));
-    } else {
-        console.log(['', ...checkLines(checks), ''].join('\n'));
-        console.log(failed
-            ? `  ${bold(`${failed} to fix`)} before pitjob can run.`
-            : warned
-                ? '  It runs. Look at what is marked with "!".'
-                : '  Nothing to fix.');
-        console.log('');
-    }
-    process.exitCode = failed ? 1 : 0;
+async function openApp(flags: Flags): Promise<void> {
+    const { db, url } = await connect(flags.db);
+    const keeper = new Keeper(await findJobhunter(db), url);
+    await db.destroy();
+    const launcher = new Launcher(url ? { [DB_ENV]: url } : {});
+    process.exit(await launcher.launch([
+        'site', '--port', flags.port,
+        ...flags.dev ? ['--dev'] : [],
+        ...flags.open ? [] : ['--no-open']
+    ], [{
+        name: 'jobhunter', args: ['jobhunter'],
+        blocked: () => keeper.blocked()
+    }]));
 }
 
-async function status(flags: { db?: string; json: boolean }) {
-    const now = await peek(flags.db, async db => {
-        const settings = await db<StoredSettings>('settings').first('id');
-        if (!settings) {
-            throw Object.assign(new Error('empty'), { code: 'notSetUp' });
-        }
-        return readStatus(
-            db, new Jobhunter(Number(env.jobhunterPort), settings.id)
-        );
-    });
-    if (flags.json) {
-        console.log(JSON.stringify(now, null, 4));
-        return;
+function commandFor(name: string, flags: Flags): Command {
+    if (flags.help || name === 'help') {
+        return HELPS.get(name) ?? showHelp;
     }
-    console.log(['', ...statusLines(now), '', dim(now.up
-        ? '  The jobhunter is up. To search now: pitjob hunt'
-        : '  The jobhunter is off: pitjob starts it.'), ''].join('\n'));
-}
-
-async function hunt(
-    db: Knex, jobhunter: Jobhunter, keeper: Keeper, web: boolean
-): Promise<void> {
-    const { provider } = await new SettingsModel(db).get();
-    const starting = spin('Starting the jobhunter');
-    let id: string;
-    try {
-        await keeper.ensure();
-        ({ id } = await jobhunter.start({
-            sources: true, web, score: provider !== 'none'
-        }));
-    } catch (err) {
-        const [last] = await new HuntModel(db).list(1);
-        if ((err as { code?: string }).code !== 'busy' || !last) {
-            throw err;
-        }
-        ({ id } = last);
-        starting.keep(dim('  A search was already running: this is it.'));
-    } finally {
-        starting.stop();
+    if (flags.version) {
+        return showVersion;
     }
-
-    console.log('');
-    console.log(`  ${bold(web ? 'Deep search' : 'Quick update')}`
-        + dim(provider === 'none'
-            ? ', with no AI: jobs come in without a score'
-            : '. Ctrl+C stops it'));
-    let isStopping = false;
-    process.on('SIGINT', () => {
-        if (isStopping) {
-            process.exit(INTERRUPTED);
-        }
-        isStopping = true;
-        console.log(dim('\n  Stopping it. What was found is kept. '
-            + 'Ctrl+C again leaves without waiting.'));
-        jobhunter.stop(id).catch(err => {
-            console.error(paint('red', explain(err), process.stderr));
-            process.exit(1);
-        });
-    });
-
-    const ended = await follow(db, jobhunter, id);
-    console.log(summaryLines(ended, await readStatus(db, jobhunter))
-        .join('\n'));
-    console.log('');
-    process.exitCode = ended.status === 'done'
-        ? 0
-        : ended.status === 'stopped' ? INTERRUPTED : 1;
-}
-
-async function welcome(
-    db: Knex, jobhunter: Jobhunter, address: string, url?: string
-): Promise<string[]> {
-    const profile = await new ProfileModel(db).get();
-    const title = `  ${bold('pitjob')} ${dim(VERSION)}`;
-    const link = paint('cyan', address);
-    const [last] = await new HuntModel(db).list(1);
-
-    if (profileCheck(profile).state === 'ok' && last) {
-        return [
-            '', `${title}  ${link}`, '',
-            ...statusLines(await readStatus(db, jobhunter))
-        ];
+    const command = name ? COMMANDS.get(name) : openApp;
+    if (!command) {
+        const meant = closest(name, [...COMMANDS.keys()]);
+        refuse(`Unknown command "${name}".`
+            + (meant ? ` Did you mean "pitjob ${meant}"?` : ''));
     }
-    const steps = [
-        { name: 'Database', state: 'ok' as const, text: whereIs(url) },
-        await aiCheck(await new SettingsModel(db).get()),
-        profileCheck(profile),
-        last
-            ? { ...searchCheck(last), name: 'First search' }
-            : {
-                name: 'First search', state: 'off' as const,
-                text: 'after the resume, about ten minutes'
-            }
-    ].map(({ name, state, text }, at) => ({
-        name: `${at + 1}  ${name}`, state, text
-    }));
-    return [
-        '', title, '  Reads the job sites for you. Runs on this computer.',
-        '', `  ${bold('Getting ready')}`, ...checkLines(steps), '',
-        '  The rest is in the browser:',
-        `  ${link}`
-    ];
+    return command;
 }
 
 async function main(): Promise<void> {
-    let parsed: ReturnType<typeof readFlags>;
+    const { values: flags, positionals: [name = ''] } = readFlags();
     try {
-        parsed = readFlags();
-    } catch (err) {
-        const [reason = ''] = (err as Error).message.split('. ');
-        refuse(reason.replace(/\.?$/, '.'));
-    }
-    const { values: flags, positionals: [command] } = parsed;
-    if (flags.help || command === 'help') {
-        console.log(command === 'mcp'
-            ? mcpHelp(flags.db)
-            : command === 'tunnel' ? tunnelHelp() : help());
-        return;
-    }
-    if (flags.version) {
-        console.log(VERSION);
-        return;
-    }
-
-    if (command && !COMMANDS.includes(command)) {
-        const meant = closest(command, COMMANDS);
-        refuse(`Unknown command "${command}".`
-            + (meant ? ` Did you mean "pitjob ${meant}"?` : ''));
-    }
-
-    try {
-        if (command === 'doctor') {
-            return await doctor(flags);
-        }
-        if (command === 'status') {
-            return await status(flags);
-        }
-        if (command === 'mcp') {
-            return await mcp(flags);
-        }
-        if (command === 'tunnel') {
-            return await tunnel(flags);
-        }
-
-        const { db, url } = await connect(flags.db);
-        const jobhunterPort = Number(env.jobhunterPort);
-        if (command === 'jobhunter') {
-            await startJobhunter({
-                db, url, port: jobhunterPort, attached: flags.attached
-            });
-            console.log(`jobhunter on http://127.0.0.1:${jobhunterPort}`);
-            return;
-        }
-
-        const { id, provider } = await new SettingsModel(db).get();
-        const jobhunter = new Jobhunter(jobhunterPort, id);
-        const keeper = new Keeper(jobhunter, url);
-        const isMissing = command === 'hunt' && provider === 'none' && canAsk();
-        if (command === 'setup' || isMissing) {
-            await askForAi(db);
-        }
-        if (command === 'setup' || command === 'hunt') {
-            try {
-                if (command === 'hunt') {
-                    await hunt(db, jobhunter, keeper, flags.web);
-                }
-            } finally {
-                await db.destroy();
-            }
-            return;
-        }
-
-        if (command !== 'site') {
-            await db.destroy();
-            const launcher = new Launcher(url ? { [DB_ENV]: url } : {});
-            const code = await launcher.launch([
-                'site', '--port', flags.port,
-                ...flags.dev ? ['--dev'] : [],
-                ...flags.open ? [] : ['--no-open']
-            ], [{
-                name: 'jobhunter', args: ['jobhunter'],
-                blocked: () => keeper.blocked()
-            }]);
-            process.exit(code);
-        }
-
-        const { port } = await startApi({
-            db, url, jobhunter, port: Number(flags.port), dev: flags.dev
-        });
-        const address = `http://localhost:${port}`;
-        const opening = flags.open ? open(address) : null;
-
-        console.log((await welcome(db, jobhunter, address, url)).join('\n'));
-        const notice = flags.dev ? null : updateNotice();
-        console.log(['', ...notice ? [`  ${mark('warn')} ${notice}`, ''] : [],
-            dim('  Ctrl+C to stop'),
-            ''].join('\n'));
-        await opening;
+        await commandFor(name, flags)(flags);
     } catch (err) {
         if (env.debug) {
             console.error(err);
         }
-        const port = ['mcp', 'tunnel'].includes(command ?? '')
+        const port = ['mcp', 'tunnel'].includes(name)
             ? env.mcpPort
             : flags.port;
-        console.error(paint('red', explain(err, port), process.stderr));
+        printError(explain(err, port));
         process.exit(1);
     }
 }
 
-main().catch(err => {
-    console.error(paint('red', err.message, process.stderr));
-    process.exit(1);
-});
+void main();

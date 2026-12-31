@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import type { Answer, AnswerInput } from '#shared/answers.js';
-import { HttpError } from '../errors.js';
+import { HttpError, orNotFound } from '../errors.js';
 import { first } from '../util.js';
 
 export class AnswerModel {
@@ -19,10 +19,7 @@ export class AnswerModel {
         const [answer] = await this.db('answers').where({ id }).update({
             ...changes, utc_updated_on: this.db.fn.now()
         }).returning('*');
-        if (!answer) {
-            throw new HttpError('notFound', 404);
-        }
-        return answer;
+        return orNotFound(answer);
     }
 
     async remove(id: string): Promise<void> {

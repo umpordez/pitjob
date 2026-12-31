@@ -70,7 +70,10 @@ export function took(ms: number): string {
     const [h, m, s] = [
         Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60
     ];
-    return h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`;
+    if (h) {
+        return `${h}h ${m}m`;
+    }
+    return m ? `${m}m ${s}s` : `${s}s`;
 }
 
 export function ago(date: string | Date, now = Date.now()): string {
@@ -109,9 +112,11 @@ export function closest(typed: string, known: string[]): string | undefined {
     return best?.name;
 }
 
-function leave(): never {
+export const INTERRUPTED = 130;
+
+function exitInterrupted(): never {
     process.stdout.write('\n');
-    process.exit(130);
+    process.exit(INTERRUPTED);
 }
 
 function question(text: string, isSecret: boolean): Promise<string> {
@@ -129,7 +134,7 @@ function question(text: string, isSecret: boolean): Promise<string> {
         terminal: !!process.stdin.isTTY
     });
     return new Promise(resolve => {
-        terminal.on('SIGINT', leave);
+        terminal.on('SIGINT', exitInterrupted);
         terminal.on('close', () => resolve(''));
         terminal.question(text, answer => {
             if (isMuted) {
@@ -156,7 +161,7 @@ export async function confirm(text: string): Promise<boolean> {
     return !/^n/i.test(await ask(`${text} ${dim('[Y/n]')} `));
 }
 
-export interface Option {
+interface Option {
     label: string;
     hint?: string;
 }
@@ -206,7 +211,7 @@ class Menu<T extends Option> {
         for await (const [typed, key] of on(process.stdin, 'keypress')) {
             if (key.ctrl && key.name === 'c') {
                 process.stdin.setRawMode(false);
-                leave();
+                exitInterrupted();
             }
             if (key.name === 'return') {
                 return;
@@ -265,7 +270,7 @@ export async function choose<T extends Option>(
     return picked;
 }
 
-export interface Spinner {
+interface Spinner {
     say(text: string): void;
     keep(line: string): void;
     stop(): void;
