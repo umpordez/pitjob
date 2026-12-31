@@ -28,6 +28,11 @@ export function validIn<T>(
     return valid(schema, found[key]);
 }
 
+export function countIn(data: unknown, key: string): number {
+    const found = z.object({ [key]: z.array(z.unknown()) }).safeParse(data);
+    return found.data?.[key]?.length ?? 0;
+}
+
 export function uniqueBy<T>(items: T[], keyOf: (item: T) => string): T[] {
     const seen = new Set<string>();
     return items.filter(item => {

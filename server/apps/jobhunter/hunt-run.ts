@@ -284,9 +284,9 @@ export class HuntRun {
         await this.say(`Looking for the original of ${jobs.length} jobs on sites`
             + ' that charge to apply');
         let found = 0;
-        try {
-            const { profile, signal } = this;
-            await findOriginals(jobs, ai, profile, signal, async one => {
+        const { profile, signal } = this;
+        const [failure] = await findOriginals(
+            jobs, ai, profile, signal, async one => {
                 if (one.found) {
                     found++;
                     await this.replacePaid(one.job, one.found);
@@ -296,11 +296,10 @@ export class HuntRun {
                 if (one.board) {
                     boards.add(one.board);
                 }
-            });
-        } catch (err) {
-            this.signal.throwIfAborted();
-            console.error('[hunt] originals failed', err);
-            await this.say(`The originals: ${errorText(err)}`, true);
+            }
+        );
+        if (failure) {
+            await this.say(`The originals: ${errorText(failure)}`, true);
         }
         await this.say(`${found} of them found`);
         return boards;

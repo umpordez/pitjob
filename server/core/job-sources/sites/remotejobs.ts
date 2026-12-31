@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { countryCode } from '#shared/parser/country.js';
-import { range, validIn, toDate } from '../items.js';
+import { countIn, range, validIn, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -36,8 +36,8 @@ export class RemoteJobs extends JobSite {
             `${API}${where}&limit=${PER_PAGE}&offset=${at * PER_PAGE}`);
     }
 
-    protected override isLastPage(found: FoundJob[]): boolean {
-        return found.length < PER_PAGE;
+    protected override isLastPage(_found: FoundJob[], data: unknown): boolean {
+        return countIn(data, 'data') < PER_PAGE;
     }
 
     parse(data: unknown): FoundJob[] {

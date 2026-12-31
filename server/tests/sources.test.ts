@@ -398,6 +398,25 @@ test('norte remoto: "Title · Company", and the countries in the text', () => {
     assert.equal(found.posted_on, '2026-12-25');
 });
 
+test('4 day week: a broken job does not make a full page the last one',
+    async t => {
+        const jobsFrom = (start: number, count: number) =>
+            Array.from({ length: count }, (_, at) => ({
+                id: `a${start + at}`, title: 'Engineer',
+                url: `https://4dayweek.io/job/a${start + at}`
+            }));
+        t.mock.method(globalThis, 'fetch', async (url: string) =>
+            Response.json({
+                data: String(url).includes('page=1')
+                    ? [...jobsFrom(0, 99), { id: 'broken' }]
+                    : jobsFrom(99, 1)
+            }));
+        const found = await new FourDayWeek().find(
+            { location: 'Brazil' } as Profile, AbortSignal.timeout(20_000)
+        );
+        assert.equal(found.length, 100);
+    });
+
 test('4 day week: pay in cents, and only the remote places', () => {
     const [found, ...rest] = new FourDayWeek().parse({
         data: [{

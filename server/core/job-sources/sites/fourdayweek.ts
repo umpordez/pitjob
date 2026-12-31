@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { countryName } from '#shared/parser/country.js';
-import { joinPlaces, range, validIn, toDate, toSalary } from '../items.js';
+import {
+    countIn, joinPlaces, range, validIn, toDate, toSalary
+} from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -52,8 +54,8 @@ export class FourDayWeek extends JobSite {
         return range(PAGES).map(at => `${API}?${search}&page=${at + 1}`);
     }
 
-    protected override isLastPage(found: FoundJob[]): boolean {
-        return found.length < PER_PAGE;
+    protected override isLastPage(_found: FoundJob[], data: unknown): boolean {
+        return countIn(data, 'data') < PER_PAGE;
     }
 
     parse(data: unknown): FoundJob[] {
