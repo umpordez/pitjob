@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Copy, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { Choices } from '@/components/choices';
 import { Field } from '@/components/field';
+import { JobLink } from '@/components/job-link';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -268,9 +268,9 @@ function WhatNow({ found, saved, onClose }: {
             {isRejected && automatic && <p>{t('reply.template')}</p>}
             {job.status === 'interview' && (
                 <Button asChild>
-                    <Link to={`/jobs?status=interview&job=${job.id}&tab=apply`} onClick={onClose}>
+                    <JobLink id={job.id} tab="apply" onClick={onClose}>
                         {t('pipeline.prepare')}
-                    </Link>
+                    </JobLink>
                 </Button>
             )}
             {draft && (
@@ -293,8 +293,9 @@ function WhatNow({ found, saved, onClose }: {
                     <ul className="-mx-2">
                         {next.map(one => (
                             <li key={one.id}>
-                                <Link
-                                    to={`/jobs?job=${one.id}`}
+                                <JobLink
+                                    id={one.id}
+                                    tab="read"
                                     onClick={onClose}
                                     className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-accent"
                                 >
@@ -305,7 +306,7 @@ function WhatNow({ found, saved, onClose }: {
                                             {`, ${one.company}`}
                                         </span>
                                     </span>
-                                </Link>
+                                </JobLink>
                             </li>
                         ))}
                     </ul>

@@ -468,18 +468,8 @@ export default {
         score: 'Best fit',
         newest: 'Newest'
     },
-    shortcuts: {
-        j: 'next job',
-        k: 'previous job',
-        o: 'open the posting',
-        a: 'mark as applied',
-        x: 'dismiss it',
-        f: 'favorite',
-        tabs: 'read, apply, notes',
-        slash: 'search',
-        help: 'this list'
-    },
     jobs: {
+        panel: 'Open job',
         title: 'Jobs',
         add: 'Add job',
         added: 'Job added',
@@ -500,7 +490,6 @@ export default {
         emptyBody: 'Give it your resume and it finds and scores jobs for you. It takes a few minutes.',
         hunting: 'Searching now',
         more: 'More',
-        shortcuts: 'Keyboard shortcuts',
         back: 'Back to the list',
         openOn: 'Open on {{host}}',
         openVia: 'Open on {{via}}, through {{host}}',
@@ -513,7 +502,6 @@ export default {
         tracking: 'Tracking',
         notScoredHint: 'The AI reads the posting against your profile. About half a minute.',
         matchHint: 'By the facts, not yet read by the AI',
-        pickKeys: 'j and k move through the list. ? shows every shortcut.',
         export: 'Export CSV',
         piles: 'What to show',
         seeUnread: 'See {{count}} not scored yet',

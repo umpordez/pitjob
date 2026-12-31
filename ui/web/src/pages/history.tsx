@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import { Entry } from '@/components/history-entry';
+import { JobLink } from '@/components/job-link';
 import { PageHeader } from '@/components/page';
 import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useHistory } from '@/hooks/use-history';
 import { useListUrl } from '@/hooks/use-list-url';
 import {
-    daysUntil, formatCalendarDate, formatRelativeDay, formatTime
+    cn, daysUntil, formatCalendarDate, formatRelativeDay, formatTime
 } from '@/lib/utils';
 import {
     HISTORY_GROUP_NAMES, type HistoryRow
@@ -64,7 +64,7 @@ export default function HistoryPage() {
                             ? formatRelativeDay(day)
                             : formatCalendarDate(day)}
                     </h2>
-                    <ul className="divide-y rounded-lg border bg-card">
+                    <ul className="@container divide-y rounded-lg border bg-card">
                         {rows.map(row => <Row key={row.id} row={row} />)}
                     </ul>
                 </section>
@@ -76,25 +76,30 @@ export default function HistoryPage() {
 
 function Row({ row }: { row: HistoryRow }) {
     return (
-        <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2.5">
+        <li
+            className={cn(
+                'flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2.5',
+                'has-[[aria-current]]:bg-primary/10'
+            )}
+        >
             <time
                 dateTime={row.utc_created_on}
                 className="w-20 shrink-0 text-sm tabular-nums text-muted-foreground"
             >
                 {formatTime(row.utc_created_on)}
             </time>
-            <span className="min-w-0 sm:w-80 sm:shrink-0">
+            <span className="min-w-0 @2xl:w-80 @2xl:shrink-0">
                 <Entry entry={row} />
             </span>
-            <Link
-                to={`/jobs?status=${row.status}&job=${row.job_id}`}
-                className="min-w-0 flex-1 truncate hover:underline"
+            <JobLink
+                id={row.job_id}
+                className="min-w-0 basis-full truncate hover:underline @2xl:flex-1"
             >
                 <span className="font-medium">{row.title}</span>
                 {row.company && (
                     <span className="text-muted-foreground">{` · ${row.company}`}</span>
                 )}
-            </Link>
+            </JobLink>
         </li>
     );
 }

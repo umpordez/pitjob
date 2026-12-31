@@ -8,15 +8,19 @@ import {
     Sparkles
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ago, deadlineOf, payOf, postedOn, sortSkills, whereOf } from '@/components/job-facts';
+import {
+    ago, deadlineOf, mySkills, payOf, postedOn, sortSkills, whereOf
+} from '@/components/job-facts';
 import { JobScore } from '@/components/job-score';
 import { Section, Tag } from '@/components/page';
 import { Panel } from '@/components/panel';
 import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDropVersions } from '@/hooks/use-drop-versions';
 import { clicked } from '@/hooks/use-history';
 import { useAbout, useInterview, useTldr } from '@/hooks/use-jobs';
+import { useOpenJob } from '@/hooks/use-open-job';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
@@ -27,36 +31,26 @@ import { linkTo } from '@shared/parser/links';
 import type { Job } from '@shared/jobs';
 import { monthlyPay } from '@shared/parser/pay';
 
-export interface VersionProps {
-    versions: Job[];
-    onVersion: (id: string) => void;
-    onDropVersions: (versions: Job[]) => Promise<void>;
-}
-
 const WHITEBOARDS = 'https://github.com/poteto/hiring-without-whiteboards';
 
 export function ReadTab({
-    job, description, about, mine, versions, onVersion, onDropVersions
+    job, description, about, versions
 }: {
     job: Job;
     description: string | undefined;
     about: About | null | undefined;
-    mine: Set<string>;
-} & VersionProps) {
+    versions: Job[];
+}) {
     const { t } = useTranslation();
+    const { data: profile } = useProfile();
+    const mine = mySkills(profile?.known.skills);
     return (
         <div className="space-y-4">
             <JobScore job={job} />
             <div className="space-y-4 rounded-lg border bg-card p-5">
                 <Terms job={job} />
                 <TlDr job={job} mine={mine} readable={!!description} />
-                {versions.length > 0 && (
-                    <Versions
-                        versions={versions}
-                        onVersion={onVersion}
-                        onDropVersions={onDropVersions}
-                    />
-                )}
+                {versions.length > 0 && <Versions versions={versions} />}
                 <More job={job} />
             </div>
 
@@ -418,7 +412,7 @@ function Terms({ job }: { job: Job }) {
         <dl
             className={cn(
                 'grid grid-cols-2 gap-x-6 gap-y-4',
-                job.apply_by ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+                job.apply_by ? '@xl:grid-cols-5' : '@xl:grid-cols-4'
             )}
         >
             {terms.map(({ name, value, note, tone }) => (
@@ -453,8 +447,10 @@ const placeOf = (location: string) => location.split(',')
     .filter(part => part && !/^(remote|full[-_ ]?time|contract)$/i.test(part))
     .join(', ');
 
-function Versions({ versions, onVersion, onDropVersions }: VersionProps) {
+function Versions({ versions }: { versions: Job[] }) {
     const { t } = useTranslation();
+    const { open } = useOpenJob();
+    const dropVersions = useDropVersions();
     const [dropping, setDropping] = useState(false);
     return (
         <div className="space-y-1 text-sm">
@@ -466,7 +462,7 @@ function Versions({ versions, onVersion, onDropVersions }: VersionProps) {
                         type="button"
                         title={title}
                         className="max-w-64 truncate text-primary hover:underline"
-                        onClick={() => onVersion(id)}
+                        onClick={() => open(id)}
                     >
                         {placeOf(location) || title}
                     </button>
@@ -477,7 +473,7 @@ function Versions({ versions, onVersion, onDropVersions }: VersionProps) {
                     className="text-muted-foreground hover:text-foreground hover:underline"
                     onClick={() => {
                         setDropping(true);
-                        void onDropVersions(versions).finally(() => setDropping(false));
+                        void dropVersions(versions).finally(() => setDropping(false));
                     }}
                 >
                     {t('read.dropVersions')}

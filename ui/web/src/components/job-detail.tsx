@@ -9,12 +9,13 @@ import {
     Mail,
     RotateCcw,
     Sparkles,
-    Star
+    Star,
+    X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ApplyTab } from '@/components/job-apply';
 import { NotesTab } from '@/components/job-notes';
-import { ReadTab, type VersionProps } from '@/components/job-read';
+import { ReadTab } from '@/components/job-read';
 import { ScoreTile } from '@/components/job-score';
 import { JobStage } from '@/components/job-stage';
 import { ReplyDialog } from '@/components/reply-dialog';
@@ -32,7 +33,9 @@ import { useAssistant } from '@/hooks/use-assistant';
 import { clicked } from '@/hooks/use-history';
 import { useCloseJob, useJob, useSaveJob } from '@/hooks/use-jobs';
 import { useMarkDuplicate } from '@/hooks/use-mark-duplicate';
+import { useMoveJob } from '@/hooks/use-move-job';
 import { useNow } from '@/hooks/use-now';
+import { TABS, useOpenJob } from '@/hooks/use-open-job';
 import {
     cn,
     formatAgo,
@@ -49,17 +52,10 @@ import {
     type Status
 } from '@shared/jobs';
 
-export const TABS = ['read', 'apply', 'notes'] as const;
-
-export type Tab = typeof TABS[number];
-
-interface Shared extends VersionProps {
-    mine: Set<string>;
-    tab: Tab;
-    onTab: (tab: Tab) => void;
-    tagSuggestions: string[];
-    onMove: (job: Job, status: Status) => void;
-    onClose: () => void;
+interface Shared {
+    versions?: Job[];
+    isPanel?: boolean;
+    onMove?: (job: Job, status: Status) => void;
 }
 
 export function JobDetail({ id, row, ...rest }: {
@@ -95,8 +91,8 @@ export function JobDetail({ id, row, ...rest }: {
 }
 
 function Detail({
-    job, description, applied, original, same, about, history, versions, onVersion,
-    onDropVersions, mine, tab, onTab, tagSuggestions, onMove, onClose
+    job, description, applied, original, same, about, history, versions = [],
+    isPanel = false, onMove
 }: {
     job: Job;
     description: string | undefined;
@@ -115,6 +111,9 @@ function Detail({
     const sent = APPLIED.some(status => status === job.status) && job.applied_on;
     const [replying, setReplying] = useState(false);
     const { askAbout } = useAssistant();
+    const { tab, setTab, open } = useOpenJob();
+    const moveJob = useMoveJob();
+    const move = onMove ?? moveJob;
     const link = linkTo(job.url);
 
     function handleTabKey(e: KeyboardEvent) {
@@ -123,7 +122,7 @@ function Detail({
             return;
         }
         const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? tab;
-        onTab(next);
+        setTab(next);
         document.getElementById(`tab-${next}`)?.focus();
     }
 
@@ -134,11 +133,13 @@ function Detail({
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="-ml-2 h-8 w-8 lg:hidden"
-                        aria-label={t('jobs.back')}
-                        onClick={onClose}
+                        className={cn(
+                            'h-8 w-8', isPanel ? 'order-last -mr-3' : '-ml-2 lg:hidden'
+                        )}
+                        aria-label={t(isPanel ? 'common.close' : 'jobs.back')}
+                        onClick={() => open(null)}
                     >
-                        <ArrowLeft />
+                        {isPanel ? <X /> : <ArrowLeft />}
                     </Button>
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl font-semibold leading-tight md:text-2xl">
@@ -173,7 +174,7 @@ function Detail({
                         {original && (
                             <button
                                 type="button"
-                                onClick={() => onVersion(original.id)}
+                                onClick={() => open(original.id)}
                                 className="block text-left text-sm text-maybe hover:underline"
                             >
                                 {t('duplicate.of', { title: jobLine(original) })}
@@ -183,7 +184,7 @@ function Detail({
                             <button
                                 key={other.id}
                                 type="button"
-                                onClick={() => onVersion(other.id)}
+                                onClick={() => open(other.id)}
                                 className="block text-left text-sm text-maybe hover:underline"
                             >
                                 {t('jobs.appliedHere', {
@@ -204,7 +205,6 @@ function Detail({
                                 href={job.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                title={keyed(t('shortcuts.o'), 'o')}
                                 {...clicked(job.id, 'opened', job.url)}
                             >
                                 <ExternalLink />
@@ -217,8 +217,6 @@ function Detail({
                     <Button
                         size="sm"
                         variant="outline"
-                        title={keyed(t('shortcuts.f'), 'f')}
-                        aria-keyshortcuts="f"
                         aria-pressed={job.favorite}
                         onClick={() => save.mutate({ id: job.id, favorite: !job.favorite })}
                     >
@@ -230,18 +228,14 @@ function Detail({
                             <Button
                                 size="sm"
                                 variant="outline"
-                                title={keyed(t('shortcuts.x'), 'x')}
-                                aria-keyshortcuts="x"
-                                onClick={() => onMove(job, 'archived')}
+                                onClick={() => move(job, 'archived')}
                             >
                                 {t('jobs.dismiss')}
                             </Button>
                             <Button
                                 size="sm"
                                 variant="outline"
-                                title={keyed(t('shortcuts.a'), 'a')}
-                                aria-keyshortcuts="a"
-                                onClick={() => onMove(job, 'applied')}
+                                onClick={() => move(job, 'applied')}
                             >
                                 <Check />
                                 {t('jobs.markApplied')}
@@ -259,7 +253,7 @@ function Detail({
                             size="sm"
                             variant="ghost"
                             className="text-muted-foreground"
-                            onClick={() => onMove(job, 'new')}
+                            onClick={() => move(job, 'new')}
                         >
                             <Inbox />
                             {t('jobs.toInbox')}
@@ -280,18 +274,18 @@ function Detail({
                             size="sm"
                             variant="ghost"
                             className="text-muted-foreground"
-                            onClick={() => onMove(job, job.applied_on ? 'applied' : 'new')}
+                            onClick={() => move(job, job.applied_on ? 'applied' : 'new')}
                         >
                             <RotateCcw />
                             {t('duplicate.unmark')}
                         </Button>
                     )}
                     {same.length > 0 && (
-                        <DuplicateMenu job={job} same={same} onMarked={onVersion} />
+                        <DuplicateMenu job={job} same={same} onMarked={open} />
                     )}
                 </div>
 
-                {job.status !== 'new' && <JobStage job={job} onMove={onMove} />}
+                {job.status !== 'new' && <JobStage job={job} onMove={move} />}
                 {sent && (
                     <p className="mt-3 text-sm text-muted-foreground">
                         {t('follow.sent', {
@@ -314,7 +308,7 @@ function Detail({
                                 aria-selected={option === tab}
                                 aria-controls={`panel-${option}`}
                                 tabIndex={option === tab ? 0 : -1}
-                                onClick={() => onTab(option)}
+                                onClick={() => setTab(option)}
                                 onKeyDown={handleTabKey}
                                 className={cn(
                                     'border-b-2 border-transparent pb-2.5 text-muted-foreground',
@@ -345,28 +339,24 @@ function Detail({
                     role="tabpanel"
                     aria-labelledby={`tab-${option}`}
                     hidden={option !== tab}
-                    className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8"
+                    className="@container min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8"
                 >
                     {option === 'read' && (
                         <ReadTab
                             about={about}
                             job={job}
                             description={description}
-                            mine={mine}
                             versions={versions}
-                            onVersion={onVersion}
-                            onDropVersions={onDropVersions}
                         />
                     )}
                     {option === 'apply' && (
-                        <ApplyTab job={job} onApplied={() => onMove(job, 'applied')} />
+                        <ApplyTab job={job} onApplied={() => move(job, 'applied')} />
                     )}
                     {option === 'notes' && (
                         <NotesTab
                             job={job}
                             history={history}
-                            tagSuggestions={tagSuggestions}
-                            onClose={onClose}
+                            onDeleted={() => open(null)}
                         />
                     )}
                 </div>
@@ -374,8 +364,6 @@ function Detail({
         </article>
     );
 }
-
-const keyed = (label: string, key: string) => `${label} (${key})`;
 
 const jobLine = ({ title, applied_on }: Applied): string =>
     applied_on ? `${title}, ${formatCalendarDate(applied_on)}` : title;

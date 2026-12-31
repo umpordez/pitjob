@@ -33,6 +33,14 @@ export function useJobs(filters: JobFilters, live = false) {
     });
 }
 
+export function useTags() {
+    return useQuery({
+        queryKey: [...KEY, 'tags'],
+        queryFn: async () => (await fetchApi<JobPage>('jobs', { limit: 1 }))
+            .tags.map(({ value }) => value)
+    });
+}
+
 async function readAll(filters: Partial<JobFilters>): Promise<Job[]> {
     const rows: Job[] = [];
     for (let page = 1, pages = 1; page <= pages; page++) {

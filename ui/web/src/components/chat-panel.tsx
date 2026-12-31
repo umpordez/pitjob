@@ -36,6 +36,7 @@ export function ChatPanel() {
             }
             const target = e.target as HTMLElement;
             if (panel.current?.contains(target) || !target.closest('input, textarea, select')) {
+                e.preventDefault();
                 setOpen(false);
                 before.current?.focus();
             }

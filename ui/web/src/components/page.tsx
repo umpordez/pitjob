@@ -25,9 +25,11 @@ export function Columns({ side, children }: {
     children: ReactNode;
 }) {
     return (
-        <div className="grid items-start gap-4 xl:grid-cols-2">
-            <div className="min-w-0 space-y-4">{children}</div>
-            <div className="min-w-0 space-y-4">{side}</div>
+        <div className="@container">
+            <div className="grid items-start gap-4 @min-[60rem]:grid-cols-2">
+                <div className="min-w-0 space-y-4">{children}</div>
+                <div className="min-w-0 space-y-4">{side}</div>
+            </div>
         </div>
     );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Clock,
     Ellipsis,
@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AddJob } from '@/components/add-job';
-import { JobDetail, TABS, type Tab } from '@/components/job-detail';
+import { JobDetail } from '@/components/job-detail';
 import { mySkills } from '@/components/job-facts';
 import {
     ActiveFilters, FilterMenu, pickedIn, urlOf, type Picked
@@ -20,12 +20,7 @@ import {
 import { JobRow } from '@/components/job-row';
 import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -35,24 +30,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConfirm } from '@/hooks/use-confirm';
-import { recordClick } from '@/hooks/use-history';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
-import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
+import { useJobs, useSweep } from '@/hooks/use-jobs';
 import { changed, useListUrl, useSearchText } from '@/hooks/use-list-url';
 import { useMoveJob } from '@/hooks/use-move-job';
+import { useOpenJob } from '@/hooks/use-open-job';
 import { useProfile } from '@/hooks/use-profile';
 import { useStats } from '@/hooks/use-stats';
-import { cn, formatDateTime, isTyping } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/parser/versions';
 
 const PAGE_SIZE = 20;
 const SWEEP_SCORES = [55, 40, 70];
-const SHORTCUTS = [
-    ['j', 'j'], ['k', 'k'], ['o', 'o'], ['f', 'f'], ['a', 'a'], ['x', 'x'],
-    ['1 2 3', 'tabs'], ['/', 'slash'], ['?', 'help']
-] as const;
-const MOVES: Record<string, Status> = { a: 'applied', x: 'archived' };
 
 export default function JobsPage() {
     const { t } = useTranslation();
@@ -60,7 +50,6 @@ export default function JobsPage() {
     const navigate = useNavigate();
     const { params, page, search, narrow } = useListUrl();
     const [text, setText] = useSearchText({ pile: undefined });
-    const searchBox = useRef<HTMLInputElement>(null);
     const folder = params.get('status');
     const starred = params.has('favorite');
     const status = starred
@@ -76,11 +65,7 @@ export default function JobsPage() {
     const since = params.get('since') ?? undefined;
     const until = params.get('until') ?? undefined;
     const sort = SORTS.find(option => option === params.get('sort')) ?? 'score';
-    const [tab, setTab] = useState<Tab>(() =>
-        TABS.find(option => option === params.get('tab')) ?? 'read');
     const [adding, setAdding] = useState(false);
-    const [helping, setHelping] = useState(false);
-    const save = useSaveJob();
     const moveJob = useMoveJob();
     const sweep = useSweep();
     const startHunt = useStartHunt();
@@ -94,7 +79,7 @@ export default function JobsPage() {
         pile: shownPile
     }, hunting);
 
-    const selectedId = params.get('job');
+    const { id: selectedId, open } = useOpenJob();
     const groups = groupVersions(data?.rows ?? []);
     const shown = groups.flatMap(group => {
         const [head] = group;
@@ -112,9 +97,7 @@ export default function JobsPage() {
     const mine = mySkills(profile?.known.skills);
     const myAreas = new Set(profile?.known.areas);
 
-    function select(id: string | null) {
-        narrow({ page: page > 1 && page, job: id ?? undefined }, { replace: true });
-    }
+    const select = (id: string | null) => open(id, { replace: true });
 
     const pick = (next: Picked) => narrow(urlOf(next));
 
@@ -134,19 +117,6 @@ export default function JobsPage() {
 
     function pickPile(next: Pile) {
         narrow({ pile: next, job: undefined });
-    }
-
-    async function dropVersions(others: Job[]) {
-        for (const { id } of others) {
-            await save.mutateAsync({ id, status: 'archived' });
-        }
-        toast(t('jobs.versionsDropped', { count: others.length }), {
-            action: {
-                label: t('common.undo'),
-                onClick: () => others.forEach(({ id, status: from }) =>
-                    save.mutate({ id, status: from }))
-            }
-        });
     }
 
     function move(job: Job, to: Status) {
@@ -172,55 +142,6 @@ export default function JobsPage() {
             });
         }
     }
-
-    useEffect(() => {
-        function handleKey(e: KeyboardEvent) {
-            if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) {
-                return;
-            }
-            if (e.key === '/') {
-                e.preventDefault();
-                searchBox.current?.focus();
-                return;
-            }
-            if (e.key === '?') {
-                setHelping(true);
-                return;
-            }
-            const wanted = TABS[Number(e.key) - 1];
-            if (wanted && selectedId) {
-                setTab(wanted);
-                return;
-            }
-            if (!rows.length) {
-                return;
-            }
-            const index = rows.findIndex(job => job.id === selectedId);
-            const job = rows[index];
-            if (e.key === 'j' || e.key === 'k') {
-                const next = index + (e.key === 'j' ? 1 : -1);
-                const to = rows[Math.max(0, Math.min(rows.length - 1, next))];
-                if (to) {
-                    select(to.id);
-                }
-                return;
-            }
-            if (!job) {
-                return;
-            }
-            const status = MOVES[e.key];
-            if (status) {
-                move(job, status);
-            } else if (e.key === 'f') {
-                save.mutate({ id: job.id, favorite: !job.favorite });
-            } else if (e.key === 'o' && job.url) {
-                window.open(job.url, '_blank', 'noreferrer');
-                recordClick(job.id, 'opened', job.url);
-            }
-        }
-        window.addEventListener('keydown', handleKey);
-        return () => window.removeEventListener('keydown', handleKey);
-    });
 
     if (noJobs) {
         return (
@@ -262,7 +183,6 @@ export default function JobsPage() {
                                 )}
                             />
                             <input
-                                ref={searchBox}
                                 value={text}
                                 onChange={e => setText(e.target.value)}
                                 onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()}
@@ -304,9 +224,6 @@ export default function JobsPage() {
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem asChild>
                                     <a href="/api/jobs/export.csv" download>{t('jobs.export')}</a>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setHelping(true)}>
-                                    {t('jobs.shortcuts')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -431,22 +348,12 @@ export default function JobsPage() {
                     <JobDetail
                         id={selectedId}
                         row={selected}
-                        versions={versions ?? []}
-                        onVersion={select}
-                        onDropVersions={dropVersions}
-                        mine={mine}
-                        tab={tab}
-                        onTab={setTab}
-                        tagSuggestions={data?.tags.map(({ value }) => value) ?? []}
+                        versions={versions}
                         onMove={move}
-                        onClose={() => select(null)}
                     />
                 ) : (
                     <div className="flex h-full items-center justify-center p-10">
-                        <div className="max-w-sm space-y-2 text-center text-muted-foreground">
-                            <p>{t('jobs.pick')}</p>
-                            <p className="text-sm">{t('jobs.pickKeys')}</p>
-                        </div>
+                        <p className="text-muted-foreground">{t('jobs.pick')}</p>
                     </div>
                 )}
             </section>
@@ -461,10 +368,6 @@ export default function JobsPage() {
                         }}
                     />
                 )}
-            </Dialog>
-
-            <Dialog open={helping} onOpenChange={setHelping}>
-                <Shortcuts />
             </Dialog>
         </div>
     );
@@ -524,27 +427,6 @@ function OtherFolders({ counts, current, params }: {
                 </Link>
             ))}
         </p>
-    );
-}
-
-function Shortcuts() {
-    const { t } = useTranslation();
-    return (
-        <DialogContent className="max-w-sm" aria-describedby={undefined}>
-            <DialogHeader>
-                <DialogTitle>{t('jobs.shortcuts')}</DialogTitle>
-            </DialogHeader>
-            <dl className="grid grid-cols-[4rem_1fr] gap-y-2 text-sm">
-                {SHORTCUTS.map(([key, name]) => (
-                    <div key={key} className="contents">
-                        <dt>
-                            <kbd className="rounded-sm border px-1.5 py-0.5">{key}</kbd>
-                        </dt>
-                        <dd>{t(`shortcuts.${name}`)}</dd>
-                    </div>
-                ))}
-            </dl>
-        </DialogContent>
     );
 }
 

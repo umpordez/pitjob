@@ -5,6 +5,7 @@ import {
     HuntLog, HuntSources, HuntStats, HuntStatusTag
 } from '@/components/hunt-parts';
 import { payOf, useFactsLine } from '@/components/job-facts';
+import { JobLink } from '@/components/job-link';
 import { Columns, PageHeader, Section, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -108,16 +109,16 @@ function Answer({ job }: { job: Job }) {
     const pay = payOf(job);
     const line = [employerOf(job).name, facts, pay].filter(Boolean).join(' · ');
     return (
-        <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+        <li className="-mx-3 flex items-start gap-3 rounded-md px-3 py-3 has-[[aria-current]]:bg-primary/10">
             <ScoreBadge job={job} />
             <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-baseline gap-2">
-                    <Link
-                        to={`/jobs?status=${job.status}&job=${job.id}`}
+                    <JobLink
+                        id={job.id}
                         className="font-semibold hover:underline"
                     >
                         {job.title}
-                    </Link>
+                    </JobLink>
                     {job.status !== 'new' && <Tag>{t(`status.${job.status}`)}</Tag>}
                     {job.utc_closed_on && <Tag>{t('heats.closed')}</Tag>}
                 </p>

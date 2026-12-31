@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     ChevronRight,
     Copy,
@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ago, DeadlineTag, payOf, useFactsLine } from '@/components/job-facts';
+import { JobLink } from '@/components/job-link';
 import { PageHeader, Stat, Tag } from '@/components/page';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { ScoreBadge } from '@/components/score-badge';
@@ -42,7 +43,7 @@ import {
 } from '@/lib/pipeline';
 import { ARCHIVED, likelyNext, STAGES, type Stage } from '@/lib/stages';
 import {
-    cn, formatCalendarDate, formatDate, formatDateTime, isTyping
+    cn, formatCalendarDate, formatDate, formatDateTime
 } from '@/lib/utils';
 import { employerOf } from '@shared/company';
 import type { Job, Status } from '@shared/jobs';
@@ -188,18 +189,6 @@ function SearchBox({ value, onChange }: {
     onChange: (value: string) => void;
 }) {
     const { t } = useTranslation();
-    const box = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        function handleKey(e: KeyboardEvent) {
-            if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
-                e.preventDefault();
-                box.current?.focus();
-            }
-        }
-        window.addEventListener('keydown', handleKey);
-        return () => window.removeEventListener('keydown', handleKey);
-    }, []);
 
     return (
         <div className="relative w-full sm:w-72">
@@ -210,7 +199,6 @@ function SearchBox({ value, onChange }: {
                 )}
             />
             <input
-                ref={box}
                 value={value}
                 onChange={e => onChange(e.target.value)}
                 onKeyDown={e => e.key === 'Escape' && onChange('')}
@@ -371,7 +359,7 @@ function StageList({ stage, rows, repeats, open, dragging, onDrag, onMove }: {
                 </Tag>
                 <span className="text-sm tabular-nums text-muted-foreground">{rows.length}</span>
             </summary>
-            <ul className="divide-y rounded-lg border bg-card">
+            <ul className="@container divide-y rounded-lg border bg-card">
                 {rows.map(job => (
                     <Row
                         key={job.id}
@@ -414,6 +402,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
             onDragEnd={() => onDrag(null)}
             className={cn(
                 'relative flex items-center gap-3 px-3 py-2 hover:bg-accent/50',
+                'has-[[aria-current]]:bg-primary/10',
                 faded && 'opacity-50'
             )}
         >
@@ -421,22 +410,22 @@ function Row({ job, first, faded, onDrag, onMove }: {
             <div
                 className={cn(
                     'grid min-w-0 flex-1 items-center gap-x-4 gap-y-0.5',
-                    'lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)_9rem]'
+                    '@3xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)_9rem]'
                 )}
             >
-                <Link
-                    to={`/jobs?status=${job.status}&job=${job.id}`}
+                <JobLink
+                    id={job.id}
                     draggable={false}
                     title={job.title}
-                    className="truncate font-medium after:absolute after:inset-0"
+                    className="scroll-mb-20 scroll-mt-40 truncate font-medium after:absolute after:inset-0"
                 >
                     {job.title}
-                </Link>
+                </JobLink>
                 <p className="truncate text-sm" title={facts}>
                     {employerOf(job).name}
                     {facts && <span className="text-muted-foreground">{` · ${facts}`}</span>}
                 </p>
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:max-lg:hidden">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:@max-3xl:hidden">
                     {first && (
                         <Tag tone="blocker">
                             <span title={t('duplicate.of', { title: first.title })}>
@@ -459,13 +448,14 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         </span>
                     )}
                     {job.status === 'interview' && (
-                        <Link
-                            to={`/jobs?status=interview&job=${job.id}&tab=apply`}
+                        <JobLink
+                            id={job.id}
+                            tab="apply"
                             draggable={false}
                             className="relative z-10 text-sm text-primary hover:underline"
                         >
                             {t('pipeline.prepare')}
-                        </Link>
+                        </JobLink>
                     )}
                 </div>
                 <time
@@ -474,13 +464,13 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         : t('pipeline.since', { date: formatDate(job.utc_status_on) })}
                     className={cn(
                         'whitespace-nowrap text-sm tabular-nums',
-                        'text-muted-foreground lg:text-right'
+                        'text-muted-foreground @3xl:text-right'
                     )}
                 >
                     {sentOn ?? formatDate(job.utc_status_on)}
                 </time>
                 {job.notes && (
-                    <p className="truncate text-sm text-muted-foreground lg:col-span-4">
+                    <p className="truncate text-sm text-muted-foreground @3xl:col-span-4">
                         {job.notes}
                     </p>
                 )}
@@ -500,7 +490,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                         )}
                     >
                         <Icon className="h-4 w-4" />
-                        <span className="hidden xl:inline">{t(`status.${status}`)}</span>
+                        <span className="hidden @5xl:inline">{t(`status.${status}`)}</span>
                     </button>
                 ))}
                 <StarButton job={job} className="relative z-10" />

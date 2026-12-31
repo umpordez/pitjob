@@ -9,6 +9,7 @@ import {
     duration, HuntLog, HuntSources, HuntStats, HuntStatusTag
 } from '@/components/hunt-parts';
 import { ago, postedOn } from '@/components/job-facts';
+import { JobLink } from '@/components/job-link';
 import { Columns, PageHeader, Section, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
@@ -327,11 +328,9 @@ function Best({ hunt }: { hunt: Hunt }) {
             <ul className="-mx-2">
                 {data.rows.map(job => (
                     <li key={job.id}>
-                        <Link
-                            to={`/jobs?${new URLSearchParams({
-                                ...periodOf(hunt), status: job.status, job: job.id
-                            })}`}
-                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-background"
+                        <JobLink
+                            id={job.id}
+                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-background aria-[current]:bg-primary/10"
                         >
                             <ScoreBadge job={job} />
                             <span className="min-w-0 flex-1 truncate">
@@ -342,7 +341,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                             <span className="text-xs tabular-nums text-muted-foreground">
                                 {ago(t, postedOn(job))}
                             </span>
-                        </Link>
+                        </JobLink>
                     </li>
                 ))}
             </ul>

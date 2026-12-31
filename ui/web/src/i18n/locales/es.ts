@@ -470,18 +470,8 @@ const es: Messages = {
         score: 'Mejor encaje',
         newest: 'Más nuevos'
     },
-    shortcuts: {
-        j: 'siguiente empleo',
-        k: 'empleo anterior',
-        o: 'abrir el anuncio',
-        a: 'marcar como enviado',
-        x: 'descartarlo',
-        f: 'favorito',
-        tabs: 'leer, postularse, notas',
-        slash: 'buscar',
-        help: 'esta lista'
-    },
     jobs: {
+        panel: 'Empleo abierto',
         title: 'Empleos',
         add: 'Agregar empleo',
         added: 'Empleo agregado',
@@ -502,7 +492,6 @@ const es: Messages = {
         emptyBody: 'Dale tu currículum y busca y puntúa empleos por ti. Toma unos minutos.',
         hunting: 'Buscando ahora',
         more: 'Más',
-        shortcuts: 'Atajos de teclado',
         back: 'Volver a la lista',
         openOn: 'Abrir en {{host}}',
         openVia: 'Abrir en {{via}}, por {{host}}',
@@ -515,7 +504,6 @@ const es: Messages = {
         tracking: 'Seguimiento',
         notScoredHint: 'La IA lee el anuncio y lo compara con tu perfil. Medio minuto, más o menos.',
         matchHint: 'Solo por los datos, la IA aún no lo leyó',
-        pickKeys: 'j y k recorren la lista. ? muestra todos los atajos.',
         export: 'Exportar CSV',
         piles: 'Qué mostrar',
         seeUnread: 'Ver {{count}} aún sin puntaje',

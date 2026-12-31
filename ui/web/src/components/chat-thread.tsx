@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Markdown } from '@/components/markdown';
 import { Tag } from '@/components/page';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { useChats, useMessages } from '@/hooks/use-chats';
 import { useCopy } from '@/hooks/use-copy';
 import { useJob } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
+import { useOpenJob } from '@/hooks/use-open-job';
 import { useSettings } from '@/hooks/use-settings';
 import type { Messages } from '@/i18n';
 import { parseBlocks, plainText } from '@/lib/markdown';
@@ -29,10 +30,8 @@ const JOB_STARTERS = ['worth', 'write', 'interview', 'company'] as const;
 const NEAR_END = 120;
 
 function useJobOnScreen(): Job | undefined {
-    const { pathname } = useLocation();
-    const [params] = useSearchParams();
+    const { id } = useOpenJob();
     const { leftOut } = useAssistant();
-    const id = pathname === '/jobs' ? params.get('job') : null;
     const { data } = useJob(id);
     return id && id !== leftOut ? data?.job : undefined;
 }

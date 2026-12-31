@@ -29,6 +29,7 @@ import {
 } from 'react-router-dom';
 import { ChatPanel } from '@/components/chat-panel';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { JobPanel } from '@/components/job-panel';
 import { LanguageMenu } from '@/components/language-menu';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -106,6 +107,7 @@ export default function App() {
                         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
                             <Pages />
                         </main>
+                        <JobPanel />
                     </div>
                     <ChatPanel />
                 </AssistantProvider>

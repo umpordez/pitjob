@@ -470,18 +470,8 @@ const ptBR: Messages = {
         score: 'Combina mais',
         newest: 'Mais novas'
     },
-    shortcuts: {
-        j: 'próxima vaga',
-        k: 'vaga anterior',
-        o: 'abrir o anúncio',
-        a: 'marcar como enviada',
-        x: 'descartar',
-        f: 'favoritar',
-        tabs: 'ler, candidatar, notas',
-        slash: 'buscar',
-        help: 'esta lista'
-    },
     jobs: {
+        panel: 'Vaga aberta',
         title: 'Vagas',
         add: 'Adicionar vaga',
         added: 'Vaga adicionada',
@@ -502,7 +492,6 @@ const ptBR: Messages = {
         emptyBody: 'Passa o seu currículo e ele acha vagas e dá nota pra cada uma. Leva uns minutos.',
         hunting: 'Buscando agora',
         more: 'Mais',
-        shortcuts: 'Atalhos de teclado',
         back: 'Voltar pra lista',
         openOn: 'Abrir em {{host}}',
         openVia: 'Abrir em {{via}}, por {{host}}',
@@ -515,7 +504,6 @@ const ptBR: Messages = {
         tracking: 'Acompanhamento',
         notScoredHint: 'A IA lê o anúncio e compara com o seu perfil. Leva uns 30 segundos.',
         matchHint: 'Só pelos fatos, a IA ainda não leu',
-        pickKeys: 'j e k andam pela lista. ? mostra todos os atalhos.',
         export: 'Exportar CSV',
         piles: 'O que mostrar',
         seeUnread: 'Ver {{count}} ainda sem nota',

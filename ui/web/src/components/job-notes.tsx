@@ -11,21 +11,21 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useConfirm } from '@/hooks/use-confirm';
-import { useDeleteJob, useSaveJob } from '@/hooks/use-jobs';
+import { useDeleteJob, useSaveJob, useTags } from '@/hooks/use-jobs';
 import { formatCalendarDate, formatDate, formatDateTime } from '@/lib/utils';
 import type { HistoryEntry } from '@shared/history';
 import type { Job } from '@shared/jobs';
 
-export function NotesTab({ job, history, tagSuggestions, onClose }: {
+export function NotesTab({ job, history, onDeleted }: {
     job: Job;
     history: HistoryEntry[];
-    tagSuggestions: string[];
-    onClose: () => void;
+    onDeleted: () => void;
 }) {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const save = useSaveJob();
     const remove = useDeleteJob();
+    const { data: tags = [] } = useTags();
     const [notes, setNotes] = useState(job.notes);
     const [replying, setReplying] = useState(false);
     const replies = history.filter(entry => entry.kind === 'replied');
@@ -41,7 +41,7 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
             remove.mutate(job.id, {
                 onSuccess: () => {
                     toast.success(t('jobs.deleted'));
-                    onClose();
+                    onDeleted();
                 }
             });
         }
@@ -107,7 +107,7 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
                     value={job.tags}
                     onChange={tags => save.mutate({ id: job.id, tags })}
                     placeholder={t('jobs.addTag')}
-                    suggestions={tagSuggestions}
+                    suggestions={tags}
                 />
             </Section>
 
