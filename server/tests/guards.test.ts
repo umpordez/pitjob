@@ -88,7 +88,7 @@ test('grade: the score comes from the ratings', () => {
         grade({ stack: 1, role: 2, level: 2, terms: 2 }, facts).verdict, 'no'
     );
     const abroad = { ...facts, eligible: 'unclear', elsewhere: true } as const;
-    assert.deepEqual(grade(top, abroad), { score: 77, verdict: 'maybe' });
+    assert.deepEqual(grade(top, abroad), { score: 92, verdict: 'go' });
     assert.equal(
         grade({ stack: 1, role: 2, level: 2, terms: 2 }, abroad).verdict, 'no'
     );

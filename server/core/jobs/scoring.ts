@@ -4,14 +4,18 @@ import type { Profile } from '#shared/profile.js';
 import type { Ai } from '../ai/index.js';
 import type { JobModel } from '../models/jobs.js';
 import { scorePrompt } from '../prompts/index.js';
-import { GO_SCORE, grade, MAYBE_SCORE } from '#shared/scoring/grade.js';
+import { grade } from '#shared/scoring/grade.js';
+import {
+    GO_SCORE, MAYBE_SCORE, SCORE_PENALTIES
+} from '#shared/scoring/points.js';
 
 export const SCORE_BATCH = 3;
 
-const BULK_PENALTY = 18;
 const HISTORY_JOBS = 6;
 
-const BULK_CUT = { less: BULK_PENALTY, go: GO_SCORE, maybe: MAYBE_SCORE };
+const BULK_CUT = {
+    less: SCORE_PENALTIES.byBulkAgency, go: GO_SCORE, maybe: MAYBE_SCORE
+};
 
 export const cutBulk = (jobs: JobModel): Promise<Job[]> =>
     jobs.cutBulk(BULK_CUT);

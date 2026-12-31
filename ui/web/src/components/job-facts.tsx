@@ -23,14 +23,19 @@ export function ago(t: TFunction, day: string | null): string {
 export const postedOn = (job: Job): string | null =>
     job.first_posted_on ?? job.posted_on;
 
+export function whereOf(t: TFunction, job: Job): string {
+    const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
+        || job.location;
+    const saysRemote = job.remote === 'remote' && /remot/i.test(place);
+    const mode = job.remote && job.remote !== 'unclear' && !saysRemote
+        && t(`remote.${job.remote}`);
+    return [mode, place].filter(Boolean).join(', ');
+}
+
 export function useFactsLine() {
     const { t } = useTranslation();
     return (job: Job): string => [
-        job.regions.length
-            ? job.regions.map(region => t(`regions.${region}`)).join(' / ')
-            : job.location,
-        (job.remote === 'hybrid' || job.remote === 'onsite')
-            && t(`remote.${job.remote}`),
+        whereOf(t, job),
         job.contract && t(`contracts.${job.contract}`)
     ].filter(Boolean).join(', ');
 }

@@ -7,6 +7,7 @@ import {
     Plus,
     Radar,
     Search,
+    Sparkles,
     X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -39,6 +40,7 @@ import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
+import { useStats } from '@/hooks/use-stats';
 import { cn, formatDateTime, isTyping } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/parser/versions';
@@ -82,6 +84,7 @@ export default function JobsPage() {
     const sweep = useSweep();
     const startHunt = useStartHunt();
     const { data: hunts } = useHunts();
+    const { data: stats } = useStats();
     const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
     const { data, isPlaceholderData, error, refetch, isFetching } = useJobs({
@@ -103,7 +106,7 @@ export default function JobsPage() {
     const selected = rows.find(job => job.id === selectedId);
     const versions = groups.find(jobs =>
         jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
-    const all = data && Object.values(data.counts).reduce((sum, n) => sum + n, 0);
+    const noJobs = !!stats && !Object.values(stats.counts).some(Boolean);
     const filtered = !!paging.filters.search || !!since || Object.values(picked).some(Boolean);
     const mine = mySkills(profile?.known.skills);
     const myAreas = new Set(profile?.known.areas);
@@ -236,7 +239,7 @@ export default function JobsPage() {
         return () => window.removeEventListener('keydown', handleKey);
     });
 
-    if (data && all === 0 && !filtered && !Object.values(data.counts).some(Boolean)) {
+    if (noJobs) {
         return (
             <div className="mx-auto max-w-xl p-10">
                 <NoJobs />
@@ -380,16 +383,18 @@ export default function JobsPage() {
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {inbox && rows.length > 0 && pile === 'unread' && !hunting && (
-                        <button
-                            type="button"
+                        <Button
+                            size="sm"
+                            variant="outline"
                             disabled={startHunt.isPending}
                             onClick={() => startHunt.mutate({
                                 sources: false, web: false, score: true
                             })}
-                            className="px-4 pt-3 text-xs text-primary hover:underline"
+                            className="mx-4 mt-3"
                         >
+                            <Sparkles />
                             {t('jobs.unreadScore')}
-                        </button>
+                        </Button>
                     )}
                     {!data && error && (
                         <div className="space-y-3 p-8 text-center">

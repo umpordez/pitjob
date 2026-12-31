@@ -547,6 +547,8 @@ const ptBR: Messages = {
         score: 'Avaliar com a IA',
         scoreAgain: 'Avaliar de novo',
         scoring: 'Avaliando...',
+        estimate: 'Só pelos fatos, perto de {{match}}.',
+        scoredAgo: 'Avaliada {{when}}',
         pros: 'Por que sim',
         cons: 'Fique de olho',
         tags: 'Tags',
@@ -589,7 +591,7 @@ const ptBR: Messages = {
     },
     eligible: {
         yes: 'Aceita você',
-        unclear: 'Confirme o local',
+        unclear: 'Confirme se aceita seu país',
         no: 'Não aceita você'
     },
     blockers: 'O que o anúncio diz pode deixar você de fora',

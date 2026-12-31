@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    fitOf, GO_SCORE, grade, MAX_RATING, MAYBE_SCORE, NOT_ELIGIBLE_CAP,
-    RATING_POINTS, type Conditions, type Grade, type Ratings
+    fitOf, grade, type Conditions, type Grade, type Ratings
 } from '#shared/scoring/grade.js';
+import {
+    GO_SCORE, MAX_RATING, MAYBE_SCORE, NOT_ELIGIBLE_CAP, RATING_POINTS,
+    SCORE_PENALTIES
+} from '#shared/scoring/points.js';
 
 const BEST: Ratings = { stack: 4, role: 4, level: 4, terms: 4 };
 const FINE: Conditions = {
@@ -64,7 +67,12 @@ test('grade: jobs as an AI would rate them', () => {
             { eligible: 'no' }, 20, 'no'],
         ['place unclear', {}, { eligible: 'unclear' }, 100, 'go'],
         ['only other countries named', {},
-            { eligible: 'unclear', elsewhere: true }, 77, 'maybe'],
+            { eligible: 'unclear', elsewhere: true }, 92, 'go'],
+        ['only other countries named, terms and pay unsaid', { terms: 2 },
+            { eligible: 'unclear', elsewhere: true, salary: '' }, 79, 'go'],
+        ['only other countries named, a tool is missing',
+            { stack: 3, terms: 2 },
+            { eligible: 'unclear', elsewhere: true }, 73, 'maybe'],
         ['another country, but they do hire', {},
             { eligible: 'yes', elsewhere: true }, 100, 'go']
     ] as [string, Partial<Ratings>, Partial<Conditions>, number, string][]) {
@@ -104,6 +112,19 @@ test('grade: a better rating never lowers the score', () => {
                     JSON.stringify({ ratings, name, conditions }));
             }
         }
+    }
+});
+
+test('grade: only naming other countries lowers the score, in order', () => {
+    const fits = EVERY_RATING.filter(one => fitOf(one) >= MAYBE_SCORE);
+    for (const ratings of fits) {
+        const sure = grade(ratings, FINE).score;
+        const { score } = grade(ratings, {
+            ...FINE, eligible: 'unclear', elsewhere: true
+        });
+        assert.equal(score, Math.max(
+            MAYBE_SCORE, sure - SCORE_PENALTIES.onlyNamesOtherCountries
+        ));
     }
 });
 

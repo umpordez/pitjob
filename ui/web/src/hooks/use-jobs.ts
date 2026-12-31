@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
 import { employerOf, type About, type Interview } from '@shared/company';
@@ -126,12 +126,19 @@ export function useCloseJob() {
     });
 }
 
-export function useScoreJob() {
+const scoreKey = (id: string) => ['score', id];
+
+export function useScoreJob(id: string) {
     return useMutation({
-        mutationFn: (id: string) =>
+        mutationKey: scoreKey(id),
+        mutationFn: () =>
             fetchApi<{ job: Job }>(`jobs/${id}/score`, {}, 'POST'),
         onSuccess: refresh
     });
+}
+
+export function useIsScoring(id: string): boolean {
+    return useIsMutating({ mutationKey: scoreKey(id) }) > 0;
 }
 
 export function useTldr() {

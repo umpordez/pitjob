@@ -1,24 +1,22 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
-    Ban,
     Check,
     CircleDashed,
     ExternalLink,
     Minus,
     Send,
-    Sparkles,
-    ThumbsUp,
-    TriangleAlert,
-    type LucideIcon
+    Sparkles
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ago, deadlineOf, payOf, postedOn, sortSkills } from '@/components/job-facts';
+import { ago, deadlineOf, payOf, postedOn, sortSkills, whereOf } from '@/components/job-facts';
+import { JobScore } from '@/components/job-score';
 import { Section, Tag } from '@/components/page';
+import { Panel } from '@/components/panel';
 import { Posting } from '@/components/posting';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { clicked } from '@/hooks/use-history';
-import { useAbout, useInterview, useScoreJob, useTldr } from '@/hooks/use-jobs';
+import { useAbout, useInterview, useTldr } from '@/hooks/use-jobs';
 import { useProfile } from '@/hooks/use-profile';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
@@ -37,31 +35,6 @@ export interface VersionProps {
 
 const WHITEBOARDS = 'https://github.com/poteto/hiring-without-whiteboards';
 
-const PANELS = {
-    go: ['bg-go/10', 'text-go'],
-    maybe: ['bg-maybe/10', 'text-maybe'],
-    blocker: ['bg-blocker/10', 'text-blocker'],
-    action: ['bg-primary/10', 'text-primary']
-};
-
-export function Panel({ tone, icon: Icon, title, children }: {
-    tone: keyof typeof PANELS;
-    icon: LucideIcon;
-    title: string;
-    children: ReactNode;
-}) {
-    const [tint, color] = PANELS[tone];
-    return (
-        <section className={cn('rounded-lg p-4', tint)}>
-            <h3 className={cn('flex items-center gap-2 pb-2 font-semibold', color)}>
-                <Icon className="h-4 w-4 shrink-0" />
-                {title}
-            </h3>
-            {children}
-        </section>
-    );
-}
-
 export function ReadTab({
     job, description, about, mine, versions, onVersion, onDropVersions
 }: {
@@ -71,12 +44,12 @@ export function ReadTab({
     mine: Set<string>;
 } & VersionProps) {
     const { t } = useTranslation();
-    const scored = job.score !== null;
     return (
         <div className="space-y-4">
+            <JobScore job={job} />
             <div className="space-y-4 rounded-lg border bg-card p-5">
-                <TlDr job={job} mine={mine} readable={!!description} />
                 <Terms job={job} />
+                <TlDr job={job} mine={mine} readable={!!description} />
                 {versions.length > 0 && (
                     <Versions
                         versions={versions}
@@ -87,38 +60,10 @@ export function ReadTab({
                 <More job={job} />
             </div>
 
-            {job.summary && (
-                <p className="max-w-[68ch] py-1 text-lg leading-relaxed">{job.summary}</p>
-            )}
-            {!scored && (
-                <div className="space-y-2">
-                    <ScoreButton job={job} />
-                    <p className="text-sm text-muted-foreground">{t('jobs.notScoredHint')}</p>
-                </div>
-            )}
-
-            {job.blockers.length > 0 && (
-                <Panel tone="blocker" icon={Ban} title={t('blockers')}>
-                    {job.blockers.map(blocker => <p key={blocker}>{`"${blocker}"`}</p>)}
-                </Panel>
-            )}
-
-            {(job.pros.length > 0 || job.cons.length > 0) && (
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4">
-                    <Points tone="go" icon={ThumbsUp} title={t('jobs.pros')} points={job.pros} />
-                    <Points
-                        tone="maybe"
-                        icon={TriangleAlert}
-                        title={t('jobs.cons')}
-                        points={job.cons}
-                    />
-                </div>
-            )}
-
-            <AboutCompany key={job.id} job={job} about={about} />
-            <HowTheyInterview job={job} />
             <HowToApply job={job} />
             <Requirements job={job} />
+            <AboutCompany key={job.id} job={job} about={about} />
+            <HowTheyInterview job={job} />
 
             <Section title={t('read.posting')}>
                 {description === undefined
@@ -171,10 +116,10 @@ function TlDr({ job, mine, readable }: {
         return null;
     }
     return (
-        <div className="space-y-3 border-b pb-4">
-            <h3 className="font-semibold">{t('tldr.title')}</h3>
-            {!job.tldr && readable && (
-                <div className="flex flex-wrap items-center gap-3">
+        <div className="space-y-3 border-t pt-4">
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold">{t('tldr.title')}</h3>
+                {!job.tldr && readable && (
                     <Button
                         size="sm"
                         variant="outline"
@@ -184,8 +129,8 @@ function TlDr({ job, mine, readable }: {
                         <Sparkles />
                         {t(ask.isPending ? 'tldr.asking' : 'tldr.ask')}
                     </Button>
-                </div>
-            )}
+                )}
+            </div>
             <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[6rem_1fr] sm:gap-y-2">
                 {rows.map(({ name, value }) => (
                     <div key={name} className="contents">
@@ -425,8 +370,6 @@ function Marked({ items }: { items: { name: string; has: boolean }[] }) {
 
 function Terms({ job }: { job: Job }) {
     const { t } = useTranslation();
-    const place = job.regions.map(region => t(`regions.${region}`)).join(', ')
-        || job.location;
     const monthly = monthlyPay(payOf(job));
     const posted = postedOn(job);
     const deadline = deadlineOf(job);
@@ -450,10 +393,7 @@ function Terms({ job }: { job: Job }) {
         { name: t('facts.contract'), value: job.contract && t(`contracts.${job.contract}`) },
         {
             name: t('facts.where'),
-            value: [
-                place,
-                (job.remote === 'hybrid' || job.remote === 'onsite') && t(`remote.${job.remote}`)
-            ].filter(Boolean).join(', '),
+            value: whereOf(t, job),
             note: job.eligible ? t(`eligible.${job.eligible}`) : undefined,
             tone: job.eligible ? ELIGIBLE_TONES[job.eligible] : undefined
         },
@@ -601,24 +541,6 @@ function Requirements({ job }: { job: Job }) {
     );
 }
 
-function ScoreButton({ job }: { job: Job }) {
-    const { t } = useTranslation();
-    const score = useScoreJob();
-    return (
-        <Button
-            size="sm"
-            variant="outline"
-            disabled={score.isPending}
-            onClick={() => score.mutate(job.id)}
-        >
-            <Sparkles />
-            {score.isPending
-                ? t('jobs.scoring')
-                : t(job.score === null ? 'jobs.score' : 'jobs.scoreAgain')}
-        </Button>
-    );
-}
-
 function More({ job }: { job: Job }) {
     const { t } = useTranslation();
     const { data: profile } = useProfile();
@@ -659,7 +581,6 @@ function More({ job }: { job: Job }) {
                     </div>
                 ))}
             </dl>
-            {job.score !== null && <div className="pt-4"><ScoreButton job={job} /></div>}
         </details>
     );
 }
@@ -683,28 +604,6 @@ export function HowToApply({ job }: { job: Job }) {
     return (
         <Panel tone="action" icon={Send} title={t('fit.howToApply')}>
             <p>{job.how_to_apply}</p>
-        </Panel>
-    );
-}
-
-function Points({ points, ...panel }: {
-    tone: 'go' | 'maybe';
-    icon: LucideIcon;
-    title: string;
-    points: string[];
-}) {
-    return points.length > 0 && (
-        <Panel {...panel}>
-            <ul className="space-y-1.5">
-                {points.map(point => (
-                    <li key={point} className="flex gap-2">
-                        <span className={cn('font-semibold', PANELS[panel.tone][1])}>
-                            {panel.tone === 'go' ? '+' : '−'}
-                        </span>
-                        {point}
-                    </li>
-                ))}
-            </ul>
         </Panel>
     );
 }

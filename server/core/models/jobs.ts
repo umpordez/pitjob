@@ -8,7 +8,6 @@ import {
     type Applied,
     type Eligible,
     type Facet,
-    type Heat,
     type Job,
     type JobFilters,
     type JobInput,
@@ -30,6 +29,9 @@ import {
 import { matchOf, type Known } from '#shared/scoring/match.js';
 import { isPaid, linkTo } from '#shared/parser/links.js';
 import { heatOf, type HeatReason } from '#shared/scoring/heat.js';
+import {
+    HEAT_POINTS, MAX_REQUIREMENTS_PENALTY, ORDER_PENALTIES
+} from '#shared/scoring/points.js';
 import type {
     PracticePack, PracticeReport
 } from '#shared/practice.js';
@@ -74,16 +76,11 @@ const FAVORITES = "favorite AND status NOT IN ('rejected', 'archived')";
 
 const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 
-const HEAT_POINTS: Record<Heat, number> = {
-    hot: 6, warm: 0, undated: -8, cold: -6, ghost: -20
-};
-const UNCLEAR_PLACE_PENALTY = 5;
-const MAX_LACKED_PENALTY = 12;
-const APPLIED_THERE_PENALTY = 15;
-
-const LACKED_PENALTY = `(
-        SELECT least(${MAX_LACKED_PENALTY}, coalesce(sum(CASE one->>'has'
-            WHEN 'no' THEN 4 WHEN 'partly' THEN 1 ELSE 0 END), 0))
+const REQUIREMENTS_PENALTY = `(
+        SELECT least(${MAX_REQUIREMENTS_PENALTY}, coalesce(sum(CASE one->>'has'
+            WHEN 'no' THEN ${ORDER_PENALTIES.requirementLacked}
+            WHEN 'partly' THEN ${ORDER_PENALTIES.requirementPartlyMet}
+            ELSE 0 END), 0))
         FROM jsonb_array_elements(requirements) one
     )`;
 
@@ -101,9 +98,11 @@ const WHERE_APPLIED = `hirer IS DISTINCT FROM 'agency' AND (
 const CHANCE_SCORE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
     CASE heat ${HEATS.map(heat =>
         `WHEN '${heat}' THEN ${HEAT_POINTS[heat]}`).join(' ')} ELSE 0 END
-    - CASE WHEN eligible = 'unclear' THEN ${UNCLEAR_PLACE_PENALTY} ELSE 0 END
-    - CASE WHEN ${WHERE_APPLIED} THEN ${APPLIED_THERE_PENALTY} ELSE 0 END
-    - ${LACKED_PENALTY} END`;
+    - CASE WHEN eligible = 'unclear'
+        THEN ${ORDER_PENALTIES.unclearPlace} ELSE 0 END
+    - CASE WHEN ${WHERE_APPLIED}
+        THEN ${ORDER_PENALTIES.appliedThere} ELSE 0 END
+    - ${REQUIREMENTS_PENALTY} END`;
 
 const ORDER = {
     score: OPEN_FIRST + `${CHANCE_SCORE} DESC NULLS LAST, `

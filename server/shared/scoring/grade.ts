@@ -1,16 +1,10 @@
 import type { Hirer } from '../parser/facts.js';
 import type { Eligible, Verdict } from '../jobs.js';
 import { isDigits } from '../parser/clean.js';
-
-export const GO_SCORE = 78;
-export const MAYBE_SCORE = 55;
-export const NOT_ELIGIBLE_CAP = 25;
-
-export const RATING_POINTS = { stack: 35, role: 30, level: 15, terms: 20 };
-export const MAX_RATING = 4;
-
-const AGENCY_PENALTY = 4;
-const NO_PAY_PENALTY = 3;
+import {
+    GO_SCORE, MAX_RATING, MAX_SCORE, MAYBE_SCORE, NOT_ELIGIBLE_CAP,
+    RATING_POINTS, SCORE_PENALTIES
+} from './points.js';
 
 type Rating = keyof typeof RATING_POINTS;
 export type Ratings = Record<Rating, number>;
@@ -40,24 +34,27 @@ export function fitOf(ratings: Ratings): number {
 
 const saysPay = (salary: string): boolean => [...salary].some(isDigits);
 
-export function grade(
-    ratings: Ratings, { eligible, elsewhere, salary, hirer }: Conditions
-): Grade {
+function chanceOf(
+    fit: number, { eligible, elsewhere, hirer }: Conditions
+): number {
+    const mayBeRefused = elsewhere && eligible === 'unclear';
+    return fit
+        - (mayBeRefused ? SCORE_PENALTIES.onlyNamesOtherCountries : 0)
+        - (hirer === 'agency' ? SCORE_PENALTIES.byAgency : 0);
+}
+
+export function grade(ratings: Ratings, conditions: Conditions): Grade {
     const fit = fitOf(ratings);
-    if (eligible === 'no') {
+    if (conditions.eligible === 'no') {
         return { score: Math.min(fit, NOT_ELIGIBLE_CAP), verdict: 'no' };
     }
     if (fit < MAYBE_SCORE) {
         return { score: fit, verdict: 'no' };
     }
-    const byAgency = hirer === 'agency' ? AGENCY_PENALTY : 0;
-    const withoutPay = saysPay(salary) ? 0 : NO_PAY_PENALTY;
-    const score = fit - byAgency - withoutPay;
-    const mayBeRefused = elsewhere && eligible === 'unclear';
-    if (mayBeRefused || fit - byAgency < GO_SCORE) {
-        return {
-            score: between(MAYBE_SCORE, score, GO_SCORE - 1), verdict: 'maybe'
-        };
-    }
-    return { score: Math.max(GO_SCORE, score), verdict: 'go' };
+    const chance = chanceOf(fit, conditions);
+    const score = chance
+        - (saysPay(conditions.salary) ? 0 : SCORE_PENALTIES.withoutPay);
+    return chance >= GO_SCORE
+        ? { score: between(GO_SCORE, score, MAX_SCORE), verdict: 'go' }
+        : { score: between(MAYBE_SCORE, score, GO_SCORE - 1), verdict: 'maybe' };
 }

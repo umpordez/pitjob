@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { ApplyTab } from '@/components/job-apply';
 import { NotesTab } from '@/components/job-notes';
 import { ReadTab, type VersionProps } from '@/components/job-read';
+import { ScoreTile } from '@/components/job-score';
 import { JobStage } from '@/components/job-stage';
 import { ReplyDialog } from '@/components/reply-dialog';
 import { Button } from '@/components/ui/button';
@@ -51,12 +52,6 @@ import {
 export const TABS = ['read', 'apply', 'notes'] as const;
 
 export type Tab = typeof TABS[number];
-
-const VERDICT_COLORS = {
-    go: 'bg-go/10 text-go',
-    maybe: 'bg-maybe/10 text-maybe',
-    no: 'bg-accent text-muted-foreground'
-};
 
 interface Shared extends VersionProps {
     mine: Set<string>;
@@ -199,19 +194,7 @@ function Detail({
                             </button>
                         ))}
                     </div>
-                    <p
-                        className={cn(
-                            'shrink-0 rounded-lg px-3 py-2 text-center leading-tight',
-                            VERDICT_COLORS[job.verdict ?? 'no']
-                        )}
-                    >
-                        <span className="block text-2xl font-semibold tabular-nums">
-                            {job.score ?? '-'}
-                        </span>
-                        <span className="text-sm font-medium">
-                            {job.verdict ? t(`verdict.${job.verdict}`) : t('jobs.notScored')}
-                        </span>
-                    </p>
+                    <ScoreTile job={job} />
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">

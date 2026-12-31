@@ -547,6 +547,8 @@ const es: Messages = {
         score: 'Puntuar con la IA',
         scoreAgain: 'Puntuar de nuevo',
         scoring: 'Puntuando...',
+        estimate: 'Solo por los datos, cerca de {{match}}.',
+        scoredAgo: 'Puntuado {{when}}',
         pros: 'Por qué sí',
         cons: 'Ten en cuenta',
         tags: 'Etiquetas',
@@ -589,7 +591,7 @@ const es: Messages = {
     },
     eligible: {
         yes: 'Te acepta',
-        unclear: 'Confirma el lugar',
+        unclear: 'Confirma si acepta tu país',
         no: 'No te acepta'
     },
     blockers: 'Lo que dice el anuncio puede dejarte fuera',

@@ -545,6 +545,8 @@ export default {
         score: 'Score with AI',
         scoreAgain: 'Score again',
         scoring: 'Scoring...',
+        estimate: 'By the facts alone, about {{match}}.',
+        scoredAgo: 'Scored {{when}}',
         pros: 'Why',
         cons: 'Watch out',
         tags: 'Tags',
@@ -587,7 +589,7 @@ export default {
     },
     eligible: {
         yes: 'Open to you',
-        unclear: 'Confirm location',
+        unclear: 'Check it takes your country',
         no: 'Not open to you'
     },
     blockers: 'What the posting says can rule you out',
