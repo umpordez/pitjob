@@ -3,6 +3,30 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.28.0 (2026-12-31)
+
+- Each search has a page: click one in Past searches and see every job
+  it brought, with what the AI said of each, the sites and the log.
+- A job opens with what the AI thinks of it, and a button there scores
+  it, or scores it again.
+- A job that only names another country loses 8 points, and does not
+  stop at 77 anymore. Score the ones you have again to see it.
+- A remote job says so, and "Confirm location" is now "Check it takes
+  your country".
+- A search in the Inbox finds a company however its name is written,
+  puts it first, and says in which other folders it is.
+- Jobs with no date get one, and the last day to apply, from the page
+  of the posting.
+- What a posting says is read better: "Europe" and "Golang" were
+  missed. The first start reads the jobs you have once more, in about
+  half a minute.
+- Letters and answers for a form are always in English.
+- Ask AI in another job starts a new conversation.
+- Every page uses the whole width.
+- Dev mode, in Settings, adds Audit to the menu: each request to a site
+  and each question to an AI, without the keys.
+- Scoring the last job of a list does not say there are no jobs.
+
 ## 0.27.0 (2026-12-30)
 
 - Letters and answers show the whole career: the years, the main job and
