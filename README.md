@@ -311,11 +311,11 @@ server/core/crawler/    reads the pages of other sites: addresses,
                         system
 server/core/prompts/    what the AIs are told: texts/ has the words, one
                         .txt each, and the .ts their values and answers
-server/shared/          only what the UI uses too: types, constants, and
-                        parser/, the text functions both run
 server/migrations/      NNNN-x.sql, run once each, in name order, on
                         start
 server/tests/           node:test, with PostgreSQL
+shared/                 what the server and the UI both use: types,
+                        constants, and parser/, the text functions
 ui/web/                 the UI, with its own package.json
 ui/web/src/             app.tsx, pages/, hooks/use-*.ts, components/
 ui/web/src/i18n/locales/  every text of the UI

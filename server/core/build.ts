@@ -15,7 +15,7 @@ function newest(folder: string): number {
 
 export function currentBuild(): string {
     const folders = import.meta.filename.endsWith('.ts')
-        ? ['apps', 'core', 'shared', 'migrations']
+        ? ['apps', 'core', '../shared', 'migrations']
         : ['migrations'];
     const at = Math.max(
         fs.statSync(import.meta.filename).mtimeMs,

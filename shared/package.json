@@ -1,0 +1,5 @@
+{
+    "name": "pitjob-shared",
+    "private": true,
+    "type": "module"
+}

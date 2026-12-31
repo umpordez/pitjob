@@ -72,8 +72,8 @@ gives its own name, its own key and its own text without the key.
 
 **No clever regex.** Words to look for in a text are a list in
 `core/parser/words/`, found with `Phrases` (`phrases.ts`), and the
-small text functions are in `clean.ts`, both in `shared/parser/`. A regex is for the
-shape of something, as a tag or an amount.
+small text functions are in `clean.ts`, both in `shared/parser/`. A
+regex is for the shape of something, as a tag or an amount.
 
 **Less code.** Reuse what exists before writing a helper, and add an
 abstraction at the second use, not before. A class with one method and
@@ -98,15 +98,16 @@ Anything farther uses an alias, never `../../`:
 
 | Alias | Is | In |
 |---|---|---|
-| `#core/`, `#shared/`, `#apps/` | the folders of `server/` | the server |
+| `#core/`, `#apps/` | the folders of `server/` | the server |
+| `#shared/` | `shared/` | the server |
 | `@/` | `ui/web/src/` | the UI |
-| `@shared/` | `server/shared/` | the UI |
+| `@shared/` | `shared/` | the UI |
 
 ## Names and files
 
 - Files in kebab-case, classes and components in PascalCase, variables
   and functions in camelCase, database columns in snake_case.
-- A feature is one name in each layer: `server/shared/<name>.ts`,
+- A feature is one name in each layer: `shared/<name>.ts`,
   `server/core/models/<name>.ts`, `server/apps/api/routes/<name>.ts`,
   `ui/web/src/hooks/use-<name>.ts`, `ui/web/src/pages/<name>.tsx`. A new
   one with parts of its own gets a folder: `ui/web/src/<feature>/`,

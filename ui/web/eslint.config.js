@@ -12,8 +12,8 @@ export default [
             }],
             'no-restricted-imports': ['error', {
                 patterns: [{
-                    regex: '/server/(?!shared/)',
-                    message: 'Of the server, the UI imports only shared/.'
+                    regex: '/server/',
+                    message: 'The UI never imports the server, only shared/.'
                 }]
             }]
         }

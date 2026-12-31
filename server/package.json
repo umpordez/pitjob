@@ -5,15 +5,15 @@
     "imports": {
         "#apps/*": "./apps/*",
         "#core/*": "./core/*",
-        "#shared/*": "./shared/*"
+        "#shared/*": "pitjob-shared/*"
     },
     "scripts": {
         "dev": "tsx watch --clear-screen=false --exclude \"../ui/**\" cli.ts --dev --no-open",
         "dev:site": "tsx watch --clear-screen=false --exclude \"../ui/**\" cli.ts site --dev --no-open",
         "dev:jobhunter": "tsx watch --clear-screen=false --exclude \"../ui/**\" cli.ts jobhunter",
         "build": "vite build",
-        "typecheck": "tsc",
-        "lint": "eslint .",
+        "typecheck": "tsc && tsc -p ../shared",
+        "lint": "eslint . ../shared",
         "test": "node --import tsx --test \"tests/**/*.test.ts\"",
         "check": "npm run typecheck && npm run lint && npm test"
     },
@@ -25,6 +25,7 @@
         "knex": "^3.3.0",
         "open": "^11.0.0",
         "pg": "^8.23.1",
+        "pitjob-shared": "file:../shared",
         "zod": "^4.6.7"
     },
     "devDependencies": {

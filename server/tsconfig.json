@@ -16,5 +16,5 @@
         "esModuleInterop": true,
         "skipLibCheck": true
     },
-    "include": ["cli.ts", "apps", "core", "shared"]
+    "include": ["cli.ts", "apps", "core"]
 }

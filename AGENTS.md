@@ -14,6 +14,7 @@ login and no accounts. Don't add them unless asked.
 ## Commands
 
 `server/` and `ui/web/` each have a `package.json` with what they use.
+`shared/`, for both, is a local package of the server and uses nothing.
 The one in the root has no dependencies: it is what npm publishes, and
 its commands call the other two. `./install.sh` installs both and
 `./dev.sh` starts everything. The rest runs in the root:
@@ -36,7 +37,7 @@ for people and for agents. Read it before the first edit.
 
 ## API
 
-JSON, always with `ok`. An error has a `code` from `server/shared/errors.ts`,
+JSON, always with `ok`. An error has a `code` from `shared/errors.ts`,
 which the UI translates (`errors.<code>`), and a `detail` in words.
 
 | Endpoint | Send | Get |
@@ -122,7 +123,7 @@ by its `slug`.
    `parse` it. When the list has no description, extend
    `BoardWithPages`, with the `jobUrl` of one job and how to
    `addDetails` to it.
-2. Its name in `server/shared/boards.ts`, its links in
+2. Its name in `shared/boards.ts`, its links in
    `boards/board-of-link.ts` and the class in `BOARDS`
    (`boards/index.ts`).
 3. A test, as for a site.
@@ -166,7 +167,7 @@ settings or sends anything to a company.
 A class in `server/core/ai/engines/` that extends `AiEngine`
 (`base-engine.ts`), or `ChatEngine` when it speaks the API of OpenAI, a line
 in `engines/index.ts`, the name in `PROVIDERS`, and in `KEYED` when it
-takes a key (`server/shared/settings.ts`), and its texts under
+takes a key (`shared/settings.ts`), and its texts under
 `settings` in i18n. It asks inside `logged()`, which writes the model
 and the tokens to the console.
 
@@ -174,7 +175,7 @@ and the tokens to the console.
 
 1. `server/migrations/NNNN-job-<field>.sql`, the next number, with the
    `ALTER TABLE`.
-2. The field in `JobInput` (`server/shared/jobs.ts`) and in `jobInput`
+2. The field in `JobInput` (`shared/jobs.ts`) and in `jobInput`
    (`server/apps/api/routes/jobs.ts`). A list is saved as JSON: see `tags` in
    `server/core/models/jobs.ts`.
 3. Where it shows: `ui/web/src/components/job-detail.tsx`, and its label
@@ -185,7 +186,7 @@ and the tokens to the console.
 1. Copy `ui/web/src/i18n/locales/en.ts` and translate it. The type of `en`
    makes `tsc` point at what is missing; `server/tests/i18n.test.ts` checks the
    `{{blanks}}`.
-2. List it in `server/shared/locales.ts` and `ui/web/src/i18n/locales/index.ts`.
+2. List it in `shared/locales.ts` and `ui/web/src/i18n/locales/index.ts`.
 
 ### Add a page
 
@@ -247,7 +248,7 @@ and the tokens to the console.
   built one. `vite` is in both, and has to be the same version:
   `npm run dev` serves the UI with it.
 - `server/` and `ui/web/` never import each other, not even a type.
-  The exception is `server/shared/`, only for what both use: what the
+  What both use is in `shared/`, and only that: what the
   server alone runs goes in `core/`. It imports
   only its own files, not even zod, which the UI would carry too. The UI
   reads it as `@shared/`. Lint checks it.

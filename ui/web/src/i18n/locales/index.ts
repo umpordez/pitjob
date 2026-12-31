@@ -2,7 +2,7 @@ import {
     LANGUAGES,
     LOCALES,
     type Locale
-} from '../../../../../server/shared/locales.js';
+} from '../../../../../shared/locales.js';
 import en from './en';
 import es from './es';
 import ptBR from './pt-BR';

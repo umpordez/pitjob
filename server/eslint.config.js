@@ -1,6 +1,6 @@
 import { base, typed } from './eslint.base.js';
 
-const CODE = ['cli.ts', 'apps/**/*.ts', 'core/**/*.ts', 'shared/**/*.ts'];
+const CODE = ['cli.ts', 'apps/**/*.ts', 'core/**/*.ts'];
 
 export default [
     { ignores: ['dist'] },
@@ -20,17 +20,6 @@ export default [
                 }, {
                     regex: '/ui/',
                     message: 'The server never imports the UI.'
-                }]
-            }]
-        }
-    },
-    {
-        files: ['shared/**/*.ts'],
-        rules: {
-            'no-restricted-imports': ['error', {
-                patterns: [{
-                    regex: '^[^.]|^\\.\\./\\.\\./',
-                    message: 'The UI runs this too: only files of shared/.'
                 }]
             }]
         }
