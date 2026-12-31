@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
-import { HttpError } from '../../errors.js';
+import { HttpError } from '#core/errors.js';
 import { readJson, schemaText, type Question } from '../types.js';
 import { AiEngine, count } from './engine.js';
 

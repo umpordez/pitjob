@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
-import { currentBuild } from '../../core/build.js';
-import { fileFor } from '../../core/config.js';
-import type { Jobhunter } from '../../core/jobhunter.js';
+import { currentBuild } from '#core/build.js';
+import { fileFor } from '#core/config.js';
+import type { Jobhunter } from '#core/jobhunter.js';
 import { nodeArgs } from './launch.js';
 
 const START_TIMEOUT = 30_000;

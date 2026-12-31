@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { boardOfLink } from '../../../shared/boards.js';
-import type { Region } from '../../../shared/facts.js';
-import { getJson } from '../../web/http.js';
+import type { Profile } from '#shared/profile.js';
+import { boardOfLink } from '#shared/boards.js';
+import type { Region } from '#shared/facts.js';
+import { getJson } from '#core/web/http.js';
 import { pause, valid, toDate, toSalary } from '../items.js';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import type { FoundJob, Source } from '../types.js';
 
 const API = 'https://jobdataapi.com/api/jobs/';
@@ -30,24 +31,6 @@ const job = z.object({
     salary_currency: z.string().nullish()
 });
 
-export function parse(data: unknown): FoundJob[] {
-    const { results } = z.object({ results: z.unknown() }).parse(data);
-    return valid(job, results).map(found => ({
-        external_id: String(found.id),
-        url: found.application_url,
-        title: found.title.trim(),
-        company: found.company.name.trim(),
-        company_site: found.company.website_url ?? '',
-        location: ['Remote', found.location].filter(Boolean).join(', '),
-        salary: toSalary(
-            found.salary_min, found.salary_max, found.salary_currency
-        ),
-        description: toText(found.description ?? ''),
-        posted_on: toDate(found.published),
-        board: boardOfLink(found.application_url)?.id ?? ''
-    }));
-}
-
 export function onePerRole(jobs: FoundJob[]): FoundJob[] {
     const roles = new Map<string, FoundJob>();
     for (const found of jobs) {
@@ -62,11 +45,14 @@ export function onePerRole(jobs: FoundJob[]): FoundJob[] {
     return [...roles.values()];
 }
 
-export const jobdata: Source = {
-    id: 'jobdata',
-    label: 'jobdata (career pages of companies)',
-    url: 'https://jobdataapi.com',
-    async find({ known }, signal) {
+export class JobData implements Source {
+    readonly id = 'jobdata';
+    readonly label = 'jobdata (career pages of companies)';
+    readonly url = 'https://jobdataapi.com';
+
+    async find(
+        { known }: Profile, signal: AbortSignal
+    ): Promise<FoundJob[]> {
         const region = known.regions.map(one => PLACES[one])
             .find(one => !!one);
         const jobs: FoundJob[] = [];
@@ -76,7 +62,7 @@ export const jobdata: Source = {
                 ...region && { region_id: region }
             });
             try {
-                jobs.push(...parse(await getJson(`${API}?${search}`, signal)));
+                jobs.push(...this.parse(await getJson(`${API}?${search}`, signal)));
             } catch (err) {
                 if (!jobs.length) {
                     throw err;
@@ -88,4 +74,22 @@ export const jobdata: Source = {
         }
         return onePerRole(jobs);
     }
-};
+
+    parse(data: unknown): FoundJob[] {
+        const { results } = z.object({ results: z.unknown() }).parse(data);
+        return valid(job, results).map(found => ({
+            external_id: String(found.id),
+            url: found.application_url,
+            title: found.title.trim(),
+            company: found.company.name.trim(),
+            company_site: found.company.website_url ?? '',
+            location: ['Remote', found.location].filter(Boolean).join(', '),
+            salary: toSalary(
+                found.salary_min, found.salary_max, found.salary_currency
+            ),
+            description: toText(found.description ?? ''),
+            posted_on: toDate(found.published),
+            board: boardOfLink(found.application_url)?.id ?? ''
+        }));
+    }
+}

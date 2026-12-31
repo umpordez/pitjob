@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { readBoard } from '../../../shared/boards.js';
-import type { Profile } from '../../../shared/profile.js';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate, toSalary } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import { readBoard } from '#shared/boards.js';
+import type { Profile } from '#shared/profile.js';
+import { range, valid, toDate, toSalary } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const API = 'https://freehire.me/api/v1/agent/jobs/search';
 const PAGES = 5;
@@ -55,37 +55,6 @@ function boardOf({ source, external_id }: z.infer<typeof job>): string {
     return (source && id && readBoard(`${source}:${slug}`)?.id) || '';
 }
 
-export function parse(data: unknown): FoundJob[] {
-    const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-    return valid(job, jobs).filter(found => !found.closed_at).map(found => {
-        const more = found.enrichment;
-        return {
-            external_id: found.public_slug,
-            url: found.apply_url,
-            title: found.title.trim(),
-            company: found.company?.trim() ?? '',
-            location: [...new Set([
-                'Remote', found.location,
-                ...(found.countries ?? []).map(countryName),
-                ...found.countries?.length
-                    ? []
-                    : (found.regions ?? []).map(one => REGIONS[one])
-            ])].filter(Boolean).join(', '),
-            salary: toSalary(
-                more?.salary_min, more?.salary_max,
-                more?.salary_currency, more?.salary_period
-            ),
-            description: [
-                more?.employment_type && `Employment: ${more.employment_type}`,
-                toText(found.description ?? '')
-            ].filter(Boolean).join('\n\n').slice(0, 12_000),
-            posted_on: toDate(found.posted_at),
-            board: boardOf(found),
-            via: found.source ?? ''
-        };
-    });
-}
-
 function search(profile: Profile): URLSearchParams {
     const skills = SKILLS
         .filter(([pattern]) => profile.skills.some(one => pattern.test(one)))
@@ -104,22 +73,50 @@ function search(profile: Profile): URLSearchParams {
     });
 }
 
-export const freehire: Source = {
-    id: 'freehire',
-    label: 'freehire (hundreds of boards)',
-    url: 'https://freehire.me',
-    async find(profile, signal) {
-        const jobs: FoundJob[] = [];
-        for (let page = 0; page < PAGES; page++) {
-            const found = parse(await getJson(
-                `${API}?${search(profile)}&offset=${page * PER_PAGE}`, signal
-            ));
-            jobs.push(...found);
-            if (!found.length) {
-                break;
-            }
-            await pause(signal);
-        }
-        return unique(jobs, PAGES * PER_PAGE);
+export class Freehire extends JobSite {
+    readonly id = 'freehire';
+    readonly label = 'freehire (hundreds of boards)';
+    readonly url = 'https://freehire.me';
+
+    protected override readonly most = PAGES * PER_PAGE;
+
+    protected pages(profile: Profile): string[] {
+        return range(PAGES).map(at =>
+            `${API}?${search(profile)}&offset=${at * PER_PAGE}`);
     }
-};
+
+    protected override isLast(found: FoundJob[]): boolean {
+        return !found.length;
+    }
+
+    parse(data: unknown): FoundJob[] {
+        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
+        return valid(job, jobs).filter(found => !found.closed_at).map(found => {
+            const more = found.enrichment;
+            return {
+                external_id: found.public_slug,
+                url: found.apply_url,
+                title: found.title.trim(),
+                company: found.company?.trim() ?? '',
+                location: [...new Set([
+                    'Remote', found.location,
+                    ...(found.countries ?? []).map(countryName),
+                    ...found.countries?.length
+                        ? []
+                        : (found.regions ?? []).map(one => REGIONS[one])
+                ])].filter(Boolean).join(', '),
+                salary: toSalary(
+                    more?.salary_min, more?.salary_max,
+                    more?.salary_currency, more?.salary_period
+                ),
+                description: [
+                    more?.employment_type && `Employment: ${more.employment_type}`,
+                    toText(found.description ?? '')
+                ].filter(Boolean).join('\n\n').slice(0, 12_000),
+                posted_on: toDate(found.posted_at),
+                board: boardOf(found),
+                via: found.source ?? ''
+            };
+        });
+    }
+}

@@ -3,19 +3,19 @@ import { finished } from 'node:stream/promises';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { Knex } from 'knex';
 import { ZodError } from 'zod';
-import type { HuntInput } from '../../shared/hunts.js';
-import { HttpError } from '../../core/errors.js';
-import { Jobhunter } from '../../core/jobhunter.js';
-import { SettingsModel } from '../../core/models/settings.js';
-import { mcpGuide, STARTERS } from '../../core/prompts/index.js';
-import { failure, makeTools, type Tool } from '../../core/tools.js';
-import { errorText } from '../../core/util.js';
+import type { HuntInput } from '#shared/hunts.js';
+import { HttpError } from '#core/errors.js';
+import { Jobhunter } from '#core/jobhunter.js';
+import { SettingsModel } from '#core/models/settings.js';
+import { mcpGuide, STARTERS } from '#core/prompts/index.js';
+import { failure, makeTools, type Tool } from '#core/tools.js';
+import { errorText } from '#core/util.js';
 import { listen } from '../shared/http.js';
 import { Keeper } from '../shared/keeper.js';
 import type { Share } from './door.js';
 import { makeMcpHttp, makeShareHttp } from './http.js';
 import { openTunnel, type OpenAiTunnel } from './openai-tunnel.js';
-import { mcpOf, type Mcp, type Resource } from './server.js';
+import { PitjobMcp, type Mcp, type Resource } from './server.js';
 
 const RESOURCES = [
     { name: 'profile', tool: 'read_profile' },
@@ -39,7 +39,7 @@ export function makeMcp(
     explain: (err: unknown) => string = errorText,
     patience?: number
 ): Mcp {
-    return mcpOf({
+    return new PitjobMcp({
         tools,
         patience,
         resources: resourcesOf(tools),

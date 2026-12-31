@@ -1,46 +1,54 @@
-import { braintrust } from './braintrust.js';
-import { fourdayweek } from './fourdayweek.js';
-import { freehire } from './freehire.js';
-import { getonbrd } from './getonbrd.js';
-import { github } from './github.js';
-import { hackernews, ycombinator } from './hackernews.js';
-import { himalayas } from './himalayas.js';
-import { jobdata } from './jobdata.js';
-import { jobicy } from './jobicy.js';
-import { programathor } from './programathor.js';
-import { remotar } from './remotar.js';
-import { remotefirstjobs } from './remotefirstjobs.js';
-import { remotejobs } from './remotejobs.js';
-import { remoteok } from './remoteok.js';
-import { remotive } from './remotive.js';
-import {
-    FEEDS, norteremoto, realworkfromanywhere, weworkremotely
-} from './rss.js';
 import type { Source } from '../types.js';
-import { workable } from './workable.js';
-import { workingnomads } from './workingnomads.js';
+import { Braintrust } from './braintrust.js';
+import { FourDayWeek } from './fourdayweek.js';
+import { Freehire } from './freehire.js';
+import { GetOnBoard } from './getonbrd.js';
+import { GitHub } from './github.js';
+import { HackerNews, YCombinator } from './hackernews.js';
+import { Himalayas } from './himalayas.js';
+import { JobData } from './jobdata.js';
+import { Jobicy } from './jobicy.js';
+import { ProgramaThor } from './programathor.js';
+import { Remotar } from './remotar.js';
+import { RemoteFirstJobs } from './remotefirstjobs.js';
+import { RemoteJobs } from './remotejobs.js';
+import { RemoteOk } from './remoteok.js';
+import { Remotive } from './remotive.js';
+import { Feed, NorteRemoto, WeWorkRemotely } from './rss.js';
+import { Workable } from './workable.js';
+import { WorkingNomads } from './workingnomads.js';
 
 export const SOURCES: Source[] = [
-    himalayas,
-    getonbrd,
-    freehire,
-    jobdata,
-    workable,
-    norteremoto,
-    fourdayweek,
-    remotejobs,
-    remotefirstjobs,
-    braintrust,
-    ycombinator,
-    remotar,
-    programathor,
-    jobicy,
-    weworkremotely,
-    remoteok,
-    hackernews,
-    realworkfromanywhere,
-    workingnomads,
-    remotive,
-    github,
-    ...FEEDS
+    new Himalayas(),
+    new GetOnBoard(),
+    new Freehire(),
+    new JobData(),
+    new Workable(),
+    new NorteRemoto(),
+    new FourDayWeek(),
+    new RemoteJobs(),
+    new RemoteFirstJobs(),
+    new Braintrust(),
+    new YCombinator(),
+    new Remotar(),
+    new ProgramaThor(),
+    new Jobicy(),
+    new WeWorkRemotely(),
+    new RemoteOk(),
+    new HackerNews(),
+    new Feed('realworkfromanywhere', 'Real Work From Anywhere',
+        'https://www.realworkfromanywhere.com',
+        'https://www.realworkfromanywhere.com/rss.xml'),
+    new WorkingNomads(),
+    new Remotive(),
+    new GitHub(),
+    new Feed('remoteyeah', 'RemoteYeah', 'https://remoteyeah.com',
+        'https://remoteyeah.com/rss.xml'),
+    new Feed('cryptojobslist', 'Crypto Jobs List', 'https://cryptojobslist.com',
+        'https://api.cryptojobslist.com/jobs.rss'),
+    new Feed('cryptocurrencyjobs', 'Cryptocurrency Jobs',
+        'https://cryptocurrencyjobs.co',
+        'https://cryptocurrencyjobs.co/index.xml'),
+    new Feed('trulyremotework', 'TrulyRemoteWork', 'https://trulyremotework.com',
+        'https://trulyremotework.com/rss.xml?category=engineering')
 ];

@@ -1,4 +1,4 @@
-import type { Profile } from '../../shared/profile.js';
+import type { Profile } from '#shared/profile.js';
 
 export interface FoundJob {
     external_id: string;
@@ -22,12 +22,4 @@ export interface Source {
     url: string;
     find(profile: Profile, signal: AbortSignal): Promise<FoundJob[]>;
     complete?: boolean;
-}
-
-export interface Board {
-    api: (slug: string) => string;
-    spare?: (slug: string) => string;
-    parse: (data: unknown, slug: string) => FoundJob[];
-    detail?: (slug: string, id: string) => string;
-    fill?: (data: unknown, job: FoundJob) => FoundJob;
 }

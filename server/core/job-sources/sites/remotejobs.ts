@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { countryCode } from '../../../shared/country.js';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import type { Profile } from '#shared/profile.js';
+import { countryCode } from '#shared/country.js';
+import { range, valid, toDate } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const API = 'https://remotejobs.org/api/v1/jobs?category=programming';
 const PER_PAGE = 50;
@@ -21,43 +22,39 @@ const job = z.object({
     posted_at: z.string().nullish()
 });
 
-export function parse(data: unknown): FoundJob[] {
-    const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-    return valid(job, jobs).map(found => ({
-        external_id: found.id,
-        url: found.url,
-        title: toText(found.title),
-        company: toText(found.company?.name ?? ''),
-        location: ['Remote', found.location?.trim()]
-            .filter(Boolean).join(', '),
-        salary: found.salary_text ?? '',
-        description: [
-            found.type && `Employment: ${found.type}`,
-            toText(found.description ?? '')
-        ].filter(Boolean).join('\n\n'),
-        posted_on: toDate(found.posted_at)
-    }));
-}
+export class RemoteJobs extends JobSite {
+    readonly id = 'remotejobs';
+    readonly label = 'RemoteJobs.org';
+    readonly url = 'https://remotejobs.org';
 
-export const remotejobs: Source = {
-    id: 'remotejobs',
-    label: 'RemoteJobs.org',
-    url: 'https://remotejobs.org',
-    async find(profile, signal) {
+    protected override readonly wait = 1000;
+
+    protected pages(profile: Profile): string[] {
         const country = countryCode(profile.location);
         const where = country && `&country=${country}`;
-        const jobs: FoundJob[] = [];
-        for (let page = 0; page < PAGES; page++) {
-            const found = parse(await getJson(
-                `${API}${where}&limit=${PER_PAGE}&offset=${page * PER_PAGE}`,
-                signal
-            ));
-            jobs.push(...found);
-            if (found.length < PER_PAGE) {
-                break;
-            }
-            await pause(signal, 1000);
-        }
-        return unique(jobs);
+        return range(PAGES).map(at =>
+            `${API}${where}&limit=${PER_PAGE}&offset=${at * PER_PAGE}`);
     }
-};
+
+    protected override isLast(found: FoundJob[]): boolean {
+        return found.length < PER_PAGE;
+    }
+
+    parse(data: unknown): FoundJob[] {
+        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
+        return valid(job, jobs).map(found => ({
+            external_id: found.id,
+            url: found.url,
+            title: toText(found.title),
+            company: toText(found.company?.name ?? ''),
+            location: ['Remote', found.location?.trim()]
+                .filter(Boolean).join(', '),
+            salary: found.salary_text ?? '',
+            description: [
+                found.type && `Employment: ${found.type}`,
+                toText(found.description ?? '')
+            ].filter(Boolean).join('\n\n'),
+            posted_on: toDate(found.posted_at)
+        }));
+    }
+}

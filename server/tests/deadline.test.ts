@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deadlineIn } from '../core/deadline.js';
-import {
-    parseGreenhouse
-} from '../core/job-sources/boards/greenhouse.js';
+import { deadlineIn } from '#core/deadline.js';
+import { GreenhouseBoard } from '#core/job-sources/boards/greenhouse.js';
 
 const POSTED = '2026-12-16';
 
@@ -68,7 +66,7 @@ test('deadline: a page of the web may hold other jobs, so it needs the year',
     });
 
 test('deadline: the field of the board is taken as its own day', () => {
-    const [found] = parseGreenhouse({
+    const [found] = new GreenhouseBoard().parse({
         jobs: [{
             id: 1, absolute_url: 'https://example.com/1', title: 'Dev',
             application_deadline: '2027-01-10T23:59:00-05:00'

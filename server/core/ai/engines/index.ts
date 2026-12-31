@@ -1,4 +1,4 @@
-import type { Keyed, Provider } from '../../../shared/settings.js';
+import type { Keyed, Provider } from '#shared/settings.js';
 import { ChatGpt } from './chatgpt.js';
 import { ClaudeApi } from './claude-api.js';
 import { ClaudeCode } from './claude-code.js';

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import type { Answer } from '../../shared/answers.js';
-import type { Job } from '../../shared/jobs.js';
-import type { Locale } from '../../shared/locales.js';
+import type { Answer } from '#shared/answers.js';
+import type { Job } from '#shared/jobs.js';
+import type { Locale } from '#shared/locales.js';
 import {
     SET_CATEGORIES, SET_LEVELS, SET_PARTS, TRACKS, type PracticeSet,
     type PracticeSetInput
-} from '../../shared/practice.js';
-import type { Profile } from '../../shared/profile.js';
+} from '#shared/practice.js';
+import type { Profile } from '#shared/profile.js';
 import { fill, type Values } from './fill.js';
 import {
     answersText, languageOf, postingText, profileValues, sealed, today,

@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import type { AuditEvent, AuditKind } from '../shared/audit.js';
+import type { AuditEvent, AuditKind } from '#shared/audit.js';
 import { logStep } from './log.js';
 import { AuditModel, type NewAudit } from './models/audit.js';
 import { errorText } from './util.js';

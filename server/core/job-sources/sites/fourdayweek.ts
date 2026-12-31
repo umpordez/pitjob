@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { countryName } from '../../../shared/country.js';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate, toSalary } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import type { Profile } from '#shared/profile.js';
+import { countryName } from '#shared/country.js';
+import { range, valid, toDate, toSalary } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const API = 'https://4dayweek.io/api/v2/jobs';
 const PER_PAGE = 100;
@@ -32,34 +33,14 @@ const job = z.object({
 const inUnits = (cents: number | null | undefined) =>
     cents && Math.round(cents / CENTS);
 
-export function parse(data: unknown): FoundJob[] {
-    const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-    return valid(job, jobs).map(found => ({
-        external_id: found.id,
-        url: found.url,
-        title: found.title.trim(),
-        company: found.company?.name?.trim() ?? '',
-        company_site: found.company?.website ?? '',
-        location: [...new Set([
-            'Remote',
-            ...(found.locations ?? [])
-                .filter(place => place.work_arrangement === 'remote')
-                .map(place => place.country)
-        ])].filter(Boolean).join(', '),
-        salary: toSalary(
-            inUnits(found.salary_min), inUnits(found.salary_max),
-            found.salary_currency, found.salary_period
-        ),
-        description: toText(found.description ?? ''),
-        posted_on: toDate(found.posted_at)
-    }));
-}
+export class FourDayWeek extends JobSite {
+    readonly id = 'fourdayweek';
+    readonly label = '4 Day Week';
+    readonly url = 'https://4dayweek.io';
 
-export const fourdayweek: Source = {
-    id: 'fourdayweek',
-    label: '4 Day Week',
-    url: 'https://4dayweek.io',
-    async find(profile, signal) {
+    protected override readonly wait = 1000;
+
+    protected pages(profile: Profile): string[] {
         const country = countryName(profile.location);
         const search = new URLSearchParams({
             category: 'engineering',
@@ -68,17 +49,33 @@ export const fourdayweek: Source = {
             limit: String(PER_PAGE),
             ...country && { country }
         });
-        const jobs: FoundJob[] = [];
-        for (let page = 1; page <= PAGES; page++) {
-            const found = parse(
-                await getJson(`${API}?${search}&page=${page}`, signal)
-            );
-            jobs.push(...found);
-            if (found.length < PER_PAGE) {
-                break;
-            }
-            await pause(signal, 1000);
-        }
-        return unique(jobs);
+        return range(PAGES).map(at => `${API}?${search}&page=${at + 1}`);
     }
-};
+
+    protected override isLast(found: FoundJob[]): boolean {
+        return found.length < PER_PAGE;
+    }
+
+    parse(data: unknown): FoundJob[] {
+        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
+        return valid(job, jobs).map(found => ({
+            external_id: found.id,
+            url: found.url,
+            title: found.title.trim(),
+            company: found.company?.name?.trim() ?? '',
+            company_site: found.company?.website ?? '',
+            location: [...new Set([
+                'Remote',
+                ...(found.locations ?? [])
+                    .filter(place => place.work_arrangement === 'remote')
+                    .map(place => place.country)
+            ])].filter(Boolean).join(', '),
+            salary: toSalary(
+                inUnits(found.salary_min), inUnits(found.salary_max),
+                found.salary_currency, found.salary_period
+            ),
+            description: toText(found.description ?? ''),
+            posted_on: toDate(found.posted_at)
+        }));
+    }
+}

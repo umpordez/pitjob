@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import { toDate, valid } from '../items.js';
-import type { Board, FoundJob } from '../types.js';
+import type { FoundJob } from '../types.js';
+import { BoardWithPages } from './board.js';
 
 const smartJob = z.object({
     id: z.string(),
@@ -29,47 +30,52 @@ const smartDetail = z.object({
     })
 });
 
-export function parseSmart(data: unknown, slug: string): FoundJob[] {
-    const { content } = z.object({ content: z.unknown() }).parse(data);
-    return valid(smartJob, content).map(found => ({
-        external_id: found.id,
-        url: `https://jobs.smartrecruiters.com/${slug}/${found.id}`,
-        title: found.name.trim(),
-        company: found.company?.name?.trim() || slug,
-        location: [
-            found.location?.remote && 'Remote',
-            found.location?.hybrid && 'Hybrid',
-            found.location?.fullLocation
-        ].filter(Boolean).join(', '),
-        salary: '',
-        description: '',
-        posted_on: toDate(found.releasedDate)
-    }));
-}
-
-export function fillSmart(data: unknown, job: FoundJob): FoundJob {
-    const { typeOfEmployment, jobAd } = smartDetail.parse(data);
-    const {
-        jobDescription, qualifications, additionalInformation,
-        companyDescription
-    } = jobAd.sections;
-    return {
-        ...job,
-        description: [
-            typeOfEmployment?.label
-                && `Employment: ${typeOfEmployment.label}`,
-            ...[jobDescription, qualifications, additionalInformation,
-                companyDescription].map(one => toText(one?.text ?? ''))
-        ].filter(Boolean).join('\n\n').slice(0, 12_000)
-    };
-}
-
 const api = (slug: string) =>
     `https://api.smartrecruiters.com/v1/companies/${slug}/postings`;
 
-export const smartrecruiters: Board = {
-    api: slug => `${api(slug)}?limit=100`,
-    parse: parseSmart,
-    detail: (slug, id) => `${api(slug)}/${id}`,
-    fill: fillSmart
-};
+export class SmartRecruitersBoard extends BoardWithPages {
+    readonly kind = 'smartrecruiters';
+
+    protected listUrl(slug: string): string {
+        return `${api(slug)}?limit=100`;
+    }
+
+    protected jobUrl(slug: string, id: string): string {
+        return `${api(slug)}/${id}`;
+    }
+
+    parse(data: unknown, slug: string): FoundJob[] {
+        const { content } = z.object({ content: z.unknown() }).parse(data);
+        return valid(smartJob, content).map(found => ({
+            external_id: found.id,
+            url: `https://jobs.smartrecruiters.com/${slug}/${found.id}`,
+            title: found.name.trim(),
+            company: found.company?.name?.trim() || slug,
+            location: [
+                found.location?.remote && 'Remote',
+                found.location?.hybrid && 'Hybrid',
+                found.location?.fullLocation
+            ].filter(Boolean).join(', '),
+            salary: '',
+            description: '',
+            posted_on: toDate(found.releasedDate)
+        }));
+    }
+
+    fill(data: unknown, job: FoundJob): FoundJob {
+        const { typeOfEmployment, jobAd } = smartDetail.parse(data);
+        const {
+            jobDescription, qualifications, additionalInformation,
+            companyDescription
+        } = jobAd.sections;
+        return {
+            ...job,
+            description: [
+                typeOfEmployment?.label
+                    && `Employment: ${typeOfEmployment.label}`,
+                ...[jobDescription, qualifications, additionalInformation,
+                    companyDescription].map(one => toText(one?.text ?? ''))
+            ].filter(Boolean).join('\n\n').slice(0, 12_000)
+        };
+    }
+}

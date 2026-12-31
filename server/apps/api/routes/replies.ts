@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { REPLY_KINDS } from '../../../shared/replies.js';
-import { Work } from '../../../core/work.js';
+import { REPLY_KINDS } from '#shared/replies.js';
+import { Work } from '#core/work.js';
 
 const day = z.iso.date().nullable().default(null);
 

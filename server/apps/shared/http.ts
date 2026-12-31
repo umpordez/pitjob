@@ -4,7 +4,7 @@ import express, {
     type ErrorRequestHandler, type Express, type RequestHandler
 } from 'express';
 import { prettifyError, ZodError } from 'zod';
-import { HttpError } from '../../core/errors.js';
+import { HttpError } from '#core/errors.js';
 import { requestLogger, routeOf, type Area } from './request-log.js';
 
 const HERE = ['localhost', '127.0.0.1'];

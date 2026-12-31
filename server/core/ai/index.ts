@@ -1,4 +1,4 @@
-import { KEYED, type Keyed, type Provider } from '../../shared/settings.js';
+import { KEYED, type Keyed, type Provider } from '#shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
 import type { AiEngine } from './engines/engine.js';

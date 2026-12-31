@@ -6,6 +6,9 @@ export async function pause(signal: AbortSignal, ms = 400): Promise<void> {
     await wait(ms, undefined, { signal });
 }
 
+export const range = (length: number): number[] =>
+    Array.from({ length }, (_, at) => at);
+
 export function valid<T>(schema: z.ZodType<T>, items: unknown): T[] {
     if (!Array.isArray(items)) {
         return [];

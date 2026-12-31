@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate } from '../items.js';
-import type { FoundJob, Source } from '../types.js';
+import type { Profile } from '#shared/profile.js';
+import { valid, toDate } from '../items.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const REPOS = [
     'backend-br/vagas', 'frontendbr/vagas', 'react-brasil/vagas',
@@ -41,41 +42,40 @@ function readTitle(
     return { title: title.trim(), company: company.trim(), location: place };
 }
 
-export function parse(data: unknown): FoundJob[] {
-    return valid(issue, data)
-        .filter(found => !found.pull_request)
-        .map(found => {
-            const labels = found.labels.map(label => label.name).join(', ');
-            return {
-                external_id: found.html_url,
-                url: found.html_url,
-                ...readTitle(found.title.trim()),
-                salary: '',
-                description: [labels && `Labels: ${labels}`, found.body]
-                    .filter(Boolean).join('\n\n').slice(0, 12_000),
-                posted_on: toDate(found.created_at)
-            };
-        });
-}
+export class GitHub extends JobSite {
+    readonly id = 'github-br';
+    readonly label = 'Vagas BR (GitHub)';
+    readonly url = 'https://github.com/backend-br/vagas/issues';
 
-export const github: Source = {
-    id: 'github-br',
-    label: 'Vagas BR (GitHub)',
-    url: 'https://github.com/backend-br/vagas/issues',
-    async find(_profile, signal) {
-        const jobs: FoundJob[] = [];
-        for (const repo of REPOS) {
-            jobs.push(...parse(await getJson(
-                `https://api.github.com/repos/${repo}/issues`
-                    + '?state=open&per_page=100',
-                signal
-            )));
-            await pause(signal);
-        }
+    protected pages(): string[] {
+        return REPOS.map(repo => `https://api.github.com/repos/${repo}/issues`
+            + '?state=open&per_page=100');
+    }
+
+    protected override async readPages(
+        profile: Profile, signal: AbortSignal
+    ): Promise<FoundJob[]> {
         const seen = new Set<string>();
-        return unique(jobs.filter(job => {
+        return (await super.readPages(profile, signal)).filter(job => {
             const key = `${job.title}|${job.company}`.toLowerCase();
             return !seen.has(key) && !!seen.add(key);
-        }));
+        });
     }
-};
+
+    parse(data: unknown): FoundJob[] {
+        return valid(issue, data)
+            .filter(found => !found.pull_request)
+            .map(found => {
+                const labels = found.labels.map(label => label.name).join(', ');
+                return {
+                    external_id: found.html_url,
+                    url: found.html_url,
+                    ...readTitle(found.title.trim()),
+                    salary: '',
+                    description: [labels && `Labels: ${labels}`, found.body]
+                        .filter(Boolean).join('\n\n').slice(0, 12_000),
+                    posted_on: toDate(found.created_at)
+                };
+            });
+    }
+}

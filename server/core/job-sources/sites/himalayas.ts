@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { countryCode, countryName } from '../../../shared/country.js';
+import type { Profile } from '#shared/profile.js';
+import { countryCode, countryName } from '#shared/country.js';
 import { queries } from '../fits.js';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate, toSalary } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import { range, valid, toDate, toSalary } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const SEARCH = 'https://himalayas.app/jobs/api/search';
 const PAGES = 2;
@@ -23,46 +24,40 @@ const job = z.object({
     pubDate: z.number().nullish()
 });
 
-export function parse(data: unknown, home = ''): FoundJob[] {
-    const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-    return valid(job, jobs).map(found => {
-        const countries = [...found.locationRestrictions ?? []]
-            .sort((a, b) => Number(b === home) - Number(a === home));
-        return {
-            external_id: found.guid,
-            url: found.guid,
-            title: found.title.trim(),
-            company: found.companyName.trim(),
-            location: countries.length > 12
-                ? `${countries.slice(0, 12).join(', ')}…`
-                : countries.join(', ') || 'Worldwide',
-            salary: toSalary(
-                found.minSalary, found.maxSalary,
-                found.currency, found.salaryPeriod
-            ),
-            description: toText(found.description ?? ''),
-            posted_on: toDate(found.pubDate)
-        };
-    });
-}
+export class Himalayas extends JobSite {
+    readonly id = 'himalayas';
+    readonly label = 'Himalayas';
+    readonly url = 'https://himalayas.app';
 
-export const himalayas: Source = {
-    id: 'himalayas',
-    label: 'Himalayas',
-    url: 'https://himalayas.app',
-    async find(profile, signal) {
+    protected pages(profile: Profile): string[] {
         const country = countryCode(profile.location);
         const where = country && `&country=${country}`;
-        const home = countryName(profile.location);
-        const jobs: FoundJob[] = [];
-        for (const query of queries(profile)) {
-            for (let page = 1; page <= PAGES; page++) {
-                const url = `${SEARCH}?sort=recent&page=${page}`
-                    + `&q=${encodeURIComponent(query)}${where}`;
-                jobs.push(...parse(await getJson(url, signal), home));
-                await pause(signal);
-            }
-        }
-        return unique(jobs);
+        return queries(profile).flatMap(query => range(PAGES).map(at =>
+            `${SEARCH}?sort=recent&page=${at + 1}`
+                + `&q=${encodeURIComponent(query)}${where}`));
     }
-};
+
+    parse(data: unknown, profile: Profile): FoundJob[] {
+        const home = countryName(profile.location);
+        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
+        return valid(job, jobs).map(found => {
+            const countries = [...found.locationRestrictions ?? []]
+                .sort((a, b) => Number(b === home) - Number(a === home));
+            return {
+                external_id: found.guid,
+                url: found.guid,
+                title: found.title.trim(),
+                company: found.companyName.trim(),
+                location: countries.length > 12
+                    ? `${countries.slice(0, 12).join(', ')}…`
+                    : countries.join(', ') || 'Worldwide',
+                salary: toSalary(
+                    found.minSalary, found.maxSalary,
+                    found.currency, found.salaryPeriod
+                ),
+                description: toText(found.description ?? ''),
+                posted_on: toDate(found.pubDate)
+            };
+        });
+    }
+}

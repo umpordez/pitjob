@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import { toDate, valid } from '../items.js';
-import type { Board, FoundJob } from '../types.js';
+import type { FoundJob } from '../types.js';
+import { CompanyBoard } from './board.js';
 
 const leverJob = z.object({
     id: z.string(),
@@ -28,37 +29,40 @@ const leverJob = z.object({
     createdAt: z.number().nullish()
 });
 
-export function parseLever(data: unknown, slug: string): FoundJob[] {
-    return valid(leverJob, data).map(found => {
-        const { categories, salaryRange: pay } = found;
-        const places = categories.allLocations?.length
-            ? categories.allLocations
-            : [categories.location];
-        return {
-            external_id: found.id,
-            url: found.hostedUrl,
-            title: found.text.trim(),
-            company: slug,
-            location: [...places, found.workplaceType, categories.commitment]
-                .filter(Boolean).join(', '),
-            salary: pay?.min || pay?.max
-                ? [pay.currency, pay.min, pay.max && `- ${pay.max}`,
-                    pay.interval].filter(Boolean).join(' ')
-                : '',
-            description: [
-                found.descriptionPlain,
-                ...found.lists.map(list =>
-                    `${list.text}\n${toText(list.content)}`),
-                found.additionalPlain,
-                found.salaryDescriptionPlain
-            ].filter(Boolean).join('\n\n').trim().slice(0, 12_000),
-            posted_on: toDate(found.createdAt)
-        };
-    });
-}
+export class LeverBoard extends CompanyBoard {
+    readonly kind = 'lever';
 
-export const lever: Board = {
-    api: slug =>
-        `https://api.lever.co/v0/postings/${slug}?mode=json`,
-    parse: parseLever
-};
+    protected listUrl(slug: string): string {
+        return `https://api.lever.co/v0/postings/${slug}?mode=json`;
+    }
+
+    parse(data: unknown, slug: string): FoundJob[] {
+        return valid(leverJob, data).map(found => {
+            const { categories, salaryRange: pay } = found;
+            const places = categories.allLocations?.length
+                ? categories.allLocations
+                : [categories.location];
+            return {
+                external_id: found.id,
+                url: found.hostedUrl,
+                title: found.text.trim(),
+                company: slug,
+                location: [
+                    ...places, found.workplaceType, categories.commitment
+                ].filter(Boolean).join(', '),
+                salary: pay?.min || pay?.max
+                    ? [pay.currency, pay.min, pay.max && `- ${pay.max}`,
+                        pay.interval].filter(Boolean).join(' ')
+                    : '',
+                description: [
+                    found.descriptionPlain,
+                    ...found.lists.map(list =>
+                        `${list.text}\n${toText(list.content)}`),
+                    found.additionalPlain,
+                    found.salaryDescriptionPlain
+                ].filter(Boolean).join('\n\n').trim().slice(0, 12_000),
+                posted_on: toDate(found.createdAt)
+            };
+        });
+    }
+}

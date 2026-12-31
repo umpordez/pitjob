@@ -6,22 +6,22 @@ import {
     REWRITES,
     type Report,
     type Reviewer
-} from '../../../shared/review.js';
-import type { Profile } from '../../../shared/profile.js';
-import { findTells } from '../../../shared/tells.js';
-import { aiFor, canSearch, type Ai } from '../../../core/ai/index.js';
-import { HttpError } from '../../../core/errors.js';
-import { addedFacts, locate } from '../../../core/guard.js';
-import { Work } from '../../../core/work.js';
+} from '#shared/review.js';
+import type { Profile } from '#shared/profile.js';
+import { findTells } from '#shared/tells.js';
+import { aiFor, canSearch, type Ai } from '#core/ai/index.js';
+import { HttpError } from '#core/errors.js';
+import { addedFacts, locate } from '#core/guard.js';
+import { Work } from '#core/work.js';
 import {
     profileInput, ProfileModel
-} from '../../../core/models/profile.js';
-import { SettingsModel } from '../../../core/models/settings.js';
-import { isLinkedIn, readSite } from '../../../core/web/page.js';
+} from '#core/models/profile.js';
+import { SettingsModel } from '#core/models/settings.js';
+import { isLinkedIn, readSite } from '#core/web/page.js';
 import {
     guessPrompt, reviewPrompt, rewritePrompt, sitePrompt
-} from '../../../core/prompts/index.js';
-import { errorText } from '../../../core/util.js';
+} from '#core/prompts/index.js';
+import { errorText } from '#core/util.js';
 
 const resume = z.string().trim().min(50).max(60_000);
 const guessInput = z.object({ resume });

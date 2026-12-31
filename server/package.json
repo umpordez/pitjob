@@ -2,6 +2,11 @@
     "name": "pitjob-server",
     "private": true,
     "type": "module",
+    "imports": {
+        "#apps/*": "./apps/*",
+        "#core/*": "./core/*",
+        "#shared/*": "./shared/*"
+    },
     "scripts": {
         "dev": "tsx watch --clear-screen=false --exclude \"../ui/**\" cli.ts --dev --no-open",
         "dev:site": "tsx watch --clear-screen=false --exclude \"../ui/**\" cli.ts site --dev --no-open",

@@ -1,10 +1,10 @@
-import { isGone, isLinkedIn, readPosting } from '../../core/web/page.js';
+import { isGone, isLinkedIn, readPosting } from '#core/web/page.js';
 import {
     boardSources, isRecent, type FoundJob
-} from '../../core/job-sources/index.js';
-import { boardOfLink, type BoardKind } from '../../shared/boards.js';
-import type { Profile } from '../../shared/profile.js';
-import { errorText, inParallel } from '../../core/util.js';
+} from '#core/job-sources/index.js';
+import { boardOfLink, type BoardKind } from '#shared/boards.js';
+import type { Profile } from '#shared/profile.js';
+import { errorText, inParallel } from '#core/util.js';
 
 const KINDS: BoardKind[] = ['greenhouse', 'lever', 'ashby'];
 

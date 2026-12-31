@@ -1,9 +1,9 @@
 import type { Knex } from 'knex';
-import type { Provider, SettingsChanges } from '../../shared/settings.js';
-import { hasClaudeCode, modelsFor } from '../../core/ai/index.js';
+import type { Provider, SettingsChanges } from '#shared/settings.js';
+import { hasClaudeCode, modelsFor } from '#core/ai/index.js';
 import {
     SettingsModel, type StoredSettings
-} from '../../core/models/settings.js';
+} from '#core/models/settings.js';
 import {
     ask, askSecret, choose, confirm, dim, mark, spin
 } from './terminal.js';

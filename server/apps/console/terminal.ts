@@ -1,7 +1,7 @@
 import readline from 'node:readline';
 import { Writable } from 'node:stream';
 import { styleText } from 'node:util';
-import { first } from '../../core/util.js';
+import { first } from '#core/util.js';
 
 type Format = Parameters<typeof styleText>[0];
 

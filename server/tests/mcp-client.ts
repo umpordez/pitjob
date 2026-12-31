@@ -3,7 +3,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { Mcp } from '../apps/mcp/server.js';
+import type { Mcp } from '#apps/mcp/server.js';
 
 export const askWith = (mode: 'auto' | 'legacy') => new Client(
     { name: 'test', version: '1' }, { versionNegotiation: { mode } }

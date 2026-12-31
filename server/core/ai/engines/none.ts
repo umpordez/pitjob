@@ -1,4 +1,4 @@
-import { HttpError } from '../../errors.js';
+import { HttpError } from '#core/errors.js';
 import { AiEngine } from './engine.js';
 
 export class NoAi extends AiEngine {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { Answer } from '../shared/answers.js';
-import type { Job } from '../shared/jobs.js';
-import type { Locale } from '../shared/locales.js';
+import type { Answer } from '#shared/answers.js';
+import type { Job } from '#shared/jobs.js';
+import type { Locale } from '#shared/locales.js';
 import {
     PHRASE_CHARS,
     practiceSet,
@@ -10,8 +10,8 @@ import {
     type PracticeSet,
     type PracticeSetInput,
     type SetPart
-} from '../shared/practice.js';
-import type { Profile } from '../shared/profile.js';
+} from '#shared/practice.js';
+import type { Profile } from '#shared/profile.js';
 import type { Ai } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isUtf8 } from 'node:buffer';
-import type { RequestEvent } from '../../shared/audit.js';
+import type { RequestEvent } from '#shared/audit.js';
 import { track } from '../audit.js';
 
 const MAX_BYTES = 30_000_000;

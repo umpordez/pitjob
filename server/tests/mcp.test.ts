@@ -11,14 +11,14 @@ import {
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import knex from 'knex';
 import { z } from 'zod';
-import { makeMcp } from '../apps/mcp/app.js';
-import { makeMcpHttp } from '../apps/mcp/http.js';
-import { listen } from '../apps/shared/http.js';
-import { HttpError } from '../core/errors.js';
-import { ROOT, VERSION } from '../core/root.js';
-import { withUsualPlaces } from '../core/ai/engines/claude-code.js';
-import { failure, makeTools, type Tool } from '../core/tools.js';
-import { asConfig, asLine } from '../shared/mcp.js';
+import { makeMcp } from '#apps/mcp/app.js';
+import { makeMcpHttp } from '#apps/mcp/http.js';
+import { listen } from '#apps/shared/http.js';
+import { HttpError } from '#core/errors.js';
+import { ROOT, VERSION } from '#core/root.js';
+import { withUsualPlaces } from '#core/ai/engines/claude-code.js';
+import { failure, makeTools, type Tool } from '#core/tools.js';
+import { asConfig, asLine } from '#shared/mcp.js';
 import { resources } from '../../ui/web/src/i18n/locales/index.js';
 import { askWith, connected, told } from './mcp-client.js';
 

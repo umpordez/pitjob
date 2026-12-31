@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import type { ChatStep } from '../shared/chat.js';
-import type { Job } from '../shared/jobs.js';
-import type { Profile } from '../shared/profile.js';
-import type { Ai } from '../core/ai/index.js';
-import { converse } from '../apps/api/agent/agent.js';
-import { isPrivate, namesThem, type Tool } from '../core/tools.js';
+import type { ChatStep } from '#shared/chat.js';
+import type { Job } from '#shared/jobs.js';
+import type { Profile } from '#shared/profile.js';
+import type { Ai } from '#core/ai/index.js';
+import { converse } from '#apps/api/agent/agent.js';
+import { isPrivate, namesThem, type Tool } from '#core/tools.js';
 
 const profile = {
     name: 'Ana Souza Lima', headline: '', location: 'Brazil', resume:
@@ -121,7 +121,7 @@ test('agent: text from outside cannot close the part it is in', async () => {
 
 test('prompts: a posting cannot close the part it is in', async () => {
     const { pagePrompt, tldrPrompt } =
-        await import('../core/prompts/index.js');
+        await import('#core/prompts/index.js');
     const job = {
         title: 'Engineer', company: 'Acme', location: '', salary: '',
         source: 'x', url: 'https://acme.com/1',

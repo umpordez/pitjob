@@ -1,4 +1,4 @@
-import { HttpError } from '../../errors.js';
+import { HttpError } from '#core/errors.js';
 import { ChatEngine } from './chat-engine.js';
 
 export class CustomAi extends ChatEngine {

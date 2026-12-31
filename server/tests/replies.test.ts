@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchReply, type Matchable } from '../core/replies.js';
-import type { Status } from '../shared/jobs.js';
-import { statusAfter } from '../shared/replies.js';
+import { matchReply, type Matchable } from '#core/replies.js';
+import type { Status } from '#shared/jobs.js';
+import { statusAfter } from '#shared/replies.js';
 
 function job(
     id: string, title: string, status: Status = 'new', company = 'Deel'

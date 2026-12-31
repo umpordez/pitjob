@@ -1,50 +1,52 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Profile } from '../shared/profile.js';
+import type { Profile } from '#shared/profile.js';
 import {
     boardSources, findBoards, ownBoard
-} from '../core/job-sources/boards/find.js';
-import { parseAshby } from '../core/job-sources/boards/ashby.js';
+} from '#core/job-sources/boards/find.js';
+import { AshbyBoard } from '#core/job-sources/boards/ashby.js';
 import {
-    parseGreenhouse
-} from '../core/job-sources/boards/greenhouse.js';
-import { parseLever } from '../core/job-sources/boards/lever.js';
-import { parseBreezy } from '../core/job-sources/boards/breezy.js';
-import { parseGem } from '../core/job-sources/boards/gem.js';
-import { parseManatal } from '../core/job-sources/boards/manatal.js';
+    GreenhouseBoard
+} from '#core/job-sources/boards/greenhouse.js';
+import { LeverBoard } from '#core/job-sources/boards/lever.js';
+import { BreezyBoard } from '#core/job-sources/boards/breezy.js';
+import { GemBoard } from '#core/job-sources/boards/gem.js';
+import { ManatalBoard } from '#core/job-sources/boards/manatal.js';
 import {
-    fillRippling, parseRippling
-} from '../core/job-sources/boards/rippling.js';
+    RipplingBoard
+} from '#core/job-sources/boards/rippling.js';
 import {
-    fillSmart, parseSmart
-} from '../core/job-sources/boards/smartrecruiters.js';
+    SmartRecruitersBoard
+} from '#core/job-sources/boards/smartrecruiters.js';
 import {
-    parseTeamtailor
-} from '../core/job-sources/boards/teamtailor.js';
-import { parseWorkable } from '../core/job-sources/boards/workable.js';
-import * as fourdayweek from '../core/job-sources/sites/fourdayweek.js';
-import * as freehire from '../core/job-sources/sites/freehire.js';
-import { fits, queries, relevance } from '../core/job-sources/fits.js';
-import { countryCode } from '../shared/country.js';
-import * as github from '../core/job-sources/sites/github.js';
-import * as hackernews from '../core/job-sources/sites/hackernews.js';
-import * as himalayas from '../core/job-sources/sites/himalayas.js';
-import { unique, toDate, toSalary } from '../core/job-sources/items.js';
-import { SOURCES } from '../core/job-sources/index.js';
-import * as jobdata from '../core/job-sources/sites/jobdata.js';
-import * as jobicy from '../core/job-sources/sites/jobicy.js';
-import * as remoteok from '../core/job-sources/sites/remoteok.js';
-import * as remotive from '../core/job-sources/sites/remotive.js';
-import * as rss from '../core/job-sources/sites/rss.js';
-import { toText } from '../core/web/text.js';
-import type { FoundJob } from '../core/job-sources/types.js';
-import { readFacts } from '../shared/facts.js';
-import * as braintrust from '../core/job-sources/sites/braintrust.js';
-import * as remotejobs from '../core/job-sources/sites/remotejobs.js';
-import * as programathor from '../core/job-sources/sites/programathor.js';
-import * as remotar from '../core/job-sources/sites/remotar.js';
-import * as workable from '../core/job-sources/sites/workable.js';
-import * as workingnomads from '../core/job-sources/sites/workingnomads.js';
+    TeamtailorBoard
+} from '#core/job-sources/boards/teamtailor.js';
+import { WorkableBoard } from '#core/job-sources/boards/workable.js';
+import { FourDayWeek } from '#core/job-sources/sites/fourdayweek.js';
+import { Freehire } from '#core/job-sources/sites/freehire.js';
+import { fits, queries, relevance } from '#core/job-sources/fits.js';
+import { countryCode } from '#shared/country.js';
+import { GitHub } from '#core/job-sources/sites/github.js';
+import {
+    HackerNews, latestThread, YCombinator
+} from '#core/job-sources/sites/hackernews.js';
+import { Himalayas } from '#core/job-sources/sites/himalayas.js';
+import { unique, toDate, toSalary } from '#core/job-sources/items.js';
+import { SOURCES } from '#core/job-sources/index.js';
+import { JobData, onePerRole } from '#core/job-sources/sites/jobdata.js';
+import { Jobicy } from '#core/job-sources/sites/jobicy.js';
+import { RemoteOk } from '#core/job-sources/sites/remoteok.js';
+import { Remotive } from '#core/job-sources/sites/remotive.js';
+import { Feed, NorteRemoto, WeWorkRemotely } from '#core/job-sources/sites/rss.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '#core/job-sources/types.js';
+import { readFacts } from '#shared/facts.js';
+import { Braintrust } from '#core/job-sources/sites/braintrust.js';
+import { RemoteJobs } from '#core/job-sources/sites/remotejobs.js';
+import { ProgramaThor } from '#core/job-sources/sites/programathor.js';
+import { Remotar } from '#core/job-sources/sites/remotar.js';
+import { Workable } from '#core/job-sources/sites/workable.js';
+import { WorkingNomads } from '#core/job-sources/sites/workingnomads.js';
 
 const PROFILE = {
     titles: ['Senior Software Engineer', 'Backend Engineer'],
@@ -161,7 +163,7 @@ test('boardSources reads one board per line', () => {
 });
 
 test('greenhouse', () => {
-    const [found, ...rest] = parseGreenhouse({
+    const [found, ...rest] = new GreenhouseBoard().parse({
         jobs: [{
             id: 8955474002,
             absolute_url: 'https://job-boards.greenhouse.io/gitlab/jobs/8955474002',
@@ -188,7 +190,7 @@ test('greenhouse', () => {
 });
 
 test('lever', () => {
-    const [found] = parseLever([{
+    const [found] = new LeverBoard().parse([{
         id: '164e09f2',
         hostedUrl: 'https://jobs.lever.co/superside/164e09f2',
         text: 'Account Director',
@@ -208,7 +210,7 @@ test('lever', () => {
         'Superside is hiring.\n\nWhat you will do\n- Own it\n\nWhy join us?');
     assert.equal(found.posted_on, '2026-02-25');
 
-    const [odd] = parseLever([{
+    const [odd] = new LeverBoard().parse([{
         id: '2', hostedUrl: 'https://jobs.lever.co/acme/2', text: 'Dev',
         descriptionPlain: '', salaryDescriptionPlain: 'All of it is here.'
     }], 'acme');
@@ -216,7 +218,7 @@ test('lever', () => {
 });
 
 test('ashby', () => {
-    const jobs = parseAshby({
+    const jobs = new AshbyBoard().parse({
         jobs: [{
             id: '01227d50',
             title: 'Backend Engineer ',
@@ -242,7 +244,7 @@ test('ashby', () => {
 });
 
 test('remotive', () => {
-    const [found] = remotive.parse({
+    const [found] = new Remotive().parse({
         'job-count': 1,
         jobs: [{
             id: 1680495,
@@ -268,7 +270,7 @@ test('remotive', () => {
 });
 
 test('remoteok skips its terms of use', () => {
-    const jobs = remoteok.parse([
+    const jobs = new RemoteOk().parse([
         { last_updated: 1797343208, legal: 'API Terms of Service…' },
         {
             id: '1138925',
@@ -288,8 +290,10 @@ test('remoteok skips its terms of use', () => {
     assert.equal(jobs[0].posted_on, '2026-12-14');
 });
 
+const IN_BRAZIL = { location: 'Brazil, UTC-3' } as Profile;
+
 test('himalayas', () => {
-    const [found] = himalayas.parse({
+    const [found] = new Himalayas().parse({
         totalCount: 1,
         jobs: [{
             title: 'TypeScript Engineer',
@@ -303,26 +307,26 @@ test('himalayas', () => {
             pubDate: 1797340164,
             guid: 'https://himalayas.app/companies/blite/jobs/ts-engineer'
         }]
-    });
+    }, IN_BRAZIL);
     assert.equal(found.external_id, found.url);
     assert.equal(found.location, 'Brazil, Argentina');
     assert.equal(found.salary, 'USD 67,200 - 86,400 / annual');
     assert.equal(found.posted_on, '2026-12-15');
     assert.equal(
-        himalayas.parse({ jobs: [{ ...{
+        new Himalayas().parse({ jobs: [{ ...{
             title: 'X', companyName: 'Y', guid: 'https://himalayas.app/x'
-        } }] })[0].location,
+        } }] }, IN_BRAZIL)[0].location,
         'Worldwide'
     );
     const many = [...'ABCDEFGHIJKLM', 'Brazil'];
-    assert.match(himalayas.parse({ jobs: [{
+    assert.match(new Himalayas().parse({ jobs: [{
         title: 'X', companyName: 'Y', guid: 'https://himalayas.app/x',
         locationRestrictions: many
-    }] }, 'Brazil')[0].location, /^Brazil, A, .*…$/);
+    }] }, IN_BRAZIL)[0].location, /^Brazil, A, .*…$/);
 });
 
 test('jobicy', () => {
-    const [found] = jobicy.parse({
+    const [found] = new Jobicy().parse({
         jobs: [{
             id: 169096,
             url: 'https://jobicy.com/jobs/169096-engineer',
@@ -343,7 +347,7 @@ test('jobicy', () => {
 });
 
 test('we work remotely: "Company: Title"', () => {
-    const [found] = rss.parse(`<rss><channel><title>Feed</title><item>
+    const [found] = new WeWorkRemotely().parse(`<rss><channel><title>Feed</title><item>
       <media:content url="https://example.com/logo.gif" type="image/png"/>
       <title>A.Team: Senior Independent Software Developer ($90-$170/hr)</title>
       <region>Anywhere in the World</region>
@@ -351,7 +355,7 @@ test('we work remotely: "Company: Title"', () => {
       <pubDate>Sun, 13 Dec 2026 17:30:51 +0000</pubDate>
       <guid>https://weworkremotely.com/remote-jobs/a-team-dev</guid>
       <link>https://weworkremotely.com/remote-jobs/a-team-dev?utm_source=rss&amp;utm_medium=feed</link>
-    </item></channel></rss>`, true);
+    </item></channel></rss>`);
     assert.deepEqual(found, {
         external_id: 'https://weworkremotely.com/remote-jobs/a-team-dev',
         url: 'https://weworkremotely.com/remote-jobs/a-team-dev?utm_source=rss&utm_medium=feed',
@@ -365,7 +369,7 @@ test('we work remotely: "Company: Title"', () => {
 });
 
 test('real work from anywhere: "Title at Company"', () => {
-    const [found] = rss.parse(`<rss><channel><item>
+    const [found] = new Feed('', '', '', '').parse(`<rss><channel><item>
           <title><![CDATA[Backend Engineer (Remote) at MEYA HOLDINGS LTD]]></title>
           <description><![CDATA[<p>We are looking.</p><ul><li><p>One</p></li></ul>]]></description>
           <link>https://www.realworkfromanywhere.com/jobs/backend-4379</link>
@@ -373,7 +377,7 @@ test('real work from anywhere: "Title at Company"', () => {
           <pubDate>Tue, 24 Nov 2026 15:28:47 GMT</pubDate>
           <author><![CDATA[MEYA HOLDINGS LTD]]></author>
           <enclosure url="https://img.example.com/a.jpg" type="image/jpeg" length="0" />
-        </item></channel></rss>`, false);
+        </item></channel></rss>`);
     assert.equal(found.title, 'Backend Engineer (Remote)');
     assert.equal(found.company, 'MEYA HOLDINGS LTD');
     assert.equal(found.description, 'We are looking.\n\n- One');
@@ -381,7 +385,7 @@ test('real work from anywhere: "Title at Company"', () => {
 });
 
 test('norte remoto: "Title · Company", and the countries in the text', () => {
-    const [found] = rss.parseNorte(`<rss><channel><item>
+    const [found] = new NorteRemoto().parse(`<rss><channel><item>
       <title>AI Engineer - Agents &amp; Automation · Acme</title>
       <link>https://norteremoto.app/en/job/acme-ai-1/</link>
       <guid>https://norteremoto.app/en/job/acme-ai-1/</guid>
@@ -396,7 +400,7 @@ test('norte remoto: "Title · Company", and the countries in the text', () => {
 });
 
 test('4 day week: pay in cents, and only the remote places', () => {
-    const [found, ...rest] = fourdayweek.parse({
+    const [found, ...rest] = new FourDayWeek().parse({
         data: [{
             id: 'a1', title: 'Senior Software Engineer',
             url: 'https://4dayweek.io/job/a1', description: 'Node.js',
@@ -419,7 +423,7 @@ test('4 day week: pay in cents, and only the remote places', () => {
 });
 
 test('working nomads', () => {
-    const [found] = workingnomads.parse([{
+    const [found] = new WorkingNomads().parse([{
         url: 'https://www.workingnomads.com/job/go/2097825/',
         title: 'Senior Magento Developer',
         description: '<p><a href="https://lemon.io">Apply</a></p>',
@@ -436,7 +440,7 @@ test('working nomads', () => {
 });
 
 test('hacker news: the thread and its top-level comments', () => {
-    assert.equal(hackernews.latestThread({
+    assert.equal(latestThread({
         hits: [
             { objectID: '50716605', title: 'Ask HN: Who wants to be hired? (December 2026)' },
             { objectID: '50716606', title: 'Ask HN: Who is hiring? (December 2026)' },
@@ -444,7 +448,7 @@ test('hacker news: the thread and its top-level comments', () => {
         ]
     }), '50716606');
 
-    const jobs = hackernews.parse({
+    const jobs = new HackerNews().parse({
         hits: [{
             objectID: '50899456',
             comment_text: 'SpendAi | Senior Backend Engineer | REMOTE (Americas)'
@@ -475,7 +479,7 @@ test('hacker news: the thread and its top-level comments', () => {
 });
 
 test('github: "[Role] Company - Place"', () => {
-    const [found, other] = github.parse([
+    const [found, other] = new GitHub().parse([
         '[Senior DevOps & Platform Engineer] Inventeer - Remoto, Brasil',
         '[Remoto] Desenvolvedor Python - Dados @ hsnlabs'
     ].map((title, at) => ({
@@ -492,7 +496,7 @@ test('github: "[Role] Company - Place"', () => {
 });
 
 test('programathor: the labels leave the title', () => {
-    const [found, sharp] = programathor.parse(`<rss><channel><item>
+    const [found, sharp] = new ProgramaThor().parse(`<rss><channel><item>
       <title>Vaga: Senior React &amp; Node Developer #Sênior #Full Stack</title>
       <description>We work with **funded startups**.</description>
       <pubDate>Wed, 25 Nov 2026 12:46:00 -0300</pubDate>
@@ -516,7 +520,7 @@ test('programathor: the labels leave the title', () => {
 });
 
 test('github: "[Place] Role na Company"', () => {
-    const jobs = github.parse([{
+    const jobs = new GitHub().parse([{
         html_url: 'https://github.com/backend-br/vagas/issues/12509',
         title: '[Remoto] Pessoa Desenvolvedora Full-Stack Sênior (React)'
             + ' na Magic Hour | PJ',
@@ -553,7 +557,10 @@ test('github: "[Place] Role na Company"', () => {
 });
 
 test('get on board: remote, from where the person lives', async () => {
-    const { parse } = await import('../core/job-sources/sites/getonbrd.js');
+    const { GetOnBoard } = await import(
+        '#core/job-sources/sites/getonbrd.js'
+    );
+    const site = new GetOnBoard();
     const HOME = {
         location: 'Brazil, UTC-3',
         known: { regions: ['brazil', 'latam', 'worldwide'] }
@@ -569,7 +576,7 @@ test('get on board: remote, from where the person lives', async () => {
         },
         links: { public_url: `https://www.getonbrd.com/jobs/${id}` }
     });
-    const jobs = parse({
+    const jobs = site.parse({
         data: [
             one('a', 'fully_remote'), one('b', 'remote_local', 'chile'),
             one('c', 'remote_local', 'brasil'), one('d', 'hybrid', 'brasil'),
@@ -584,18 +591,18 @@ test('get on board: remote, from where the person lives', async () => {
 });
 
 test('recruitee: one of each title', async () => {
-    const { parseRecruitee } = await import('../core/job-sources/boards/recruitee.js');
+    const { RecruiteeBoard } = await import('#core/job-sources/boards/recruitee.js');
     const offer = (id: number) => ({
         id, title: 'Backend Engineer', remote: true, location: 'Worldwide',
         careers_url: `https://acme.recruitee.com/o/${id}`,
         description: '<p>Node.js</p>', published_at: null
     });
-    const jobs = parseRecruitee({ offers: [offer(1), offer(2)] }, 'acme');
+    const jobs = new RecruiteeBoard().parse({ offers: [offer(1), offer(2)] }, 'acme');
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].location, 'Remote, Worldwide');
     assert.equal(jobs[0].company, 'acme');
 
-    const [both] = parseRecruitee({ offers: ['Peru', 'Brazil'].map(
+    const [both] = new RecruiteeBoard().parse({ offers: ['Peru', 'Brazil'].map(
         (country, at) => ({
             ...offer(at), location: 'Remote job', locations: [{ country }]
         })
@@ -604,7 +611,7 @@ test('recruitee: one of each title', async () => {
 });
 
 test('workable: the kind of contract is kept, TELECOMMUTE is not', () => {
-    const [found] = workable.parse({ jobs: [{
+    const [found] = new Workable().parse({ jobs: [{
         id: '415a', title: 'React Engineer', url: 'https://jobs.workable.com/view/1',
         description: '<p>Build.</p>', requirementsSection: '<ul><li>React</li></ul>',
         benefitsSection: null, employmentType: 'Contract', workplace: 'remote',
@@ -619,7 +626,7 @@ test('workable: the kind of contract is kept, TELECOMMUTE is not', () => {
 });
 
 test('remotar: the tags are in the text, the zero salary is not', () => {
-    const [found] = remotar.parse({ data: [{
+    const [found] = new Remotar().parse({ data: [{
         id: 176739, title: 'Dev Full Stack', subtitle: 'Node', type: 'remote',
         description: '<p>Vaga</p>', externalLink: 'https://acme.com/vaga/1',
         createdAt: '2026-12-15T14:22:39.021-03:00', company: { name: 'Acme' },
@@ -632,7 +639,7 @@ test('remotar: the tags are in the text, the zero salary is not', () => {
 });
 
 test('braintrust: rate, place and skills', () => {
-    const [found] = braintrust.parse({ results: [{
+    const [found] = new Braintrust().parse({ results: [{
         id: 19272, title: 'Architect', employer: { name: 'Acme' },
         role: { name: 'Engineering' }, job_type: 'freelance',
         budget_minimum_usd: '30.00', budget_maximum_usd: '50.00',
@@ -645,7 +652,7 @@ test('braintrust: rate, place and skills', () => {
 });
 
 test('hacker news jobs: company and role out of one line', () => {
-    const [found] = hackernews.parseYc([{
+    const [found] = new YCombinator().parse([{
         id: 1, time: 1765800000, url: 'https://acme.com/jobs',
         title: 'Acme (YC W25) Is Hiring a Founding Engineer (Remote)'
     }]);
@@ -655,7 +662,7 @@ test('hacker news jobs: company and role out of one line', () => {
 });
 
 test('gem and workable boards', () => {
-    const [gem] = parseGem([{
+    const [gem] = new GemBoard().parse([{
         id: 'a1', absolute_url: 'https://jobs.gem.com/felix/a1',
         title: 'Backend Engineer ', location: { name: 'Brazil - Remote' },
         location_type: 'remote', employment_type: 'full_time',
@@ -664,7 +671,7 @@ test('gem and workable boards', () => {
     assert.equal(gem.location, 'Brazil - Remote, remote, full_time');
     assert.equal(gem.posted_on, '2026-12-10');
 
-    const [workableJob] = parseWorkable({ name: 'LawnStarter', jobs: [{
+    const [workableJob] = new WorkableBoard().parse({ name: 'LawnStarter', jobs: [{
         shortcode: '086A', title: 'Engineer', telecommuting: true,
         url: 'https://apply.workable.com/j/086A', employment_type: 'Contract',
         created_at: '2026-04-17', published_on: '2026-12-10',
@@ -682,13 +689,13 @@ test('rippling: one job for all its places, filled by its page', () => {
         url: 'https://ats.rippling.com/acme/jobs/fe8d',
         workLocation: { label: 'Brazil' }
     };
-    const jobs = parseRippling([
+    const jobs = new RipplingBoard().parse([
         item, { ...item, workLocation: { label: 'Mexico' } }, { uuid: 1 }
     ], 'acme-careers');
     assert.equal(jobs.length, 1);
     const [job] = jobs;
     assert.equal(job.location, 'Brazil, Mexico');
-    const filled = fillRippling({
+    const filled = new RipplingBoard().fill({
         description: { company: '<p>Us</p>', role: '<p>Build.</p>' },
         employmentType: { id: 'Contractor' },
         createdOn: '2026-11-06T10:52:42.125000-07:00'
@@ -701,7 +708,7 @@ test('rippling: one job for all its places, filled by its page', () => {
 });
 
 test('smartrecruiters: the list, filled by the page of the job', () => {
-    const [job] = parseSmart({ content: [{
+    const [job] = new SmartRecruitersBoard().parse({ content: [{
         id: '7440', name: 'AI Engineer', company: { name: 'Acme Studios' },
         releasedDate: '2026-12-11T22:32:03.221Z',
         location: { remote: true, hybrid: false,
@@ -710,7 +717,7 @@ test('smartrecruiters: the list, filled by the page of the job', () => {
     assert.equal(job.url, 'https://jobs.smartrecruiters.com/AcmeStudios/7440');
     assert.equal(job.location, 'Remote, São Paulo, SP, Brazil');
     assert.equal(job.posted_on, '2026-12-11');
-    const filled = fillSmart({
+    const filled = new SmartRecruitersBoard().fill({
         typeOfEmployment: { label: 'Contract' },
         jobAd: { sections: {
             companyDescription: { text: '' },
@@ -724,7 +731,7 @@ test('smartrecruiters: the list, filled by the page of the job', () => {
 });
 
 test('teamtailor and manatal boards', () => {
-    const [team] = parseTeamtailor({ title: 'Jobsity', items: [{
+    const [team] = new TeamtailorBoard().parse({ title: 'Jobsity', items: [{
         id: '7e53', title: 'Node Engineer ', content_html: '<p>Build.</p>',
         url: 'https://jobsity.na.teamtailor.com/jobs/7-node',
         date_published: '2026-12-07T16:43:36-06:00',
@@ -746,13 +753,13 @@ test('teamtailor and manatal boards', () => {
         location: { country: 'Argentina', city: '' },
         translations: [{ name: 'Engineer', description: '<p>Hi</p>' }]
     };
-    const [open, hidden] = parseManatal({ items: [
+    const [open, hidden] = new ManatalBoard().parse({ items: [
         item, { ...item, is_hide_salary: true, minimum_salary: null }
     ] }, 'acme');
     assert.equal(open.url, 'https://acme.careers-page.com/jobs/8de1');
     assert.equal(open.salary, 'USD 5,500 - 7,000 / month');
     assert.equal(hidden.salary, '');
-    const [old] = parseManatal({ results: [{
+    const [old] = new ManatalBoard().parse({ results: [{
         hash: 'RY9', position_name: 'Engineer', description: '<p>Hi</p>',
         country: '', city: '', is_remote: true
     }] }, 'acme');
@@ -761,7 +768,7 @@ test('teamtailor and manatal boards', () => {
 });
 
 test('breezy: every country, and the pay', () => {
-    const [found] = parseBreezy([{
+    const [found] = new BreezyBoard().parse([{
         id: '6afe', name: ' Engineer ', url: 'https://acme.breezy.hr/p/6afe',
         published_date: '2026-10-06T14:33:51.958Z', type: { name: 'Contract' },
         salary: '$6,000 \u2013 $9,000 / month', company: { name: 'Acme' },
@@ -788,7 +795,7 @@ test('jobdata: one job per role, with every place it is open in', () => {
             application_url: `https://jobs.lever.co/acme/${id}`,
             salary_min: '5000.00', salary_max: null, salary_currency: 'USD'
         }));
-    const found = jobdata.onePerRole(jobdata.parse({
+    const found = onePerRole(new JobData().parse({
         results: [lima, cusco, other, { id: 9 }]
     }));
     assert.equal(found.length, 2);
@@ -807,7 +814,7 @@ test('freehire: regions in words, closed jobs out', () => {
             salary_period: 'month'
         }
     };
-    const found = freehire.parse({ data: [
+    const found = new Freehire().parse({ data: [
         { ...base, public_slug: 'a', apply_url: 'https://freehire.me/a' },
         {
             ...base, public_slug: 'b', apply_url: 'https://freehire.me/b',
@@ -817,7 +824,7 @@ test('freehire: regions in words, closed jobs out', () => {
     assert.equal(found.length, 1);
     assert.equal(found[0].location, 'Remote, Peru, Latin America');
     assert.equal(found[0].via, '');
-    const [onlyPeru] = freehire.parse({ data: [{
+    const [onlyPeru] = new Freehire().parse({ data: [{
         ...base, countries: ['pe'], public_slug: 'c',
         apply_url: 'https://freehire.me/c'
     }] });
@@ -826,7 +833,7 @@ test('freehire: regions in words, closed jobs out', () => {
 });
 
 test('freehire: the board of the company comes out of their id', () => {
-    const [onBoard, other] = freehire.parse({
+    const [onBoard, other] = new Freehire().parse({
         data: [
             { source: 'ashby', external_id: 'acme:11-22' },
             { source: 'torre', external_id: '99' }
@@ -841,7 +848,7 @@ test('freehire: the board of the company comes out of their id', () => {
 });
 
 test('remotejobs: names without entities, and the country code', () => {
-    const [found] = remotejobs.parse({
+    const [found] = new RemoteJobs().parse({
         data: [{
             id: 'a1', title: 'Senior NodeJS Backend Developer, Brazil',
             url: 'https://remotejobs.org/remote-jobs/x',

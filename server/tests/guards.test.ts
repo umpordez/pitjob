@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findTells, tellLevel } from '../shared/tells.js';
-import { addedFacts, askedAngles, locate } from '../core/guard.js';
-import { grade } from '../core/scoring.js';
-import { namesOf } from '../apps/jobhunter/originals.js';
-import { boardOf, cleanUrl } from '../apps/jobhunter/verify.js';
+import { findTells, tellLevel } from '#shared/tells.js';
+import { addedFacts, askedAngles, locate } from '#core/guard.js';
+import { grade } from '#core/scoring.js';
+import { namesOf } from '#apps/jobhunter/originals.js';
+import { boardOf, cleanUrl } from '#apps/jobhunter/verify.js';
 import {
     interviewNamed, isSameSite, mayBeOther, parseInterviews
-} from '../core/interviews.js';
-import { inhireJob, saysMissing } from '../core/web/inhire.js';
-import { isPaid } from '../shared/facts.js';
-import { ledBack } from '../core/web/page.js';
-import { sameTitle } from '../core/job-sources/boards/find.js';
+} from '#core/interviews.js';
+import { inhireJob, saysMissing } from '#core/web/inhire.js';
+import { isPaid } from '#shared/facts.js';
+import { ledBack } from '#core/web/page.js';
+import { sameTitle } from '#core/job-sources/boards/find.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
@@ -224,7 +224,7 @@ test('interviews: the steps of a company, and not of another of its name', () =>
 });
 
 test('facts: what a posting says, read by words', async () => {
-    const { readFacts, linkTo } = await import('../shared/facts.js');
+    const { readFacts, linkTo } = await import('#shared/facts.js');
     const facts = readFacts({
         title: 'Senior Backend Engineer (Node.js)',
         company: 'Acme',
@@ -266,7 +266,7 @@ test('facts: what a posting says, read by words', async () => {
 });
 
 test('match: how much a posting looks like the profile', async () => {
-    const { matchOf, readFacts } = await import('../shared/facts.js');
+    const { matchOf, readFacts } = await import('#shared/facts.js');
     const known = {
         skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL'],
         areas: ['Payments'],
@@ -322,7 +322,7 @@ test('match: how much a posting looks like the profile', async () => {
 
 test('boards: read from a link or a line, and taken out', async () => {
     const { boardOfLink, readBoards, withoutBoard } =
-        await import('../shared/boards.js');
+        await import('#shared/boards.js');
     assert.equal(
         boardOfLink('https://apply.workable.com/acme/j/1A2B/')?.id,
         'workable:acme'
@@ -365,7 +365,7 @@ test('boards: read from a link or a line, and taken out', async () => {
 });
 
 test('versions: one job posted per country is one line', async () => {
-    const { groupVersions } = await import('../shared/versions.js');
+    const { groupVersions } = await import('#shared/versions.js');
     const job = (
         company: string, title: string, eligible: string | null = null
     ) => ({ company, title, eligible }) as Parameters<
@@ -381,7 +381,7 @@ test('versions: one job posted per country is one line', async () => {
     assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
     assert.match(groups[0][0].title, /Brazil/);
 
-    const { isVersion } = await import('../shared/versions.js');
+    const { isVersion } = await import('#shared/versions.js');
     const hired = (name: string) => ({
         ...job('Agency', 'Founding Engineer'),
         client: { name, site: '', why: '' }
@@ -395,7 +395,7 @@ test('versions: one job posted per country is one line', async () => {
 });
 
 test('first: the one row a query must give, or an error', async () => {
-    const { first } = await import('../core/util.js');
+    const { first } = await import('#core/util.js');
     assert.equal(first([3, 4]), 3);
     assert.throws(() => first([], 'job'), /There is no job/);
 });

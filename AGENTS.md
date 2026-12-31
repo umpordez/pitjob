@@ -4,7 +4,8 @@ A job search that runs on your own computer. It reads the job sites,
 an AI scores each job against your resume, and the code checks what
 it said.
 
-Rules for coding agents. `CLAUDE.md` only imports this file. What
+Rules for coding agents. `CLAUDE.md` only imports this file
+and the code standards. What
 pitjob is, how it is made, the map of the folders and how to run and
 release it are in [README.md](./README.md): read "Working on the code"
 there first. One person uses it, on their own computer, so there is no
@@ -30,38 +31,8 @@ both apps on a change, and that stops a search: to keep one going, run
 
 ## Code
 
-- 4 spaces, semicolons, LF, single quotes, no trailing commas. 80
-  columns (100 in JSX); break a long condition before the operator.
-- Always braces on `if`, `else`, `for` and `while`.
-- Less code: reuse what exists before writing a helper, and add an
-  abstraction at the second use, not before.
-- Strict TypeScript, no `any`: `unknown`, then narrow. `interface` for
-  objects, explicit return types on exported functions. Import with
-  the alias, never `../../`. Data from outside goes through zod.
-- No `!`: narrow the value, give it a default, or take the one row a
-  query must return with `first()` (`core/util.ts`), which throws. An
-  item read by index may be missing, and `tsc` says so. A promise is
-  awaited, caught or marked `void`; lint refuses the rest.
-- No em dash or en dash anywhere, and no hyphen joining two parts of
-  a sentence: a comma, a colon or a new sentence. Lint refuses the two
-  characters (`local/no-dashes`); a regex or a test that needs one
-  writes `\u2014` or `\u2013`.
-- Never ignore an error: log it with
-  `console.error('[area] what failed', err)`, or don't catch it.
-- Files in kebab-case, database columns in snake_case, variables and
-  functions in camelCase.
-- Every table has `id` (UUID), `utc_created_on`, `utc_updated_on`.
-  Values go as parameters, never glued into the SQL.
-- A feature is one name in each layer: `server/shared/<name>.ts`,
-  `server/core/models/<name>.ts`, `server/apps/api/routes/<name>.ts`,
-  `ui/web/src/hooks/use-<name>.ts`, `ui/web/src/pages/<name>.tsx`. A new one
-  with parts of its own gets a folder: `ui/web/src/<feature>/`,
-  `server/core/<feature>/`.
-- A name or a folder carries a file's constraints:
-  `ui/web/src/components/ui/` is shadcn/ui as it came,
-  `ui/web/src/i18n/locales/` has texts only and the default language
-  defines the keys, `server/tests/*.test.ts` runs in `node:test` and never
-  ships.
+[CODE_STANDARDS.md](./CODE_STANDARDS.md) says how code is written here,
+for people and for agents. Read it before the first edit.
 
 ## API
 
@@ -129,12 +100,37 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 Only sites with a public API or feed: no login, no scraping.
 
-1. `server/core/job-sources/sites/<name>.ts` exporting a `Source`
-   (`../types.ts`) and a pure `parse(data)`; check the data with zod
-   and skip a bad item instead of failing.
+1. A class in `server/core/job-sources/sites/<name>.ts` that extends
+   `JobSite` (`site.ts`), or `RssSite` (`rss.ts`) for a feed. It says
+   the `pages` to read and how to `parse` one into jobs; `isLast` when
+   it can stop earlier. The reading, the waits and the repeated jobs
+   are of the base. A site that is not a list of pages implements
+   `Source`. Check the data with zod and skip a bad item instead of
+   failing.
 2. Add it to `SOURCES` in `server/core/job-sources/sites/index.ts`.
-3. A test in `server/tests/sources.test.ts` with a small sample of the real
-   answer.
+3. A test in `server/tests/sources.test.ts` with a small sample of the
+   real answer.
+
+### Add a company board
+
+A board is a system many companies post on, read one company at a time
+by its `slug`.
+
+1. A class in `server/core/job-sources/boards/<name>.ts` that extends
+   `CompanyBoard` (`board.ts`): the `listUrl` of a company and how to
+   `parse` it. When the list has no description, extend
+   `BoardWithPages`, with the `jobUrl` of one job and how it does
+   `fill` it.
+2. Its name and its links in `server/shared/boards.ts`, and the class
+   in `BOARDS` (`boards/index.ts`).
+3. A test, as for a site.
+
+### Add a web search
+
+A class in `server/core/ai/web-search/` that extends `SearchApi`
+(`search-api.ts`): its `url`, the `bodyFor` a query and how to `parse`
+the answer into hits. `Researcher` uses it for the AIs that do not
+search on their own.
 
 ### Change what the AI is told
 
@@ -260,10 +256,10 @@ and the tokens to the console.
   open any file.
 - No comments in code. Lint refuses them. What a line cannot say goes
   in a name or in the commit body.
-- Markdown is `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `STORE.md`,
-  `AGENTS.md`, `CLAUDE.md`. Never create another, and never write
-  documentation unless the owner asks: say it in the reply or the
-  commit.
+- Markdown is `README.md`, `CONTRIBUTING.md`, `CODE_STANDARDS.md`,
+  `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`. Never create another, and
+  never write documentation unless the owner asks: say it in the reply
+  or the commit.
 
 ## Commits
 

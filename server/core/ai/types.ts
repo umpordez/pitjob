@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AiEvent } from '../../shared/audit.js';
+import type { AiEvent } from '#shared/audit.js';
 import { HttpError } from '../errors.js';
 
 export interface Question<T> {

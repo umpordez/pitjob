@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { LOCALES } from '../../../shared/locales.js';
-import { KEYED, PROVIDERS } from '../../../shared/settings.js';
-import { aiFor, defaultModel, modelsFor } from '../../../core/ai/index.js';
-import { JobModel } from '../../../core/models/jobs.js';
-import { applyKept } from '../../../core/scoring.js';
-import { SettingsModel } from '../../../core/models/settings.js';
-import { findBoards } from '../../../core/job-sources/index.js';
+import { LOCALES } from '#shared/locales.js';
+import { KEYED, PROVIDERS } from '#shared/settings.js';
+import { aiFor, defaultModel, modelsFor } from '#core/ai/index.js';
+import { JobModel } from '#core/models/jobs.js';
+import { applyKept } from '#core/scoring.js';
+import { SettingsModel } from '#core/models/settings.js';
+import { findBoards } from '#core/job-sources/index.js';
 
 const key = z.string().trim().max(300);
 

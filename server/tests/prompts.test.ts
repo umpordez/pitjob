@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { About, Interview } from '../shared/company.js';
-import { DRAFTS, type Job } from '../shared/jobs.js';
-import { SET_PARTS } from '../shared/practice.js';
-import type { Profile } from '../shared/profile.js';
-import { REVIEWERS, REWRITES } from '../shared/review.js';
-import * as prompts from '../core/prompts/index.js';
-import { fillText } from '../core/prompts/fill.js';
-import { ROOT } from '../core/root.js';
+import type { About, Interview } from '#shared/company.js';
+import { DRAFTS, type Job } from '#shared/jobs.js';
+import { SET_PARTS } from '#shared/practice.js';
+import type { Profile } from '#shared/profile.js';
+import { REVIEWERS, REWRITES } from '#shared/review.js';
+import * as prompts from '#core/prompts/index.js';
+import { fillText } from '#core/prompts/fill.js';
+import { ROOT } from '#core/root.js';
 
 const profile = {
     name: 'Ana', headline: 'Developer', location: 'Curitiba, Brazil',

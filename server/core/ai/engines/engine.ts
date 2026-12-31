@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { track } from '../../audit.js';
-import { logStep } from '../../log.js';
-import { withoutKey } from '../../util.js';
+import { track } from '#core/audit.js';
+import { logStep } from '#core/log.js';
+import { withoutKey } from '#core/util.js';
 import type { Ai, Question } from '../types.js';
 
 export interface EngineOptions {

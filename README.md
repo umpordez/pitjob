@@ -201,6 +201,16 @@ The app speaks English, Portuguese and Spanish. The postings stay in
 the language they were written in, but what the AI tells you about
 them comes in yours.
 
+## See what it does
+
+Turn on dev mode in Settings and the menu gets an Audit page: every
+request to a site and every question to an AI, with what was sent, what
+came back, how long it took and the tokens. Your keys are taken out
+before anything is saved, and it all stays in your database. With dev
+mode off, nothing new is saved.
+
+![Audit: each request and each question to an AI, one of them open](doc/img/audit.jpg)
+
 ## Your data
 
 pitjob listens only on `127.0.0.1`. What leaves your computer is the
@@ -251,8 +261,9 @@ npm run check                   # before a pull request
 TypeScript from end to end: Express and Knex on the server, React and
 Tailwind in the browser. `npm test` needs PostgreSQL and uses the
 database `pitjob_test` (or `TEST_DATABASE_URL`); the tests never call
-an AI or a job site. [AGENTS.md](./AGENTS.md) has the rules, the API
-and short recipes to add a job site, an AI, a field or a page.
+an AI or a job site.
+
+Want to help? Start at [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ### How it is made
 

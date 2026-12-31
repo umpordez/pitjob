@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
-import { JobModel } from '../../../core/models/jobs.js';
+import { JobModel } from '#core/models/jobs.js';
 
 export function statsRoutes(db: Knex): Router {
     const router = Router();

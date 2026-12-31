@@ -6,33 +6,33 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { makeApi } from '../apps/api/app.js';
-import { Hunter, morningOf } from '../apps/jobhunter/hunter.js';
-import { HuntModel } from '../core/models/hunts.js';
-import { makeJobhunter } from '../apps/jobhunter/app.js';
-import { makeMcp } from '../apps/mcp/app.js';
-import { listen } from '../apps/shared/http.js';
-import type { Ai, Question } from '../core/ai/index.js';
-import { openDatabase, takePlace } from '../core/db.js';
-import { HttpError } from '../core/errors.js';
-import { Jobhunter } from '../core/jobhunter.js';
-import { SettingsModel } from '../core/models/settings.js';
-import { JobModel } from '../core/models/jobs.js';
-import { ProfileModel } from '../core/models/profile.js';
+import { makeApi } from '#apps/api/app.js';
+import { Hunter, morningOf } from '#apps/jobhunter/hunter.js';
+import { HuntModel } from '#core/models/hunts.js';
+import { makeJobhunter } from '#apps/jobhunter/app.js';
+import { makeMcp } from '#apps/mcp/app.js';
+import { listen } from '#apps/shared/http.js';
+import type { Ai, Question } from '#core/ai/index.js';
+import { openDatabase, takePlace } from '#core/db.js';
+import { HttpError } from '#core/errors.js';
+import { Jobhunter } from '#core/jobhunter.js';
+import { SettingsModel } from '#core/models/settings.js';
+import { JobModel } from '#core/models/jobs.js';
+import { ProfileModel } from '#core/models/profile.js';
 import {
     fileOf, fileText, makePack, toPack, together
-} from '../core/practice.js';
-import { makeTools } from '../core/tools.js';
-import { makeSet, toSet } from '../core/practice-set.js';
-import { SET_EXAMPLE } from '../core/prompts/index.js';
+} from '#core/practice.js';
+import { makeTools } from '#core/tools.js';
+import { makeSet, toSet } from '#core/practice-set.js';
+import { SET_EXAMPLE } from '#core/prompts/index.js';
 import {
     PACK_CHARS, practicePack, practiceSet, SET_PARTS
-} from '../shared/practice.js';
-import { auditTo } from '../core/audit.js';
-import { AiEngine } from '../core/ai/engines/engine.js';
-import { withoutKey } from '../core/util.js';
-import { askingAs, request } from '../core/web/request.js';
-import type { AuditRow } from '../shared/audit.js';
+} from '#shared/practice.js';
+import { auditTo } from '#core/audit.js';
+import { AiEngine } from '#core/ai/engines/engine.js';
+import { withoutKey } from '#core/util.js';
+import { askingAs, request } from '#core/web/request.js';
+import type { AuditRow } from '#shared/audit.js';
 import { connected, told } from './mcp-client.js';
 
 const DATABASE = process.env.TEST_DATABASE_URL
@@ -353,7 +353,7 @@ test('the likely job comes before the ones with something against', async () => 
 });
 
 test('an agency that posts in bulk loses points, once', async () => {
-    const { cutBulk } = await import('../core/scoring.js');
+    const { cutBulk } = await import('#core/scoring.js');
     const rows = (company: string, count: number, hirer: string) =>
         Array.from({ length: count }, (_, at) => ({
             source: 'web', external_id: `${company}-${at}`, company, hirer,

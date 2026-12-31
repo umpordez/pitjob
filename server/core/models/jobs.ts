@@ -18,7 +18,7 @@ import {
     type Tldr,
     type Status,
     type Verdict
-} from '../../shared/jobs.js';
+} from '#shared/jobs.js';
 import {
     isPaid,
     linkTo,
@@ -30,15 +30,15 @@ import {
     type Hirer,
     type Readable,
     type Seniority
-} from '../../shared/facts.js';
-import { heatOf, type HeatReason } from '../../shared/heat.js';
+} from '#shared/facts.js';
+import { heatOf, type HeatReason } from '#shared/heat.js';
 import type {
     PracticePack, PracticeReport
-} from '../../shared/practice.js';
-import type { ReplyNext } from '../../shared/replies.js';
-import type { Agency } from '../../shared/settings.js';
-import type { Stats, Week } from '../../shared/stats.js';
-import { isVersion, linkKey } from '../../shared/versions.js';
+} from '#shared/practice.js';
+import type { ReplyNext } from '#shared/replies.js';
+import type { Agency } from '#shared/settings.js';
+import type { Stats, Week } from '#shared/stats.js';
+import { isVersion, linkKey } from '#shared/versions.js';
 import { deadlineIn } from '../deadline.js';
 import { HttpError } from '../errors.js';
 import type { Matchable } from '../replies.js';
@@ -46,7 +46,7 @@ import {
     employerOf,
     plainName,
     type Client
-} from '../../shared/company.js';
+} from '#shared/company.js';
 import { siteIn, type FoundJob } from '../job-sources/index.js';
 import { chunks, first } from '../util.js';
 

@@ -9,17 +9,17 @@ import { mock, test, type TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { z } from 'zod';
-import { Access, forgetAll } from '../apps/mcp/access.js';
-import { makeMcp, onlyReads } from '../apps/mcp/app.js';
-import { makeShareHttp } from '../apps/mcp/http.js';
+import { Access, forgetAll } from '#apps/mcp/access.js';
+import { makeMcp, onlyReads } from '#apps/mcp/app.js';
+import { makeShareHttp } from '#apps/mcp/http.js';
 import {
     limitOf, openTunnel, tunnelIn, TunnelRefused
-} from '../apps/mcp/openai-tunnel.js';
+} from '#apps/mcp/openai-tunnel.js';
 import {
     addressIn, relayArgs, RELAYS, serverArgs
-} from '../apps/mcp/ssh.js';
-import { listen } from '../apps/shared/http.js';
-import type { Tool } from '../core/tools.js';
+} from '#apps/mcp/ssh.js';
+import { listen } from '#apps/shared/http.js';
+import type { Tool } from '#core/tools.js';
 import { logged } from './logged.js';
 import { askWith } from './mcp-client.js';
 

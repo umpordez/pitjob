@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Hunt } from '../shared/hunts.js';
+import type { Hunt } from '#shared/hunts.js';
 import {
     checkLines, NODE, nodeCheck, searchCheck, whereIs
-} from '../apps/console/checks.js';
+} from '#apps/console/checks.js';
 import {
     isPassing, progress, summaryLines
-} from '../apps/console/hunt-view.js';
+} from '#apps/console/hunt-view.js';
 import {
     statusLines, type Status
-} from '../apps/console/status.js';
+} from '#apps/console/status.js';
 import {
     ago, closest, hasColor, took
-} from '../apps/console/terminal.js';
-import { isNewer } from '../apps/console/update.js';
-import { ROOT } from '../core/root.js';
+} from '#apps/console/terminal.js';
+import { isNewer } from '#apps/console/update.js';
+import { ROOT } from '#core/root.js';
 
 const STATUS: Status = {
     good: 0, maybe: 0, unscored: 0, favorites: 0, applied: 0, interview: 0,

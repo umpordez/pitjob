@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import type { Profile } from '#shared/profile.js';
 import { livesInBrazil } from '../fits.js';
-import { getText } from '../../web/http.js';
-import { unique, valid, toDate, xmlItems } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import { valid, toDate, xmlItems } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { RssSite } from './rss.js';
 
 const item = z.object({
     title: z.string().min(1),
@@ -12,35 +13,36 @@ const item = z.object({
     pubDate: z.string().optional()
 });
 
-export function parse(xml: string): FoundJob[] {
-    return valid(item, xmlItems(xml)).map(found => {
-        const [title = '', ...labels] = found.title
-            .replace(/^Vaga:\s*/, '').split(/\s+#(?=\p{L})/u);
-        const url = found.link.trim()
-            .replace(/\?.*$/, '').replace(/^http:/, 'https:');
-        return {
-            external_id: /\/jobs\/(\d+)/.exec(url)?.[1] ?? url,
-            url,
-            title: title.trim(),
-            company: '',
-            location: 'Brazil',
-            salary: '',
-            description: [
-                labels.length && `Labels: ${labels.join(', ')}`,
-                toText(found.description ?? '')
-            ].filter(Boolean).join('\n\n'),
-            posted_on: toDate(found.pubDate)
-        };
-    });
-}
+export class ProgramaThor extends RssSite {
+    readonly id = 'programathor';
+    readonly label = 'ProgramaThor (Brazil)';
+    readonly url = 'https://programathor.com.br/jobs';
 
-export const programathor: Source = {
-    id: 'programathor',
-    label: 'ProgramaThor (Brazil)',
-    url: 'https://programathor.com.br/jobs',
-    find: async (profile, signal) => livesInBrazil(profile)
-        ? unique(parse(
-            await getText('https://programathor.com.br/jobs.rss', signal)
-        ))
-        : []
-};
+    protected pages(profile: Profile): string[] {
+        return livesInBrazil(profile)
+            ? ['https://programathor.com.br/jobs.rss']
+            : [];
+    }
+
+    override parse(xml: string): FoundJob[] {
+        return valid(item, xmlItems(xml)).map(found => {
+            const [title = '', ...labels] = found.title
+                .replace(/^Vaga:\s*/, '').split(/\s+#(?=\p{L})/u);
+            const url = found.link.trim()
+                .replace(/\?.*$/, '').replace(/^http:/, 'https:');
+            return {
+                external_id: /\/jobs\/(\d+)/.exec(url)?.[1] ?? url,
+                url,
+                title: title.trim(),
+                company: '',
+                location: 'Brazil',
+                salary: '',
+                description: [
+                    labels.length && `Labels: ${labels.join(', ')}`,
+                    toText(found.description ?? '')
+                ].filter(Boolean).join('\n\n'),
+                posted_on: toDate(found.pubDate)
+            };
+        });
+    }
+}

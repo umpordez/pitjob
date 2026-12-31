@@ -1,144 +1,139 @@
 import { z } from 'zod';
-import { HttpError } from '../../errors.js';
-import { isPublic, readLinks } from '../../web/page.js';
-import { fill, sealed } from '../../prompts/index.js';
-import { errorText } from '../../util.js';
-import type { WebSearch, Hit } from './apis.js';
+import { HttpError } from '#core/errors.js';
+import { fill } from '#core/prompts/index.js';
+import { errorText } from '#core/util.js';
+import { isPublic, readLinks } from '#core/web/page.js';
 import type { Question } from '../types.js';
+import { Findings } from './findings.js';
+import type { WebSearch } from './search-api.js';
 
 const MAX_TURNS = 10;
 const MAX_SEARCHES = 30;
 const MAX_PAGES = 20;
 const SEARCHES_AT_ONCE = 6;
 const PAGES_AT_ONCE = 4;
-const OLD_TEXT = 1200;
 
-type Ask = <T>(question: Question<T>) => Promise<T>;
-
-interface Found {
-    turn: number;
-    text: string;
+interface Answering {
+    answer<T>(question: Question<T>): Promise<T>;
 }
 
-function showHits(query: string, hits: Hit[]): string {
-    const lines = hits.map(({ title, url, text, date }) =>
-        `- ${title}${date && ` (${date})`}\n  ${url}\n  ${text}`);
-    return `<search query="${sealed(query)}">\n`
-        + `${sealed(lines.join('\n')) || 'Nothing found.'}\n</search>`;
+interface Step<T> {
+    queries: string[];
+    urls: string[];
+    answer: T | null;
 }
 
-function addressesIn(text: string): string[] {
-    return (text.match(/https?:\/\/[^\s"'<>)\]]+/g) ?? [])
-        .map(url => url.replace(/[.,;:]+$/, ''));
-}
+const firstOf = (items: string[], limit: number): string[] =>
+    [...new Set(items)].slice(0, limit);
 
-export async function research<T>(
-    ask: Ask, webSearch: WebSearch,
-    { event, task, prompt, schema, effort, signal }: Question<T>
-): Promise<T> {
-    const step = z.object({
-        searches: z.array(z.string()),
-        pages: z.array(z.string()),
-        answer: schema.nullable()
-    });
-    const found: Found[] = [];
-    const known = new Set(addressesIn(prompt));
-    let searches = 0;
-    let pages = 0;
+export class Researcher<T> {
+    private readonly findings: Findings;
+    private searchesLeft = MAX_SEARCHES;
+    private pagesLeft = MAX_PAGES;
 
-    const history = (turn: number) => found.map(one =>
-        turn - one.turn > 1 && one.text.length > OLD_TEXT
-            ? `${one.text.slice(0, OLD_TEXT)}\n[cut]`
-            : one.text).join('\n\n');
+    constructor(
+        private readonly ai: Answering,
+        private readonly web: WebSearch,
+        private readonly question: Question<T>
+    ) {
+        this.findings = new Findings(question.prompt);
+    }
 
-    async function search(query: string, turn: number): Promise<void> {
-        try {
-            const hits = (await webSearch(query, signal))
-                .filter(({ url }) => isPublic(url));
-            hits.forEach(({ url }) => known.add(url));
-            found.push({ turn, text: showHits(query, hits) });
-        } catch (err) {
-            signal?.throwIfAborted();
-            if (!found.length) {
-                throw err;
+    async run(): Promise<T> {
+        for (let turn = 1; turn < MAX_TURNS && this.searchesLeft; turn++) {
+            this.question.signal?.throwIfAborted();
+            const { queries, urls, answer } = await this.nextStep(turn);
+            const wantsMore = queries.length + urls.length > 0;
+            if (!wantsMore && !this.findings.isEmpty) {
+                return answer ?? this.conclude();
             }
-            console.warn(`[research] "${query}": ${errorText(err)}`);
-            found.push({
-                turn,
-                text: `<search query="${sealed(query)}">\nFailed.\n</search>`
-            });
+            await this.look(turn, queries, urls);
         }
+        return this.conclude();
     }
 
-    async function open(url: string, turn: number): Promise<void> {
-        const page = known.has(url) && isPublic(url)
-            ? await readLinks(url, signal)
-            : null;
-        page?.links.forEach(link => known.add(link.url));
-        const links = page?.links.map(link => `- ${link.text}: ${link.url}`);
-        found.push({
-            turn,
-            text: `<page url="${sealed(url)}">\n${page && links
-                ? sealed(`${page.text}\n\nLinks on it:\n${links.join('\n')}`)
-                : 'Could not be read.'}\n</page>`
-        });
-    }
-
-    for (let turn = 1; turn < MAX_TURNS; turn++) {
-        signal?.throwIfAborted();
-        const left = {
-            searches: MAX_SEARCHES - searches, pages: MAX_PAGES - pages
-        };
-        if (left.searches <= 0) {
-            break;
-        }
-        const next = await ask({
-            event,
+    private async nextStep(turn: number): Promise<Step<T>> {
+        const { task, prompt, schema } = this.question;
+        const { searches, pages, answer } = await this.ai.answer({
+            ...this.question,
             task: `${task}, web step ${turn}`,
-            schema: step, effort, signal,
+            schema: z.object({
+                searches: z.array(z.string()),
+                pages: z.array(z.string()),
+                answer: schema.nullable()
+            }),
             prompt: fill('web-search/step', {
                 prompt,
                 searches_at_once: SEARCHES_AT_ONCE,
                 pages_at_once: PAGES_AT_ONCE,
-                searches_left: left.searches,
-                pages_left: left.pages,
-                found: history(turn)
+                searches_left: this.searchesLeft,
+                pages_left: this.pagesLeft,
+                found: this.findings.textAt(turn)
                     || '(nothing yet: start with your first searches)'
             })
         });
-        const queries = [...new Set(next.searches)]
-            .slice(0, Math.min(SEARCHES_AT_ONCE, left.searches));
-        const urls = [...new Set(next.pages)]
-            .slice(0, Math.min(PAGES_AT_ONCE, left.pages));
-        if (!queries.length && !urls.length) {
-            if (next.answer && found.length) {
-                return next.answer;
-            }
-            if (found.length) {
-                break;
-            }
-            continue;
-        }
-        searches += queries.length;
-        pages += urls.length;
-        const [first] = queries;
-        if (!found.length && first !== undefined) {
-            queries.shift();
-            await search(first, turn);
+        return {
+            queries: firstOf(
+                searches, Math.min(SEARCHES_AT_ONCE, this.searchesLeft)
+            ),
+            urls: firstOf(pages, Math.min(PAGES_AT_ONCE, this.pagesLeft)),
+            answer
+        };
+    }
+
+    private async look(
+        turn: number, queries: string[], urls: string[]
+    ): Promise<void> {
+        this.searchesLeft -= queries.length;
+        this.pagesLeft -= urls.length;
+        const alone = this.findings.isEmpty ? 1 : 0;
+        for (const query of queries.slice(0, alone)) {
+            await this.search(turn, query);
         }
         await Promise.all([
-            ...queries.map(query => search(query, turn)),
-            ...urls.map(url => open(url, turn))
+            ...queries.slice(alone).map(query => this.search(turn, query)),
+            ...urls.map(url => this.open(turn, url))
         ]);
     }
 
-    if (!found.length) {
-        throw new HttpError('aiFailed', 502, 'The AI did not search the web');
+    private async search(turn: number, query: string): Promise<void> {
+        const { signal } = this.question;
+        try {
+            const hits = await this.web.search(query, signal);
+            this.findings.addHits(
+                turn, query, hits.filter(({ url }) => isPublic(url))
+            );
+        } catch (err) {
+            signal?.throwIfAborted();
+            if (this.findings.isEmpty) {
+                throw err;
+            }
+            console.warn(`[research] "${query}": ${errorText(err)}`);
+            this.findings.addFailedSearch(turn, query);
+        }
     }
-    return ask({
-        event,
-        task: `${task}, web answer`,
-        schema, effort, signal,
-        prompt: fill('web-search/end', { prompt, found: history(MAX_TURNS) })
-    });
+
+    private async open(turn: number, url: string): Promise<void> {
+        const mayOpen = this.findings.knows(url) && isPublic(url);
+        const page = mayOpen
+            ? await readLinks(url, this.question.signal)
+            : null;
+        this.findings.addPage(turn, url, page);
+    }
+
+    private async conclude(): Promise<T> {
+        if (this.findings.isEmpty) {
+            throw new HttpError(
+                'aiFailed', 502, 'The AI did not search the web'
+            );
+        }
+        const { task, prompt } = this.question;
+        return this.ai.answer({
+            ...this.question,
+            task: `${task}, web answer`,
+            prompt: fill('web-search/end', {
+                prompt, found: this.findings.textAt(MAX_TURNS)
+            })
+        });
+    }
 }

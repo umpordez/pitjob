@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Job } from '../../shared/jobs.js';
+import type { Job } from '#shared/jobs.js';
 import { fill } from './fill.js';
 import { sealed, type Asks } from './parts.js';
 

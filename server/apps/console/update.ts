@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import { z } from 'zod';
-import { fileFor } from '../../core/config.js';
-import { env } from '../../core/env.js';
-import { HOW_TO_UPDATE, VERSION } from '../../core/root.js';
+import { fileFor } from '#core/config.js';
+import { env } from '#core/env.js';
+import { HOW_TO_UPDATE, VERSION } from '#core/root.js';
 
 const REGISTRY = 'https://registry.npmjs.org/pitjob/latest';
 const EVERY = 24 * 60 * 60 * 1000;

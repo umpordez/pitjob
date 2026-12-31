@@ -6,8 +6,8 @@ import {
     type SettingsChanges,
     type SettingsInput,
     type SourceStats
-} from '../../shared/settings.js';
-import { STARTER_BOARDS } from '../../shared/boards.js';
+} from '#shared/settings.js';
+import { STARTER_BOARDS } from '#shared/boards.js';
 import { hasClaudeCode, canSearch, keyOf, searchKeyOf } from '../ai/index.js';
 import { SOURCES } from '../job-sources/index.js';
 import { first } from '../util.js';

@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { AUDIT_KINDS } from '../../../shared/audit.js';
-import { HttpError } from '../../../core/errors.js';
-import { AuditModel } from '../../../core/models/audit.js';
+import { AUDIT_KINDS } from '#shared/audit.js';
+import { HttpError } from '#core/errors.js';
+import { AuditModel } from '#core/models/audit.js';
 
 const params = z.object({ id: z.uuid() });
 

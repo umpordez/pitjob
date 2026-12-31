@@ -1,4 +1,5 @@
-import { deepseekSearch, type WebSearch } from '../web-search/apis.js';
+import { DeepSeekSearch } from '../web-search/deepseek-search.js';
+import type { WebSearch } from '../web-search/search-api.js';
 import { ChatEngine } from './chat-engine.js';
 
 export class DeepSeek extends ChatEngine {
@@ -9,6 +10,6 @@ export class DeepSeek extends ChatEngine {
     protected readonly url = 'https://api.deepseek.com';
 
     protected override get webSearch(): WebSearch {
-        return deepseekSearch(this.key);
+        return new DeepSeekSearch(this.key);
     }
 }

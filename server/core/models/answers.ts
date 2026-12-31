@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import type { Answer, AnswerInput } from '../../shared/answers.js';
+import type { Answer, AnswerInput } from '#shared/answers.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
 

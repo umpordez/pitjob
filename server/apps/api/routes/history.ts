@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { CLICKS, HISTORY_GROUP_NAMES } from '../../../shared/history.js';
-import { HistoryModel } from '../../../core/models/history.js';
-import { JobModel } from '../../../core/models/jobs.js';
-import { Work } from '../../../core/work.js';
+import { CLICKS, HISTORY_GROUP_NAMES } from '#shared/history.js';
+import { HistoryModel } from '#core/models/history.js';
+import { JobModel } from '#core/models/jobs.js';
+import { Work } from '#core/work.js';
 
 const filters = z.object({
     group: z.enum(HISTORY_GROUP_NAMES).optional(),

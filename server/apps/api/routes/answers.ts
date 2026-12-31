@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { AnswerModel } from '../../../core/models/answers.js';
+import { AnswerModel } from '#core/models/answers.js';
 
 const params = z.object({ id: z.uuid() });
 

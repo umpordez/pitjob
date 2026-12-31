@@ -1,21 +1,13 @@
-import { randomUUID } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
-import {
-    McpServer, type CallToolResult
-} from '@modelcontextprotocol/server';
+import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { Starter } from '../../core/prompts/index.js';
-import { VERSION } from '../../core/root.js';
-import type { Tool } from '../../core/tools.js';
-import {
-    CARD, CARD_TYPE, cardPage, FILE_KEY, WORKING_KEY
-} from './card.js';
+import type { Starter } from '#core/prompts/index.js';
+import { VERSION } from '#core/root.js';
+import type { Tool } from '#core/tools.js';
+import { CARD, CARD_TYPE, cardPage } from './card.js';
+import { ToolRunner, WAIT } from './tool-runner.js';
 
 const FRESH = { ttlMs: 300_000, cacheScope: 'public' } as const;
 const JSON_TYPE = 'application/json';
-const PATIENCE = 40_000;
-const KEEP = 60 * 60_000;
-export const WAIT = 'wait_for';
 
 export interface Resource {
     uri: string;
@@ -33,31 +25,10 @@ export interface Parts {
     patience?: number;
 }
 
-interface Kept {
-    asked: string;
-    work: Promise<CallToolResult>;
-    done: boolean;
-}
-
 export interface Mcp {
     server(): McpServer;
     settled(): Promise<void>;
 }
-
-const says = (text: string, isError = false): CallToolResult =>
-    ({ content: [{ type: 'text', text }], isError });
-
-const stillWorking = (id: string): CallToolResult => ({
-    ...says(JSON.stringify({
-        status: 'working',
-        id,
-        next: `Not ready yet, and still being made. Call ${WAIT} with this `
-            + 'id now, in this same answer, and again until the result '
-            + 'comes. Do not start it over, and do not ask the person to '
-            + 'come back later'
-    })),
-    _meta: { [WORKING_KEY]: id }
-});
 
 const ON_CARD = ' In ChatGPT, in Claude and in any app that shows cards, '
     + 'pitjob puts a card in the conversation with this file, to download '
@@ -70,110 +41,16 @@ const SHOWS_CARD = {
     ui: { resourceUri: CARD }, 'openai/outputTemplate': CARD
 };
 
-const named = z.looseObject({ file: z.string() });
+export class PitjobMcp implements Mcp {
+    private readonly runner: ToolRunner;
 
-function given({ gives }: Tool, result: unknown): CallToolResult {
-    const said = says(JSON.stringify(result ?? null));
-    if (!gives) {
-        return said;
-    }
-    const { file: name, [gives]: content } = named.parse(result);
-    return {
-        ...said,
-        _meta: { [FILE_KEY]: { name, text: JSON.stringify(content) } }
-    };
-}
-
-async function within<T>(
-    work: Promise<T>, time: number, signal?: AbortSignal
-): Promise<T | undefined> {
-    const over = new AbortController();
-    const signals = signal ? [over.signal, signal] : [over.signal];
-    const pause = sleep(time, undefined, { signal: AbortSignal.any(signals) })
-        .catch(() => undefined);
-    try {
-        return await Promise.race([work, pause]);
-    } finally {
-        over.abort();
-    }
-}
-
-export function mcpOf(parts: Parts): Mcp {
-    const { tools, resources, starters, guide, explain } = parts;
-    const { patience = PATIENCE } = parts;
-    const kept = new Map<string, Kept>();
-    const running = new Set<Promise<unknown>>();
-    let turn: Promise<unknown> = Promise.resolve();
-
-    function begin(
-        tool: Tool, input: unknown, signal: AbortSignal
-    ): Promise<CallToolResult> {
-        const run = async () => {
-            signal.throwIfAborted();
-            return tool.run(input, signal);
-        };
-        const work = (tool.changes ? turn.then(run) : run()).then(
-            result => given(tool, result),
-            err => {
-                const text = explain(err);
-                console.error(`[mcp] ${tool.name}: ${text}`);
-                return says(text, true);
-            }
-        );
-        const ended = work.finally(() => running.delete(ended));
-        running.add(ended);
-        if (tool.changes) {
-            turn = ended;
-        }
-        return work;
+    constructor(private readonly parts: Parts) {
+        this.runner = new ToolRunner(parts.explain, parts.patience);
     }
 
-    async function use(
-        tool: Tool, input: unknown, signal: AbortSignal
-    ): Promise<CallToolResult> {
-        const asked = `${tool.name} ${JSON.stringify(input)}`;
-        const same = [...kept].find(([, one]) =>
-            !one.done && one.asked === asked);
-        if (same) {
-            return waitFor(same[0], signal);
-        }
-        const stop = new AbortController();
-        const cancel = () => stop.abort(signal.reason);
-        signal.addEventListener('abort', cancel, { once: true });
-        if (signal.aborted) {
-            cancel();
-        }
-        const work = begin(tool, input, stop.signal);
-        const result = await within(work, patience);
-        signal.removeEventListener('abort', cancel);
-        return result ?? stillWorking(keep(asked, work));
-    }
-
-    function keep(asked: string, work: Promise<CallToolResult>): string {
-        const id = randomUUID();
-        const one: Kept = { asked, work, done: false };
-        kept.set(id, one);
-        void work.then(() => {
-            one.done = true;
-            setTimeout(() => kept.delete(id), KEEP).unref();
-        });
-        return id;
-    }
-
-    async function waitFor(
-        id: string, signal: AbortSignal
-    ): Promise<CallToolResult> {
-        const one = kept.get(id);
-        if (!one) {
-            return says('notFound: nothing is being made with this id. Call '
-                + 'the tool you wanted again', true);
-        }
-        return await within(one.work, patience, signal) ?? stillWorking(id);
-    }
-
-    function server(): McpServer {
+    server(): McpServer {
         const mcp = new McpServer({ name: 'pitjob', version: VERSION }, {
-            instructions: guide,
+            instructions: this.parts.guide,
             cacheHints: {
                 'server/discover': FRESH,
                 'tools/list': FRESH,
@@ -181,7 +58,22 @@ export function mcpOf(parts: Parts): Mcp {
                 'resources/list': FRESH
             }
         });
-        for (const tool of tools) {
+        this.addTools(mcp);
+        this.addWait(mcp);
+        this.addResources(mcp);
+        if (this.parts.tools.some(tool => tool.gives)) {
+            this.addCard(mcp);
+        }
+        this.addStarters(mcp);
+        return mcp;
+    }
+
+    settled(): Promise<void> {
+        return this.runner.settled();
+    }
+
+    private addTools(mcp: McpServer): void {
+        for (const tool of this.parts.tools) {
             mcp.registerTool(tool.name, {
                 description: tool.about + (tool.gives ? ON_CARD : ''),
                 ...tool.gives ? { _meta: SHOWS_CARD } : {},
@@ -191,8 +83,12 @@ export function mcpOf(parts: Parts): Mcp {
                     destructiveHint: tool.changes && !tool.adds,
                     openWorldHint: !!tool.goesOut
                 }
-            }, (input: unknown, { mcpReq }) => use(tool, input, mcpReq.signal));
+            }, (input: unknown, { mcpReq }) =>
+                this.runner.use(tool, input, mcpReq.signal));
         }
+    }
+
+    private addWait(mcp: McpServer): void {
         mcp.registerTool(WAIT, {
             description: 'Waits for something slow that another tool started. '
                 + 'When a tool answers with the status "working" and an `id`, '
@@ -205,8 +101,11 @@ export function mcpOf(parts: Parts): Mcp {
             annotations: {
                 readOnlyHint: true, destructiveHint: false, openWorldHint: false
             }
-        }, ({ id }, { mcpReq }) => waitFor(id, mcpReq.signal));
-        for (const { uri, name, about, read } of resources) {
+        }, ({ id }, { mcpReq }) => this.runner.waitFor(id, mcpReq.signal));
+    }
+
+    private addResources(mcp: McpServer): void {
+        for (const { uri, name, about, read } of this.parts.resources) {
             mcp.registerResource(name, uri, {
                 description: about, mimeType: JSON_TYPE
             }, async () => ({
@@ -215,23 +114,27 @@ export function mcpOf(parts: Parts): Mcp {
                 }]
             }));
         }
-        if (tools.some(tool => tool.gives)) {
-            mcp.registerResource('file-card', CARD, {
-                description: 'The card with a file to download or copy',
-                mimeType: CARD_TYPE
-            }, () => ({
-                contents: [{
-                    uri: CARD, mimeType: CARD_TYPE, text: cardPage(),
-                    _meta: {
-                        ui: {
-                            prefersBorder: true,
-                            permissions: { clipboardWrite: {} }
-                        }
+    }
+
+    private addCard(mcp: McpServer): void {
+        mcp.registerResource('file-card', CARD, {
+            description: 'The card with a file to download or copy',
+            mimeType: CARD_TYPE
+        }, () => ({
+            contents: [{
+                uri: CARD, mimeType: CARD_TYPE, text: cardPage(),
+                _meta: {
+                    ui: {
+                        prefersBorder: true,
+                        permissions: { clipboardWrite: {} }
                     }
-                }]
-            }));
-        }
-        for (const { name, about, takes, text } of starters) {
+                }
+            }]
+        }));
+    }
+
+    private addStarters(mcp: McpServer): void {
+        for (const { name, about, takes, text } of this.parts.starters) {
             mcp.registerPrompt(name, {
                 description: about,
                 argsSchema: z.object(Object.fromEntries(
@@ -245,13 +148,5 @@ export function mcpOf(parts: Parts): Mcp {
                 }]
             }));
         }
-        return mcp;
     }
-
-    return {
-        server,
-        async settled() {
-            await Promise.all(running);
-        }
-    };
 }

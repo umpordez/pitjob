@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { HttpError } from '../../errors.js';
+import { HttpError } from '#core/errors.js';
 import { askForJson, readJson, type Question } from '../types.js';
 import { AiEngine, type Reply } from './engine.js';
 

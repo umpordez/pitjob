@@ -2,16 +2,21 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import { z } from 'zod';
-import { ChatGpt } from '../core/ai/engines/chatgpt.js';
-import { CustomAi } from '../core/ai/engines/custom.js';
-import { DeepSeek } from '../core/ai/engines/deepseek.js';
-import { Gemini } from '../core/ai/engines/gemini.js';
-import { ENGINES } from '../core/ai/engines/index.js';
-import type { WebSearch } from '../core/ai/web-search/apis.js';
-import { research } from '../core/ai/web-search/researcher.js';
-import type { Question } from '../core/ai/types.js';
+import { ChatGpt } from '#core/ai/engines/chatgpt.js';
+import { CustomAi } from '#core/ai/engines/custom.js';
+import { DeepSeek } from '#core/ai/engines/deepseek.js';
+import { Gemini } from '#core/ai/engines/gemini.js';
+import { ENGINES } from '#core/ai/engines/index.js';
+import { Researcher } from '#core/ai/web-search/researcher.js';
+import type { WebSearch } from '#core/ai/web-search/search-api.js';
+import { Tavily } from '#core/ai/web-search/tavily.js';
+import type { Question } from '#core/ai/types.js';
 
 const schema = z.object({ jobs: z.array(z.string()) });
+
+const QUESTION: Question<z.infer<typeof schema>> = {
+    event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema
+};
 
 interface Sent {
     url: string;
@@ -46,13 +51,13 @@ afterEach(() => mock.restoreAll());
 
 test('research: searches, opens what it found, then answers', async () => {
     const queries: string[] = [];
-    const webSearch: WebSearch = async query => {
+    const webSearch: WebSearch = { search: async query => {
         queries.push(query);
         return [
             { title: 'Acme jobs', url: 'https://acme.com/jobs', text: 'hiring', date: '' },
             { title: 'Trap', url: 'http://127.0.0.1:5858/api/profile', text: '', date: '' }
         ];
-    };
+    } };
     const sent = fakeWeb(() => '<p>Node role</p>'
         + '<a href="/jobs/1">Senior Node</a>');
     const prompts: string[] = [];
@@ -74,7 +79,9 @@ test('research: searches, opens what it found, then answers', async () => {
         return schema.parse(steps.shift());
     };
 
-    const answer = await research(ask, webSearch, { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema });
+    const answer = await new Researcher(
+        { answer: ask }, webSearch, QUESTION
+    ).run();
     assert.deepEqual(answer, { jobs: ['https://acme.com/jobs/1'] });
     assert.deepEqual(queries, ['node remote']);
     assert.deepEqual(sent.map(({ url }) => url), [
@@ -87,16 +94,20 @@ test('research: searches, opens what it found, then answers', async () => {
 test('research: a key that is refused is an error, not an empty list', async () => {
     const ask = async <T>({ schema }: Question<T>): Promise<T> =>
         schema.parse({ searches: ['x'], pages: [], answer: null });
-    await assert.rejects(research(ask, async () => {
-        throw new Error('401');
-    }, { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema }), /401/);
+    await assert.rejects(new Researcher({ answer: ask }, {
+        search: async () => {
+            throw new Error('401');
+        }
+    }, QUESTION).run(), /401/);
 });
 
 test('research: an answer before any search does not count', async () => {
     const ask = async <T>({ schema }: Question<T>): Promise<T> =>
         schema.parse({ searches: [], pages: [], answer: { jobs: ['made up'] } });
     await assert.rejects(
-        research(ask, async () => [], { event: 'JobWebSearch', task: 'search', prompt: 'Find jobs', schema }),
+        new Researcher(
+            { answer: ask }, { search: async () => [] }, QUESTION
+        ).run(),
         /did not search/
     );
 });
@@ -173,7 +184,6 @@ test('any other AI searches with a search key, and not without', async () => {
 });
 
 test('a key an AI repeats in its error never reaches the person', async () => {
-    const { tavily } = await import('../core/ai/web-search/apis.js');
     mock.method(globalThis, 'fetch', async () => new Response(
         'Incorrect API key provided: sk-secret-123', { status: 401 }
     ));
@@ -184,7 +194,7 @@ test('a key an AI repeats in its error never reaches the person', async () => {
     const fromChat = await told(new CustomAi({
         key: 'sk-secret-123', model: 'm', url: 'https://ai.example/v1'
     }).ask({ event: 'AiTest', task: 'hi', prompt: 'hi', schema }));
-    const fromSearch = await told(tavily('sk-secret-123')('node'));
+    const fromSearch = await told(new Tavily('sk-secret-123').search('node'));
     const logged = JSON.stringify(quiet.mock.calls.map(one => one.arguments));
     for (const text of [fromChat, fromSearch, logged]) {
         assert.doesNotMatch(text, /sk-secret/);

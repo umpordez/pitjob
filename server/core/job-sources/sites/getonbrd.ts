@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { readFacts } from '../../../shared/facts.js';
-import type { Profile } from '../../../shared/profile.js';
-import { countryName } from '../../../shared/country.js';
-import { getJson } from '../../web/http.js';
+import { readFacts } from '#shared/facts.js';
+import type { Profile } from '#shared/profile.js';
+import { countryName } from '#shared/country.js';
+import { getJson } from '#core/web/http.js';
 import { pause, unique, valid, toDate } from '../items.js';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import type { FoundJob, Source } from '../types.js';
 
 const API = 'https://www.getonbrd.com/api/v0/categories';
@@ -54,44 +54,14 @@ function takes(places: string[], { location, known }: Home): boolean {
 const placeName = (id: string) =>
     id.replace(/_/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase());
 
-export function parse(data: unknown, home: Home): FoundJob[] {
-    const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
-    return valid(job, jobs)
-        .map(found => ({
-            ...found,
-            places: [
-                ...found.attributes.location_regions?.data ?? [],
-                ...found.attributes.location_tenants?.data ?? []
-            ].map(place => placeName(place.id))
-        }))
-        .filter(({ attributes: { remote_modality }, places }) =>
-            remote_modality === 'fully_remote'
-            || (remote_modality === 'remote_local' && takes(places, home)))
-        .map(({ id, attributes: found, links, places }) => ({
-            external_id: id,
-            url: links.public_url,
-            title: found.title.trim(),
-            company: found.company?.data.attributes.name.trim() ?? '',
-            location: [...new Set([
-                'Remote', found.remote_zone, ...places,
-                ...found.countries ?? []
-            ])].filter(Boolean).join(', '),
-            salary: found.min_salary || found.max_salary
-                ? `USD ${[found.min_salary, found.max_salary]
-                    .filter(Boolean).join(' - ')} a month`
-                : '',
-            description: toText([
-                found.description, found.functions, found.desirable
-            ].filter(Boolean).join('\n')),
-            posted_on: toDate(found.published_at)
-        }));
-}
+export class GetOnBoard implements Source {
+    readonly id = 'getonbrd';
+    readonly label = 'Get on Board';
+    readonly url = 'https://www.getonbrd.com';
 
-export const getonbrd: Source = {
-    id: 'getonbrd',
-    label: 'Get on Board',
-    url: 'https://www.getonbrd.com',
-    async find(profile, signal) {
+    async find(
+        profile: Profile, signal: AbortSignal
+    ): Promise<FoundJob[]> {
         const jobs: FoundJob[] = [];
         for (const category of CATEGORIES) {
             for (let page = 1; page <= PAGES; page++) {
@@ -100,7 +70,7 @@ export const getonbrd: Source = {
                     + '"location_tenants"]';
                 const found = z.object({ data: z.array(z.unknown()) })
                     .parse(await getJson(url, signal));
-                jobs.push(...parse(found, profile));
+                jobs.push(...this.parse(found, profile));
                 if (found.data.length < PER_PAGE) {
                     break;
                 }
@@ -109,4 +79,37 @@ export const getonbrd: Source = {
         }
         return unique(jobs);
     }
-};
+
+    parse(data: unknown, home: Home): FoundJob[] {
+        const { data: jobs } = z.object({ data: z.unknown() }).parse(data);
+        return valid(job, jobs)
+            .map(found => ({
+                ...found,
+                places: [
+                    ...found.attributes.location_regions?.data ?? [],
+                    ...found.attributes.location_tenants?.data ?? []
+                ].map(place => placeName(place.id))
+            }))
+            .filter(({ attributes: { remote_modality }, places }) =>
+                remote_modality === 'fully_remote'
+                || (remote_modality === 'remote_local' && takes(places, home)))
+            .map(({ id, attributes: found, links, places }) => ({
+                external_id: id,
+                url: links.public_url,
+                title: found.title.trim(),
+                company: found.company?.data.attributes.name.trim() ?? '',
+                location: [...new Set([
+                    'Remote', found.remote_zone, ...places,
+                    ...found.countries ?? []
+                ])].filter(Boolean).join(', '),
+                salary: found.min_salary || found.max_salary
+                    ? `USD ${[found.min_salary, found.max_salary]
+                        .filter(Boolean).join(' - ')} a month`
+                    : '',
+                description: toText([
+                    found.description, found.functions, found.desirable
+                ].filter(Boolean).join('\n')),
+                posted_on: toDate(found.published_at)
+            }));
+    }
+}

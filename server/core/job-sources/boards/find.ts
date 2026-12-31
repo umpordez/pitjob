@@ -1,63 +1,20 @@
 import {
     BOARD_KINDS, boardOfLink, readBoard, readBoards, type Board, type BoardKind
-} from '../../../shared/boards.js';
-import type { Profile } from '../../../shared/profile.js';
-import type { BoardFound } from '../../../shared/settings.js';
-import { getJson } from '../../web/http.js';
-import { askingAs, type Asked } from '../../web/request.js';
+} from '#shared/boards.js';
+import type { Profile } from '#shared/profile.js';
+import type { BoardFound } from '#shared/settings.js';
 import { mayFit } from '../fits.js';
-import { pause } from '../items.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';
-
-const asBoard = (kind: BoardKind, slug: string): Asked => ({
-    source: `${kind}:${slug}`, event: 'CompanyBoardRequest'
-});
-
-const readKind = (
-    kind: BoardKind, slug: string, signal: AbortSignal
-): Promise<FoundJob[]> =>
-    askingAs(asBoard(kind, slug), () => jobsOf(kind, slug, signal));
-
-async function jobsOf(
-    kind: BoardKind, slug: string, signal: AbortSignal
-): Promise<FoundJob[]> {
-    const { api, spare, parse } = BOARDS[kind];
-    const name = encodeURIComponent(slug);
-    let data: unknown;
-    try {
-        data = await getJson(api(name), signal);
-    } catch (err) {
-        if (!spare || signal.aborted) {
-            throw err;
-        }
-        data = await getJson(spare(name), signal);
-    }
-    return parse(data, slug);
-}
-
-async function fillIn(
-    kind: BoardKind, slug: string, job: FoundJob, signal: AbortSignal
-): Promise<FoundJob> {
-    const { detail, fill } = BOARDS[kind];
-    if (!detail || !fill) {
-        return job;
-    }
-    await pause(signal);
-    const [name, id] = [slug, job.external_id].map(encodeURIComponent);
-    return fill(await askingAs(
-        asBoard(kind, slug),
-        () => getJson(detail(name ?? '', id ?? ''), signal)
-    ), job);
-}
 
 async function readWhole(
     kind: BoardKind, slug: string, profile: Profile, signal: AbortSignal
 ): Promise<FoundJob[]> {
+    const board = BOARDS[kind];
     const jobs: FoundJob[] = [];
-    for (const job of await readKind(kind, slug, signal)) {
+    for (const job of await board.list(slug, signal)) {
         jobs.push(mayFit(job.title, profile)
-            ? await fillIn(kind, slug, job, signal)
+            ? await board.complete(job, slug, signal)
             : job);
     }
     return jobs;
@@ -105,7 +62,7 @@ async function read(
             try {
                 return {
                     ...board,
-                    jobs: await readKind(board.kind, board.slug, signal)
+                    jobs: await BOARDS[board.kind].list(board.slug, signal)
                 };
             } catch {
                 return { ...board, jobs: [] };
@@ -144,7 +101,7 @@ export async function postingOf(
     for (const { kind, slug, jobs } of await read(guesses, signal)) {
         const job = sameTitle(jobs, title);
         if (job) {
-            return fillIn(kind, slug, job, signal);
+            return BOARDS[kind].complete(job, slug, signal);
         }
     }
     return null;

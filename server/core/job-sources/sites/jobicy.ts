@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { getJson } from '../../web/http.js';
-import { pause, unique, valid, toDate, toSalary } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import { valid, toDate, toSalary } from '../items.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const API = 'https://jobicy.com/api/v2/remote-jobs?count=100&industry=dev';
 
@@ -20,31 +20,29 @@ const job = z.object({
     salaryPeriod: z.string().nullish()
 });
 
-export function parse(data: unknown): FoundJob[] {
-    const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-    return valid(job, jobs).map(found => ({
-        external_id: String(found.id),
-        url: found.url,
-        title: toText(found.jobTitle),
-        company: toText(found.companyName),
-        location: (found.jobGeo ?? '').replace(/,\s+/g, ', '),
-        salary: toSalary(
-            found.salaryMin, found.salaryMax,
-            found.salaryCurrency, found.salaryPeriod
-        ),
-        description: toText(found.jobDescription ?? ''),
-        posted_on: toDate(found.pubDate)
-    }));
-}
+export class Jobicy extends JobSite {
+    readonly id = 'jobicy';
+    readonly label = 'Jobicy';
+    readonly url = 'https://jobicy.com';
 
-export const jobicy: Source = {
-    id: 'jobicy',
-    label: 'Jobicy',
-    url: 'https://jobicy.com',
-    async find(_profile, signal) {
-        const all = parse(await getJson(API, signal));
-        await pause(signal);
-        const latam = parse(await getJson(`${API}&geo=latam`, signal));
-        return unique([...latam, ...all]);
+    protected pages(): string[] {
+        return [`${API}&geo=latam`, API];
     }
-};
+
+    parse(data: unknown): FoundJob[] {
+        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
+        return valid(job, jobs).map(found => ({
+            external_id: String(found.id),
+            url: found.url,
+            title: toText(found.jobTitle),
+            company: toText(found.companyName),
+            location: (found.jobGeo ?? '').replace(/,\s+/g, ', '),
+            salary: toSalary(
+                found.salaryMin, found.salaryMax,
+                found.salaryCurrency, found.salaryPeriod
+            ),
+            description: toText(found.jobDescription ?? ''),
+            posted_on: toDate(found.pubDate)
+        }));
+    }
+}

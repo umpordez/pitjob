@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import type { Answer } from '../shared/answers.js';
-import type { About, Interview } from '../shared/company.js';
-import type { Job } from '../shared/jobs.js';
-import type { Locale } from '../shared/locales.js';
+import type { Answer } from '#shared/answers.js';
+import type { About, Interview } from '#shared/company.js';
+import type { Job } from '#shared/jobs.js';
+import type { Locale } from '#shared/locales.js';
 import {
     INTERVIEW_PHRASES,
     INTERVIEW_WORDS,
@@ -20,8 +20,8 @@ import {
     type PracticeReport,
     type PracticeWord,
     type Track
-} from '../shared/practice.js';
-import type { Profile } from '../shared/profile.js';
+} from '#shared/practice.js';
+import type { Profile } from '#shared/profile.js';
 import type { Ai, Question } from './ai/index.js';
 import { HttpError } from './errors.js';
 import {

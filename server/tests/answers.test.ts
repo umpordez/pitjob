@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
-import { Answers } from '../apps/api/agent/answers.js';
-import type { ChatEvent } from '../shared/chat.js';
+import { Answers } from '#apps/api/agent/answers.js';
+import type { ChatEvent } from '#shared/chat.js';
 
 test('an answer outlives the page that asked for it', async () => {
     const answers = new Answers();

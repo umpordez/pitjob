@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Profile } from '../../shared/profile.js';
+import type { Profile } from '#shared/profile.js';
 import { fill } from './fill.js';
 import { profileValues, today, type Asks } from './parts.js';
 

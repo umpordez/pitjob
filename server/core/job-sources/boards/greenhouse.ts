@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import { toDate, valid, writtenDay } from '../items.js';
-import type { Board, FoundJob } from '../types.js';
+import type { FoundJob } from '../types.js';
+import { CompanyBoard } from './board.js';
 
 const greenhouseJob = z.object({
     id: z.number(),
@@ -15,24 +16,27 @@ const greenhouseJob = z.object({
     internal_job_id: z.number().nullish()
 });
 
-export function parseGreenhouse(data: unknown, slug: string): FoundJob[] {
-    const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
-    return valid(greenhouseJob, jobs).map(found => ({
-        external_id: String(found.id),
-        url: found.absolute_url,
-        title: found.title.trim(),
-        company: found.company_name?.trim() || slug,
-        location: found.location?.name ?? '',
-        salary: '',
-        description: toText(toText(found.content ?? '')),
-        posted_on: toDate(found.first_published),
-        apply_by: writtenDay(found.application_deadline),
-        ...found.internal_job_id === null && { pool: true }
-    }));
-}
+export class GreenhouseBoard extends CompanyBoard {
+    readonly kind = 'greenhouse';
 
-export const greenhouse: Board = {
-    api: slug => 'https://boards-api.greenhouse.io/v1/boards/'
-        + `${slug}/jobs?content=true`,
-    parse: parseGreenhouse
-};
+    protected listUrl(slug: string): string {
+        return 'https://boards-api.greenhouse.io/v1/boards/'
+            + `${slug}/jobs?content=true`;
+    }
+
+    parse(data: unknown, slug: string): FoundJob[] {
+        const { jobs } = z.object({ jobs: z.unknown() }).parse(data);
+        return valid(greenhouseJob, jobs).map(found => ({
+            external_id: String(found.id),
+            url: found.absolute_url,
+            title: found.title.trim(),
+            company: found.company_name?.trim() || slug,
+            location: found.location?.name ?? '',
+            salary: '',
+            description: toText(toText(found.content ?? '')),
+            posted_on: toDate(found.first_published),
+            apply_by: writtenDay(found.application_deadline),
+            ...found.internal_job_id === null && { pool: true }
+        }));
+    }
+}

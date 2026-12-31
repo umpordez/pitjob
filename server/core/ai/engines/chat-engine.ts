@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { HttpError } from '../../errors.js';
-import { first } from '../../util.js';
-import { tavily, type WebSearch } from '../web-search/apis.js';
-import { research } from '../web-search/researcher.js';
+import { HttpError } from '#core/errors.js';
+import { first } from '#core/util.js';
+import { Researcher } from '../web-search/researcher.js';
+import type { WebSearch } from '../web-search/search-api.js';
+import { Tavily } from '../web-search/tavily.js';
 import { askForJson, readJson, type Question } from '../types.js';
 import { AiEngine, count } from './engine.js';
 
@@ -40,7 +41,7 @@ export abstract class ChatEngine extends AiEngine {
 
     protected get webSearch(): WebSearch | undefined {
         const { searchKey } = this.options;
-        return searchKey ? tavily(searchKey) : undefined;
+        return searchKey ? new Tavily(searchKey) : undefined;
     }
 
     async answer<T>(question: Question<T>): Promise<T> {
@@ -74,7 +75,7 @@ export abstract class ChatEngine extends AiEngine {
 
     async search<T>(question: Question<T>): Promise<T> {
         return this.webSearch
-            ? research(next => this.answer(next), this.webSearch, question)
+            ? new Researcher(this, this.webSearch, question).run()
             : this.answer(question);
     }
 

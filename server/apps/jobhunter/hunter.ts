@@ -1,26 +1,26 @@
 import type { Knex } from 'knex';
-import { boardOfLink } from '../../shared/boards.js';
-import type { Hunt, HuntInput } from '../../shared/hunts.js';
-import type { Profile } from '../../shared/profile.js';
-import { aiFor, type Ai } from '../../core/ai/index.js';
-import { Companies } from '../../core/companies.js';
-import { HttpError } from '../../core/errors.js';
-import { HuntModel } from '../../core/models/hunts.js';
-import { JobModel, type PaidJob } from '../../core/models/jobs.js';
-import { isFilled, ProfileModel } from '../../core/models/profile.js';
-import { SettingsModel } from '../../core/models/settings.js';
+import { boardOfLink } from '#shared/boards.js';
+import type { Hunt, HuntInput } from '#shared/hunts.js';
+import type { Profile } from '#shared/profile.js';
+import { aiFor, type Ai } from '#core/ai/index.js';
+import { Companies } from '#core/companies.js';
+import { HttpError } from '#core/errors.js';
+import { HuntModel } from '#core/models/hunts.js';
+import { JobModel, type PaidJob } from '#core/models/jobs.js';
+import { isFilled, ProfileModel } from '#core/models/profile.js';
+import { SettingsModel } from '#core/models/settings.js';
 import {
     fixedAngles, planPrompt, searchPrompt
-} from '../../core/prompts/index.js';
-import { SCORE_BATCH, scoreJobs } from '../../core/scoring.js';
-import { isPublic } from '../../core/web/page.js';
+} from '#core/prompts/index.js';
+import { SCORE_BATCH, scoreJobs } from '#core/scoring.js';
+import { isPublic } from '#core/web/page.js';
 import {
     boardSources, fits, ownBoard, SOURCES, type FoundJob, type Source
-} from '../../core/job-sources/index.js';
-import { Work } from '../../core/work.js';
-import { chunks, errorText, inParallel, toDay } from '../../core/util.js';
-import { logStep } from '../../core/log.js';
-import { askingAs } from '../../core/web/request.js';
+} from '#core/job-sources/index.js';
+import { Work } from '#core/work.js';
+import { chunks, errorText, inParallel, toDay } from '#core/util.js';
+import { logStep } from '#core/log.js';
+import { askingAs } from '#core/web/request.js';
 import { findOriginals } from './originals.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 

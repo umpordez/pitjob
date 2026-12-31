@@ -1,5 +1,5 @@
 import type { Knex } from 'knex';
-import type { About } from '../../shared/company.js';
+import type { About } from '#shared/company.js';
 import type { Company } from '../job-sources/index.js';
 
 export class CompanyModel {

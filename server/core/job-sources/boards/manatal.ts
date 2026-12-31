@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { toText } from '../../web/text.js';
+import { toText } from '#core/web/text.js';
 import { toSalary, valid } from '../items.js';
-import type { Board, FoundJob } from '../types.js';
+import type { FoundJob } from '../types.js';
+import { CompanyBoard } from './board.js';
 
 const manatalJob = z.object({
     id: z.string(),
@@ -27,42 +28,56 @@ const oldManatalJob = z.object({
     is_remote: z.boolean().nullish()
 });
 
-export function parseManatal(data: unknown, slug: string): FoundJob[] {
-    const { items, results } = z.object({
-        items: z.unknown().optional(), results: z.unknown().optional()
-    }).parse(data);
-    const same = { company: slug, posted_on: null };
-    return [
-        ...valid(manatalJob, items).map(found => ({
-            ...same,
-            external_id: found.id,
-            url: `https://${slug}.careers-page.com/jobs/${found.id}`,
-            title: found.translations[0].name.trim(),
-            location: [found.location?.city, found.location?.country]
-                .filter(Boolean).join(', '),
-            salary: found.is_hide_salary ? '' : toSalary(
-                found.minimum_salary, found.maximum_salary,
-                found.currency, found.payment_frequency
-            ),
-            description: toText(found.translations[0].description ?? '')
-        })),
-        ...valid(oldManatalJob, results).map(found => ({
-            ...same,
-            external_id: found.hash,
-            url: `https://www.careers-page.com/${slug}/job/${found.hash}`,
-            title: found.position_name.trim(),
-            location: [found.is_remote && 'Remote', found.city, found.country]
-                .filter(Boolean).join(', '),
-            salary: '',
-            description: toText(found.description ?? '')
-        }))
-    ];
-}
+export class ManatalBoard extends CompanyBoard {
+    readonly kind = 'manatal';
 
-export const manatal: Board = {
-    api: slug => 'https://api.careers-page.com/open/v1/'
-        + `career-pages/${slug}/job-posts?size=250`,
-    spare: slug => 'https://api.manatal.com/open/v3/'
-        + `career-page/${slug}/jobs/?page_size=100`,
-    parse: parseManatal
-};
+    protected listUrl(slug: string): string {
+        return 'https://api.careers-page.com/open/v1/'
+            + `career-pages/${slug}/job-posts?size=250`;
+    }
+
+    protected override async readList(
+        slug: string, signal: AbortSignal
+    ): Promise<unknown> {
+        try {
+            return await super.readList(slug, signal);
+        } catch {
+            signal.throwIfAborted();
+            return this.read('https://api.manatal.com/open/v3/career-page/'
+                + `${encodeURIComponent(slug)}/jobs/?page_size=100`,
+            slug, signal);
+        }
+    }
+
+    parse(data: unknown, slug: string): FoundJob[] {
+        const { items, results } = z.object({
+            items: z.unknown().optional(), results: z.unknown().optional()
+        }).parse(data);
+        const same = { company: slug, posted_on: null };
+        return [
+            ...valid(manatalJob, items).map(found => ({
+                ...same,
+                external_id: found.id,
+                url: `https://${slug}.careers-page.com/jobs/${found.id}`,
+                title: found.translations[0].name.trim(),
+                location: [found.location?.city, found.location?.country]
+                    .filter(Boolean).join(', '),
+                salary: found.is_hide_salary ? '' : toSalary(
+                    found.minimum_salary, found.maximum_salary,
+                    found.currency, found.payment_frequency
+                ),
+                description: toText(found.translations[0].description ?? '')
+            })),
+            ...valid(oldManatalJob, results).map(found => ({
+                ...same,
+                external_id: found.hash,
+                url: `https://www.careers-page.com/${slug}/job/${found.hash}`,
+                title: found.position_name.trim(),
+                location: [found.is_remote && 'Remote', found.city, found.country]
+                    .filter(Boolean).join(', '),
+                salary: '',
+                description: toText(found.description ?? '')
+            }))
+        ];
+    }
+}

@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { z } from 'zod';
-import { errorText } from '../../core/util.js';
+import { errorText } from '#core/util.js';
 
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;

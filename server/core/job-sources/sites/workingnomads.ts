@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { getJson } from '../../web/http.js';
 import { valid, toDate } from '../items.js';
-import { toText } from '../../web/text.js';
-import type { FoundJob, Source } from '../types.js';
+import { toText } from '#core/web/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './site.js';
 
 const job = z.object({
     url: z.string(),
@@ -13,24 +13,25 @@ const job = z.object({
     pub_date: z.string().nullish()
 });
 
-export function parse(data: unknown): FoundJob[] {
-    return valid(job, data).map(found => ({
-        external_id: found.url,
-        url: found.url,
-        title: found.title.trim(),
-        company: found.company_name.trim(),
-        location: found.location ?? '',
-        salary: '',
-        description: toText(found.description ?? ''),
-        posted_on: toDate(found.pub_date)
-    }));
-}
+export class WorkingNomads extends JobSite {
+    readonly id = 'workingnomads';
+    readonly label = 'Working Nomads';
+    readonly url = 'https://www.workingnomads.com';
 
-export const workingnomads: Source = {
-    id: 'workingnomads',
-    label: 'Working Nomads',
-    url: 'https://www.workingnomads.com',
-    find: async (_profile, signal) => parse(await getJson(
-        'https://www.workingnomads.com/api/exposed_jobs/', signal
-    ))
-};
+    protected pages(): string[] {
+        return ['https://www.workingnomads.com/api/exposed_jobs/'];
+    }
+
+    parse(data: unknown): FoundJob[] {
+        return valid(job, data).map(found => ({
+            external_id: found.url,
+            url: found.url,
+            title: found.title.trim(),
+            company: found.company_name.trim(),
+            location: found.location ?? '',
+            salary: '',
+            description: toText(found.description ?? ''),
+            posted_on: toDate(found.pub_date)
+        }));
+    }
+}

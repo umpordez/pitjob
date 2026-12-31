@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
-import { fixesFor, isFixable, isRefused, type Found } from '../apps/console/database-setup.js';
+import { fixesFor, isFixable, isRefused, type Found } from '#apps/console/database-setup.js';
 import {
     isPublic, linksIn, readHtml, readSite
-} from '../core/web/page.js';
+} from '#core/web/page.js';
 
 const MAC: Found = {
     platform: 'darwin', user: 'sam', brew: true, formula: '', apt: false,
@@ -165,7 +165,7 @@ test('pages: one that never ends is given up on', async () => {
 });
 
 test('addresses: what is inside, in every way of writing it', async () => {
-    const { isInside } = await import('../core/web/address.js');
+    const { isInside } = await import('#core/web/address.js');
     for (const inside of [
         '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '0.0.0.0',
         '169.254.169.254', '100.64.0.1', '::1', '::', 'fd00::1', 'fe80::1',
@@ -181,7 +181,7 @@ test('addresses: what is inside, in every way of writing it', async () => {
 });
 
 test('sources: an answer with no end is given up on', async () => {
-    const { getText } = await import('../core/web/http.js');
+    const { getText } = await import('#core/web/http.js');
     mock.method(globalThis, 'fetch', async () => new Response(
         new ReadableStream({
             pull: controller => controller.enqueue(new Uint8Array(4_000_000))

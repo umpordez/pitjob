@@ -1,8 +1,8 @@
 import type { Knex } from 'knex';
 import type {
     AuditEntry, AuditKind, AuditPage, AuditRow
-} from '../../shared/audit.js';
-import type { SettingsInput } from '../../shared/settings.js';
+} from '#shared/audit.js';
+import type { SettingsInput } from '#shared/settings.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
 

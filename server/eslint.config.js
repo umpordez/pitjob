@@ -14,6 +14,9 @@ export default [
                     regex: '/(?:ai|job-sources|prompts)/(?!index\\.js$)',
                     message: 'Import it from the index.js of the folder.'
                 }, {
+                    regex: '^\\.\\./\\.\\./|^\\.\\./core/',
+                    message: 'Use the alias: #core/, #shared/ or #apps/.'
+                }, {
                     regex: '/ui/',
                     message: 'The server never imports the UI.'
                 }]

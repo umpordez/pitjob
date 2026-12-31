@@ -4,12 +4,12 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { servePages } from '../apps/api/app.js';
+import { servePages } from '#apps/api/app.js';
 import {
     handleError, listen, makeApp, notFound
-} from '../apps/shared/http.js';
-import { env } from '../core/env.js';
-import { ROOT } from '../core/root.js';
+} from '#apps/shared/http.js';
+import { env } from '#core/env.js';
+import { ROOT } from '#core/root.js';
 import { logged } from './logged.js';
 
 interface Answer {
