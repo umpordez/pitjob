@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { z } from 'zod';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '#shared/posting/facts.js';
+} from '#shared/parser/facts.js';
 import {
     DRAFTS,
     ELIGIBLE,

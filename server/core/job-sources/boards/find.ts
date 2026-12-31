@@ -3,6 +3,8 @@ import {
 } from '#shared/boards.js';
 import type { Profile } from '#shared/profile.js';
 import type { BoardFound } from '#shared/settings.js';
+import { withoutLegalEnding } from '#shared/company.js';
+import { lettersOnly, withoutParentheses } from '#shared/parser/clean.js';
 import { mayFit } from '../fits.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';
@@ -74,16 +76,11 @@ async function readBoardsWithJobs(
         .sort((a, b) => b.jobs.length - a.jobs.length);
 }
 
-const lettersOf = (text: string): string =>
-    text.toLowerCase().replace(/[^a-z0-9]+/g, '');
-
 const normalizedTitle = (title: string): string =>
-    lettersOf(title.replace(/\([^)]*\)/g, ''));
+    lettersOnly(withoutParentheses(title));
 
 function guessesFor(company: string): string[] {
-    const guesses = namedLike(
-        company.replace(/[,.]?\s+(?:inc|llc|ltd|corp)\.?$/i, '')
-    );
+    const guesses = namedLike(withoutLegalEnding(company));
     const usual = guesses.filter(id =>
         id.startsWith('workable:')).at(-1);
     return guesses.filter(id =>
@@ -93,7 +90,7 @@ function guessesFor(company: string): string[] {
 export function sameTitle(jobs: FoundJob[], title: string): FoundJob | null {
     const wanted = normalizedTitle(title);
     const alike = jobs.filter(job => normalizedTitle(job.title) === wanted);
-    return alike.find(job => lettersOf(job.title) === lettersOf(title))
+    return alike.find(job => lettersOnly(job.title) === lettersOnly(title))
         ?? (alike.length === 1 ? alike[0] : null) ?? null;
 }
 

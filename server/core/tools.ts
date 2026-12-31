@@ -3,7 +3,7 @@ import { prettifyError, z, ZodError } from 'zod';
 import type { ErrorCode } from '#shared/errors.js';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '#shared/posting/facts.js';
+} from '#shared/parser/facts.js';
 import {
     DRAFTS, ELIGIBLE, HEATS, KIT_TEXTS, REMOTE, SORTS, STATUSES, type Job
 } from '#shared/jobs.js';

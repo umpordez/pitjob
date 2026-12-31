@@ -8,7 +8,7 @@ import {
     type Reviewer
 } from '#shared/review.js';
 import type { Profile } from '#shared/profile.js';
-import { findTells } from '#shared/posting/tells.js';
+import { findTells } from '#shared/parser/tells.js';
 import { aiFor, canSearch, type Ai } from '#core/ai/index.js';
 import { HttpError } from '#core/errors.js';
 import { addedFacts, locate } from '#core/guard.js';

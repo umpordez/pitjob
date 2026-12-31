@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { areaName } from '@/lib/facts';
 import { cn } from '@/lib/utils';
-import type { Contract, Hirer, Region, Seniority } from '@shared/posting/facts';
+import type { Contract, Hirer, Region, Seniority } from '@shared/parser/facts';
 import {
     HEATS,
     POSTINGS,

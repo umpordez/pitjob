@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
-import { countryCode, countryName } from '#shared/posting/country.js';
+import { countryCode, countryName } from '#shared/parser/country.js';
 import { queries } from '../fits.js';
 import { range, valid, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';

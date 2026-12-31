@@ -70,8 +70,10 @@ be a default in the base class, a value in a table, or an empty list.
 Never ask from outside what the thing itself knows: each integration
 gives its own name, its own key and its own text without the key.
 
-**No clever regex.** Use one to read text people wrote, not to guess
-what a value is.
+**No clever regex.** Words to look for in a text are a list in
+`shared/parser/words/`, found with `Phrases` (`phrases.ts`), and the
+small text functions are in `clean.ts`, beside it. A regex is for the
+shape of something, as a tag or an amount.
 
 **Less code.** Reuse what exists before writing a helper, and add an
 abstraction at the second use, not before. A class with one method and

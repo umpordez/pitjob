@@ -1,29 +1,53 @@
 import { z } from 'zod';
-import { toText } from './text.js';
+import { splitOn } from '#shared/parser/clean.js';
+import {
+    AnyOf, everyMix, Phrases, PlainText
+} from '#shared/parser/phrases.js';
+import { writtenDay } from '../util.js';
+import { toText, withoutElements } from './text.js';
 
 const MIN_POSTING = 400;
 
-const AROUND = new RegExp(
-    '<(header|nav|footer|aside|form|dialog|button|svg|noscript)\\b'
-    + '[\\s\\S]*?</\\1>', 'gi'
-);
+const AROUND_POSTING = [
+    'header', 'nav', 'footer', 'aside', 'form', 'dialog', 'button', 'svg',
+    'noscript'
+];
+const NOT_SHOWN = ['script', 'style', 'noscript', 'template'];
 
-const CLOSED = new RegExp([
-    'no longer accepting (?:new )?applications',
-    '(?:this|the) (?:job|position|vacancy|role)(?: listing| posting)?'
-        + ' (?:has expired|is closed|no longer exists'
-        + '|has been (?:closed|filled|removed)'
-        + '|is no longer (?:available|active|open))',
-    '(?:esta|a) vaga (?:(?:foi|está) (?:encerrada|fechada|expirada)|expirou'
-        + '|não (?:está mais disponível|aceita mais candidaturas))',
-    '(?:esta|la) (?:oferta|vacante) (?:(?:ha sido|está) cerrada|ha expirado'
-        + '|ya no está disponible)',
-    'ya no (?:se aceptan|acepta) postulaciones'
-].join('|'), 'gi');
-const SUPPOSING = new RegExp(
-    '\\b(?:if|when|once|until|unless|after|whether|se|quando|até|caso|si'
-    + '|cuando|hasta)\\b[^.!?]*$', 'i'
+const CLOSED = new AnyOf(
+    new Phrases([
+        ...everyMix(
+            ['no longer accepting'], ['', 'new'], ['applications']
+        ),
+        ...everyMix(
+            ['this', 'the'], ['job', 'position', 'vacancy', 'role'],
+            ['', 'listing', 'posting'],
+            [
+                'has expired', 'is closed', 'no longer exists',
+                'has been closed', 'has been filled', 'has been removed',
+                'is no longer available', 'is no longer active',
+                'is no longer open'
+            ]
+        )
+    ]),
+    new Phrases(everyMix(['esta vaga', 'a vaga'], [
+        'expirou', 'não está mais disponível',
+        'não aceita mais candidaturas',
+        ...everyMix(['foi', 'está'], ['encerrada', 'fechada', 'expirada'])
+    ])),
+    new Phrases([
+        ...everyMix(['esta', 'la'], ['oferta', 'vacante'], [
+            'ha sido cerrada', 'está cerrada', 'ha expirado',
+            'ya no está disponible'
+        ]),
+        ...everyMix(['ya no'], ['se aceptan', 'acepta'], ['postulaciones'])
+    ])
 );
+const SUPPOSING = new Phrases([
+    'if', 'when', 'once', 'until', 'unless', 'after', 'whether', 'se',
+    'quando', 'até', 'caso', 'si', 'cuando', 'hasta'
+]);
+const CHARS_BEFORE = 100;
 
 const marked = z.looseObject({
     '@type': z.union([z.string(), z.array(z.string())]),
@@ -57,7 +81,7 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
 
 export function postedIn(html: string): string | null {
     const said = String(markedPosting(html)?.datePosted ?? '');
-    const day = /^\d{4}-\d{2}-\d{2}/.exec(said)?.[0];
+    const day = writtenDay(said);
     return day && day <= new Date().toISOString().slice(0, 10) ? day : null;
 }
 
@@ -86,18 +110,23 @@ function inside(html: string, opening: RegExp): string {
     return html.slice(from);
 }
 
+const lastSentence = (text: string): string =>
+    splitOn(text, ['.', '!', '?']).at(-1) ?? '';
+
 export function saysClosed(html: string): boolean {
-    const text = toText(html.replace(
-        /<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ''
-    )).replace(/\s+/g, ' ');
-    return [...text.matchAll(CLOSED)].some(({ index }) =>
-        !SUPPOSING.test(text.slice(Math.max(0, index - 100), index)));
+    const text = new PlainText(toText(withoutElements(html, NOT_SHOWN)));
+    return CLOSED.findIn(text).some(({ start }) => {
+        const before = text.written.slice(
+            Math.max(0, start - CHARS_BEFORE), start
+        );
+        return !SUPPOSING.areIn(new PlainText(lastSentence(before)));
+    });
 }
 
 export function postingIn(html: string): string {
-    const clean = html
-        .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
-        .replace(AROUND, '');
+    const clean = withoutElements(
+        withoutElements(html, ['script', 'style']), AROUND_POSTING
+    );
     const readers = [
         () => fromJson(html),
         () => toText(inside(clean, /<(\w+)[^>]*itemprop="description"[^>]*>/i)),

@@ -25,9 +25,9 @@ import { useSettings } from '@/hooks/use-settings';
 import { areaName, heatText } from '@/lib/facts';
 import { cn, formatCalendarDate, formatNumber } from '@/lib/utils';
 import { ABOUT_FACTS, employerOf, type About } from '@shared/company';
-import { linkTo } from '@shared/posting/facts';
+import { linkTo } from '@shared/parser/links';
 import type { Job } from '@shared/jobs';
-import { monthlyPay } from '@shared/posting/pay';
+import { monthlyPay } from '@shared/parser/pay';
 
 export interface VersionProps {
     versions: Job[];

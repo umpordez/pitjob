@@ -1,3 +1,5 @@
+import { hostOf, isWebUrl, pathOf } from './parser/links.js';
+
 export const STARTER_BOARDS = `# Remote for Latin America
 greenhouse:sezzle
 ashby:truelogic
@@ -184,31 +186,68 @@ export function withoutBoard(text: string, id: string): string {
         .filter(line => readBoard(line)?.id !== id).join('\n');
 }
 
-const LINKS: [BoardKind, RegExp][] = [
-    ['greenhouse', /^(?:job-)?boards(?:\.eu)?\.greenhouse\.io\/([\w.-]+)/i],
-    ['lever', /^jobs(?:\.eu)?\.lever\.co\/([\w.-]+)/i],
-    ['ashby', /^jobs\.ashbyhq\.com\/([\w.-]+)/i],
-    ['workable', /^apply\.workable\.com\/(?!j\/|api\/)([\w.-]+)/i],
-    ['recruitee', /^(?!www\.)([\w-]+)\.recruitee\.com/i],
-    ['rippling',
-        /^ats\.rippling\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w.-]+)/i],
-    ['smartrecruiters',
-        /^(?:jobs|careers)\.smartrecruiters\.com\/(?!ni\/)([\w.-]+)/i],
-    ['gem', /^jobs\.gem\.com\/([\w.-]+)/i],
-    ['breezy', /^(?!(?:www|app)\.)([\w-]+)\.breezy\.hr/i],
-    ['teamtailor',
-        /^(?!(?:www|app|support)\.)([\w-]+(?:\.\w\w)?)\.teamtailor\.com/i],
-    ['manatal', /^(?!www\.)([\w-]+)\.careers-page\.com/i],
-    ['manatal', /^careers-page\.com\/([\w-]+)/i]
+interface SlugInPath {
+    kind: BoardKind;
+    hosts: string[];
+    notSlugs?: string[];
+}
+
+const SLUG_IN_PATH: SlugInPath[] = [
+    {
+        kind: 'greenhouse',
+        hosts: [
+            'boards.greenhouse.io', 'boards.eu.greenhouse.io',
+            'job-boards.greenhouse.io', 'job-boards.eu.greenhouse.io'
+        ],
+        notSlugs: ['embed']
+    },
+    { kind: 'lever', hosts: ['jobs.lever.co', 'jobs.eu.lever.co'] },
+    { kind: 'ashby', hosts: ['jobs.ashbyhq.com'] },
+    {
+        kind: 'workable', hosts: ['apply.workable.com'],
+        notSlugs: ['j', 'api']
+    },
+    { kind: 'rippling', hosts: ['ats.rippling.com'] },
+    {
+        kind: 'smartrecruiters',
+        hosts: ['jobs.smartrecruiters.com', 'careers.smartrecruiters.com'],
+        notSlugs: ['ni']
+    },
+    { kind: 'gem', hosts: ['jobs.gem.com'] },
+    { kind: 'manatal', hosts: ['careers-page.com'] }
 ];
 
-export function boardOfLink(url: string): Board | null {
-    const address = url.trim().replace(/^https?:\/\/(www\.)?/i, '');
-    for (const [kind, pattern] of LINKS) {
-        const slug = pattern.exec(address)?.[1];
-        if (slug && slug !== 'embed') {
-            return readBoard(`${kind}:${slug}`);
-        }
-    }
-    return null;
+const SLUG_IN_HOST: [BoardKind, string][] = [
+    ['recruitee', '.recruitee.com'], ['breezy', '.breezy.hr'],
+    ['teamtailor', '.teamtailor.com'], ['manatal', '.careers-page.com']
+];
+const NOT_COMPANIES = ['app', 'support'];
+
+const isLocale = (part: string): boolean =>
+    part.length === 5 && part[2] === '-';
+
+function slugInPath(url: string): Board | null {
+    const host = hostOf(url);
+    const board = SLUG_IN_PATH.find(({ hosts }) => hosts.includes(host));
+    const [slug = ''] = pathOf(url).filter(part =>
+        board?.kind !== 'rippling' || !isLocale(part));
+    return board && !board.notSlugs?.includes(slug)
+        ? readBoard(`${board.kind}:${slug}`)
+        : null;
+}
+
+function slugInHost(url: string): Board | null {
+    const host = hostOf(url);
+    const [kind, ending = ''] =
+        SLUG_IN_HOST.find(([, end]) => host.endsWith(end)) ?? [];
+    const slug = host.slice(0, -ending.length);
+    return kind && !NOT_COMPANIES.includes(slug)
+        ? readBoard(`${kind}:${slug}`)
+        : null;
+}
+
+export function boardOfLink(link: string): Board | null {
+    const address = link.trim();
+    const url = isWebUrl(address) ? address : `https://${address}`;
+    return URL.canParse(url) ? slugInPath(url) ?? slugInHost(url) : null;
 }

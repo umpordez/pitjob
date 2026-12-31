@@ -1,5 +1,6 @@
 import type { Heat } from '../jobs.js';
-import * as words from './heat-words.js';
+import { PlainText, type Matcher } from '../parser/phrases.js';
+import * as words from '../parser/words/heat.js';
 
 export interface Postable {
     title: string;
@@ -47,8 +48,8 @@ const daysSince = (date: string | Date, now: Date) =>
 const pick = (signs: [boolean, HeatReason][]) =>
     signs.filter(([applies]) => applies).map(([, reason]) => reason);
 
-function scamSigns(text: string): HeatReason[] {
-    if (words.PAY_TO_WORK.test(text)) {
+function scamSigns(text: PlainText): HeatReason[] {
+    if (words.PAY_TO_WORK.areIn(text)) {
         return [{ code: 'scam_asks_you_to_pay' }];
     }
     const signs = ([
@@ -58,8 +59,8 @@ function scamSigns(text: string): HeatReason[] {
         [words.ID_FIRST, 'scam_asks_for_documents'],
         [words.RUN_REPO, 'scam_run_their_code'],
         [words.EASY_MONEY, 'scam_easy_money']
-    ] as [RegExp, HeatCode][])
-        .filter(([pattern]) => pattern.test(text))
+    ] as [Matcher, HeatCode][])
+        .filter(([matcher]) => matcher.areIn(text))
         .map(([, code]) => ({ code }));
     return signs.length > 1 ? signs : [];
 }
@@ -81,27 +82,28 @@ function levelOf(
 export function heatOf(
     job: Postable, opened = 0, now = new Date()
 ): Temperature {
-    const text = `${job.title} ${job.description}`.replace(/\s+/g, ' ');
+    const title = new PlainText(job.title);
+    const text = new PlainText(`${job.title} ${job.description}`);
     const [system, slug] = job.source.split(':');
     const seen = daysSince(job.utc_created_on, now);
     const date = job.first_posted_on ?? job.posted_on;
     const told = date ? daysSince(date, now) : 0;
     const isMade = system === 'lever' && told > MONTH;
     const age = isMade ? seen : Math.max(seen, told);
-    const isUrgent = words.URGENT.test(text);
+    const isUrgent = words.URGENT.areIn(text);
     const reposted: HeatReason = {
         code: 'posted_times', count: job.reposts + 1
     };
 
     const scam = scamSigns(text);
     const sure = [...scam, ...pick([
-        [job.pool || words.POOL_TITLE.test(job.title)
-            || words.NOT_OPEN.test(text), { code: 'talent_pool' }]
+        [job.pool || words.POOL_TITLE.areIn(title)
+            || words.NOT_OPEN.areIn(text), { code: 'talent_pool' }]
     ])];
     const hints = pick([
         [age > 90, { code: 'open_for_days', count: age }],
         [job.reposts > 1, reposted],
-        [words.ALWAYS.test(text), { code: 'always_hiring' }],
+        [words.ALWAYS.areIn(text), { code: 'always_hiring' }],
         [isUrgent && age > MONTH, { code: 'urgent_for_days', count: age }],
         [job.hirer === 'agency' && age > MONTH,
             { code: 'staffing_firm_over_a_month' }]
@@ -120,12 +122,12 @@ export function heatOf(
         why: [reason, ...pick([
             [heat === 'hot' && !slug, { code: 'date_of_the_board' }],
             [isUrgent && age <= MONTH, { code: 'starts_right_away' }],
-            [words.BACKFILL.test(text), { code: 'replaces_someone' }],
-            [words.FIRST_TITLE.test(job.title) || words.FIRST.test(text),
+            [words.BACKFILL.areIn(text), { code: 'replaces_someone' }],
+            [words.FIRST_TITLE.areIn(title) || words.FIRST.areIn(text),
                 { code: 'first_hire' }],
-            [words.SEVERAL.test(text), { code: 'several_openings' }],
+            [words.SEVERAL.areIn(text), { code: 'several_openings' }],
             [opened >= 3, { code: 'company_opened_jobs', count: opened }],
-            [words.EXISTING.test(text), { code: 'vacancy_exists' }],
+            [words.EXISTING.areIn(text), { code: 'vacancy_exists' }],
             [job.reposts > 1, reposted],
             [job.reposts === 1, { code: 'posted_again' }]
         ])]

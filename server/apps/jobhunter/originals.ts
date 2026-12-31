@@ -1,4 +1,5 @@
-import { isPaid } from '#shared/posting/facts.js';
+import { isPaid, isWebUrl, pathOf } from '#shared/parser/links.js';
+import { withoutParentheses } from '#shared/parser/clean.js';
 import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import type { PaidJob } from '#core/models/jobs.js';
@@ -19,8 +20,11 @@ export interface Original {
 }
 
 export function namesOf({ company, url }: PaidJob): string[] {
-    const slug = /\/company\/([\w.-]+)/.exec(url)?.[1] ?? '';
-    return [slug, company.replace(/\([^)]*\)/g, '').trim()].filter(Boolean);
+    const path = isWebUrl(url) ? pathOf(url) : [];
+    const slug = path.includes('company')
+        ? path[path.indexOf('company') + 1] ?? ''
+        : '';
+    return [slug, withoutParentheses(company).trim()].filter(Boolean);
 }
 
 export async function findOriginals(

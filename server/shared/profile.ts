@@ -1,5 +1,5 @@
 import type { AnswerInput } from './answers.js';
-import type { Known } from './posting/facts.js';
+import type { Known } from './scoring/match.js';
 
 export interface ProfileInput {
     name: string;

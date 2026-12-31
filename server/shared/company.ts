@@ -1,3 +1,5 @@
+import { lettersOnly, splitOn } from './parser/clean.js';
+
 export interface About {
     site: string;
     what: string;
@@ -21,9 +23,25 @@ export const ABOUT_FACTS = [
     'what', 'hiring', 'reviews', 'watch', 'size', 'money', 'base', 'founded'
 ] as const;
 
-export const plainName = (company: string): string => company.toLowerCase()
-    .replace(/\b(?:inc|llc|ltd|corp|technology|technologies|labs)\b/g, '')
-    .replace(/[^a-z0-9]+/g, '');
+const LEGAL_ENDINGS = ['inc', 'llc', 'ltd', 'corp'];
+const NAME_ENDINGS = [
+    ...LEGAL_ENDINGS, 'technology', 'technologies', 'labs'
+];
+
+export const plainName = (company: string): string => lettersOnly(
+    splitOn(company.toLowerCase(), [' ', '.', ',', '-', '(', ')', '/', '&'])
+        .filter(word => !NAME_ENDINGS.includes(word)).join('')
+);
+
+export function withoutLegalEnding(company: string): string {
+    const words = company.trim().split(' ');
+    const ending = lettersOnly(words.at(-1) ?? '');
+    if (words.length < 2 || !LEGAL_ENDINGS.includes(ending)) {
+        return company;
+    }
+    const name = words.slice(0, -1).join(' ').trim();
+    return name.endsWith(',') ? name.slice(0, -1) : name;
+}
 
 export interface Client {
     name: string;

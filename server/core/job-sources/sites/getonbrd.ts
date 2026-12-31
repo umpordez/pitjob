@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { readFacts } from '#shared/posting/facts.js';
+import { readFacts } from '#shared/parser/facts.js';
 import type { Profile } from '#shared/profile.js';
-import { countryName } from '#shared/posting/country.js';
+import { countryName } from '#shared/parser/country.js';
 import { getJson } from '#core/web/http.js';
 import { pause, unique, valid, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';

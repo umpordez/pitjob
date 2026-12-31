@@ -45,9 +45,6 @@ export function toDate(value: string | number | null | undefined):
         : date.toISOString().slice(0, 10);
 }
 
-export const writtenDay = (date: string | null | undefined): string | null =>
-    /^\d{4}-\d\d-\d\d/.exec(date ?? '')?.[0] ?? null;
-
 export function toSalary(
     min: number | null | undefined,
     max: number | null | undefined,

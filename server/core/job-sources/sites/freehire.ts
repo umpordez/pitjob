@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { readBoard } from '#shared/boards.js';
+import { nameOfCode } from '#shared/parser/country.js';
+import { skillsNamed } from '#shared/parser/facts.js';
 import type { Profile } from '#shared/profile.js';
 import { range, valid, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
@@ -10,13 +12,12 @@ const API = 'https://freehire.me/api/v1/agent/jobs/search';
 const PAGES = 5;
 const PER_PAGE = 100;
 
-const SKILLS: [RegExp, string][] = [
-    [/node/i, 'nodejs'], [/typescript/i, 'typescript'],
-    [/react native/i, 'react-native'], [/^react(?:\.?js)?$/i, 'react'],
-    [/c#|\.net/i, 'csharp'], [/python/i, 'python'], [/^go(?:lang)?$/i, 'go'],
-    [/^java$/i, 'java'], [/ruby|rails/i, 'ruby'], [/php/i, 'php'],
-    [/vue/i, 'vue'], [/angular/i, 'angular']
-];
+const SKILL_SLUGS: Record<string, string> = {
+    'Node.js': 'nodejs', TypeScript: 'typescript',
+    'React Native': 'react-native', React: 'react', 'C#/.NET': 'csharp',
+    Python: 'python', Go: 'go', Java: 'java', 'Ruby on Rails': 'ruby',
+    PHP: 'php', Vue: 'vue', Angular: 'angular'
+};
 
 const job = z.object({
     public_slug: z.string(),
@@ -44,21 +45,14 @@ const REGIONS: Record<string, string> = {
     latam: 'Latin America', global: 'Worldwide'
 };
 
-const NAMES = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
-
-function countryName(code: string): string {
-    return /^[a-z]{2}$/i.test(code) ? NAMES.of(code.toUpperCase()) ?? '' : '';
-}
-
 function boardOf({ source, external_id }: z.infer<typeof job>): string {
     const [slug, id] = external_id?.split(':') ?? [];
     return (source && id && readBoard(`${source}:${slug}`)?.id) || '';
 }
 
 function search(profile: Profile): URLSearchParams {
-    const skills = SKILLS
-        .filter(([pattern]) => profile.skills.some(one => pattern.test(one)))
-        .map(([, name]) => name);
+    const skills = skillsNamed(profile.skills)
+        .flatMap(skill => SKILL_SLUGS[skill] ?? []);
     const isLatam = profile.known.regions.includes('latam');
     return new URLSearchParams({
         work_mode: 'remote',
@@ -100,7 +94,7 @@ export class Freehire extends JobSite {
                 company: found.company?.trim() ?? '',
                 location: [...new Set([
                     'Remote', found.location,
-                    ...(found.countries ?? []).map(countryName),
+                    ...(found.countries ?? []).map(nameOfCode),
                     ...found.countries?.length
                         ? []
                         : (found.regions ?? []).map(one => REGIONS[one])

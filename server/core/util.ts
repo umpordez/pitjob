@@ -33,6 +33,9 @@ export function toDay(text: string | null | undefined): string | null {
         : new Date(time).toISOString().slice(0, 10);
 }
 
+export const writtenDay = (date: string | null | undefined): string | null =>
+    /^\d{4}-\d\d-\d\d/.exec(date ?? '')?.[0] ?? null;
+
 export function errorText(err: unknown): string {
     return err instanceof Error ? err.message : String(err);
 }

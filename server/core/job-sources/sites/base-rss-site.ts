@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { withoutStart } from '#shared/parser/clean.js';
 import { getText } from '#core/web/http.js';
 import { toText } from '#core/web/text.js';
 import { toDate, valid, xmlItems } from '../items.js';
@@ -35,8 +36,9 @@ export abstract class RssSite extends JobSite {
             return {
                 external_id: (found.guid || found.link).trim(),
                 url: found.link.trim(),
-                title: (split?.title ?? found.title).trim()
-                    .replace(/^remote\s+(?=\S)/i, ''),
+                title: withoutStart(
+                    (split?.title ?? found.title).trim(), ['remote ']
+                ),
                 company: (found.company || found.author || found['dc:creator']
                     || split?.company || '').trim(),
                 location: (found.region || found.location

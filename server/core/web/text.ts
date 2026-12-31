@@ -20,9 +20,13 @@ export function decodeEntities(text: string): string {
     });
 }
 
+export const withoutElements = (html: string, names: string[]): string =>
+    html.replace(
+        new RegExp(`<(${names.join('|')})\\b[\\s\\S]*?</\\1>`, 'gi'), ''
+    );
+
 export function toText(html: string): string {
-    const text = html
-        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    const text = withoutElements(html, ['script', 'style'])
         .replace(/<li[^>]*>(\s*<p[^>]*>)?/gi, '\n- ')
         .replace(/<p[^>]*>/gi, '\n\n')
         .replace(/<br\s*\/?>/gi, '\n')

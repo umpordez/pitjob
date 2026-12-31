@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
+import { pathOf } from '#shared/parser/links.js';
+import { withoutStart } from '#shared/parser/clean.js';
 import { livesInBrazil } from '../fits.js';
 import { valid, toDate, xmlItems } from '../items.js';
 import { toText } from '#core/web/text.js';
@@ -26,12 +28,13 @@ export class ProgramaThor extends RssSite {
 
     override parse(xml: string): FoundJob[] {
         return valid(item, xmlItems(xml)).map(found => {
-            const [title = '', ...labels] = found.title
-                .replace(/^Vaga:\s*/, '').split(/\s+#(?=\p{L})/u);
-            const url = found.link.trim()
-                .replace(/\?.*$/, '').replace(/^http:/, 'https:');
+            const [title = '', ...labels] =
+                withoutStart(found.title, ['vaga:']).split(' #');
+            const [address = ''] = found.link.trim().split('?');
+            const url = address.replace('http:', 'https:');
+            const path = pathOf(url);
             return {
-                external_id: /\/jobs\/(\d+)/.exec(url)?.[1] ?? url,
+                external_id: path[path.indexOf('jobs') + 1]?.split('-')[0] ?? url,
                 url,
                 title: title.trim(),
                 company: '',

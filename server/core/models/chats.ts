@@ -2,6 +2,7 @@ import type { Knex } from 'knex';
 import type {
     Chat as ShownChat, ChatMessage, ChatStep
 } from '#shared/chat.js';
+import { oneLine } from '#shared/parser/clean.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
 
@@ -43,7 +44,7 @@ export class ChatModel {
         }).returning('*');
         await this.db('chats').where({ id }).update({
             title: this.db.raw("coalesce(nullif(title, ''), ?)", [
-                text.replace(/\s+/g, ' ').slice(0, 80)
+                oneLine(text).slice(0, 80)
             ]),
             utc_updated_on: this.db.fn.now()
         });

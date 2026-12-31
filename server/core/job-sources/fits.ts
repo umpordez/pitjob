@@ -1,32 +1,23 @@
 import type { Profile } from '#shared/profile.js';
+import { BRAZIL } from '#shared/parser/words/places.js';
+import { ROLE_WORDS, WORDS_WITHOUT_ROLE } from '#shared/parser/words/roles.js';
+import { wordsOf } from '#shared/parser/clean.js';
+import { Phrases, PlainText } from '#shared/parser/phrases.js';
 import type { FoundJob } from './types.js';
 
 const MAX_AGE_DAYS = 45;
 
-const GENERIC_TITLES = [
-    'engineer', 'developer', 'programmer', 'desenvolvedor',
-    'desenvolvedora', 'engenheiro', 'engenheira', 'dev', 'programador',
-    'programadora', 'desarrollador', 'desarrolladora', 'ingeniero',
-    'ingeniera', 'fullstack', 'full stack', 'full-stack', 'tech lead'
-];
+const saysAny = (text: PlainText, words: string[]): boolean =>
+    new Phrases(words).areIn(text);
 
-const IGNORED_WORDS = new Set([
-    'senior', 'sr', 'junior', 'jr', 'mid', 'staff', 'principal', 'lead',
-    'head', 'remote', 'the', 'and', 'of', 'for', 'with', 'in', 'at', 'de',
-    'pleno', 'sênior', 'júnior', 'i', 'ii', 'iii'
-]);
-
-function has(text: string, word: string): boolean {
-    const escaped = word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(^|[^a-z0-9+#])${escaped}($|[^a-z0-9+#])`)
-        .test(text.toLowerCase());
+function hasTitle(title: PlainText, wanted: string): boolean {
+    const words = wordsOf(wanted)
+        .filter(word => !WORDS_WITHOUT_ROLE.has(word));
+    return words.length > 0 && words.every(word => saysAny(title, [word]));
 }
 
-function hasTitle(title: string, wanted: string): boolean {
-    const words = wanted.toLowerCase().split(/[^a-z0-9+#.à-ú]+/)
-        .filter(word => word && !IGNORED_WORDS.has(word));
-    return words.length > 0 && words.every(word => has(title, word));
-}
+const hasAnyTitle = (title: PlainText, { titles }: Profile): boolean =>
+    titles.some(wanted => hasTitle(title, wanted));
 
 export function isRecent(postedOn: string | null): boolean {
     if (!postedOn) {
@@ -37,7 +28,7 @@ export function isRecent(postedOn: string | null): boolean {
 }
 
 export function livesInBrazil(profile: Pick<Profile, 'location'>): boolean {
-    return /bra[sz]il/i.test(profile.location);
+    return BRAZIL.areIn(new PlainText(profile.location));
 }
 
 const TITLE_POINTS = 3;
@@ -47,21 +38,21 @@ const MIN_RELEVANCE = 2;
 export function relevance(
     job: Pick<FoundJob, 'title' | 'description'>, profile: Profile
 ): number {
-    const { title, description } = job;
+    const title = new PlainText(job.title);
+    const description = new PlainText(job.description);
     const words = [...profile.skills, ...profile.terms];
-    const inTitle = words.filter(word => has(title, word));
+    const inTitle = words.filter(word => saysAny(title, [word]));
     const inText = words.filter(word =>
-        !inTitle.includes(word) && has(description, word));
-    const wanted = profile.titles.some(one => hasTitle(title, one));
-    return (wanted ? TITLE_POINTS : 0)
+        !inTitle.includes(word) && saysAny(description, [word]));
+    return (hasAnyTitle(title, profile) ? TITLE_POINTS : 0)
         + inTitle.length * SKILL_IN_TITLE_POINTS
         + inText.length;
 }
 
 export function mayFit(title: string, profile: Profile): boolean {
-    return profile.titles.some(wanted => hasTitle(title, wanted))
-        || [...profile.skills, ...GENERIC_TITLES]
-            .some(word => has(title, word));
+    const text = new PlainText(title);
+    return hasAnyTitle(text, profile)
+        || saysAny(text, [...profile.skills, ...ROLE_WORDS]);
 }
 
 export function fits(
@@ -70,14 +61,11 @@ export function fits(
     if (!anyAge && !isRecent(job.posted_on)) {
         return false;
     }
-    const { title } = job;
-    if (
-        profile.titles.some(wanted => hasTitle(title, wanted))
-        || profile.skills.some(skill => has(title, skill))
-    ) {
+    const title = new PlainText(job.title);
+    if (hasAnyTitle(title, profile) || saysAny(title, profile.skills)) {
         return true;
     }
-    return GENERIC_TITLES.some(word => has(title, word))
+    return saysAny(title, ROLE_WORDS)
         && relevance(job, profile) >= MIN_RELEVANCE;
 }
 

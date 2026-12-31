@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { areaName } from '@/lib/facts';
 import { cn } from '@/lib/utils';
-import { AREA_NAMES } from '@shared/posting/facts';
+import { AREA_NAMES } from '@shared/parser/facts';
 import type { Case } from '@shared/profile';
 
 export function Cases({ value, onChange }: {

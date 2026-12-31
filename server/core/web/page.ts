@@ -1,3 +1,5 @@
+import { hostOf, isHostOf, pathOf } from '#shared/parser/links.js';
+import { oneLine } from '#shared/parser/clean.js';
 import { renderPage } from './browser.js';
 import { HttpError } from '../errors.js';
 import { isGoneFromInhire } from './inhire.js';
@@ -99,22 +101,19 @@ export async function readHtml(
 }
 
 export const isLinkedIn = (url: string): boolean =>
-    /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
+    isHostOf(hostOf(url), ['linkedin.com']);
 
-const NO_PROGRAMS = /(^|\.)(?:linkedin\.com|freehire\.me)$/i;
-
-const parts = (path: string): string[] => path.split('/').filter(Boolean);
-const siteOf = (url: URL): string => url.hostname.replace(/^www\./, '');
+const NO_PROGRAMS = ['linkedin.com', 'freehire.me'];
+const ERROR_NAMES = ['error', 'not_found', 'invalid'];
+const YES = ['true', '1'];
 
 export function ledBack(from: string, to: string): boolean {
-    const [asked, got] = [new URL(from), new URL(to)];
-    if (/[?&](?:error|not_found|invalid)=(?:true|1)\b/.test(got.search)) {
+    const { searchParams } = new URL(to);
+    if (ERROR_NAMES.some(name => YES.includes(searchParams.get(name) ?? ''))) {
         return true;
     }
-    const isSameSite = siteOf(asked) === siteOf(got)
-        || siteOf(asked).endsWith(`.${siteOf(got)}`);
-    const [before, after] = [parts(asked.pathname), parts(got.pathname)];
-    return isSameSite && after.length < before.length
+    const [before, after] = [pathOf(from), pathOf(to)];
+    return isHostOf(hostOf(from), [hostOf(to)]) && after.length < before.length
         && after.every((part, at) => part === before[at]);
 }
 
@@ -127,7 +126,7 @@ export async function checkLink(
     url: string, signal?: AbortSignal
 ): Promise<LinkState> {
     const state = { gone: false, posted_on: null };
-    if (!isPublic(url) || NO_PROGRAMS.test(new URL(url).hostname)) {
+    if (!isPublic(url) || isHostOf(hostOf(url), NO_PROGRAMS)) {
         return state;
     }
     if (await isGoneFromInhire(url, signal)) {
@@ -176,7 +175,7 @@ export function linksIn(html: string, base: string): Link[] {
         const address = toText(href);
         if (URL.canParse(address, base)) {
             const url = new URL(address, base).href;
-            const text = toText(inside).replace(/\s+/g, ' ').slice(0, 100);
+            const text = oneLine(toText(inside)).slice(0, 100);
             if (isPublic(url) && text && !links.has(url)) {
                 links.set(url, { text, url });
             }

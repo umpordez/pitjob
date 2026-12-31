@@ -1,4 +1,5 @@
 import { plainName, employerOf } from '#shared/company.js';
+import { wordsOf } from '#shared/parser/clean.js';
 import type { Job } from '#shared/jobs.js';
 import { APPLIED } from '#shared/jobs.js';
 import type { ReplyMatch } from '#shared/replies.js';
@@ -10,13 +11,9 @@ const OWN_POSTING_POINTS = 0.2;
 const MIN_SURE_MATCH = 0.6;
 const MAX_MATCHES = 8;
 
-const wordsOf = (title: string) => new Set(
-    title.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean)
-);
-
 function sameTitle(asked: string, title: string): number {
-    const wanted = wordsOf(asked);
-    const had = wordsOf(title);
+    const wanted = new Set(wordsOf(asked));
+    const had = new Set(wordsOf(title));
     const both = [...wanted].filter(word => had.has(word)).length;
     return both ? both * 2 / (wanted.size + had.size) : 0;
 }

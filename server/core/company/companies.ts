@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { boardOfLink, readBoard } from '#shared/boards.js';
-import { linkTo } from '#shared/posting/facts.js';
+import { isWebUrl, linkTo } from '#shared/parser/links.js';
 import {
     employerOf,
     plainName,
@@ -148,12 +148,10 @@ export class Companies {
             ...aboutPrompt(job, profile.location, settings.locale),
             signal
         });
-        const isWeb = (url: string) => /^https?:\/\//i.test(url)
-            && URL.canParse(url);
         const about: About = {
             ...answer,
-            site: isWeb(answer.site) ? answer.site : '',
-            links: answer.links.filter(isWeb).slice(0, 5)
+            site: isWebUrl(answer.site) ? answer.site : '',
+            links: answer.links.filter(isWebUrl).slice(0, 5)
         };
         const client: Client | null = hirer === 'agency' && name.trim()
             && client_how !== 'unknown'

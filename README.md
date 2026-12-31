@@ -308,7 +308,10 @@ server/core/web/        reads pages: addresses, HTTP, text, postings
 server/core/prompts/    what the AIs are told: texts/ has the words, one
                         .txt each, and the .ts their values and answers
 server/shared/          types, constants and zod of both sides
-server/shared/posting/  what a posting says: facts, pay, heat, tells
+server/shared/parser/   reads a posting: facts, pay, deadline, links.
+                        words/ has the words it looks for, as lists
+server/shared/scoring/  how good a job is: match, before any AI, grade,
+                        from the ratings of the AI, and heat
 server/migrations/      NNNN-x.sql, run once each, in name order, on
                         start
 server/tests/           node:test, with PostgreSQL

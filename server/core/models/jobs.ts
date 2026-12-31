@@ -20,26 +20,24 @@ import {
     type Verdict
 } from '#shared/jobs.js';
 import {
-    isPaid,
-    linkTo,
-    matchOf,
     readFacts,
-    type Known,
     type Contract,
     type Facts,
     type Hirer,
     type Readable,
     type Seniority
-} from '#shared/posting/facts.js';
-import { heatOf, type HeatReason } from '#shared/posting/heat.js';
+} from '#shared/parser/facts.js';
+import { matchOf, type Known } from '#shared/scoring/match.js';
+import { isPaid, linkTo } from '#shared/parser/links.js';
+import { heatOf, type HeatReason } from '#shared/scoring/heat.js';
 import type {
     PracticePack, PracticeReport
 } from '#shared/practice.js';
 import type { ReplyNext } from '#shared/replies.js';
 import type { Agency } from '#shared/settings.js';
 import type { Stats, Week } from '#shared/stats.js';
-import { isVersion, linkKey } from '#shared/posting/versions.js';
-import { deadlineIn } from '../jobs/deadline.js';
+import { isVersion, linkKey } from '#shared/parser/versions.js';
+import { deadlineIn } from '#shared/parser/deadline.js';
 import { HttpError } from '../errors.js';
 import type { Matchable } from '../jobs/replies.js';
 import {

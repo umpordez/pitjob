@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { heatOf, type Postable } from '#shared/posting/heat.js';
+import { heatOf, type Postable } from '#shared/scoring/heat.js';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 

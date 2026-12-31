@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONTRACTS, HIRERS, SENIORITIES } from '#shared/posting/facts.js';
+import { CONTRACTS, HIRERS, SENIORITIES } from '#shared/parser/facts.js';
 import { ELIGIBLE, HAS, REMOTE, type Job } from '#shared/jobs.js';
 import type { Locale } from '#shared/locales.js';
 import type { Profile } from '#shared/profile.js';

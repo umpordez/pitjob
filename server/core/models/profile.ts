@@ -1,13 +1,18 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { countryCode } from '#shared/posting/country.js';
+import { countryCode } from '#shared/parser/country.js';
 import {
     areasIn,
-    linkTo,
     skillsIn,
-    type Known,
+    skillsNamed,
     type Region
-} from '#shared/posting/facts.js';
+} from '#shared/parser/facts.js';
+import { linkTo } from '#shared/parser/links.js';
+import type { Known } from '#shared/scoring/match.js';
+import {
+    ASIA, BRAZIL, CANADA, EUROPE, LATIN_AMERICA, REMOTE, UNITED_STATES
+} from '#shared/parser/words/places.js';
+import { PlainText, type Phrases } from '#shared/parser/phrases.js';
 import type { Profile, ProfileInput } from '#shared/profile.js';
 import { first } from '../util.js';
 
@@ -38,27 +43,23 @@ export const profileInput = z.object({
     })).max(60)
 });
 
-const HOME: [RegExp, Region[]][] = [
-    [/bra[sz]il/i, ['brazil', 'latam', 'americas']],
-    [new RegExp('argentina|chile|colombia|m[eé]xico|per[uú]|uruguay'
-        + '|paraguay|bolivia|ecuador|venezuela|costa rica|panam[aá]'
-        + '|guatemala|latam|latin america', 'i'), ['latam', 'americas']],
-    [/[Uu]nited [Ss]tates|\bUSA?\b/, ['us', 'americas']],
-    [/canada/i, ['canada', 'americas']],
-    [new RegExp('portugal|spain|espa[ñn]a|germany|france|italy|netherlands'
-        + '|belgium|ireland|united kingdom|england|poland|romania|ukraine'
-        + '|sweden|norway|denmark|finland|austria|switzerland|czech|greece'
-        + '|hungary|europe|\\bUK\\b', 'i'), ['europe']],
-    [new RegExp('india|pakistan|bangladesh|philippines|indonesia|vietnam'
-        + '|malaysia|singapore|thailand|japan|korea|\\basia\\b', 'i'),
-    ['asia']]
+const HOME: [Phrases, Region[]][] = [
+    [BRAZIL, ['brazil', 'latam', 'americas']],
+    [LATIN_AMERICA, ['latam', 'americas']],
+    [UNITED_STATES, ['us', 'americas']],
+    [CANADA, ['canada', 'americas']],
+    [EUROPE, ['europe']],
+    [ASIA, ['asia']]
 ];
 
 export function knownOf(profile: Stored): Known {
     const cases = profile.cases.map(one => `${one.title}\n${one.text}`);
-    const skills = skillsIn([...profile.skills, ...cases].join('\n'));
+    const skills = [...new Set([
+        ...skillsNamed(profile.skills), ...skillsIn(cases.join('\n'))
+    ])];
     const text = [profile.resume, ...cases].join('\n');
-    const home = HOME.find(([pattern]) => pattern.test(profile.location));
+    const location = new PlainText(profile.location);
+    const home = HOME.find(([places]) => places.areIn(location));
     return {
         skills,
         areas: [...new Set([
@@ -69,7 +70,7 @@ export function knownOf(profile: Stored): Known {
         regions: [...home?.[1] ?? [], 'worldwide'],
         country: countryCode(profile.location),
         avoid: skillsIn(profile.avoid).filter(one => !skills.includes(one)),
-        remote: /remot/i.test(profile.wants)
+        remote: REMOTE.areIn(new PlainText(profile.wants))
     };
 }
 

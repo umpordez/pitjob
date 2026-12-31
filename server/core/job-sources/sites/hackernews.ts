@@ -1,5 +1,10 @@
 import { z } from 'zod';
+import { ON_SITE, REMOTE } from '#shared/parser/words/places.js';
 import type { Profile } from '#shared/profile.js';
+import {
+    isDigits, withoutParentheses, withoutStart
+} from '#shared/parser/clean.js';
+import { AnyOf, Phrases, PlainText } from '#shared/parser/phrases.js';
 import { getJson, getText } from '#core/web/http.js';
 import { pause, valid, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
@@ -7,11 +12,18 @@ import type { FoundJob, Source } from '../types.js';
 
 const API = 'https://hn.algolia.com/api/v1/search_by_date';
 
-const ROLE = new RegExp(
-    'engineer|developer|program|full.?stack|back.?end|front.?end'
-    + '|founding|sre|devops',
-    'i'
-);
+const ROLES = new Phrases([
+    'engineer*', 'developer*', 'program*', 'full stack*', 'fullstack*',
+    'back end*', 'backend*', 'front end*', 'frontend*', 'founding', 'sre',
+    'devops'
+]);
+const WHERE = new AnyOf(REMOTE, ON_SITE);
+const CURRENCIES = ['$', '€', '£'];
+
+const isRole = (part: string): boolean => ROLES.areIn(new PlainText(part));
+
+const isPay = (part: string): boolean => CURRENCIES.some(currency =>
+    part.split(currency).slice(1).some(after => isDigits(after.trim()[0])));
 
 const story = z.object({ objectID: z.string(), title: z.string() });
 
@@ -58,16 +70,15 @@ export class HackerNews implements Source {
                 const [line = ''] = description.split('\n');
                 const parts = line.split('|')
                     .map(part => part.trim()).filter(Boolean);
-                const role = parts.slice(1).find(part => ROLE.test(part));
+                const role = parts.slice(1).find(isRole);
                 return {
                     external_id: hit.objectID,
                     url: `https://news.ycombinator.com/item?id=${hit.objectID}`,
                     title: (role ?? parts[1] ?? parts[0] ?? '').slice(0, 200),
                     company: parts.length > 1 ? (parts[0] ?? '').slice(0, 100) : '',
                     location: parts.slice(1).find(part =>
-                        /remote|onsite|on-site|hybrid/i.test(part)) ?? '',
-                    salary: parts.slice(1).find(part =>
-                        /[$€£]\s?\d/.test(part)) ?? '',
+                        WHERE.areIn(new PlainText(part))) ?? '',
+                    salary: parts.slice(1).find(isPay) ?? '',
                     description,
                     posted_on: toDate(hit.created_at)
                 };
@@ -87,6 +98,19 @@ const ycJob = z.object({
     time: z.number().nullish()
 });
 
+const HIRING = new Phrases(['is hiring', 'are hiring']);
+
+function readHiring(title: string): { company: string; role: string } {
+    const text = new PlainText(title);
+    const [hiring] = HIRING.findIn(text);
+    return hiring
+        ? {
+            company: text.written.slice(0, hiring.start),
+            role: text.written.slice(hiring.end).trim()
+        }
+        : { company: '', role: '' };
+}
+
 export class YCombinator implements Source {
     readonly id = 'ycombinator';
     readonly label = 'Y Combinator startups (Hacker News jobs)';
@@ -100,7 +124,7 @@ export class YCombinator implements Source {
         const jobs = this.parse(await Promise.all(
             ids.slice(0, YC_JOBS).map(id =>
                 getJson(`${FIREBASE}/item/${id}.json`, signal))
-        )).filter(job => ROLE.test(job.title));
+        )).filter(job => isRole(job.title));
         for (const job of jobs) {
             const page = await getText(job.url, signal).catch(err => {
                 console.warn(`[ycombinator] ${job.url}`, err);
@@ -117,16 +141,16 @@ export class YCombinator implements Source {
 
     parse(items: unknown[]): FoundJob[] {
         return valid(ycJob, items).map(found => {
-            const [, company, role] = /^(.+?)\s+(?:is|are)\s+hiring\s*(.*)$/i
-                .exec(found.title) ?? [];
+            const { company, role } = readHiring(found.title);
             const page = `https://news.ycombinator.com/item?id=${found.id}`;
             return {
                 external_id: String(found.id),
                 url: found.url || page,
-                title: (role || found.title).replace(/^(?:an?|for)\s+/i, '')
-                    .trim(),
-                company: (company ?? '').replace(/\s*\(YC [^)]*\)/i, '').trim(),
-                location: /remote/i.test(found.title) ? 'Remote' : '',
+                title: withoutStart(role || found.title, ['a ', 'an ', 'for ']),
+                company: withoutParentheses(company).trim(),
+                location: REMOTE.areIn(new PlainText(found.title))
+                    ? 'Remote'
+                    : '',
                 salary: '',
                 description: `${found.title}\n\n${toText(found.text ?? '')}`
                     .trim(),

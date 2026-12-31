@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { ROLE_WORDS } from '#shared/parser/words/roles.js';
 import type { Profile } from '#shared/profile.js';
+import { Phrases, PlainText } from '#shared/parser/phrases.js';
 import { valid, toDate } from '../items.js';
 import type { FoundJob } from '../types.js';
 import { JobSite } from './base-site.js';
@@ -9,11 +11,11 @@ const REPOS = [
     'DevOps-Brasil/Vagas', 'datascience-br/vagas', 'pydevbr/vagas'
 ];
 
-const TITLE = /^(?:\[(?<place>[^\]]+)\]\s*)?(?<rest>.+)$/s;
-const ROLE = new RegExp('\\b(?:dev|devops|sre|engineer|developer|tech lead|'
-    + 'engenheir[oa]|desenvolvedora?|especialista|analista|arquitet[oa])\\b',
-'i');
-const EMPLOYER = /^(?<company>.+?)\s+-\s+(?<place>.+)$/s;
+const ROLES = new Phrases([
+    ...ROLE_WORDS, 'devops', 'sre', 'especialista', 'analista', 'arquiteto',
+    'arquiteta'
+]);
+const BEFORE_COMPANY = [' na ', ' no ', ' @ '];
 
 const issue = z.object({
     html_url: z.string(),
@@ -24,21 +26,36 @@ const issue = z.object({
     pull_request: z.unknown().optional()
 });
 
+function splitPlace(text: string): { place: string; rest: string } {
+    const end = text.startsWith('[') ? text.indexOf(']') : -1;
+    return end > 1 && end < text.length - 1
+        ? { place: text.slice(1, end), rest: text.slice(end + 1).trim() }
+        : { place: '', rest: text };
+}
+
+function splitCompany(text: string): [string, string] {
+    const [at, mark] = BEFORE_COMPANY
+        .map(one => [text.lastIndexOf(one), one] as const)
+        .reduce((last, one) => one[0] > last[0] ? one : last);
+    return at > 0
+        ? [text.slice(0, at), text.slice(at + mark.length)]
+        : [text, ''];
+}
+
 function readTitle(
     text: string
 ): Pick<FoundJob, 'title' | 'company' | 'location'> {
-    const { place = '', rest = text } = TITLE.exec(text)?.groups ?? {};
-    const employer = ROLE.test(place) && EMPLOYER.exec(rest)?.groups;
-    if (employer) {
+    const { place, rest } = splitPlace(text);
+    const [employer = '', ...where] = rest.split(' - ');
+    if (where.length && ROLES.areIn(new PlainText(place))) {
         return {
             title: place.trim(),
-            company: (employer.company ?? '').trim(),
-            location: (employer.place ?? '').trim()
+            company: employer.trim(),
+            location: where.join(' - ').trim()
         };
     }
     const [head = ''] = rest.split('|');
-    const [title = text, company = ''] = head
-        .split(/\s+(?:na|no|@)\s+(?!.*\s(?:na|no|@)\s)/);
+    const [title, company] = splitCompany(head);
     return { title: title.trim(), company: company.trim(), location: place };
 }
 

@@ -1,3 +1,5 @@
+import { Phrases, PlainText } from './phrases.js';
+
 export interface MonthlyPay {
     currency: string;
     min: number;
@@ -19,28 +21,33 @@ function toNumber(text: string, k: boolean): number {
     return Number(plain) * (k ? 1000 : 1);
 }
 
-function currencyOf(text: string): string {
-    const [code] = /\b(?:USD|EUR|GBP|CAD|AUD|BRL|MXN)\b/i.exec(text) ?? [];
-    if (code) {
-        return code.toUpperCase();
-    }
-    return /R\$/.test(text) ? 'BRL'
-        : text.includes('€') ? 'EUR'
-            : text.includes('£') ? 'GBP'
-                : text.includes('$') ? 'USD' : '';
+const CODES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'BRL', 'MXN']
+    .map(code => [code, new Phrases([code])] as const);
+const SYMBOLS = [['R$', 'BRL'], ['€', 'EUR'], ['£', 'GBP'], ['$', 'USD']];
+
+function currencyOf(salary: string): string {
+    const text = new PlainText(salary);
+    const [, currency = ''] =
+        SYMBOLS.find(([symbol = '']) => salary.includes(symbol)) ?? [];
+    return CODES.find(([, code]) => code.areIn(text))?.[0] ?? currency;
 }
 
+const A_MONTH = new Phrases(['month*', 'mo', 'mês', 'mensal*']);
+const AN_HOUR = new Phrases(['hour*', 'hr', '/h', '/ h']);
+const A_YEAR = new Phrases(['year*', 'annu*', 'yr']);
+
 export function monthlyPay(salary: string): MonthlyPay | null {
+    const text = new PlainText(salary);
     const currency = currencyOf(salary);
     const found = RANGE.exec(salary);
-    if (!currency || !found || /month|\bmo\b|m[eê]s|mensal/i.test(salary)) {
+    if (!currency || !found || A_MONTH.areIn(text)) {
         return null;
     }
     const [, low = '', lowK, high, highK] = found;
     const min = toNumber(low, !!(lowK || highK));
     const max = high ? toNumber(high, !!(highK || lowK)) : min;
-    const byHour = /hour|\bhr\b|\/\s*h\b/i.test(salary) && max < 1000;
-    const byYear = /year|annu|\byr\b/i.test(salary) || currency !== 'BRL';
+    const byHour = AN_HOUR.areIn(text) && max < 1000;
+    const byYear = A_YEAR.areIn(text) || currency !== 'BRL';
     if (!byHour && !(byYear && min >= MIN_YEARLY_PAY)) {
         return null;
     }
