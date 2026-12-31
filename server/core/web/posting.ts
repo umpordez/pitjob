@@ -7,6 +7,14 @@ import { writtenDay } from '../util.js';
 import { toText, withoutElements } from './text.js';
 
 const MIN_POSTING = 400;
+const MARKED_JSON = new RegExp(
+    '<script[^>]*application/ld(?:\\+|&#x2b;|&#43;)json[^>]*>'
+        + '([\\s\\S]*?)</script>', 'gi'
+);
+const CLOCKS_A_PERSON_PICKS = ['00:00', '30:00', '59:00', '59:59'];
+const DAYS_A_SITE_ADDS = [30, 60, 90];
+const MAX_DAYS_AHEAD = 180;
+const DAY = 86_400_000;
 
 const AROUND_POSTING = [
     'header', 'nav', 'footer', 'aside', 'form', 'dialog', 'button', 'svg',
@@ -55,10 +63,7 @@ const marked = z.looseObject({
 });
 
 export function markedPosting(html: string): z.infer<typeof marked> | null {
-    const scripts = html.matchAll(
-        /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi
-    );
-    for (const [, json = ''] of scripts) {
+    for (const [, json = ''] of html.matchAll(MARKED_JSON)) {
         let data: unknown;
         try {
             data = JSON.parse(json);
@@ -79,10 +84,46 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
     return null;
 }
 
+export interface PostingDates {
+    posted_on: string | null;
+    apply_by: string | null;
+}
+
+function markedDate(html: string, name: string): string {
+    const values = new Set([...html.matchAll(
+        new RegExp(`itemprop="${name}"[^>]*content="([^"]*)"`, 'gi')
+    )].map(([, value = '']) => value));
+    const [inPage = ''] = values.size === 1 ? values : [];
+    return String(markedPosting(html)?.[name] ?? inPage);
+}
+
 export function postedIn(html: string): string | null {
-    const said = String(markedPosting(html)?.datePosted ?? '');
-    const day = writtenDay(said);
+    const day = writtenDay(markedDate(html, 'datePosted'));
     return day && day <= new Date().toISOString().slice(0, 10) ? day : null;
+}
+
+function isPickedByPerson(date: string): boolean {
+    const [, clock] = /T\d\d:(\d\d:\d\d)/.exec(date) ?? [];
+    return !clock || CLOCKS_A_PERSON_PICKS.includes(clock);
+}
+
+function applyByIn(html: string, postedOn: string | null): string | null {
+    const said = markedDate(html, 'validThrough');
+    const day = writtenDay(said);
+    if (!day || !isPickedByPerson(said)) {
+        return null;
+    }
+    const daysUp = postedOn
+        ? (Date.parse(day) - Date.parse(postedOn)) / DAY
+        : 0;
+    const daysAhead = (Date.parse(day) - Date.now()) / DAY;
+    return daysUp >= 0 && !DAYS_A_SITE_ADDS.includes(daysUp)
+        && daysAhead <= MAX_DAYS_AHEAD ? day : null;
+}
+
+export function datesIn(html: string): PostingDates {
+    const posted_on = postedIn(html);
+    return { posted_on, apply_by: applyByIn(html, posted_on) };
 }
 
 function fromJson(html: string): string {

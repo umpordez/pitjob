@@ -256,7 +256,7 @@ export class Hunter {
         if (!jobs.length) {
             return;
         }
-        await say(`Checking the links of ${jobs.length} jobs worth a look`);
+        await say(`Checking the links of ${jobs.length} jobs`);
         const gone = await this.work.checkLinks(jobs, signal);
         await say(`${gone} of them closed`);
     }

@@ -31,7 +31,8 @@ import { JobModel } from '../models/jobs.js';
 import { ProfileModel } from '../models/profile.js';
 import { SettingsModel } from '../models/settings.js';
 import { interviewAt } from '../company/interviews.js';
-import { checkLink, readPage } from '../web/page.js';
+import { datesOnBoard } from '../job-sources/index.js';
+import { checkLink, readPosting } from '../web/page.js';
 import { makePack, reportOf } from '../practice/pack.js';
 import { makeSet } from '../practice/set.js';
 import {
@@ -67,7 +68,7 @@ export class Work {
 
     async addFromUrl(url: string, signal?: AbortSignal): Promise<Job> {
         const ai = aiFor(await this.settings.get());
-        const text = await readPage(url, signal);
+        const { text, ...marked } = await readPosting(url, signal);
         if (!text && !ai.canSearch) {
             throw new HttpError('unreachable', 422, `${url} has no text`);
         }
@@ -82,6 +83,9 @@ export class Work {
             location: page.location,
             salary: page.salary,
             description: page.description
+        });
+        await this.jobs.linkChecked(job.id, false, {
+            ...marked, posted_on: marked.posted_on ?? dayIn(page.posted_on)
         });
         await this.companies.find(signal, job.id);
         await this.history.add(job.id, 'added');
@@ -159,14 +163,18 @@ export class Work {
     }
 
     async checkLinks(
-        jobs: Pick<Job, 'id' | 'url'>[], signal?: AbortSignal
+        jobs: Pick<Job, 'id' | 'url' | 'posted_on'>[], signal?: AbortSignal
     ): Promise<number> {
         let gone = 0;
         await inParallel(jobs, LINKS_AT_ONCE, async job => {
             signal?.throwIfAborted();
-            const link = await checkLink(job.url, signal);
-            await this.jobs.linkChecked(job.id, link.gone, link.posted_on);
-            gone += Number(link.gone);
+            const { gone: isGone, ...marked } =
+                await checkLink(job.url, signal);
+            const isDated = isGone || job.posted_on || marked.posted_on;
+            await this.jobs.linkChecked(job.id, isGone, isDated
+                ? marked
+                : await datesOnBoard(job.url, signal));
+            gone += Number(isGone);
         });
         return gone;
     }

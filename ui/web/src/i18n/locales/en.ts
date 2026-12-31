@@ -516,6 +516,7 @@ export default {
         export: 'Export CSV',
         piles: 'What to show',
         seeUnread: 'See {{count}} not scored yet',
+        alsoIn: 'Also in:',
         unreadScore: 'Score them now',
         versions_one: '+{{count}} version',
         versions_other: '+{{count}} versions',

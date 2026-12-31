@@ -3,7 +3,9 @@ import { oneLine } from '#shared/parser/clean.js';
 import { renderPage } from './browser.js';
 import { HttpError } from '../errors.js';
 import { isGoneFromInhire } from './inhire.js';
-import { postedIn, postingIn, saysClosed } from './posting.js';
+import {
+    datesIn, postingIn, saysClosed, type PostingDates
+} from './posting.js';
 import { toText } from './text.js';
 import { request } from './request.js';
 import { hasNoAddress, isOutside } from './address.js';
@@ -74,18 +76,14 @@ async function fetchPage(
 
 export async function readPosting(
     url: string, signal?: AbortSignal
-): Promise<{ text: string; posted_on: string | null }> {
+): Promise<PostingDates & { text: string }> {
     const html = (await fetchPage(url, signal))?.body.toString() ?? '';
     const text = postingIn(html).slice(0, MAX_CHARS);
     return {
         text: text.length > MIN_TEXT_CHARS ? text : '',
-        posted_on: postedIn(html)
+        ...datesIn(html)
     };
 }
-
-export const readPage = async (
-    url: string, signal?: AbortSignal
-): Promise<string> => (await readPosting(url, signal)).text;
 
 export async function readHtml(
     url: string, signal?: AbortSignal
@@ -117,15 +115,14 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
-export interface LinkState {
+export interface LinkState extends PostingDates {
     gone: boolean;
-    posted_on: string | null;
 }
 
 export async function checkLink(
     url: string, signal?: AbortSignal
 ): Promise<LinkState> {
-    const state = { gone: false, posted_on: null };
+    const state = { gone: false, posted_on: null, apply_by: null };
     if (!isPublic(url) || isHostOf(hostOf(url), NO_PROGRAMS)) {
         return state;
     }
@@ -137,7 +134,7 @@ export async function checkLink(
         const html = page?.body.toString() ?? '';
         return {
             gone: !!page && (ledBack(url, page.url) || saysClosed(html)),
-            posted_on: postedIn(html)
+            ...datesIn(html)
         };
     } catch (err) {
         if (err instanceof HttpError) {

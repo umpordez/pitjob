@@ -1,5 +1,5 @@
 export {
-    boardSources, findBoards, ownBoard, postingOf
+    boardSources, datesOnBoard, findBoards, ownBoard, postingOf
 } from './boards/find.js';
 export {
     employerIn, readCompany, siteIn, type Company

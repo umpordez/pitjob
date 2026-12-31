@@ -518,6 +518,7 @@ const ptBR: Messages = {
         export: 'Exportar CSV',
         piles: 'O que mostrar',
         seeUnread: 'Ver {{count}} ainda sem nota',
+        alsoIn: 'Também em:',
         unreadScore: 'Avaliar agora',
         versions_one: '+{{count}} versão',
         versions_other: '+{{count}} versões',

@@ -1011,11 +1011,72 @@ test('links: a job worth a click is checked a day after it was seen',
         await jobs.linkChecked(job.id, true);
         assert.ok((await jobs.get(job.id)).utc_closed_on);
         assert.ok(!await waiting());
-        await jobs.linkChecked(job.id, false, '2026-01-05');
-        await jobs.linkChecked(job.id, false, '2026-02-05');
+        await jobs.linkChecked(job.id, false, {
+            posted_on: '2026-01-05', apply_by: '2026-12-20'
+        });
+        await jobs.linkChecked(job.id, false, {
+            posted_on: '2026-02-05', apply_by: '2026-12-30'
+        });
         const dated = await jobs.get(job.id);
         assert.equal(dated.posted_on, '2026-01-05');
         assert.equal(dated.first_posted_on, '2026-01-05');
+        assert.equal(dated.apply_by, '2026-12-20');
+    });
+
+test('links: a job with no date is checked for one, once a week', async () => {
+    const jobs = new JobModel(db);
+    const source = 'manatal:undated';
+    const found = {
+        ...FOUND, external_id: 'u1', url: 'https://undated.example/1',
+        title: 'Undated Engineer', company: 'Undated Inc', posted_on: null
+    };
+    await jobs.addFound(source, [found]);
+    const { id } = await db('jobs').where({ source }).first();
+    const isWaiting = async () => (await jobs.withLinkToCheck(500))
+        .some(job => job.id === id);
+    const checkedDaysAgo = (days: number) => db('jobs').where({ id }).update({
+        utc_link_checked_on: db.raw(`now() - interval '${days} days'`)
+    });
+    assert.ok(await isWaiting());
+    await checkedDaysAgo(3);
+    assert.ok(!await isWaiting());
+    await checkedDaysAgo(8);
+    assert.ok(await isWaiting());
+
+    await jobs.linkChecked(id, false, {
+        posted_on: '2026-12-01', apply_by: '2027-01-31'
+    });
+    await checkedDaysAgo(8);
+    assert.ok(!await isWaiting());
+    await jobs.markSeen(source, [found], true);
+    const kept = await jobs.get(id);
+    assert.equal(kept.posted_on, '2026-12-01');
+    assert.equal(kept.apply_by, '2027-01-31');
+    await db('jobs').where({ id }).delete();
+});
+
+test('a search finds a company however it is written, and puts it first',
+    async () => {
+        const client = JSON.stringify({
+            name: 'Pão & Mel', site: '', how: 'found', why: ''
+        });
+        await db('jobs').insert([
+            ['Mentions it', 'Other Co', 95, 'We compete with Zyxcorp.', null],
+            ['Works there', 'Zyx-Corp, Inc.', 50, '', null],
+            ['Through an agency', 'Zagency', 70, '', client]
+        ].map(([title, company, score, description, its]) => ({
+            source: 'zyx', external_id: title, title, company, score,
+            description, client: its, posted_on: '2026-12-20'
+        })));
+        const titles = async (search: string) => (await call(
+            'GET', `jobs?status=new&search=${encodeURIComponent(search)}`
+        )).data.rows.map((job: { title: string }) => job.title);
+        assert.deepEqual(await titles('zyxcorp'),
+            ['Works there', 'Mentions it']);
+        assert.deepEqual(await titles('Zyx Corp'), ['Works there']);
+        assert.deepEqual(await titles('pao e mel'), []);
+        assert.deepEqual(await titles('Pao Mel'), ['Through an agency']);
+        await db('jobs').where({ source: 'zyx' }).delete();
     });
 
 test('closed by hand: stays closed while the board still lists it',

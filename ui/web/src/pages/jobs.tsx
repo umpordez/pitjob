@@ -67,7 +67,8 @@ export default function JobsPage() {
     const inbox = status === 'new';
     const [chosen, setChosen] = useState<Pile>();
     const [firstPile, setFirstPile] = useState<Pile>('go');
-    const pile = chosen ?? firstPile;
+    const searching = !!paging.filters.search;
+    const pile = chosen ?? (searching ? undefined : firstPile);
     const [picked, setPicked] = useState<Picked>(() => {
         const source = params.get('source');
         return source ? { source } : {};
@@ -281,7 +282,10 @@ export default function JobsPage() {
                             <input
                                 ref={searchBox}
                                 value={paging.search}
-                                onChange={e => paging.setSearch(e.target.value)}
+                                onChange={e => {
+                                    paging.setSearch(e.target.value);
+                                    setChosen(undefined);
+                                }}
                                 onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()}
                                 placeholder={t('jobs.search')}
                                 aria-label={t('jobs.search')}
@@ -343,6 +347,9 @@ export default function JobsPage() {
                         </button>
                     )}
                     {inbox && piles && <Piles counts={piles} pile={pile} onPick={pickPile} />}
+                    {searching && data && (
+                        <OtherFolders counts={data.counts} current={status} />
+                    )}
                     <div className="flex items-center gap-2 text-sm">
                         <button
                             type="button"
@@ -514,7 +521,7 @@ export default function JobsPage() {
 
 function Piles({ counts, pile, onPick }: {
     counts: Record<Pile, number>;
-    pile: Pile;
+    pile: Pile | undefined;
     onPick: (pile: Pile) => void;
 }) {
     const { t } = useTranslation();
@@ -540,6 +547,28 @@ function Piles({ counts, pile, onPick }: {
                 </button>
             ))}
         </div>
+    );
+}
+
+function OtherFolders({ counts, current }: {
+    counts: Record<Status, number>;
+    current: Status | undefined;
+}) {
+    const { t } = useTranslation();
+    const others = STATUSES.filter(status => status !== current && counts[status] > 0);
+    return others.length > 0 && (
+        <p className="flex flex-wrap gap-x-3 px-1 text-sm text-muted-foreground">
+            {t('jobs.alsoIn')}
+            {others.map(status => (
+                <Link
+                    key={status}
+                    to={status === 'new' ? '?' : `?status=${status}`}
+                    className="text-primary hover:underline"
+                >
+                    {`${t(`folders.${status}`)} ${counts[status]}`}
+                </Link>
+            ))}
+        </p>
     );
 }
 

@@ -27,6 +27,7 @@ import {
     type Seniority
 } from '#shared/parser/facts.js';
 import { matchOf, type Known } from '#shared/scoring/match.js';
+import { lettersOnly, withoutAccents } from '#shared/parser/clean.js';
 import { isPaid, linkTo } from '#shared/parser/links.js';
 import { heatOf, type HeatReason } from '#shared/scoring/heat.js';
 import {
@@ -47,6 +48,7 @@ import {
     plainName,
     type Client
 } from '#shared/company.js';
+import type { PostingDates } from '../web/posting.js';
 import { siteIn, type FoundJob } from '../job-sources/index.js';
 import { chunks, first } from '../util.js';
 
@@ -115,6 +117,30 @@ const ORDER = {
         + 'utc_created_on DESC, id'
 };
 
+const lettersOf = (text: string): string =>
+    `regexp_replace(lower(normalize(${text}, NFKD)), '[^a-z0-9]', '', 'g')`;
+
+const COMPANY_NAMES = `('|' || ${lettersOf('company')} || '|'
+        || ${lettersOf("coalesce(client->>'name', '')")} || '|')`;
+
+const MIN_LETTERS_INSIDE_NAME = 4;
+
+function namePatterns(search: string): string[] {
+    const name = lettersOnly(withoutAccents(search));
+    return !name ? [] : [
+        `%|${name}|%`,
+        name.length < MIN_LETTERS_INSIDE_NAME ? `%|${name}%` : `%${name}%`
+    ];
+}
+
+function namedFirst(patterns: string[]): string {
+    const ranks = patterns.map((_, rank) =>
+        `WHEN ${COMPANY_NAMES} LIKE ? THEN ${rank}`);
+    return ranks.length
+        ? `CASE ${ranks.join(' ')} ELSE ${ranks.length} END, `
+        : '';
+}
+
 export interface Score {
     score: number;
     verdict: Verdict;
@@ -153,6 +179,7 @@ const BULK_AGENCIES = `
 const KEPT_AGENCIES =
     'SELECT jsonb_array_elements_text(kept_agencies) FROM settings';
 const TOO_OLD_DAYS = 365;
+const DAYS_TO_ASK_DATE_AGAIN = 7;
 
 const DAY = 86_400_000;
 const HALF_A_DAY = DAY / 2;
@@ -273,6 +300,11 @@ export class JobModel {
                         .orWhereILike('company', text)
                         .orWhereILike('notes', text)
                         .orWhereILike('description', text);
+                    for (const pattern of namePatterns(search)) {
+                        void any.orWhereRaw(
+                            `${COMPANY_NAMES} LIKE ?`, [pattern]
+                        );
+                    }
                 });
             }
             if (tag) {
@@ -338,6 +370,7 @@ export class JobModel {
 
     async list(filters: JobFilters): Promise<JobPage> {
         const { status, sort, page, limit, hideNo, pile } = filters;
+        const names = namePatterns(filters.search ?? '');
         await this.keepHeated();
 
         const [groups, rows, facets] = await Promise.all([
@@ -349,7 +382,7 @@ export class JobModel {
             this.matching(filters, status)
                 .select(LIST_COLUMNS)
                 .select(this.db.raw("'' AS description"))
-                .orderByRaw(ORDER[sort])
+                .orderByRaw(namedFirst(names) + ORDER[sort], names)
                 .limit(limit)
                 .offset((page - 1) * limit) as unknown as Promise<Job[]>,
             this.facets(filters)
@@ -794,9 +827,10 @@ export class JobModel {
             const unnamed = job.company !== now.company
                 && job.company === source.split(':')[1];
             const site = job.company_site || now.company_site || '';
+            const isUntold = same && !newer && now.apply_by === undefined;
             const applyBy = applyByOf(
                 source, now, new Date(job.utc_created_on)
-            );
+            ) ?? (isUntold ? job.apply_by : null);
             if (
                 same && !job.utc_closed_on && !job.utc_missing_on
                 && job.pool === !!now.pool && applyBy === job.apply_by
@@ -1066,23 +1100,28 @@ export class JobModel {
             .orderBy('score', 'desc');
     }
 
-    async withLinkToCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
-        return this.db<Job>('jobs').select('id', 'url')
+    async withLinkToCheck(
+        limit: number
+    ): Promise<Pick<Job, 'id' | 'url' | 'posted_on'>[]> {
+        return this.db<Job>('jobs').select('id', 'url', 'posted_on')
             .where({ status: 'new' })
             .whereNull('utc_closed_on').whereNot({ url: '' })
-            .where(worth => {
-                void worth.where({ favorite: true })
-                    .orWhere({ verdict: 'go' });
+            .where(due => {
+                void due.whereRaw(`(favorite OR verdict = 'go') AND coalesce(
+                    greatest(utc_last_seen_on, utc_link_checked_on),
+                    '-infinity'
+                ) < now() - interval '1 day'`).orWhereRaw(`posted_on IS NULL
+                    AND coalesce(utc_link_checked_on, '-infinity')
+                        < now() - make_interval(days => ?)`,
+                [DAYS_TO_ASK_DATE_AGAIN]);
             })
-            .whereRaw(`coalesce(
-                greatest(utc_last_seen_on, utc_link_checked_on), '-infinity'
-            ) < now() - interval '1 day'`)
             .orderByRaw('score DESC NULLS LAST')
             .limit(limit);
     }
 
     async linkChecked(
-        id: string, isGone: boolean, postedOn: string | null = null
+        id: string, isGone: boolean,
+        { posted_on: postedOn, apply_by }: Partial<PostingDates> = {}
     ): Promise<void> {
         if (postedOn) {
             await this.db('jobs').where({ id }).whereNull('posted_on').update({
@@ -1095,6 +1134,9 @@ export class JobModel {
         }
         await this.db('jobs').where({ id }).update({
             utc_link_checked_on: this.db.fn.now(),
+            ...apply_by && {
+                apply_by: this.db.raw('coalesce(apply_by, ?)', [apply_by])
+            },
             ...isGone && { utc_closed_on: this.db.fn.now() }
         });
     }

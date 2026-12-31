@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { postedIn, postingIn, saysClosed } from '#core/web/posting.js';
+import { datesIn, postedIn, postingIn, saysClosed } from '#core/web/posting.js';
 import { toText } from '#core/web/text.js';
 
 const LONG = 'Build the API in Node.js. '.repeat(30).trim();
@@ -29,6 +29,29 @@ test('posting: the day it went up, only when the page marks it', () => {
     assert.equal(dated('yesterday'), null);
     assert.equal(dated(undefined), null);
     assert.equal(postedIn(page('Posted 2025-04-02')), null);
+});
+
+test('posting: the last day, unless the site made it up', () => {
+    const until = (validThrough: string) => datesIn(page(
+        `<script type="application/ld&#x2B;json">${JSON.stringify({
+            '@type': 'JobPosting', description: LONG,
+            datePosted: '2026-07-22', validThrough
+        })}</script>`
+    )).apply_by;
+    assert.equal(until('2026-10-31'), '2026-10-31');
+    assert.equal(until('2026-10-31T23:59:59-03:00'), '2026-10-31');
+    assert.equal(until('2026-10-31T14:02:58.186592+00:00'), null);
+    assert.equal(until('2026-08-21'), null);
+    assert.equal(until('2026-07-01'), null);
+    assert.equal(until('2999-01-01'), null);
+    assert.equal(until('soon'), null);
+});
+
+test('posting: dates marked in the page itself, when there is one job', () => {
+    const day = '<meta itemprop="datePosted" content="2026-11-05T20:33:43Z">';
+    const other = '<meta itemprop="datePosted" content="2026-11-06">';
+    assert.equal(postedIn(page(day)), '2026-11-05');
+    assert.equal(postedIn(page(day + other)), null);
 });
 
 test('posting: marked in the page, with elements inside', () => {

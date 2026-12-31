@@ -5,9 +5,13 @@ import type { Profile } from '#shared/profile.js';
 import type { BoardFound } from '#shared/settings.js';
 import { withoutLegalEnding } from '#shared/company.js';
 import { lettersOnly, withoutParentheses } from '#shared/parser/clean.js';
+import { errorText } from '#core/util.js';
+import type { PostingDates } from '#core/web/posting.js';
 import { mayFit } from '../fits.js';
 import type { FoundJob, Source } from '../types.js';
 import { BOARDS } from './index.js';
+
+const MAX_BOARD_WAIT = 30_000;
 
 async function readWhole(
     kind: BoardKind, slug: string, profile: Profile, signal: AbortSignal
@@ -106,6 +110,33 @@ export async function postingOf(
         }
     }
     return null;
+}
+
+async function postingAt(
+    url: string, signal: AbortSignal
+): Promise<FoundJob | null> {
+    const board = boardOfLink(url);
+    if (!board) {
+        return null;
+    }
+    const { kind, slug } = board;
+    const jobs = await BOARDS[kind].listJobs(slug, signal);
+    const job = jobs.find(({ external_id }) => url.includes(external_id));
+    return job ? BOARDS[kind].loadDetails(job, slug, signal) : null;
+}
+
+export async function datesOnBoard(
+    url: string, signal = AbortSignal.timeout(MAX_BOARD_WAIT)
+): Promise<PostingDates> {
+    try {
+        const job = await postingAt(url, signal);
+        return {
+            posted_on: job?.posted_on ?? null, apply_by: job?.apply_by ?? null
+        };
+    } catch (err) {
+        console.warn(`[board] no dates for ${url}: ${errorText(err)}`);
+        return { posted_on: null, apply_by: null };
+    }
 }
 
 export async function ownBoard(

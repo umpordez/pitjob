@@ -1,6 +1,6 @@
 import { isGone, isLinkedIn, readPosting } from '#core/web/page.js';
 import {
-    boardSources, isRecent, type FoundJob
+    boardSources, datesOnBoard, isRecent, type FoundJob
 } from '#core/job-sources/index.js';
 import { boardOfLink, type BoardKind } from '#shared/boards.js';
 import type { Profile } from '#shared/profile.js';
@@ -83,15 +83,22 @@ export async function verify(
                 dropped++;
                 return;
             }
-            const { text, ...read } = await readPosting(lead.url, signal);
+            const { text, ...marked } = await readPosting(lead.url, signal);
+            const read = marked.posted_on
+                ? marked
+                : await datesOnBoard(lead.url, signal);
             const posted_on = read.posted_on ?? lead.posted_on;
+            const apply_by = marked.apply_by ?? read.apply_by;
             if (!isRecent(posted_on)) {
                 dropped++;
                 return;
             }
             jobs.push(text.length > lead.description.length
-                ? { ...lead, posted_on, description: text.slice(0, 12_000) }
-                : { ...lead, posted_on });
+                ? {
+                    ...lead, posted_on, apply_by,
+                    description: text.slice(0, 12_000)
+                }
+                : { ...lead, posted_on, apply_by });
         } catch (err) {
             signal.throwIfAborted();
             console.warn(`[verify] ${lead.url}: ${errorText(err)}`);

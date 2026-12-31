@@ -518,6 +518,7 @@ const es: Messages = {
         export: 'Exportar CSV',
         piles: 'Qué mostrar',
         seeUnread: 'Ver {{count}} aún sin puntaje',
+        alsoIn: 'También en:',
         unreadScore: 'Puntuar ahora',
         versions_one: '+{{count}} versión',
         versions_other: '+{{count}} versiones',
