@@ -3,8 +3,9 @@ import type { Knex } from 'knex';
 import type { McpInfo } from '#shared/mcp.js';
 import { readConfig } from '#core/system/config.js';
 import { env } from '#core/system/env.js';
-import type { Jobhunter } from '#core/system/jobhunter.js';
-import { isMcpUp, mcpCommand } from '#core/system/mcp.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
+import { McpApp } from '#core/apps/mcp.js';
+import { mcpCommand } from '#core/system/mcp.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { makeTools } from '#core/tools.js';
 
@@ -21,7 +22,7 @@ export function mcpRoutes(
         const { id } = await settings.get();
         const mcp: McpInfo = {
             ...mcpCommand(url === readConfig().db ? undefined : url),
-            port, up: await isMcpUp(port, id), tools
+            port, up: await new McpApp(port, id).isUp(), tools
         };
         res.json({ ok: true, mcp });
     });

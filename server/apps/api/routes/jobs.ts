@@ -22,9 +22,9 @@ import { HistoryModel } from '#core/models/history.js';
 import { JobModel } from '#core/models/jobs.js';
 import { fileOf, fileText } from '#core/practice/pack.js';
 import { Work } from '#core/jobs/work.js';
+import { idOf } from '#apps/shared/http-app.js';
 
 const status = z.enum(STATUSES);
-const params = z.object({ id: z.uuid() });
 const tag = z.string().trim().toLowerCase().min(1).max(40);
 
 const text = z.string().max(10_000);
@@ -138,7 +138,7 @@ export function jobRoutes(db: Knex): Router {
     });
 
     router.get('/:id', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const job = await jobs.get(id);
         res.json({
             ok: true, job,
@@ -151,66 +151,66 @@ export function jobRoutes(db: Knex): Router {
     });
 
     router.get('/:id/interview', async (req, res) => {
-        const job = await jobs.get(params.parse(req.params).id);
+        const job = await jobs.get(idOf(req));
         res.json({ ok: true, interview: await interviewAt(job) });
     });
 
     router.patch('/:id', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const changes = jobInput.partial().parse(req.body);
         const { after: job, versions } = await work.change(id, changes);
         res.json({ ok: true, job, versions });
     });
 
     router.delete('/:id', async (req, res) => {
-        await jobs.remove(params.parse(req.params).id);
+        await jobs.remove(idOf(req));
         res.json({ ok: true });
     });
 
     router.post('/:id/duplicate', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const { of } = duplicateInput.parse(req.body);
         res.json({ ok: true, job: await work.setDuplicate(id, of) });
     });
 
     router.post('/:id/closed', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const { closed } = closedInput.parse(req.body);
         res.json({ ok: true, job: await work.setClosed(id, closed) });
     });
 
     router.post('/:id/score', async (req, res) => {
-        const [job] = await work.score([params.parse(req.params).id]);
+        const [job] = await work.score([idOf(req)]);
         res.json({ ok: true, job });
     });
 
     router.post('/:id/tldr', async (req, res) => {
-        const job = await work.tldr(params.parse(req.params).id);
+        const job = await work.tldr(idOf(req));
         res.json({ ok: true, job });
     });
 
     router.post('/:id/about', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const about = await work.about(id);
         res.json({ ok: true, about });
     });
 
     router.post('/:id/draft', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const input = draftInput.parse(req.body);
         const draft = await work.draft(id, input);
         res.json({ ok: true, ...draft });
     });
 
     router.post('/:id/practice', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const { refresh } = practiceInput.parse(req.body ?? {});
         const practice = await work.practice(id, refresh);
         res.json({ ok: true, practice });
     });
 
     router.get('/:id/practice.json', async (req, res) => {
-        const { practice } = await jobs.get(params.parse(req.params).id);
+        const { practice } = await jobs.get(idOf(req));
         if (!practice) {
             throw new HttpError('notFound', 404, 'No practice pack yet');
         }
@@ -221,7 +221,7 @@ export function jobRoutes(db: Knex): Router {
     });
 
     router.post('/:id/practice/report', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const { export: exported } = reportInput.parse(req.body);
         const practice = await work.practiced(id, exported);
         res.json({ ok: true, practice });

@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Knex } from 'knex';
 import type { Hunt } from '#shared/hunts.js';
-import type { Jobhunter } from '#core/system/jobhunter.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
 import type { Status } from './status.js';
 import { bold, canDraw, count, dim, mark, spin, took } from './terminal.js';
@@ -52,7 +52,7 @@ export async function follow(
             if (hunt.status !== 'running') {
                 return hunt;
             }
-            if (!await jobhunter.health()) {
+            if (!await jobhunter.isUp()) {
                 throw new Error('The jobhunter stopped in the middle. What '
                     + 'happened is where it runs, or in '
                     + '~/.config/pitjob/jobhunter.log');

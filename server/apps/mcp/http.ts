@@ -1,9 +1,7 @@
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { Express } from 'express';
-import {
-    handleError, makeApp, notFound, type Guests
-} from '../shared/http.js';
+import { HttpApp, type Guests } from '../shared/http-app.js';
 import { FORMS, makeDoor, originsOf, type Share } from './door.js';
 import type { Mcp } from './server.js';
 
@@ -24,38 +22,55 @@ const guestsOf = (share: Share): Guests => ({
     door: makeDoor(share)
 });
 
-export function makeMcpHttp(
-    mcp: Mcp, health: () => Promise<object>
-): Express {
-    const app = makeApp('mcp', { limit: '16mb', anyLocalPage: true });
-    const handle = handlerOf(mcp);
+const BODY_LIMIT = '16mb';
 
-    app.get('/health', async (_req, res) => {
-        res.json({ ok: true, ...await health() });
-    });
+export class McpHttpApp extends HttpApp {
+    protected readonly name = 'mcp';
+    protected readonly about = 'The tools of pitjob for an AI app of this '
+        + 'computer, over MCP, at /mcp.';
+    protected override readonly bodyLimit = BODY_LIMIT;
+    protected override readonly anyLocalPage = true;
 
-    app.all('/mcp', (req, res) => handle(req, res, req.body));
+    constructor(
+        private readonly mcp: Mcp,
+        private readonly health: () => Promise<{ database: string }>
+    ) {
+        super();
+    }
 
-    app.use(notFound);
-    app.use(handleError('mcp'));
-    return app;
+    protected addRoutes(app: Express): void {
+        const handle = handlerOf(this.mcp);
+
+        app.get('/health', async (_req, res) => {
+            res.json({ ok: true, ...await this.health() });
+        });
+
+        app.all('/mcp', (req, res) => handle(req, res, req.body));
+    }
 }
 
-export function makeShareHttp(
-    { reads, all }: { reads: Mcp; all: Mcp }, share: Share
-): Express {
-    const app = makeApp('tunnel', {
-        limit: '16mb', guests: guestsOf(share)
-    });
-    const handleReads = handlerOf(reads);
-    const handleAll = handlerOf(all);
+export class ShareHttpApp extends HttpApp {
+    protected readonly name = 'tunnel';
+    protected readonly about = 'The same tools, from outside, with a token.';
+    protected override readonly bodyLimit = BODY_LIMIT;
+    protected override readonly guests: Guests;
 
-    app.all('/mcp', (req, res) => {
-        const handle = res.locals.write === true ? handleAll : handleReads;
-        return handle(req, res, req.body);
-    });
+    constructor(
+        private readonly tools: { reads: Mcp; all: Mcp }, share: Share
+    ) {
+        super();
+        this.guests = guestsOf(share);
+    }
 
-    app.use(notFound);
-    app.use(handleError('tunnel'));
-    return app;
+    protected override introduce(): void {}
+
+    protected addRoutes(app: Express): void {
+        const handleReads = handlerOf(this.tools.reads);
+        const handleAll = handlerOf(this.tools.all);
+
+        app.all('/mcp', (req, res) => {
+            const handle = res.locals.write === true ? handleAll : handleReads;
+            return handle(req, res, req.body);
+        });
+    }
 }

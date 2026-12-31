@@ -4,8 +4,7 @@ import { z } from 'zod';
 import { AUDIT_KINDS } from '#shared/audit.js';
 import { HttpError } from '#core/errors.js';
 import { AuditModel } from '#core/models/audit.js';
-
-const params = z.object({ id: z.uuid() });
+import { idOf } from '#apps/shared/http-app.js';
 
 const filters = z.object({
     kind: z.enum(AUDIT_KINDS).optional(),
@@ -31,7 +30,7 @@ export function auditRoutes(db: Knex): Router {
     });
 
     router.get('/:id', async (req, res) => {
-        const entry = await audit.get(params.parse(req.params).id);
+        const entry = await audit.get(idOf(req));
         res.json({ ok: true, entry });
     });
 

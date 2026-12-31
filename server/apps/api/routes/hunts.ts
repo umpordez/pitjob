@@ -1,10 +1,9 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import type { Jobhunter } from '#core/system/jobhunter.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
-
-const params = z.object({ id: z.uuid() });
+import { idOf } from '#apps/shared/http-app.js';
 
 const huntInput = z.object({
     sources: z.boolean().default(true),
@@ -18,7 +17,7 @@ export function huntRoutes(db: Knex, jobhunter: Jobhunter): Router {
 
     router.get('/', async (_req, res) => {
         const [rows, health] = await Promise.all([
-            hunts.list(20), jobhunter.health()
+            hunts.list(20), jobhunter.healthIfUp()
         ]);
         res.json({
             ok: true, rows, running: !!health?.running, up: !!health
@@ -31,12 +30,12 @@ export function huntRoutes(db: Knex, jobhunter: Jobhunter): Router {
     });
 
     router.get('/:id', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         res.json({ ok: true, hunt: await hunts.get(id) });
     });
 
     router.post('/:id/stop', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         await jobhunter.stop(id);
         res.json({ ok: true, hunt: await hunts.get(id) });
     });

@@ -3,17 +3,15 @@ import { finished } from 'node:stream/promises';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import type { Knex } from 'knex';
 import { ZodError } from 'zod';
-import type { HuntInput } from '#shared/hunts.js';
 import { HttpError } from '#core/errors.js';
-import { Jobhunter } from '#core/system/jobhunter.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { mcpGuide, STARTERS } from '#core/prompts/index.js';
 import { failure, makeTools, type Tool } from '#core/tools.js';
 import { errorText } from '#core/util.js';
-import { listen } from '../shared/http.js';
-import { Keeper } from '../shared/keeper.js';
+import { listen } from '../shared/http-app.js';
 import type { Share } from './door.js';
-import { makeMcpHttp, makeShareHttp } from './http.js';
+import { McpHttpApp, ShareHttpApp } from './http.js';
+import { OnDemandJobhunter } from './on-demand-jobhunter.js';
 import { openTunnel, type OpenAiTunnel } from './openai-tunnel.js';
 import { PitjobMcp, type Mcp, type Resource } from './server.js';
 
@@ -51,31 +49,6 @@ export function makeMcp(
     });
 }
 
-function hunterFor(
-    db: Knex, url: string | undefined, port: number
-): Pick<Jobhunter, 'start'> {
-    let jobhunter: Jobhunter | undefined;
-    let keeper: Keeper | undefined;
-    return {
-        async start(input: HuntInput) {
-            if (!jobhunter || !keeper) {
-                const { id } = await new SettingsModel(db).get();
-                jobhunter = new Jobhunter(port, id);
-                keeper = new Keeper(jobhunter, url);
-            }
-            try {
-                await keeper.ensure();
-            } catch (err) {
-                if (err instanceof HttpError) {
-                    throw err;
-                }
-                throw new HttpError('hunterDown', 503, errorText(err));
-            }
-            return jobhunter.start(input);
-        }
-    };
-}
-
 interface Start {
     db: Knex;
     url: string | undefined;
@@ -89,19 +62,19 @@ export const onlyReads = (tools: Tool[]): Tool[] =>
 export async function startShare(
     { db, url, jobhunterPort, explain }: Start, port: number, share: Share
 ): Promise<number> {
-    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
-    const app = makeShareHttp({
+    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
+    const app = new ShareHttpApp({
         reads: makeMcp(onlyReads(tools), explain),
         all: makeMcp(tools, explain)
     }, share);
-    return listen(http.createServer(app), port);
+    return listen(http.createServer(app.toExpress()), port);
 }
 
 export function startOpenAi(
     { db, url, jobhunterPort, explain }: Start,
     { write, ...to }: OpenAiTunnel & { write: boolean }, stop: AbortSignal
 ): ReturnType<typeof openTunnel> {
-    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
+    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
     const mcp = makeMcp(write ? tools : onlyReads(tools), explain);
     return openTunnel(mcp, to, stop);
 }
@@ -109,7 +82,7 @@ export function startOpenAi(
 export async function startMcp({
     db, url, jobhunterPort, port, readOnly, explain
 }: Start & { port?: number; readOnly: boolean }): Promise<void> {
-    const tools = makeTools(db, hunterFor(db, url, jobhunterPort));
+    const tools = makeTools(db, new OnDemandJobhunter(db, url, jobhunterPort));
     const mcp = makeMcp(readOnly ? onlyReads(tools) : tools, explain);
     if (port === undefined) {
         const serving = serveStdio(() => mcp.server(), {
@@ -121,8 +94,8 @@ export async function startMcp({
         await mcp.settled();
         return;
     }
-    const server = http.createServer(makeMcpHttp(mcp, async () => ({
+    const app = new McpHttpApp(mcp, async () => ({
         database: (await new SettingsModel(db).get()).id
-    })));
-    await listen(server, port);
+    }));
+    await listen(http.createServer(app.toExpress()), port);
 }

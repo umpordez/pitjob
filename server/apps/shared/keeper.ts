@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { currentBuild } from '#core/system/build.js';
 import { fileFor } from '#core/system/config.js';
-import type { Jobhunter } from '#core/system/jobhunter.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { nodeArgs } from './launch.js';
 
 const START_TIMEOUT = 30_000;
@@ -13,7 +13,7 @@ export class Keeper {
     private isSettled = false;
 
     constructor(
-        private readonly jobhunter: Jobhunter,
+        readonly jobhunter: Jobhunter,
         private readonly database: string | undefined
     ) {}
 

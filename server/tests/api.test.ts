@@ -6,16 +6,16 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { makeApi } from '#apps/api/app.js';
-import { Hunter, morningOf } from '#apps/jobhunter/hunter.js';
+import { ApiApp } from '#apps/api/app.js';
+import { morningOf } from '#apps/jobhunter/hunter.js';
 import { HuntModel } from '#core/models/hunts.js';
-import { makeJobhunter } from '#apps/jobhunter/app.js';
+import { JobhunterApp } from '#apps/jobhunter/app.js';
 import { makeMcp } from '#apps/mcp/app.js';
-import { listen } from '#apps/shared/http.js';
+import { listen } from '#apps/shared/http-app.js';
 import type { Ai, Question } from '#core/ai/index.js';
 import { openDatabase, takePlace } from '#core/system/db.js';
 import { HttpError } from '#core/errors.js';
-import { Jobhunter } from '#core/system/jobhunter.js';
+import { Jobhunter } from '#core/apps/jobhunter.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
@@ -47,12 +47,10 @@ before(async () => {
     for (const table of ['jobs', 'hunts', 'profile', 'settings']) {
         await db(table).delete();
     }
-    hunterServer = http.createServer(
-        makeJobhunter(db, { hunter: new Hunter(db) })
-    );
+    hunterServer = http.createServer(new JobhunterApp(db).toExpress());
     const { id } = await new SettingsModel(db).get();
     const jobhunter = new Jobhunter(await listen(hunterServer, 0), id);
-    server = http.createServer(makeApi(db, jobhunter));
+    server = http.createServer(new ApiApp(db, jobhunter).toExpress());
     await listen(server, 0);
 });
 
@@ -578,7 +576,9 @@ test('the search key goes in and never comes out', async () => {
 
 test('the site works with the jobhunter off, and says so', async () => {
     const { id } = await new SettingsModel(db).get();
-    const alone = http.createServer(makeApi(db, new Jobhunter(1, id)));
+    const alone = http.createServer(
+        new ApiApp(db, new Jobhunter(1, id)).toExpress()
+    );
     const url = `http://127.0.0.1:${await listen(alone, 0)}/api/hunts`;
     try {
         const list = await (await fetch(url)).json();
@@ -602,7 +602,7 @@ test('what an AI app is told to run opens the database of the site',
     async () => {
         const { id } = await new SettingsModel(db).get();
         const other = http.createServer(
-            makeApi(db, new Jobhunter(1, id), DATABASE)
+            new ApiApp(db, new Jobhunter(1, id), DATABASE).toExpress()
         );
         const url = `http://127.0.0.1:${await listen(other, 0)}/api/mcp`;
         try {
@@ -617,7 +617,7 @@ test('what an AI app is told to run opens the database of the site',
 test('a search never goes to the jobhunter of another database', async () => {
     const { port } = hunterServer.address() as AddressInfo;
     const other = new Jobhunter(port, crypto.randomUUID());
-    assert.equal(await other.health(), null);
+    assert.equal(await other.healthIfUp(), null);
     await assert.rejects(
         other.start({ sources: true, web: false, score: false }),
         /another database/

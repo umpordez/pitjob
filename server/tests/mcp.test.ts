@@ -12,8 +12,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import knex from 'knex';
 import { z } from 'zod';
 import { makeMcp } from '#apps/mcp/app.js';
-import { makeMcpHttp } from '#apps/mcp/http.js';
-import { listen } from '#apps/shared/http.js';
+import { McpHttpApp } from '#apps/mcp/http.js';
+import { listen } from '#apps/shared/http-app.js';
 import { HttpError } from '#core/errors.js';
 import { ROOT, VERSION } from '#core/system/root.js';
 import { withUsualPlaces } from '#core/ai/engines/claude-code.js';
@@ -259,7 +259,7 @@ test('mcp: ways to start, and what can be opened', async () => {
 
 test('mcp over http: from this computer only', async () => {
     const server = http.createServer(
-        makeMcpHttp(fakes(), async () => ({ database: 'x' }))
+        new McpHttpApp(fakes(), async () => ({ database: 'x' })).toExpress()
     );
     const url = `http://127.0.0.1:${await listen(server, 0)}`;
     const hello = (origin: string) => fetch(`${url}/mcp`, {

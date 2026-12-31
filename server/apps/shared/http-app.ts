@@ -1,14 +1,19 @@
 import type http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express, {
-    type ErrorRequestHandler, type Express, type RequestHandler
+    type ErrorRequestHandler, type Express, type Request, type RequestHandler
 } from 'express';
-import { prettifyError, ZodError } from 'zod';
+import { prettifyError, z, ZodError } from 'zod';
 import { HttpError } from '#core/errors.js';
+import { VERSION } from '#core/system/root.js';
 import { requestLogger, routeOf, type Area } from './request-log.js';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+const params = z.object({ id: z.uuid() });
+
+export const idOf = (req: Request): string => params.parse(req.params).id;
 
 export interface Guests {
     host: string;
@@ -48,28 +53,6 @@ function onlyHere(anyLocalPage: boolean, guests?: Guests): RequestHandler {
     };
 }
 
-export function makeApp(
-    area: Area, { limit = '2mb', anyLocalPage = false, guests }: {
-        limit?: string;
-        anyLocalPage?: boolean;
-        guests?: Guests;
-    } = {}
-): Express {
-    const app = express();
-    app.disable('x-powered-by');
-    app.use(requestLogger(area));
-    app.use(onlyHere(anyLocalPage, guests));
-    if (guests) {
-        app.use(guests.door);
-    }
-    app.use(express.json({ limit }));
-    return app;
-}
-
-export const notFound: RequestHandler = () => {
-    throw new HttpError('notFound', 404);
-};
-
 function toHttpError(err: unknown): HttpError {
     if (err instanceof HttpError) {
         return err;
@@ -81,7 +64,13 @@ function toHttpError(err: unknown): HttpError {
         : new HttpError('internal', 500);
 }
 
-export function handleError(area: Area): ErrorRequestHandler {
+const notFound = (area: Area): RequestHandler => req => {
+    throw new HttpError(
+        'notFound', 404, `${routeOf(area, req)} is not a route of the ${area}`
+    );
+};
+
+function handleError(area: Area): ErrorRequestHandler {
     return (err, req, res, _next) => {
         const { code, status, detail } = toHttpError(err);
         const route = `[${area}] ${routeOf(area, req)}`;
@@ -97,6 +86,40 @@ export function handleError(area: Area): ErrorRequestHandler {
         }
         res.status(status).json({ ok: false, code, detail });
     };
+}
+
+export abstract class HttpApp {
+    protected abstract readonly name: Area;
+    protected abstract readonly about: string;
+    protected readonly root: string = '/';
+    protected readonly bodyLimit: string = '2mb';
+    protected readonly anyLocalPage: boolean = false;
+    protected readonly guests?: Guests;
+
+    protected abstract addRoutes(app: Express): void;
+
+    toExpress(): Express {
+        const app = express();
+        app.disable('x-powered-by');
+        app.use(requestLogger(this.name));
+        app.use(onlyHere(this.anyLocalPage, this.guests));
+        if (this.guests) {
+            app.use(this.guests.door);
+        }
+        app.use(express.json({ limit: this.bodyLimit }));
+        this.introduce(app);
+        this.addRoutes(app);
+        app.use(this.root, notFound(this.name), handleError(this.name));
+        return app;
+    }
+
+    protected introduce(app: Express): void {
+        app.get(this.root, (_req, res) => {
+            res.json({
+                ok: true, app: this.name, about: this.about, version: VERSION
+            });
+        });
+    }
 }
 
 export async function listen(

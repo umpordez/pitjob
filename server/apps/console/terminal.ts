@@ -1,3 +1,4 @@
+import { on } from 'node:events';
 import readline from 'node:readline';
 import { Writable } from 'node:stream';
 import { styleText } from 'node:util';
@@ -85,21 +86,22 @@ export function ago(date: string | Date, now = Date.now()): string {
         : `${count(Math.floor(minutes / 60 / 24), 'day')} ago`;
 }
 
-export function closest(typed: string, known: string[]): string | undefined {
-    const distance = (a: string, b: string): number => {
-        let row = [...Array(b.length + 1).keys()];
-        for (let i = 1; i <= a.length; i++) {
-            const next = [i];
-            for (let j = 1; j <= b.length; j++) {
-                next[j] = Math.min(
-                    (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1,
-                    (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1)
-                );
-            }
-            row = next;
+function distance(a: string, b: string): number {
+    let row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) {
+            next[j] = Math.min(
+                (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1,
+                (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
         }
-        return row[b.length] ?? 0;
-    };
+        row = next;
+    }
+    return row[b.length] ?? 0;
+}
+
+export function closest(typed: string, known: string[]): string | undefined {
     const [best] = known
         .map(name => ({ name, far: distance(typed.toLowerCase(), name) }))
         .filter(({ name, far }) => far <= Math.max(1, name.length / 3))
@@ -178,6 +180,78 @@ async function chooseByNumber<T extends Option>(options: T[]): Promise<T> {
     }
 }
 
+class Menu<T extends Option> {
+    private at = 0;
+
+    constructor(private readonly options: T[]) {}
+
+    async pick(): Promise<T> {
+        const { stdin, stdout } = process;
+        readline.emitKeypressEvents(stdin);
+        stdin.setRawMode(true);
+        stdin.resume();
+        this.draw();
+        try {
+            await this.untilEnter();
+        } finally {
+            stdin.setRawMode(false);
+            stdin.pause();
+        }
+        this.goToTop();
+        readline.clearScreenDown(stdout);
+        return first(this.options.slice(this.at), 'option');
+    }
+
+    private async untilEnter(): Promise<void> {
+        for await (const [typed, key] of on(process.stdin, 'keypress')) {
+            if (key.ctrl && key.name === 'c') {
+                process.stdin.setRawMode(false);
+                leave();
+            }
+            if (key.name === 'return') {
+                return;
+            }
+            this.move(typed, key.name);
+            this.goToTop();
+            this.draw();
+        }
+    }
+
+    private move(typed: string | undefined, name: string | undefined): void {
+        const { length } = this.options;
+        const number = Number(typed);
+        if (name === 'up' || name === 'k') {
+            this.at = (this.at + length - 1) % length;
+        } else if (name === 'down' || name === 'j') {
+            this.at = (this.at + 1) % length;
+        } else if (number >= 1 && number <= length) {
+            this.at = number - 1;
+        }
+    }
+
+    private lines(): string[] {
+        return [
+            ...this.options.flatMap(({ label, hint }, index) => [
+                index === this.at
+                    ? paint('cyan', fit(`${POINTER} ${label}`, 2))
+                    : fit(`  ${label}`, 2),
+                ...hint ? [dim(fit(`    ${hint}`, 2))] : []
+            ]),
+            dim(fit('Up and down or a number, then Enter', 2))
+        ];
+    }
+
+    private goToTop(): void {
+        readline.moveCursor(process.stdout, 0, -this.lines().length);
+    }
+
+    private draw(): void {
+        process.stdout.write(
+            this.lines().map(line => `\x1b[2K  ${line}\n`).join('')
+        );
+    }
+}
+
 export async function choose<T extends Option>(
     title: string, options: T[]
 ): Promise<T> {
@@ -186,60 +260,7 @@ export async function choose<T extends Option>(
     if (!canDraw()) {
         return chooseByNumber(options);
     }
-
-    const { stdin, stdout } = process;
-    let at = 0;
-    const lines = (): string[] => [
-        ...options.flatMap(({ label, hint }, index) => [
-            index === at
-                ? paint('cyan', fit(`${POINTER} ${label}`, 2))
-                : fit(`  ${label}`, 2),
-            ...hint ? [dim(fit(`    ${hint}`, 2))] : []
-        ]),
-        dim(fit('Up and down or a number, then Enter', 2))
-    ];
-    const draw = (isFirst = false): void => {
-        const all = lines();
-        if (!isFirst) {
-            readline.moveCursor(stdout, 0, -all.length);
-        }
-        stdout.write(all.map(line => `\x1b[2K  ${line}\n`).join(''));
-    };
-
-    readline.emitKeypressEvents(stdin);
-    stdin.setRawMode(true);
-    stdin.resume();
-    draw(true);
-    try {
-        await new Promise<void>(resolve => {
-            const onKey = (typed: string | undefined, key: readline.Key) => {
-                const number = Number(typed);
-                if (key.ctrl && key.name === 'c') {
-                    stdin.setRawMode(false);
-                    leave();
-                }
-                if (key.name === 'return') {
-                    stdin.off('keypress', onKey);
-                    return resolve();
-                }
-                if (key.name === 'up' || key.name === 'k') {
-                    at = (at + options.length - 1) % options.length;
-                } else if (key.name === 'down' || key.name === 'j') {
-                    at = (at + 1) % options.length;
-                } else if (number >= 1 && number <= options.length) {
-                    at = number - 1;
-                }
-                draw();
-            };
-            stdin.on('keypress', onKey);
-        });
-    } finally {
-        stdin.setRawMode(false);
-        stdin.pause();
-    }
-    readline.moveCursor(stdout, 0, -lines().length);
-    readline.clearScreenDown(stdout);
-    const picked = first(options.slice(at), 'option');
+    const picked = await new Menu(options).pick();
     console.log(`  ${mark('ok')} ${picked.label}`);
     return picked;
 }
@@ -250,34 +271,44 @@ export interface Spinner {
     stop(): void;
 }
 
-export function spin(text = ''): Spinner {
-    if (!canDraw()) {
-        return { say() {}, keep: line => console.log(line), stop() {} };
+class DrawnSpinner implements Spinner {
+    private frame = 0;
+    private readonly timer = setInterval(() => this.draw(), 80);
+
+    constructor(private text: string) {
+        this.draw();
     }
-    let frame = 0;
-    let now = text;
-    const clear = (): boolean => process.stdout.write('\r\x1b[2K');
-    const draw = (): void => {
-        frame = (frame + 1) % FRAMES.length;
-        clear();
-        process.stdout.write(
-            `  ${paint('cyan', FRAMES[frame] ?? '')} ${fit(now, 4)}`
-        );
-    };
-    const timer = setInterval(draw, 80);
-    draw();
-    return {
-        say(next) {
-            now = next;
-        },
-        keep(line) {
-            clear();
-            console.log(line);
-            draw();
-        },
-        stop() {
-            clearInterval(timer);
-            clear();
-        }
-    };
+
+    say(text: string): void {
+        this.text = text;
+    }
+
+    keep(line: string): void {
+        this.clear();
+        console.log(line);
+        this.draw();
+    }
+
+    stop(): void {
+        clearInterval(this.timer);
+        this.clear();
+    }
+
+    private clear(): void {
+        process.stdout.write('\r\x1b[2K');
+    }
+
+    private draw(): void {
+        this.frame = (this.frame + 1) % FRAMES.length;
+        this.clear();
+        process.stdout.write(`  ${paint('cyan', FRAMES[this.frame] ?? '')} `
+            + fit(this.text, 4));
+    }
 }
+
+const SILENT: Spinner = {
+    say() {}, keep: line => console.log(line), stop() {}
+};
+
+export const spin = (text = ''): Spinner =>
+    canDraw() ? new DrawnSpinner(text) : SILENT;

@@ -6,7 +6,7 @@ import type { Hunt } from '#shared/hunts.js';
 import { KEYED, type Keyed } from '#shared/settings.js';
 import { hasClaudeCode, keyOf } from '#core/ai/index.js';
 import { fileFor, readConfig } from '#core/system/config.js';
-import { Jobhunter } from '#core/system/jobhunter.js';
+import { Jobhunter } from '#core/apps/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { isFilled } from '#core/models/profile.js';
 import type { StoredSettings } from '#core/models/settings.js';

@@ -4,10 +4,9 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import type { Express } from 'express';
 import { servePages } from '#apps/api/app.js';
-import {
-    handleError, listen, makeApp, notFound
-} from '#apps/shared/http.js';
+import { HttpApp, listen } from '#apps/shared/http-app.js';
 import { env } from '#core/system/env.js';
 import { ROOT } from '#core/system/root.js';
 import { logged } from './logged.js';
@@ -35,15 +34,30 @@ function ask(
     });
 }
 
+class TestApp extends HttpApp {
+    protected readonly name = 'api';
+    protected readonly about = 'A test';
+
+    constructor(
+        private readonly routes: (app: Express) => void,
+        protected override readonly anyLocalPage = false
+    ) {
+        super();
+    }
+
+    protected addRoutes(app: Express): void {
+        this.routes(app);
+    }
+}
+
 async function serving<T>(
     anyLocalPage: boolean, work: (port: number) => Promise<T>
 ): Promise<T> {
-    const app = makeApp('api', { anyLocalPage });
-    app.all('/quit', (_req, res) => {
-        res.json({ ok: true });
-    });
-    app.use(notFound);
-    app.use(handleError('api'));
+    const app = new TestApp(routes => {
+        routes.all('/quit', (_req, res) => {
+            res.json({ ok: true });
+        });
+    }, anyLocalPage).toExpress();
     const server = http.createServer(app);
     const port = await listen(server, 0);
     try {
@@ -122,8 +136,7 @@ test('border: the pages run only the scripts of pitjob', async () => {
         path.join(os.tmpdir(), 'pitjob-pages-')
     );
     await fs.promises.writeFile(path.join(root, 'index.html'), '<p>hi</p>');
-    const app = makeApp('api');
-    servePages(app, root);
+    const app = new TestApp(routes => servePages(routes, root)).toExpress();
     const server = http.createServer(app);
     const port = await listen(server, 0);
     try {
@@ -150,21 +163,20 @@ test('border: the page has no script written in it', async () => {
 });
 
 async function answering(t: TestContext) {
-    const app = makeApp('api');
-    app.get('/health', (req, res) => {
-        res.status(req.query.sick ? 503 : 200).json({ ok: true });
-    });
-    app.get('/jobs', (_req, res) => {
-        res.json({ ok: true });
-    });
-    app.get('/broken', () => {
-        throw new Error('it broke');
-    });
-    app.get('/slow', (_req, res) => {
-        res.write('a');
-    });
-    app.use(notFound);
-    app.use(handleError('api'));
+    const app = new TestApp(routes => {
+        routes.get('/health', (req, res) => {
+            res.status(req.query.sick ? 503 : 200).json({ ok: true });
+        });
+        routes.get('/jobs', (_req, res) => {
+            res.json({ ok: true });
+        });
+        routes.get('/broken', () => {
+            throw new Error('it broke');
+        });
+        routes.get('/slow', (_req, res) => {
+            res.write('a');
+        });
+    }).toExpress();
     const server = http.createServer(app);
     const url = `http://127.0.0.1:${await listen(server, 0)}`;
     t.after(() => {
@@ -218,8 +230,7 @@ test('log: health and the parts of a page speak only when they fail',
 
 test('log: a broken body is not written down', async t => {
     const { all, wait } = logged(t);
-    const app = makeApp('api');
-    app.use(handleError('api'));
+    const app = new TestApp(() => {}).toExpress();
     const server = http.createServer(app);
     t.after(() => server.close());
     const port = await listen(server, 0);

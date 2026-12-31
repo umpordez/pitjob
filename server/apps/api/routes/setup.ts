@@ -7,6 +7,14 @@ import { JobModel } from '#core/models/jobs.js';
 import { isFilled, ProfileModel } from '#core/models/profile.js';
 import { SettingsModel } from '#core/models/settings.js';
 
+const SIGNS = [
+    ['claude_code', 'claudeCode'],
+    ['anthropic_key', 'anthropic'],
+    ['openai_key', 'openai'],
+    ['gemini_key', 'gemini'],
+    ['deepseek_key', 'deepseek']
+] as const;
+
 export function setupRoutes(db: Knex): Router {
     const router = Router();
     const profiles = new ProfileModel(db);
@@ -23,15 +31,7 @@ export function setupRoutes(db: Knex): Router {
             gemini_key: !!process.env.GEMINI_API_KEY,
             deepseek_key: !!process.env.DEEPSEEK_API_KEY
         };
-        const suggested = found.claude_code
-            ? 'claudeCode'
-            : found.anthropic_key
-                ? 'anthropic'
-                : found.openai_key
-                    ? 'openai'
-                    : found.gemini_key
-                        ? 'gemini'
-                        : found.deepseek_key ? 'deepseek' : 'none';
+        const suggested = SIGNS.find(([sign]) => found[sign])?.[1] ?? 'none';
         const setup: Setup = {
             has_ai: provider !== 'none',
             has_profile: isFilled(await profiles.get()),

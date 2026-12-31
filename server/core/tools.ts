@@ -12,7 +12,7 @@ import type { Profile } from '#shared/profile.js';
 import { REPLY_KINDS } from '#shared/replies.js';
 import { aiFor, schemaOf } from './ai/index.js';
 import { HttpError } from './errors.js';
-import type { Jobhunter } from './system/jobhunter.js';
+import type { Jobhunter } from './apps/jobhunter.js';
 import { AnswerModel } from './models/answers.js';
 import { HuntModel } from './models/hunts.js';
 import { JobModel } from './models/jobs.js';

@@ -5,15 +5,14 @@ import { converse } from '../agent/agent.js';
 import { Answers } from '../agent/answers.js';
 import { aiFor } from '#core/ai/index.js';
 import { HttpError } from '#core/errors.js';
-import type { Jobhunter } from '#core/system/jobhunter.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { ChatModel } from '#core/models/chats.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { makeTools } from '#core/tools.js';
 import { errorText } from '#core/util.js';
-
-const params = z.object({ id: z.uuid() });
+import { idOf } from '#apps/shared/http-app.js';
 
 const chatInput = z.object({
     text: z.string().trim().min(1).max(20_000),
@@ -42,7 +41,7 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     });
 
     router.get('/:id', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         res.json({
             ok: true,
             chat: await chats.get(id),
@@ -51,14 +50,14 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     });
 
     router.delete('/:id', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         answers.stop(id);
         await chats.remove(id);
         res.json({ ok: true });
     });
 
     router.post('/:id/messages', async (req, res) => {
-        const { id } = params.parse(req.params);
+        const id = idOf(req);
         const { text, job_id } = chatInput.parse(req.body);
         const ai = aiFor(await settings.get());
         await chats.get(id);
@@ -107,11 +106,11 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
     });
 
     router.get('/:id/messages', (req, res) => {
-        answers.follow(params.parse(req.params).id, res);
+        answers.follow(idOf(req), res);
     });
 
     router.post('/:id/stop', (req, res) => {
-        answers.stop(params.parse(req.params).id);
+        answers.stop(idOf(req));
         res.json({ ok: true });
     });
 

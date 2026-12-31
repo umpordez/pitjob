@@ -2,9 +2,9 @@ import http from 'node:http';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import type { Knex } from 'knex';
-import { type Jobhunter } from '#core/system/jobhunter.js';
+import type { Jobhunter } from '#core/apps/jobhunter.js';
 import { ROOT } from '#core/system/root.js';
-import { handleError, listen, makeApp, notFound } from '../shared/http.js';
+import { HttpApp, listen } from '../shared/http-app.js';
 import { answerRoutes } from './routes/answers.js';
 import { auditRoutes } from './routes/audit.js';
 import { chatRoutes } from './routes/chats.js';
@@ -19,28 +19,34 @@ import { settingsRoutes } from './routes/settings.js';
 import { setupRoutes } from './routes/setup.js';
 import { statsRoutes } from './routes/stats.js';
 
-export function makeApi(
-    db: Knex, jobhunter: Jobhunter, url?: string
-): Express {
-    const app = makeApp('api');
+export class ApiApp extends HttpApp {
+    protected readonly name = 'api';
+    protected readonly about = 'What the pages of pitjob ask.';
+    protected override readonly root = '/api';
 
-    app.use('/api/jobs', jobRoutes(db));
-    app.use('/api/profile', profileRoutes(db));
-    app.use('/api/settings', settingsRoutes(db));
-    app.use('/api/hunts', huntRoutes(db, jobhunter));
-    app.use('/api/setup', setupRoutes(db));
-    app.use('/api/answers', answerRoutes(db));
-    app.use('/api/replies', replyRoutes(db));
-    app.use('/api/practice', practiceRoutes(db));
-    app.use('/api/stats', statsRoutes(db));
-    app.use('/api/history', historyRoutes(db));
-    app.use('/api/audit', auditRoutes(db));
-    app.use('/api/chats', chatRoutes(db, jobhunter));
-    app.use('/api/mcp', mcpRoutes(db, jobhunter, url));
+    constructor(
+        private readonly db: Knex,
+        private readonly jobhunter: Jobhunter,
+        private readonly url?: string
+    ) {
+        super();
+    }
 
-    app.use('/api', notFound);
-    app.use('/api', handleError('api'));
-    return app;
+    protected addRoutes(app: Express): void {
+        app.use('/api/jobs', jobRoutes(this.db));
+        app.use('/api/profile', profileRoutes(this.db));
+        app.use('/api/settings', settingsRoutes(this.db));
+        app.use('/api/hunts', huntRoutes(this.db, this.jobhunter));
+        app.use('/api/setup', setupRoutes(this.db));
+        app.use('/api/answers', answerRoutes(this.db));
+        app.use('/api/replies', replyRoutes(this.db));
+        app.use('/api/practice', practiceRoutes(this.db));
+        app.use('/api/stats', statsRoutes(this.db));
+        app.use('/api/history', historyRoutes(this.db));
+        app.use('/api/audit', auditRoutes(this.db));
+        app.use('/api/chats', chatRoutes(this.db, this.jobhunter));
+        app.use('/api/mcp', mcpRoutes(this.db, this.jobhunter, this.url));
+    }
 }
 
 const PAGE_POLICY = [
@@ -74,7 +80,7 @@ export async function startApi({ db, url, port, jobhunter, dev = false }: {
     jobhunter: Jobhunter;
     dev?: boolean;
 }): Promise<{ port: number }> {
-    const app = makeApi(db, jobhunter, url);
+    const app = new ApiApp(db, jobhunter, url).toExpress();
     const server = http.createServer(app);
 
     if (dev) {

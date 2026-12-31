@@ -278,6 +278,16 @@ const INSERT_BATCH = 500;
 const emptyCounts = <T extends string>(names: readonly T[]) =>
     Object.fromEntries(names.map(name => [name, 0])) as Record<T, number>;
 
+export interface Summary {
+    good: number;
+    maybe: number;
+    unscored: number;
+    favorites: number;
+    applied: number;
+    interview: number;
+    offer: number;
+}
+
 export class JobModel {
     private lastReheatDay = '';
     private reheatInProgress: Promise<void> | undefined;
@@ -455,6 +465,26 @@ export class JobModel {
             counts[status] = Number(count);
         }
         return counts;
+    }
+
+    async summary(): Promise<Summary> {
+        const isNew = "status = 'new' AND";
+        const { rows } = await this.db.raw<{ rows: Summary[] }>(`
+            SELECT
+                (count(*) FILTER (WHERE ${isNew} verdict = 'go'))::int AS good,
+                (count(*) FILTER (WHERE ${isNew} verdict = 'maybe'))::int
+                    AS maybe,
+                (count(*) FILTER (WHERE ${isNew} verdict IS NULL))::int
+                    AS unscored,
+                (count(*) FILTER (WHERE ${isNew} favorite))::int
+                    AS favorites,
+                (count(*) FILTER (WHERE status = 'applied'))::int AS applied,
+                (count(*) FILTER (WHERE status = 'interview'))::int
+                    AS interview,
+                (count(*) FILTER (WHERE status = 'offer'))::int AS offer
+            FROM jobs
+        `);
+        return first(rows);
     }
 
     async hasAny(): Promise<boolean> {

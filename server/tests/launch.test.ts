@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { listen } from '#apps/shared/http.js';
+import { listen } from '#apps/shared/http-app.js';
 
 const DATABASE = `${process.env.TEST_DATABASE_URL
     ?? 'postgres://localhost/pitjob_test'}_launch`;
@@ -60,7 +60,7 @@ test('pitjob starts both apps, shows both and stops both', async t => {
         assert.ok(shown.includes(text), `${text} in:\n${shown}`);
     };
 
-    await until(`jobhunter on port ${jobhunter}`);
+    await until(`jobhunter on http://127.0.0.1:${jobhunter}`);
     await until(`http://localhost:${site}`);
     await fetch(`http://127.0.0.1:${site}/api/hunts`);
     await until('[api] GET /api/hunts');

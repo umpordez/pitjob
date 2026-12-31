@@ -11,7 +11,7 @@ const PAUSE_BETWEEN_TRIES = 3000;
 const CHECK_TIMEOUT = 15_000;
 const MAX_OUTPUT_CHARS = 64_000;
 
-interface Relay {
+export interface Relay {
     to: string;
     port: number;
     listen: number;
@@ -67,36 +67,46 @@ export function addressIn(
     return stripVTControlCharacters(text).match(address)?.at(-1);
 }
 
-export function keepSsh(args: string[], hear?: (text: string) => void): void {
-    let child: ChildProcess | undefined;
-    let wait = FIRST_WAIT;
+export class SshKeeper {
+    private child: ChildProcess | undefined;
+    private pauseBeforeRetry = FIRST_WAIT;
 
-    const start = () => {
-        const since = Date.now();
-        let heard = '';
-        child = spawn('ssh', args, {
-            stdio: ['ignore', hear ? 'pipe' : 'ignore', 'inherit']
-        });
-        child.stdout?.on('data', chunk => {
-            heard = `${heard}${chunk}`.slice(-MAX_OUTPUT_CHARS);
-            hear?.(heard);
-        });
-        child.on('error', err => console.error('[tunnel] ssh', err.message));
-        child.on('close', () => {
-            wait = Date.now() - since > LONGEST_WAIT
-                ? FIRST_WAIT
-                : Math.min(wait * 2, LONGEST_WAIT);
-            console.error('[tunnel] ssh closed, trying again in '
-                + `${wait / 1000} seconds`);
-            setTimeout(start, wait);
-        });
-    };
+    constructor(
+        private readonly args: string[],
+        private readonly hear?: (text: string) => void
+    ) {}
 
-    process.on('exit', () => child?.kill());
-    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
-        process.on(signal, () => process.exit());
+    keepOpen(): void {
+        process.on('exit', () => this.child?.kill());
+        for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+            process.on(signal, () => process.exit());
+        }
+        this.open();
     }
-    start();
+
+    private open(): void {
+        const openedAt = Date.now();
+        let heard = '';
+        this.child = spawn('ssh', this.args, {
+            stdio: ['ignore', this.hear ? 'pipe' : 'ignore', 'inherit']
+        });
+        this.child.stdout?.on('data', chunk => {
+            heard = `${heard}${chunk}`.slice(-MAX_OUTPUT_CHARS);
+            this.hear?.(heard);
+        });
+        this.child.on('error', err =>
+            console.error('[tunnel] ssh', err.message));
+        this.child.on('close', () => this.openAgain(Date.now() - openedAt));
+    }
+
+    private openAgain(stayedOpenFor: number): void {
+        this.pauseBeforeRetry = stayedOpenFor > LONGEST_WAIT
+            ? FIRST_WAIT
+            : Math.min(this.pauseBeforeRetry * 2, LONGEST_WAIT);
+        console.error('[tunnel] ssh closed, trying again in '
+            + `${this.pauseBeforeRetry / 1000} seconds`);
+        setTimeout(() => this.open(), this.pauseBeforeRetry);
+    }
 }
 
 export async function arrives(address: string): Promise<string | undefined> {

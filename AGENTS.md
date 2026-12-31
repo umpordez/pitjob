@@ -198,11 +198,11 @@ and the tokens to the console.
   regex stopped the whole app there, so run the tests on 22 too.
 - A migration that already ran never changes. Add another.
 - The apps listen only on `127.0.0.1` and check the `Host` and the
-  `Origin` of every request, and take a body only as JSON (`makeApp`
-  in `apps/shared/http.ts`). That is what protects the data without a
+  `Origin` of every request, and take a body only as JSON (`HttpApp`
+  in `apps/shared/http-app.ts`). That is what protects the data without a
   login: don't open it to the network, don't enable CORS, and don't
-  add a route outside `makeApp`.
-- `makeApp` logs one line per request (`apps/shared/request-log.ts`):
+  add a route outside `HttpApp`.
+- `HttpApp` logs one line per request (`apps/shared/request-log.ts`):
   never a body, a header or a key, and for `mcp` and `tunnel` only the
   path, since the query of `/authorize` is private.
 - Only `pitjob tunnel` is reached from outside. There every call to
