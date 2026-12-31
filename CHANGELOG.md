@@ -3,6 +3,20 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.29.0 (2026-12-31)
+
+- A job opens on the right of the page you are in, also in
+  Applications, History and the page of a search.
+- Long lists have numbered pages, kept in the address: back and forward
+  work.
+- A job on a site that charges to apply gets no score until its
+  original is found.
+- The keyboard shortcuts are gone, except Esc and the one that opens Ask
+  AI.
+- The chat page does not break when you scroll to its end.
+- On a Mac or Linux, one command downloads the executable for your
+  system. It is in the README.
+
 ## 0.28.0 (2026-12-31)
 
 - Each search has a page: click one in Past searches and see every job
