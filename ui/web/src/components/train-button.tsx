@@ -13,55 +13,55 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCopy } from '@/hooks/use-copy';
-import { usePracticeRequest, usePracticeSet } from '@/hooks/use-jobs';
+import { usePracticeRequest, useTraining } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { useSettings } from '@/hooks/use-settings';
 import {
     SAYK_EXTENSION,
-    SET_PARTS,
-    type PracticeSet,
-    type SetPart
-} from '@shared/practice';
+    TRAINING_PARTS,
+    type Training,
+    type TrainingPart
+} from '@shared/sayk';
 
-const fileText = (set: PracticeSet) => JSON.stringify(set, null, 4);
+const fileText = (training: Training) => JSON.stringify(training, null, 4);
 
-const LINES: Record<SetPart, (set: PracticeSet) => string[]> = {
-    questions: set => set.questions.map(one => one.text),
-    words: set => set.words.map(({ text, meaning }) =>
+const LINES: Record<TrainingPart, (training: Training) => string[]> = {
+    questions: training => training.questions.map(one => one.text),
+    words: training => training.words.map(({ text, meaning }) =>
         meaning ? `${text}: ${meaning}` : text),
-    phrases: set => set.phrases.map(one => one.text),
-    sprint: set => set.sprint.map(({ frames, slots: [slot = ''] }) =>
+    phrases: training => training.phrases.map(one => one.text),
+    sprint: training => training.sprint.map(({ frames, slots: [slot = ''] }) =>
         frames.map(frame => frame.replace('{x}', slot)).join(' ')),
-    mistakes: set => set.mistakes.map(({ wrong, right }) => `${wrong} → ${right}`),
-    sounds: set => set.sounds.map(({ word, sayLike }) => `${word} (${sayLike})`)
+    mistakes: training => training.mistakes.map(({ wrong, right }) => `${wrong} → ${right}`),
+    sounds: training => training.sounds.map(({ word, sayLike }) => `${word} (${sayLike})`)
 };
 
-const keyOf = (part: SetPart, at: number) => `${part}-${at}`;
+const keyOf = (part: TrainingPart, at: number) => `${part}-${at}`;
 
 const toggled = <T,>(list: T[], one: T): T[] =>
     list.includes(one) ? list.filter(other => other !== one) : [...list, one];
 
-function without(set: PracticeSet, out: string[]): PracticeSet {
-    const kept = (part: SetPart) => (_one: unknown, at: number) =>
+function without(training: Training, out: string[]): Training {
+    const kept = (part: TrainingPart) => (_one: unknown, at: number) =>
         !out.includes(keyOf(part, at));
     return {
-        ...set,
-        questions: set.questions.filter(kept('questions')),
-        words: set.words.filter(kept('words')),
-        phrases: set.phrases.filter(kept('phrases')),
-        sprint: set.sprint.filter(kept('sprint')),
-        mistakes: set.mistakes.filter(kept('mistakes')),
-        sounds: set.sounds.filter(kept('sounds'))
+        ...training,
+        questions: training.questions.filter(kept('questions')),
+        words: training.words.filter(kept('words')),
+        phrases: training.phrases.filter(kept('phrases')),
+        sprint: training.sprint.filter(kept('sprint')),
+        mistakes: training.mistakes.filter(kept('mistakes')),
+        sounds: training.sounds.filter(kept('sounds'))
     };
 }
 
-function download(set: PracticeSet) {
+function download(training: Training) {
     const url = URL.createObjectURL(
-        new Blob([fileText(set)], { type: 'application/octet-stream' })
+        new Blob([fileText(training)], { type: 'application/octet-stream' })
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = `sayk-${set.id}${SAYK_EXTENSION}`;
+    link.download = `sayk-${training.id}${SAYK_EXTENSION}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -101,19 +101,19 @@ function TrainDialog({ about, text, jobId }: {
 }) {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
-    const make = usePracticeSet();
+    const make = useTraining();
     const request = usePracticeRequest();
     const copy = useCopy();
     const seconds = useSeconds(make.isPending);
     const [want, setWant] = useState('');
-    const [parts, setParts] = useState<SetPart[]>([...SET_PARTS]);
+    const [parts, setParts] = useState<TrainingPart[]>([...TRAINING_PARTS]);
     const [requested, setRequested] = useState(false);
-    const set = make.data?.set;
+    const training = make.data?.training;
     const hasAi = settings?.provider !== 'none';
     const hint = hasAi ? 'train.hint' : 'train.hintNoAi';
     const input = { want: want.trim() || about, text, job_id: jobId, parts };
 
-    function makeSet(e: FormEvent) {
+    function makeTraining(e: FormEvent) {
         e.preventDefault();
         if (hasAi) {
             make.mutate(input);
@@ -132,16 +132,16 @@ function TrainDialog({ about, text, jobId }: {
         <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
             <DialogHeader>
                 <DialogTitle className="pr-6 leading-snug">
-                    {set ? set.title : t('train.title')}
+                    {training ? training.title : t('train.title')}
                 </DialogTitle>
                 <DialogDescription>
-                    {set ? t('train.ready') : t(hint, { about })}
+                    {training ? t('train.ready') : t(hint, { about })}
                 </DialogDescription>
             </DialogHeader>
-            {set ? (
-                <MadeSet set={set} />
+            {training ? (
+                <MadeTraining training={training} />
             ) : (
-                <form onSubmit={makeSet} className="space-y-4">
+                <form onSubmit={makeTraining} className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="train-want">{t('train.want')}</Label>
                         <Textarea
@@ -158,7 +158,7 @@ function TrainDialog({ about, text, jobId }: {
                         aria-label={t('train.include')}
                         className="flex flex-wrap gap-2"
                     >
-                        {SET_PARTS.map(part => (
+                        {TRAINING_PARTS.map(part => (
                             <Choice
                                 key={part}
                                 picked={parts.includes(part)}
@@ -202,26 +202,26 @@ function TrainDialog({ about, text, jobId }: {
     );
 }
 
-function MadeSet({ set }: { set: PracticeSet }) {
+function MadeTraining({ training }: { training: Training }) {
     const { t } = useTranslation();
     const copy = useCopy();
     const [out, setOut] = useState<string[]>([]);
-    const chosen = without(set, out);
-    const isEmpty = SET_PARTS.every(part => !chosen[part].length);
+    const chosen = without(training, out);
+    const isEmpty = TRAINING_PARTS.every(part => !chosen[part].length);
 
     return (
         <div className="min-w-0 space-y-4">
             <div className="divide-y rounded-md border">
-                {SET_PARTS.filter(part => set[part].length).map(part => (
+                {TRAINING_PARTS.filter(part => training[part].length).map(part => (
                     <details key={part} className="px-3 py-2">
                         <summary className="cursor-pointer text-sm marker:text-primary">
                             {t(`train.parts.${part}`)}
                             <span className="tabular-nums text-muted-foreground">
-                                {` ${chosen[part].length}/${set[part].length}`}
+                                {` ${chosen[part].length}/${training[part].length}`}
                             </span>
                         </summary>
                         <ul className="space-y-2 pt-2">
-                            {LINES[part](set).map((line, at) => (
+                            {LINES[part](training).map((line, at) => (
                                 <li key={keyOf(part, at)}>
                                     <label className="flex items-start gap-3 text-sm">
                                         <input

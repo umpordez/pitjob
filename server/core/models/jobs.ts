@@ -14,17 +14,17 @@ import {
     type Tldr,
     type Verdict
 } from '#shared/jobs.js';
-import type { Contract, Hirer, Seniority } from '#shared/parser/facts.js';
+import type { Contract, Hirer, Seniority } from '#shared/facts.js';
 import { isPaid } from '#shared/parser/links.js';
 import { isVersion } from '#shared/parser/versions.js';
-import type { PracticePack, PracticeReport } from '#shared/practice.js';
+import type { PracticeInterview, PracticeReport } from '#shared/sayk.js';
 import type { ReplyNext } from '#shared/replies.js';
-import type { Known } from '#shared/scoring/match.js';
+import type { Known } from '#shared/profile.js';
 import type { Agency } from '#shared/settings.js';
 import { HttpError, orNotFound } from '../errors.js';
 import type { Matchable } from '../jobs/replies.js';
-import { siteIn, type FoundJob } from '../job-sources/index.js';
-import type { PostingDates } from '../web/posting.js';
+import { siteIn, type FoundJob } from '../crawler/job-sources/index.js';
+import type { PostingDates } from '../crawler/posting.js';
 import { FoundJobs, TOO_OLD_DAYS } from './found-jobs.js';
 import { applyByOf, factColumns, JobFacts } from './job-facts.js';
 import { FAVORITES, JobList, LIST_COLUMNS } from './job-list.js';
@@ -225,9 +225,11 @@ export class JobModel {
         });
     }
 
-    async savePack(id: string, pack: PracticePack): Promise<Job> {
+    async saveInterview(
+        id: string, interview: PracticeInterview
+    ): Promise<Job> {
         return this.save(id, {
-            practice: JSON.stringify({ pack, report: null })
+            practice: JSON.stringify({ pack: interview, report: null })
         });
     }
 

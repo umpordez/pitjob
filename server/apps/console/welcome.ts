@@ -1,9 +1,9 @@
 import type { Knex } from 'knex';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { ProfileModel } from '#core/models/profile.js';
 import { SettingsModel } from '#core/models/settings.js';
-import { VERSION } from '#core/system/root.js';
+import { VERSION } from '#core/root.js';
 import {
     aiCheck, checkLines, profileCheck, searchCheck, whereIs, type Check
 } from './checks.js';
@@ -11,7 +11,7 @@ import { readStatus, statusLines } from './status.js';
 import { bold, dim, paint } from './terminal.js';
 
 export async function welcomeLines(
-    db: Knex, jobhunter: Jobhunter, address: string, url?: string
+    db: Knex, jobhunter: JobhunterClient, address: string, url?: string
 ): Promise<string[]> {
     const profile = await new ProfileModel(db).get();
     const title = `  ${bold('pitjob')} ${dim(VERSION)}`;

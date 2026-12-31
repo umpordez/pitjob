@@ -7,9 +7,8 @@ import {
     type SettingsInput,
     type SourceStats
 } from '#shared/settings.js';
-import { STARTER_BOARDS } from '#shared/boards.js';
 import { hasClaudeCode, canSearch, keyOf, searchKeyOf } from '../ai/index.js';
-import { SOURCES } from '../job-sources/index.js';
+import { SOURCES, STARTER_BOARDS } from '../crawler/job-sources/index.js';
 import { first } from '../util.js';
 
 export interface StoredSettings extends SettingsInput {
@@ -25,13 +24,13 @@ export interface StoredSettings extends SettingsInput {
 export class SettingsModel {
     constructor(private readonly db: Knex) {}
 
-    async get(): Promise<StoredSettings> {
-        const row = await this.db<StoredSettings>('settings')
+    async find(): Promise<StoredSettings | undefined> {
+        return this.db<StoredSettings>('settings')
             .orderBy(['utc_created_on', 'id']).first();
-        if (row) {
-            return row;
-        }
-        return first(await this.db<StoredSettings>('settings')
+    }
+
+    async get(): Promise<StoredSettings> {
+        return await this.find() ?? first(await this.db<StoredSettings>('settings')
             .insert({ boards: STARTER_BOARDS }).returning('*'));
     }
 

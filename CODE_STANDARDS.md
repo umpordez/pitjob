@@ -71,8 +71,8 @@ Never ask from outside what the thing itself knows: each integration
 gives its own name, its own key and its own text without the key.
 
 **No clever regex.** Words to look for in a text are a list in
-`shared/parser/words/`, found with `Phrases` (`phrases.ts`), and the
-small text functions are in `clean.ts`, beside it. A regex is for the
+`core/parser/words/`, found with `Phrases` (`phrases.ts`), and the
+small text functions are in `clean.ts`, both in `shared/parser/`. A regex is for the
 shape of something, as a tag or an amount.
 
 **Less code.** Reuse what exists before writing a helper, and add an

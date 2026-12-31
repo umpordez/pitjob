@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { heatOf } from '#shared/scoring/heat.js';
-import { readFacts, skillsIn, skillsNamed } from '#shared/parser/facts.js';
+import { heatOf } from '#core/scoring/heat.js';
+import { readFacts, skillsIn, skillsNamed } from '#core/parser/facts.js';
 
 const read = (changes: Partial<Parameters<typeof readFacts>[0]>) => readFacts({
     title: 'Engineer', company: 'Northwind', location: '', description: '',

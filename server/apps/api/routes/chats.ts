@@ -5,13 +5,13 @@ import { converse } from '../agent/agent.js';
 import { Answers } from '../agent/answers.js';
 import { aiFor } from '#core/ai/index.js';
 import { HttpError } from '#core/errors.js';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
 import { ChatModel } from '#core/models/chats.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { StatsModel } from '#core/models/stats.js';
-import { makeTools } from '#core/tools.js';
+import { makeCommands } from '#core/ai/commands/index.js';
 import { errorText } from '#core/util.js';
 import { idOf } from '#apps/shared/http-app.js';
 
@@ -20,13 +20,13 @@ const chatInput = z.object({
     job_id: z.uuid().optional()
 });
 
-export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
+export function chatRoutes(db: Knex, jobhunter: JobhunterClient): Router {
     const router = Router();
     const chats = new ChatModel(db);
     const jobs = new JobModel(db);
     const profiles = new ProfileModel(db);
     const settings = new SettingsModel(db);
-    const tools = makeTools(db, jobhunter);
+    const commands = makeCommands(db, jobhunter);
     const answers = new Answers();
 
     router.get('/', async (_req, res) => {
@@ -79,7 +79,7 @@ export function chatRoutes(db: Knex, jobhunter: Jobhunter): Router {
                     await chats.add(id, 'user', text);
                 }
                 const answer = await converse(
-                    ai, tools, conversation, signal, {
+                    ai, commands, conversation, signal, {
                         doing: (tool, detail) =>
                             send({ type: 'doing', tool, detail }),
                         step: step => send({ type: 'step', step })

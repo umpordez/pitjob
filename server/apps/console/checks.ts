@@ -1,19 +1,18 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import knex, { type Knex } from 'knex';
-import pg from 'pg';
+import type { Knex } from 'knex';
 import type { Hunt } from '#shared/hunts.js';
 import { KEYED } from '#shared/settings.js';
 import { hasClaudeCode, keyOf } from '#core/ai/index.js';
-import { fileFor, readConfig } from '#core/system/config.js';
-import { Jobhunter } from '#core/apps/jobhunter.js';
+import { fileFor, readConfig } from '#core/config.js';
+import {
+    isMissingDatabase, openUnchecked, readMigrations, readServerVersion
+} from '#core/db.js';
+import { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
-import { isFilled } from '#core/models/profile.js';
-import type { StoredSettings } from '#core/models/settings.js';
-import { HOW_TO_UPDATE, ROOT, VERSION } from '#core/system/root.js';
+import { isFilled, ProfileModel } from '#core/models/profile.js';
+import { SettingsModel, type StoredSettings } from '#core/models/settings.js';
+import { HOW_TO_UPDATE, VERSION } from '#core/root.js';
 import type { Profile } from '#shared/profile.js';
-import { first } from '#core/util.js';
-import { connectionOf, isRefused } from './database-setup.js';
+import { isRefused } from './database-setup.js';
 import { ago, mark, dim, type State } from './terminal.js';
 import { isNewer, latestVersion } from './update.js';
 
@@ -102,7 +101,9 @@ export async function aiCheck(
     return { name, state: 'ok', text };
 }
 
-export function profileCheck(profile: Profile | undefined): Check {
+export function profileCheck(
+    profile: Omit<Profile, 'known'> | undefined
+): Check {
     return profile && isFilled(profile)
         ? {
             name: 'Resume', state: 'ok',
@@ -137,15 +138,8 @@ export function searchCheck(last: Hunt | undefined): Check {
 
 async function migrationsCheck(db: Knex): Promise<Check> {
     const name = 'Tables';
-    const files = fs.readdirSync(path.join(ROOT, 'migrations'))
-        .filter(file => file.endsWith('.sql'));
-    let ran: string[];
-    try {
-        ran = await db('knex_migrations').pluck('name');
-    } catch (err) {
-        if ((err as { code?: string }).code !== '42P01') {
-            throw err;
-        }
+    const { files, ran } = await readMigrations(db);
+    if (!ran.length) {
         return {
             name, state: 'off', text: 'none yet: the next start creates them'
         };
@@ -194,7 +188,7 @@ async function siteCheck(port: number): Promise<Check> {
 async function jobhunterCheck(port: number, id: string): Promise<Check> {
     const name = 'Jobhunter';
     try {
-        const health = await new Jobhunter(port, id).readHealth();
+        const health = await new JobhunterClient(port, id).readHealth();
         return health
             ? {
                 name, state: 'ok',
@@ -243,19 +237,12 @@ function configCheck(given?: string): Check {
 
 async function serverCheck(url: string | undefined): Promise<Check> {
     const name = 'PostgreSQL';
-    const client = new pg.Client({
-        ...connectionOf(url), connectionTimeoutMillis: 5000
-    });
     try {
-        await client.connect();
-        const { rows } = await client.query<{
-            version: string;
-        }>("SELECT current_setting('server_version') AS version");
-        const [version] = first(rows).version.split(' ');
+        const version = await readServerVersion(url);
         return { name, state: 'ok', text: `answers, version ${version}` };
     } catch (err) {
         const { code, message } = err as NodeJS.ErrnoException;
-        if (code === '3D000') {
+        if (isMissingDatabase(err)) {
             return {
                 name, state: 'off',
                 text: 'answers, and the database is not there yet',
@@ -270,8 +257,6 @@ async function serverCheck(url: string | undefined): Promise<Check> {
             fix: 'Run "pitjob" in a terminal: it helps to start or '
                 + 'install one'
         };
-    } finally {
-        await client.end().catch(err => console.warn('[db]', err.message));
     }
 }
 
@@ -289,8 +274,8 @@ async function dataChecks(
     if (tables.state === 'off' || tables.state === 'fail') {
         return [tables];
     }
-    const settings = await db<StoredSettings>('settings').first();
-    const profile = await db<Profile>('profile').first();
+    const settings = await new SettingsModel(db).find();
+    const profile = await new ProfileModel(db).find();
     const [last] = await new HuntModel(db).list(1);
     return [
         tables,
@@ -318,7 +303,7 @@ export async function examine(asked: Examined): Promise<Check[]> {
         return checks;
     }
 
-    const db = knex({ client: 'pg', connection: connectionOf(url) });
+    const db = openUnchecked(url);
     try {
         return [...checks, ...await dataChecks(db, asked)];
     } finally {

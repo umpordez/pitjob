@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { About, Interview } from '#shared/company.js';
 import { DRAFTS, type Job } from '#shared/jobs.js';
-import { SET_PARTS } from '#shared/practice.js';
+import { TRAINING_PARTS } from '#shared/sayk.js';
 import type { Profile } from '#shared/profile.js';
 import { REVIEWERS, REWRITES } from '#shared/review.js';
 import * as prompts from '#core/prompts/index.js';
 import { fillText } from '#core/prompts/fill.js';
-import { ROOT } from '#core/system/root.js';
+import { ROOT } from '#core/root.js';
 
 const profile = {
     name: 'Ana', headline: 'Developer', location: 'Curitiba, Brazil',
@@ -46,7 +46,7 @@ function everyText(job: Job, isFull: boolean): string[] {
     ] as const;
     const set = [
         profile, answers as never, isFull ? job : null,
-        { want: '', text: isFull ? 'x' : '', parts: [...SET_PARTS] }, 'en'
+        { want: '', text: isFull ? 'x' : '', parts: [...TRAINING_PARTS] }, 'en'
     ] as const;
     const tells = [{ quote: 'robust', line: 'a robust one' }] as never;
     return [
@@ -63,7 +63,7 @@ function everyText(job: Job, isFull: boolean): string[] {
         prompts.replyPrompt(profile, 'x', 'en'),
         prompts.guessPrompt('x'),
         prompts.sitePrompt('https://acme.com'),
-        prompts.practiceSetPrompt(...set),
+        prompts.trainingPrompt(...set),
         { prompt: prompts.practiceRequest(...set) },
         ...DRAFTS.map(kind => prompts.draftPrompt(
             profile, job, { kind, question: isFull ? 'x' : '' }, ...known

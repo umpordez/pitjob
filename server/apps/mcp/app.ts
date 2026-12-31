@@ -6,7 +6,7 @@ import { ZodError } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { mcpGuide, STARTERS } from '#core/prompts/index.js';
-import { failure, makeTools, type Tool } from '#core/tools.js';
+import { failure, makeCommands, type Command } from '#core/ai/commands/index.js';
 import { errorText } from '#core/util.js';
 import { listen } from '../shared/http-app.js';
 import type { Share } from './door.js';
@@ -17,31 +17,31 @@ import { openTunnel } from './openai-tunnel.js';
 import { PitjobMcp, type Mcp, type Resource } from './server.js';
 
 const RESOURCES = [
-    { name: 'profile', tool: 'read_profile' },
-    { name: 'answers', tool: 'read_answers' }
+    { name: 'profile', command: 'read_profile' },
+    { name: 'answers', command: 'read_answers' }
 ];
 
-function resourcesOf(tools: Tool[]): Resource[] {
-    return RESOURCES.flatMap(({ name, tool: from }) => {
-        const tool = tools.find(one => one.name === from);
-        return tool ? [{
+function resourcesOf(commands: Command[]): Resource[] {
+    return RESOURCES.flatMap(({ name, command: from }) => {
+        const command = commands.find(one => one.name === from);
+        return command ? [{
             uri: `pitjob://${name}`,
             name,
-            about: tool.about,
-            read: () => tool.run({}, new AbortController().signal)
+            about: command.about,
+            read: () => command.run({}, new AbortController().signal)
         }] : [];
     });
 }
 
 export function makeMcp(
-    tools: Tool[],
+    commands: Command[],
     explain: (err: unknown) => string = errorText,
     patience?: number
 ): Mcp {
     return new PitjobMcp({
-        tools,
+        commands,
         patience,
-        resources: resourcesOf(tools),
+        resources: resourcesOf(commands),
         starters: STARTERS,
         guide: mcpGuide(),
         explain: err => err instanceof HttpError || err instanceof ZodError
@@ -56,24 +56,24 @@ interface Start {
     explain(err: unknown): string;
 }
 
-export const onlyReads = (tools: Tool[]): Tool[] =>
-    tools.filter(({ changes, goesOut }) => !changes && !goesOut);
+export const onlyReads = (commands: Command[]): Command[] =>
+    commands.filter(({ changes, goesOut }) => !changes && !goesOut);
 
-const toolsFor = ({ db, url }: Start): Tool[] =>
-    makeTools(db, new OnDemandJobhunter(db, url));
+const commandsFor = ({ db, url }: Start): Command[] =>
+    makeCommands(db, new OnDemandJobhunter(db, url));
 
 function mcpFor(start: Start, canWrite: boolean): Mcp {
-    const tools = toolsFor(start);
-    return makeMcp(canWrite ? tools : onlyReads(tools), start.explain);
+    const commands = commandsFor(start);
+    return makeMcp(canWrite ? commands : onlyReads(commands), start.explain);
 }
 
 export async function startShare(
     start: Start, port: number, share: Share
 ): Promise<number> {
-    const tools = toolsFor(start);
+    const commands = commandsFor(start);
     const app = new ShareHttpApp({
-        reads: makeMcp(onlyReads(tools), start.explain),
-        all: makeMcp(tools, start.explain)
+        reads: makeMcp(onlyReads(commands), start.explain),
+        all: makeMcp(commands, start.explain)
     }, share);
     return listen(http.createServer(app.toExpress()), port);
 }

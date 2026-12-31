@@ -3,9 +3,9 @@ import { withoutParentheses } from '#shared/parser/clean.js';
 import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import type { PaidJob } from '#core/models/jobs.js';
-import { isPublic } from '#core/web/page.js';
+import { isPublic } from '#core/crawler/page.js';
 import { originalsPrompt } from '#core/prompts/index.js';
-import { postingOf, type FoundJob } from '#core/job-sources/index.js';
+import { postingOf, type FoundJob } from '#core/crawler/job-sources/index.js';
 import { chunks, inParallel } from '#core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 

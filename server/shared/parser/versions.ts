@@ -1,8 +1,16 @@
 import { plainName } from '../company.js';
+import { LATIN_COUNTRIES } from '../facts.js';
 import { hostOf, isWebUrl, pathOf, uuidIn } from './links.js';
 import { splitParentheses, withoutAccents, wordsOf } from './clean.js';
 import type { Job } from '../jobs.js';
-import { PLACES_IN_TITLES } from './words/places.js';
+
+const PLACES_IN_TITLES = [
+    'remote', 'hybrid', 'only', 'latam', 'latin america', 'americas',
+    'worldwide', 'brazil', 'brasil', ...LATIN_COUNTRIES,
+    'dominican republic', 'sao paulo', 'rio de janeiro', 'belo horizonte',
+    'campinas', 'buenos aires', 'bogota', 'medellin', 'mexico city', 'cdmx',
+    'guadalajara', 'santiago', 'lima'
+];
 
 type Posted = Pick<Job, 'title' | 'company' | 'client'>
     & Partial<Pick<Job, 'url'>>;

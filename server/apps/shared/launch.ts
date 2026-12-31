@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
-import { SCRIPT } from '#core/system/root.js';
+import { SCRIPT } from '#core/root.js';
 
 const RESTART_AFTER = 5000;
 

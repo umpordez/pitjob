@@ -1,8 +1,8 @@
-import { isGone, isLinkedIn, readPosting } from '#core/web/page.js';
+import { isGone, isLinkedIn, readPosting } from '#core/crawler/page.js';
 import {
-    boardSources, datesOnBoard, isRecent, type FoundJob
-} from '#core/job-sources/index.js';
-import { boardOfLink, type BoardKind } from '#shared/boards.js';
+    boardSources, datesOnBoard, isRecent, type FoundJob, boardOfLink
+} from '#core/crawler/job-sources/index.js';
+import type { BoardKind } from '#shared/boards.js';
 import type { Profile } from '#shared/profile.js';
 import { errorText, inParallel } from '#core/util.js';
 

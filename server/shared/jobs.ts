@@ -1,10 +1,9 @@
 import type { Client } from './company.js';
 import type {
     Contract, Hirer, Region, Seniority
-} from './parser/facts.js';
-import type { HeatReason } from './scoring/heat.js';
+} from './facts.js';
 import type { Page, Paging } from './page.js';
-import type { Practice } from './practice.js';
+import type { Practice } from './sayk.js';
 
 export const STATUSES = [
     'new', 'applied', 'interview', 'offer', 'rejected', 'archived'
@@ -182,4 +181,20 @@ export interface Draft {
     text: string;
     points: string[];
     missing: string[];
+}
+
+export type HeatCode =
+    | 'first_week' | 'still_hiring' | 'past_usual_time' | 'no_date_seen_today'
+    | 'no_date_seen_days_ago' | 'created_not_published' | 'date_of_the_board'
+    | 'starts_right_away' | 'replaces_someone' | 'first_hire'
+    | 'several_openings' | 'company_opened_jobs' | 'vacancy_exists'
+    | 'posted_times' | 'posted_again' | 'talent_pool' | 'open_for_days'
+    | 'always_hiring' | 'urgent_for_days' | 'staffing_firm_over_a_month'
+    | 'scam_asks_you_to_pay' | 'scam_only_by_chat' | 'scam_free_email'
+    | 'scam_short_link' | 'scam_asks_for_documents' | 'scam_run_their_code'
+    | 'scam_easy_money';
+
+export interface HeatReason {
+    code: HeatCode;
+    count?: number;
 }

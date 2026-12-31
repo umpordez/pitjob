@@ -1,0 +1,18 @@
+{{sayk-interview/shared}}
+
+- summary: what the company does and what the work is, in 2 or 3
+  sentences, under 500 characters, in {{language}}.
+- stages: the hiring process in order, 1 to 6. The ones the posting
+  names; when it names none, {{#interview}}the ones of <interview_steps>{{/interview}}{{^interview}}the usual ones for a job like this
+  (recruiter call, technical interview, final round){{/interview}}.{{#interview}}
+  Work done at home is not a stage, since nobody talks in it: the talk
+  about it is.{{/interview}} name and about in {{language}}; about is one
+  sentence on who they talk to and what it is for. minutes: how long it
+  takes when the posting says, else 0. tracks: what is asked in it, from
+  {{tracks}}.
+  Every track is in at least one stage.
+- questions: 4, only of these tracks. intro: "tell me about
+  yourself", always one. recruiter: pay, notice, location, why this
+  company. closing: the end of the interview. Others write the
+  questions about their experience and the technical ones.
+{{sayk-interview/question-rules}}

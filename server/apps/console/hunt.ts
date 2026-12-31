@@ -1,10 +1,10 @@
 import type { Knex } from 'knex';
 import type { HuntInput, HuntStatus } from '#shared/hunts.js';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { findJobhunter, Keeper } from '#apps/shared/keeper.js';
-import { connect } from './database.js';
+import { connectOrSetUp } from './database-setup.js';
 import { explain, printError } from './errors.js';
 import { HuntView, summaryLines } from './hunt-view.js';
 import { askForAi } from './setup.js';
@@ -35,7 +35,7 @@ async function startOrJoin(
     }
 }
 
-function stopOnInterrupt(jobhunter: Jobhunter, id: string): void {
+function stopOnInterrupt(jobhunter: JobhunterClient, id: string): void {
     let isStopping = false;
     process.on('SIGINT', () => {
         if (isStopping) {
@@ -74,7 +74,7 @@ async function hunt(db: Knex, keeper: Keeper, web: boolean): Promise<void> {
 export async function runHunt(
     flags: { db?: string; web: boolean }
 ): Promise<void> {
-    const { db, url } = await connect(flags.db);
+    const { db, url } = await connectOrSetUp(flags.db);
     try {
         const { provider } = await new SettingsModel(db).get();
         if (provider === 'none' && canAsk()) {

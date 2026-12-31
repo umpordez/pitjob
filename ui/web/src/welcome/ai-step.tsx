@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isKeyed, KeyField, SearchKey, type Keys } from '@/components/ai-fields';
+import { KeyField, SearchKey, type Keys } from '@/components/ai-fields';
 import { Field } from '@/components/field';
 import { ModelPicker } from '@/components/model-picker';
 import { Section } from '@/components/page';
@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSaveSettings } from '@/hooks/use-settings';
 import { SETUP_KEY } from '@/hooks/use-setup';
 import { invalidate } from '@/lib/query-client';
-import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
+import { isKeyed, PROVIDERS, type Provider, type Settings } from '@shared/settings';
 import type { Setup } from '@shared/setup';
 
 export function AiStep({ setup, settings }: { setup: Setup; settings: Settings }) {

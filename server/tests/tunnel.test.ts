@@ -20,7 +20,7 @@ import {
     addressIn, relayArgs, RELAYS, serverArgs
 } from '#apps/mcp/ssh.js';
 import { listen } from '#apps/shared/http-app.js';
-import type { Tool } from '#core/tools.js';
+import type { Command } from '#core/ai/commands/index.js';
 import { logged } from './logged.js';
 import { askWith } from './mcp-client.js';
 
@@ -29,7 +29,7 @@ const BACK = 'https://chatgpt.com/connector_platform_oauth_redirect';
 const VERIFIER = 'v'.repeat(50);
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 
-const tool = (name: string, more: Partial<Tool>): Tool => ({
+const tool = (name: string, more: Partial<Command>): Command => ({
     name, about: name, changes: false, input: z.object({}),
     detail: () => '', run: async () => name, ...more
 });

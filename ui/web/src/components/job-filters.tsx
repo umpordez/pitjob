@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { areaName } from '@/lib/facts';
 import type { UrlChanges } from '@/hooks/use-list-url';
 import { cn } from '@/lib/utils';
-import type { Contract, Hirer, Region, Seniority } from '@shared/parser/facts';
+import type { Contract, Hirer, Region, Seniority } from '@shared/facts';
 import {
     HEATS,
     POSTINGS,

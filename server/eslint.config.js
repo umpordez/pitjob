@@ -11,7 +11,8 @@ export default [
         rules: {
             'no-restricted-imports': ['error', {
                 patterns: [{
-                    regex: '/(?:ai|job-sources|prompts)/(?!index\\.js$)',
+                    regex: '/(?:ai|job-sources|prompts)/'
+                        + '(?!(?:commands/)?index\\.js$)',
                     message: 'Import it from the index.js of the folder.'
                 }, {
                     regex: '^\\.\\./\\.\\./|^\\.\\./core/',
@@ -19,6 +20,17 @@ export default [
                 }, {
                     regex: '/ui/',
                     message: 'The server never imports the UI.'
+                }]
+            }]
+        }
+    },
+    {
+        files: ['shared/**/*.ts'],
+        rules: {
+            'no-restricted-imports': ['error', {
+                patterns: [{
+                    regex: '^[^.]|^\\.\\./\\.\\./',
+                    message: 'The UI runs this too: only files of shared/.'
                 }]
             }]
         }

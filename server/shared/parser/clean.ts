@@ -1,3 +1,5 @@
+const MAX_KEBAB_CHARS = 50;
+
 export const withoutAccents = (text: string): string =>
     text.normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -51,4 +53,17 @@ export function withoutStart(text: string, starts: string[]): string {
     const lower = text.toLowerCase();
     const start = starts.find(one => lower.startsWith(one)) ?? '';
     return text.slice(start.length).trim();
+}
+
+export const cut = (text: string, maxChars: number): string =>
+    text.trim().slice(0, maxChars);
+
+export const splitWords = (text: string): string[] =>
+    text.trim().split(/\s+/).filter(Boolean);
+
+export function kebab(text: string, maxWords = 6): string {
+    return splitWords(text.normalize('NFD').toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '').replace(/-/g, ' '))
+        .slice(0, maxWords).join('-').slice(0, MAX_KEBAB_CHARS)
+        .replace(/-$/, '');
 }

@@ -1,5 +1,5 @@
-import { env } from '#core/system/env.js';
-import { VERSION } from '#core/system/root.js';
+import { env } from '#core/env.js';
+import { VERSION } from '#core/root.js';
 import { checkLines, examine } from './checks.js';
 import { bold, spin } from './terminal.js';
 

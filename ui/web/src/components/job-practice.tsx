@@ -10,9 +10,9 @@ import { usePractice, usePracticed } from '@/hooks/use-jobs';
 import { useSeconds } from '@/hooks/use-seconds';
 import { formatCalendarDate, formatDate } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
-import { itemOf, type PracticeReport } from '@shared/practice';
+import { itemOf, type PracticeReport } from '@shared/sayk';
 
-const fileOf = (id: string) => `/api/jobs/${id}/practice.json`;
+const interviewFileUrl = (id: string) => `/api/jobs/${id}/practice.json`;
 
 function triesOf(text: string, jobId: string): string {
     let data: unknown;
@@ -50,9 +50,9 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
     const { pack, report } = job.practice ?? {};
     const [interview] = pack?.interviews ?? [];
 
-    function makePack(refresh: boolean) {
+    function makeInterview(refresh: boolean) {
         make.mutate({ id: job.id, refresh }, {
-            onSuccess: () => window.location.assign(fileOf(job.id))
+            onSuccess: () => window.location.assign(interviewFileUrl(job.id))
         });
     }
 
@@ -75,7 +75,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                 {pack && (
                     <>
                         <Button asChild size="sm">
-                            <a href={fileOf(job.id)} download>
+                            <a href={interviewFileUrl(job.id)} download>
                                 <Download />
                                 {t('practice.download')}
                             </a>
@@ -98,7 +98,7 @@ export function PracticeBlock({ job, hasAi }: { job: Job; hasAi: boolean }) {
                     className="tabular-nums"
                     title={pack ? t('practice.againHint') : undefined}
                     disabled={!hasAi || make.isPending}
-                    onClick={() => makePack(!!pack)}
+                    onClick={() => makeInterview(!!pack)}
                 >
                     {pack ? <RefreshCw /> : <Sparkles />}
                     {make.isPending

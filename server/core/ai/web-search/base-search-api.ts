@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { withoutKey } from '#core/util.js';
-import { request } from '#core/web/request.js';
+import { request } from '#core/crawler/request.js';
 
 export interface Hit {
     title: string;

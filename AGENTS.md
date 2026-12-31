@@ -58,7 +58,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 | `POST /api/jobs/:id/practice` | `refresh` | `practice`: the `pack` to practice the interview in SayK, made by the AI once and kept, and its `report` |
 | `GET /api/jobs/:id/practice.json` | | the pack, as the file the phone opens |
 | `POST /api/jobs/:id/practice/report` | `export`, the text of an export of SayK | `practice`, with the `report`: tries, best score and last time per question |
-| `POST /api/practice/set` | `want`, `text`, `job_id`, `parts` | `set`: questions, words, phrases, sprint lines, mistakes and sounds to train in SayK, made by the AI. Saves nothing |
+| `POST /api/practice/training` | `want`, `text`, `job_id`, `parts` | `training`: questions, words, phrases, sprint lines, mistakes and sounds to train in SayK, made by the AI. Saves nothing |
 | `POST /api/practice/request` | the same | `text`: a request to paste in any assistant, whose answer SayK imports. Calls no AI |
 | `POST /api/replies/read` | `text`, what a company wrote back | `reply`, read by the AI, the `matches` among the jobs and the `best` one. Saves nothing |
 | `POST /api/replies` | `kind`, `summary`, `message`, dates, and `job_id`, or the `title` and `company` of a job that is not here | `job`, moved, with the reply in its history, and after a rejection the `next` ones to apply to |
@@ -100,7 +100,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 Only sites with a public API or feed: no login, no scraping.
 
-1. A class in `server/core/job-sources/sites/<name>.ts` that extends
+1. A class in `server/core/crawler/job-sources/sites/<name>.ts` that extends
    `JobSite` (`base-site.ts`), or `RssSite` (`base-rss-site.ts`) for a
    feed. It says
    the `pageUrls` to read and how to `parse` one into jobs; `isLastPage` when
@@ -108,7 +108,7 @@ Only sites with a public API or feed: no login, no scraping.
    are of the base. A site that is not a list of pages implements
    `Source`. Check the data with zod and skip a bad item instead of
    failing.
-2. Add it to `SOURCES` in `server/core/job-sources/sites/index.ts`.
+2. Add it to `SOURCES` in `server/core/crawler/job-sources/sites/index.ts`.
 3. A test in `server/tests/sources.test.ts` with a small sample of the
    real answer.
 
@@ -117,13 +117,14 @@ Only sites with a public API or feed: no login, no scraping.
 A board is a system many companies post on, read one company at a time
 by its `slug`.
 
-1. A class in `server/core/job-sources/boards/<name>.ts` that extends
+1. A class in `server/core/crawler/job-sources/boards/<name>.ts` that extends
    `CompanyBoard` (`base-board.ts`): the `listUrl` of a company and how to
    `parse` it. When the list has no description, extend
    `BoardWithPages`, with the `jobUrl` of one job and how to
    `addDetails` to it.
-2. Its name and its links in `server/shared/boards.ts`, and the class
-   in `BOARDS` (`boards/index.ts`).
+2. Its name in `server/shared/boards.ts`, its links in
+   `boards/board-of-link.ts` and the class in `BOARDS`
+   (`boards/index.ts`).
 3. A test, as for a site.
 
 ### Add a web search
@@ -151,9 +152,9 @@ in `index.ts` and one in `server/tests/prompts.test.ts`. Keep the shapes to
 strings, numbers, booleans and lists: the same schema goes to three
 different AIs.
 
-### Add a tool for the AIs
+### Add a command for the AIs
 
-One entry in the file of its subject in `server/core/tools/` and its
+One entry in the file of its subject in `server/core/ai/commands/` and its
 texts under `chat.did` (what the assistant did) and `mcp.tools` (what an
 AI app can do, in Settings), in every language. The assistant and MCP
 both get it. Its `about` is all an AI knows of it: what it does, when,
@@ -209,7 +210,7 @@ and the tokens to the console.
   `/mcp` needs a token (`apps/mcp/door.ts`), also when the `Host` says
   localhost: a tunnel can send any `Host`. With `--via openai` nothing
   listens, and OpenAI says who gets in.
-- Every request to a site goes through `request` (`core/web/request.ts`),
+- Every request to a site goes through `request` (`core/crawler/request.ts`),
   which logs it under the name of who is asked (`askingAs`). In dev mode
   it is also kept in `audit`, as the prompts are. What has a key gives
   the `clean` that takes it out of the text: `AiEngine.clean` for an AI,
@@ -223,11 +224,11 @@ and the tokens to the console.
   not trusted.
 - No page is read from this computer or its network, also when a public
   address redirects there or a public name resolves there: every read
-  goes through `get` in `core/web/page.ts`.
-- Text from outside (a posting, a page, the result of a tool) goes into
+  goes through `get` in `core/crawler/page.ts`.
+- Text from outside (a posting, a page, the result of a command) goes into
   a prompt through `sealed` (`core/prompts/parts.ts`), so it cannot
   close the tag it is in.
-- A new environment variable goes in `core/system/env.ts` and `.env.sample`.
+- A new environment variable goes in `core/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.
 - The AI never gets the person's name in a web search: see the end of
@@ -246,13 +247,14 @@ and the tokens to the console.
   built one. `vite` is in both, and has to be the same version:
   `npm run dev` serves the UI with it.
 - `server/` and `ui/web/` never import each other, not even a type.
-  The exception is `server/shared/`, for what both need: it imports
-  only its own files and zod, and the UI reads it as `@shared/`. Lint
-  checks it.
+  The exception is `server/shared/`, only for what both use: what the
+  server alone runs goes in `core/`. It imports
+  only its own files, not even zod, which the UI would carry too. The UI
+  reads it as `@shared/`. Lint checks it.
 - An app in `server/apps/` never imports another app, only `core/` and
   `apps/shared/`; `core/` never imports an app; only `core/models/`
   has queries. Lint does not check these borders yet.
-- `core/ai/`, `core/job-sources/` and `core/prompts/` are used from
+- `core/ai/`, `core/crawler/job-sources/` and `core/prompts/` are used from
   outside only through their `index.ts`. Lint checks it; tests may
   open any file.
 - No comments in code. Lint refuses them. What a line cannot say goes

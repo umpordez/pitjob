@@ -1,6 +1,6 @@
-import { env } from '#core/system/env.js';
-import { mcpCommand } from '#core/system/mcp.js';
-import { VERSION } from '#core/system/root.js';
+import { env } from '#core/env.js';
+import { mcpCommand } from '#core/mcp-command.js';
+import { VERSION } from '#core/root.js';
 import { asConfig, asLine } from '#shared/mcp.js';
 import { bold } from './terminal.js';
 

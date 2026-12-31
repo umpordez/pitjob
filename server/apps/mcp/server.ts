@@ -1,10 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Starter } from '#core/prompts/index.js';
-import { VERSION } from '#core/system/root.js';
-import type { Tool } from '#core/tools.js';
+import { VERSION } from '#core/root.js';
+import type { Command } from '#core/ai/commands/index.js';
 import { CARD, CARD_TYPE, cardPage } from './card.js';
-import { ToolRunner, WAIT_TOOL } from './tool-runner.js';
+import { CommandRunner, WAIT_TOOL } from './command-runner.js';
 
 const CACHE_FOR_ALL = { ttlMs: 300_000, cacheScope: 'public' } as const;
 const JSON_TYPE = 'application/json';
@@ -17,7 +17,7 @@ export interface Resource {
 }
 
 interface Parts {
-    tools: Tool[];
+    commands: Command[];
     resources: Resource[];
     starters: Starter[];
     guide: string;
@@ -42,10 +42,10 @@ const SHOWS_CARD = {
 };
 
 export class PitjobMcp implements Mcp {
-    private readonly runner: ToolRunner;
+    private readonly runner: CommandRunner;
 
     constructor(private readonly parts: Parts) {
-        this.runner = new ToolRunner(parts.explain, parts.patience);
+        this.runner = new CommandRunner(parts.explain, parts.patience);
     }
 
     server(): McpServer {
@@ -61,7 +61,7 @@ export class PitjobMcp implements Mcp {
         this.addTools(mcp);
         this.addWait(mcp);
         this.addResources(mcp);
-        if (this.parts.tools.some(tool => tool.gives)) {
+        if (this.parts.commands.some(({ gives }) => gives)) {
             this.addCard(mcp);
         }
         this.addStarters(mcp);
@@ -73,18 +73,18 @@ export class PitjobMcp implements Mcp {
     }
 
     private addTools(mcp: McpServer): void {
-        for (const tool of this.parts.tools) {
-            mcp.registerTool(tool.name, {
-                description: tool.about + (tool.gives ? ABOUT_CARD : ''),
-                ...tool.gives ? { _meta: SHOWS_CARD } : {},
-                inputSchema: tool.input as z.ZodType<object>,
+        for (const command of this.parts.commands) {
+            mcp.registerTool(command.name, {
+                description: command.about + (command.gives ? ABOUT_CARD : ''),
+                ...command.gives ? { _meta: SHOWS_CARD } : {},
+                inputSchema: command.input as z.ZodType<object>,
                 annotations: {
-                    readOnlyHint: !tool.changes,
-                    destructiveHint: tool.changes && !tool.adds,
-                    openWorldHint: !!tool.goesOut
+                    readOnlyHint: !command.changes,
+                    destructiveHint: command.changes && !command.adds,
+                    openWorldHint: !!command.goesOut
                 }
             }, (input: unknown, { mcpReq }) =>
-                this.runner.use(tool, input, mcpReq.signal));
+                this.runner.use(command, input, mcpReq.signal));
         }
     }
 

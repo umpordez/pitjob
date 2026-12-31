@@ -3,49 +3,49 @@ import assert from 'node:assert/strict';
 import type { Profile } from '#shared/profile.js';
 import {
     boardSources, findBoards, findOwnBoard
-} from '#core/job-sources/boards/find.js';
-import { AshbyBoard } from '#core/job-sources/boards/ashby.js';
+} from '#core/crawler/job-sources/boards/find.js';
+import { AshbyBoard } from '#core/crawler/job-sources/boards/ashby.js';
 import {
     GreenhouseBoard
-} from '#core/job-sources/boards/greenhouse.js';
-import { LeverBoard } from '#core/job-sources/boards/lever.js';
-import { BreezyBoard } from '#core/job-sources/boards/breezy.js';
-import { GemBoard } from '#core/job-sources/boards/gem.js';
-import { ManatalBoard } from '#core/job-sources/boards/manatal.js';
+} from '#core/crawler/job-sources/boards/greenhouse.js';
+import { LeverBoard } from '#core/crawler/job-sources/boards/lever.js';
+import { BreezyBoard } from '#core/crawler/job-sources/boards/breezy.js';
+import { GemBoard } from '#core/crawler/job-sources/boards/gem.js';
+import { ManatalBoard } from '#core/crawler/job-sources/boards/manatal.js';
 import {
     RipplingBoard
-} from '#core/job-sources/boards/rippling.js';
+} from '#core/crawler/job-sources/boards/rippling.js';
 import {
     SmartRecruitersBoard
-} from '#core/job-sources/boards/smartrecruiters.js';
+} from '#core/crawler/job-sources/boards/smartrecruiters.js';
 import {
     TeamtailorBoard
-} from '#core/job-sources/boards/teamtailor.js';
-import { WorkableBoard } from '#core/job-sources/boards/workable.js';
-import { FourDayWeek } from '#core/job-sources/sites/fourdayweek.js';
-import { Freehire } from '#core/job-sources/sites/freehire.js';
-import { fits, queries, relevance } from '#core/job-sources/fits.js';
-import { countryCode } from '#shared/parser/country.js';
-import { GitHub } from '#core/job-sources/sites/github.js';
-import { HackerNews, latestThread } from '#core/job-sources/sites/hackernews.js';
-import { YCombinator } from '#core/job-sources/sites/ycombinator.js';
-import { Himalayas } from '#core/job-sources/sites/himalayas.js';
-import { unique, toDate, toSalary } from '#core/job-sources/items.js';
-import { SOURCES } from '#core/job-sources/index.js';
-import { JobData, onePerRole } from '#core/job-sources/sites/jobdata.js';
-import { Jobicy } from '#core/job-sources/sites/jobicy.js';
-import { RemoteOk } from '#core/job-sources/sites/remoteok.js';
-import { Remotive } from '#core/job-sources/sites/remotive.js';
-import { Feed, NorteRemoto, WeWorkRemotely } from '#core/job-sources/sites/rss.js';
-import { toText } from '#core/web/text.js';
-import type { FoundJob } from '#core/job-sources/types.js';
-import { readFacts } from '#shared/parser/facts.js';
-import { Braintrust } from '#core/job-sources/sites/braintrust.js';
-import { RemoteJobs } from '#core/job-sources/sites/remotejobs.js';
-import { ProgramaThor } from '#core/job-sources/sites/programathor.js';
-import { Remotar } from '#core/job-sources/sites/remotar.js';
-import { Workable } from '#core/job-sources/sites/workable.js';
-import { WorkingNomads } from '#core/job-sources/sites/workingnomads.js';
+} from '#core/crawler/job-sources/boards/teamtailor.js';
+import { WorkableBoard } from '#core/crawler/job-sources/boards/workable.js';
+import { FourDayWeek } from '#core/crawler/job-sources/sites/fourdayweek.js';
+import { Freehire } from '#core/crawler/job-sources/sites/freehire.js';
+import { fits, queries, relevance } from '#core/crawler/job-sources/fits.js';
+import { countryCode } from '#core/parser/country.js';
+import { GitHub } from '#core/crawler/job-sources/sites/github.js';
+import { HackerNews, latestThread } from '#core/crawler/job-sources/sites/hackernews.js';
+import { YCombinator } from '#core/crawler/job-sources/sites/ycombinator.js';
+import { Himalayas } from '#core/crawler/job-sources/sites/himalayas.js';
+import { unique, toDate, toSalary } from '#core/crawler/job-sources/items.js';
+import { SOURCES } from '#core/crawler/job-sources/index.js';
+import { JobData, onePerRole } from '#core/crawler/job-sources/sites/jobdata.js';
+import { Jobicy } from '#core/crawler/job-sources/sites/jobicy.js';
+import { RemoteOk } from '#core/crawler/job-sources/sites/remoteok.js';
+import { Remotive } from '#core/crawler/job-sources/sites/remotive.js';
+import { Feed, NorteRemoto, WeWorkRemotely } from '#core/crawler/job-sources/sites/rss.js';
+import { toText } from '#core/crawler/text.js';
+import type { FoundJob } from '#core/crawler/job-sources/types.js';
+import { readFacts } from '#core/parser/facts.js';
+import { Braintrust } from '#core/crawler/job-sources/sites/braintrust.js';
+import { RemoteJobs } from '#core/crawler/job-sources/sites/remotejobs.js';
+import { ProgramaThor } from '#core/crawler/job-sources/sites/programathor.js';
+import { Remotar } from '#core/crawler/job-sources/sites/remotar.js';
+import { Workable } from '#core/crawler/job-sources/sites/workable.js';
+import { WorkingNomads } from '#core/crawler/job-sources/sites/workingnomads.js';
 
 const PROFILE = {
     titles: ['Senior Software Engineer', 'Backend Engineer'],
@@ -576,7 +576,7 @@ test('github: "[Place] Role na Company"', () => {
 
 test('get on board: remote, from where the person lives', async () => {
     const { GetOnBoard } = await import(
-        '#core/job-sources/sites/getonbrd.js'
+        '#core/crawler/job-sources/sites/getonbrd.js'
     );
     const site = new GetOnBoard();
     const HOME = {
@@ -609,7 +609,7 @@ test('get on board: remote, from where the person lives', async () => {
 });
 
 test('recruitee: one of each title', async () => {
-    const { RecruiteeBoard } = await import('#core/job-sources/boards/recruitee.js');
+    const { RecruiteeBoard } = await import('#core/crawler/job-sources/boards/recruitee.js');
     const offer = (id: number) => ({
         id, title: 'Backend Engineer', remote: true, location: 'Worldwide',
         careers_url: `https://acme.recruitee.com/o/${id}`,

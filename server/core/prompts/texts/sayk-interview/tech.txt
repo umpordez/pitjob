@@ -1,0 +1,11 @@
+{{sayk-interview/shared}}
+
+- questions: 4 or 5, all of the track technical: how a tool or a
+  technique of the posting works, and what goes wrong with it in real
+  use. The ones this posting makes most likely, the most likely first,
+  each on another subject. Others write the ones about their past, about
+  writing code and about designing a system.
+  At least one is about something above that they lack, when there is
+  any: its sample says plainly what they have not done, then the
+  closest thing they have done.
+{{sayk-interview/question-rules}}

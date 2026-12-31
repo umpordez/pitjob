@@ -1,13 +1,12 @@
 import type { Knex } from 'knex';
 import { type Hunt, lastUpdate } from '#shared/hunts.js';
-import { Jobhunter } from '#core/apps/jobhunter.js';
+import { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { StatsModel, type Summary } from '#core/models/stats.js';
-import type { StoredSettings } from '#core/models/settings.js';
-import { env } from '#core/system/env.js';
-import { readConfig } from '#core/system/config.js';
-import { openUnchecked } from './database.js';
-import { codedError, databaseError } from './errors.js';
+import { SettingsModel } from '#core/models/settings.js';
+import { env } from '#core/env.js';
+import { readConfig } from '#core/config.js';
+import { asNotSetUp, notSetUp, openUnchecked } from '#core/db.js';
 import { ago, bold, count, dim } from './terminal.js';
 
 export interface Status extends Summary {
@@ -17,7 +16,7 @@ export interface Status extends Summary {
 }
 
 export async function readStatus(
-    db: Knex, jobhunter: Jobhunter
+    db: Knex, jobhunter: JobhunterClient
 ): Promise<Status> {
     const [summary, hunts, up] = await Promise.all([
         new StatsModel(db).readSummary(),
@@ -64,15 +63,15 @@ export function statusLines(status: Status): string[] {
 
 async function readFrom(db: Knex): Promise<Status> {
     try {
-        const settings = await db<StoredSettings>('settings').first('id');
+        const settings = await new SettingsModel(db).find();
         if (!settings) {
-            throw codedError('notSetUp');
+            throw notSetUp();
         }
         return await readStatus(
-            db, new Jobhunter(Number(env.jobhunterPort), settings.id)
+            db, new JobhunterClient(Number(env.jobhunterPort), settings.id)
         );
     } catch (err) {
-        throw databaseError(err);
+        throw asNotSetUp(err);
     } finally {
         await db.destroy();
     }

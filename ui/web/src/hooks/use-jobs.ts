@@ -14,7 +14,7 @@ import type {
     JobPage,
     Status
 } from '@shared/jobs';
-import type { Practice, PracticeSet, PracticeSetInput } from '@shared/practice';
+import type { Practice, Training, TrainingInput } from '@shared/sayk';
 
 interface Saved {
     job: Job;
@@ -181,16 +181,16 @@ export function usePractice() {
     });
 }
 
-export function usePracticeSet() {
+export function useTraining() {
     return useMutation({
-        mutationFn: (input: PracticeSetInput) =>
-            fetchApi<{ set: PracticeSet }>('practice/set', input, 'POST')
+        mutationFn: (input: TrainingInput) =>
+            fetchApi<{ training: Training }>('practice/training', input, 'POST')
     });
 }
 
 export function usePracticeRequest() {
     return useMutation({
-        mutationFn: (input: PracticeSetInput) =>
+        mutationFn: (input: TrainingInput) =>
             fetchApi<{ text: string }>('practice/request', input, 'POST')
     });
 }

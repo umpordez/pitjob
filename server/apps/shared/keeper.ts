@@ -2,18 +2,18 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Knex } from 'knex';
-import { Jobhunter } from '#core/apps/jobhunter.js';
+import { JobhunterClient } from '#core/jobhunter-client.js';
 import { SettingsModel } from '#core/models/settings.js';
-import { currentBuild } from '#core/system/build.js';
-import { fileFor } from '#core/system/config.js';
-import { env } from '#core/system/env.js';
+import { currentBuild } from '#core/build.js';
+import { fileFor } from '#core/config.js';
+import { env } from '#core/env.js';
 import { nodeArgs } from './launch.js';
 
 const START_TIMEOUT = 30_000;
 
-export async function findJobhunter(db: Knex): Promise<Jobhunter> {
+export async function findJobhunter(db: Knex): Promise<JobhunterClient> {
     const { id } = await new SettingsModel(db).get();
-    return new Jobhunter(Number(env.jobhunterPort), id);
+    return new JobhunterClient(Number(env.jobhunterPort), id);
 }
 
 export class Keeper {
@@ -21,7 +21,7 @@ export class Keeper {
     private isSettled = false;
 
     constructor(
-        readonly jobhunter: Jobhunter,
+        readonly jobhunter: JobhunterClient,
         private readonly database: string | undefined
     ) {}
 

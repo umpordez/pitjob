@@ -11,6 +11,9 @@ export const KEYED = [
 
 export type Keyed = typeof KEYED[number];
 
+export const isKeyed = (provider: Provider): provider is Keyed =>
+    (KEYED as readonly string[]).includes(provider);
+
 export type Provider = typeof PROVIDERS[number];
 
 export interface SettingsInput {

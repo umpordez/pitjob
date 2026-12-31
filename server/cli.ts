@@ -5,12 +5,10 @@ import type { Knex } from 'knex';
 import open from 'open';
 import { startApi } from './apps/api/app.js';
 import { whereIs } from './apps/console/checks.js';
-import {
-    connect, openReady, openUnchecked
-} from './apps/console/database.js';
+import { connectOrSetUp } from './apps/console/database-setup.js';
 import { runDoctor } from './apps/console/doctor.js';
 import {
-    explain, explainFor, printError, refuse
+    explain, explainWithCode, printError, refuse
 } from './apps/console/errors.js';
 import {
     DB_ENV, help, mcpHelp, tunnelHelp
@@ -37,9 +35,10 @@ import {
 import { findJobhunter, Keeper } from './apps/shared/keeper.js';
 import { Launcher } from './apps/shared/launch.js';
 import { auditTo } from './core/audit.js';
-import { fileFor, readConfig, saveConfig } from './core/system/config.js';
-import { env } from './core/system/env.js';
-import { VERSION } from './core/system/root.js';
+import { fileFor, readConfig, saveConfig } from './core/config.js';
+import { openReady, openUnchecked } from './core/db.js';
+import { env } from './core/env.js';
+import { VERSION } from './core/root.js';
 
 type Flags = ReturnType<typeof readFlags>['values'];
 type Command = (flags: Flags) => void | Promise<void>;
@@ -196,7 +195,7 @@ async function runOpenAiTunnel(
     const write = given.write && canWrite;
     const reach = write ? 'It reads and changes.' : 'It only reads.';
     const { name, ended } = await startOpenAi(
-        { db, url, explain: explainFor(url) }, { ...given, write }, stop.signal
+        { db, url, explain: explainWithCode }, { ...given, write }, stop.signal
     );
     saveConfig({ tunnel: { via: 'openai', openai: given } });
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
@@ -236,7 +235,7 @@ class PublicTunnel {
     async open(): Promise<void> {
         const { db, url, way } = this;
         const port = await startShare({
-            db, url, explain: explainFor(url)
+            db, url, explain: explainWithCode
         }, Number(env.mcpPort), this.share);
         const { openai } = readConfig().tunnel ?? {};
         saveConfig({ tunnel: { openai, ...way } });
@@ -321,6 +320,7 @@ async function runTunnel(flags: Flags): Promise<void> {
     const way = await findWayOut(flags);
     const url = flags.db || readConfig().db;
     const db = await openReady(url);
+    auditTo(db);
     const canWrite = !flags['read-only'];
     if (way.via !== 'openai') {
         await new PublicTunnel(db, url, way, canWrite).open();
@@ -336,10 +336,11 @@ async function runTunnel(flags: Flags): Promise<void> {
 async function runMcp(flags: Flags): Promise<void> {
     const url = flags.db || readConfig().db;
     const canWrite = !flags['read-only'];
-    const explain = explainFor(url);
+    const explain = explainWithCode;
     if (flags.http) {
         const port = Number(env.mcpPort);
         const db = await openReady(url);
+        auditTo(db);
         await startMcpHttp({ db, url, explain }, canWrite, port);
         console.log(`mcp on http://127.0.0.1:${port}/mcp`);
         return;
@@ -352,14 +353,14 @@ async function runMcp(flags: Flags): Promise<void> {
 }
 
 async function runJobhunter(flags: Flags): Promise<void> {
-    const { db, url } = await connect(flags.db);
+    const { db, url } = await connectOrSetUp(flags.db);
     const port = Number(env.jobhunterPort);
     await startJobhunter({ db, url, port, attached: flags.attached });
     console.log(`jobhunter on http://127.0.0.1:${port}`);
 }
 
 async function runSite(flags: Flags): Promise<void> {
-    const { db, url } = await connect(flags.db);
+    const { db, url } = await connectOrSetUp(flags.db);
     const jobhunter = await findJobhunter(db);
     const port = await startApi({
         db, url, jobhunter, port: Number(flags.port), dev: flags.dev
@@ -377,7 +378,7 @@ async function runSite(flags: Flags): Promise<void> {
 }
 
 async function openApp(flags: Flags): Promise<void> {
-    const { db, url } = await connect(flags.db);
+    const { db, url } = await connectOrSetUp(flags.db);
     const keeper = new Keeper(await findJobhunter(db), url);
     await db.destroy();
     const launcher = new Launcher(url ? { [DB_ENV]: url } : {});

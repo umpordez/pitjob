@@ -1,5 +1,5 @@
-import type { Readable } from '#shared/parser/facts.js';
-import type { Known } from '#shared/scoring/match.js';
+import type { Readable } from '#core/parser/facts.js';
+import type { Known } from '#shared/profile.js';
 
 export const ANA: Known = {
     skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL', 'AWS'],

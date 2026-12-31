@@ -1,10 +1,12 @@
 import type { Knex } from 'knex';
 import type { Job } from '#shared/jobs.js';
-import { deadlineIn } from '#shared/parser/deadline.js';
-import { readFacts, type Readable } from '#shared/parser/facts.js';
-import { heatOf, type HeatReason } from '#shared/scoring/heat.js';
-import { matchOf, type Known } from '#shared/scoring/match.js';
-import type { FoundJob } from '../job-sources/index.js';
+import { deadlineIn } from '#core/parser/deadline.js';
+import { readFacts, type Readable } from '#core/parser/facts.js';
+import type { HeatReason } from '#shared/jobs.js';
+import { heatOf } from '#core/scoring/heat.js';
+import type { Known } from '#shared/profile.js';
+import { matchOf } from '#core/scoring/match.js';
+import type { FoundJob } from '../crawler/job-sources/index.js';
 import { chunks, DAY, dayOf } from '../util.js';
 
 const HEAT_BATCH = 150;

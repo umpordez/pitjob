@@ -2,10 +2,14 @@ import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { setTimeout } from 'node:timers/promises';
-import pg from 'pg';
-import { saveConfig } from '#core/system/config.js';
+import type { Knex } from 'knex';
+import { auditTo } from '#core/audit.js';
+import { readConfig, saveConfig } from '#core/config.js';
 import {
-    ask, bold, choose, confirm, dim, mark, paint, spin
+    isMissingDatabase, openDatabase, readServerVersion
+} from '#core/db.js';
+import {
+    ask, bold, canAsk, choose, confirm, dim, mark, paint, spin
 } from './terminal.js';
 
 const CONTAINER = 'pitjob-db';
@@ -179,24 +183,12 @@ function run(
     });
 }
 
-export function connectionOf(
-    url?: string
-): { database: string } | { connectionString: string } {
-    return url ? { connectionString: url } : { database: 'pitjob' };
-}
-
 async function findProblem(url?: string): Promise<unknown> {
-    const client = new pg.Client({
-        ...connectionOf(url), connectionTimeoutMillis: 5000
-    });
-    client.on('error', err => console.warn('[db]', err.message));
     try {
-        await client.connect();
+        await readServerVersion(url);
         return null;
     } catch (err) {
-        return (err as { code?: string }).code === '3D000' ? null : err;
-    } finally {
-        await client.end().catch(err => console.warn('[db]', err.message));
+        return isMissingDatabase(err) ? null : err;
     }
 }
 
@@ -326,8 +318,25 @@ class DatabaseSetup {
     }
 }
 
-export function setUpDatabase(
-    problem: unknown, saved?: string
-): Promise<string | undefined> {
-    return new DatabaseSetup(problem, saved).run();
+interface Connected {
+    db: Knex;
+    url: string | undefined;
+}
+
+async function connect(url: string | undefined): Promise<Connected> {
+    const db = await openDatabase(url);
+    auditTo(db);
+    return { db, url };
+}
+
+export async function connectOrSetUp(given?: string): Promise<Connected> {
+    const url = given || readConfig().db;
+    try {
+        return await connect(url);
+    } catch (err) {
+        if (given || !canAsk() || !isFixable(err)) {
+            throw err;
+        }
+        return connect(await new DatabaseSetup(err, url).run());
+    }
 }

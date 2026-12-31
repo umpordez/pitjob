@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AREA_NAMES } from '#shared/parser/facts.js';
+import { AREA_NAMES } from '#shared/facts.js';
 import { fill } from './fill.js';
 import type { Asks } from './parts.js';
 

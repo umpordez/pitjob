@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { isKeyed, SearchKey } from '@/components/ai-fields';
+import { SearchKey } from '@/components/ai-fields';
 import { ConnectForm } from '@/components/connect-form';
 import { ModelPicker } from '@/components/model-picker';
 import { Tag } from '@/components/page';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useChangeSettings, useSaveSettings, useTestAi } from '@/hooks/use-settings';
 import { cn } from '@/lib/utils';
-import { PROVIDERS, type Provider, type Settings } from '@shared/settings';
+import { isKeyed, PROVIDERS, type Provider, type Settings } from '@shared/settings';
 
 const ORDER = [...PROVIDERS.filter(provider => provider !== 'none'), 'none'] as Provider[];
 

@@ -7,8 +7,8 @@ import { test, type TestContext } from 'node:test';
 import type { Express } from 'express';
 import { servePages } from '#apps/api/app.js';
 import { HttpApp, listen } from '#apps/shared/http-app.js';
-import { env } from '#core/system/env.js';
-import { ROOT } from '#core/system/root.js';
+import { env } from '#core/env.js';
+import { ROOT } from '#core/root.js';
 import { logged } from './logged.js';
 
 interface Answer {

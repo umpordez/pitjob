@@ -1,9 +1,9 @@
 import type { Knex } from 'knex';
 import { plainName, type About, type Client } from '#shared/company.js';
 import type { Job } from '#shared/jobs.js';
-import type { Hirer } from '#shared/parser/facts.js';
+import type { Hirer } from '#shared/facts.js';
 import { linkTo } from '#shared/parser/links.js';
-import type { Company } from '../job-sources/index.js';
+import type { Company } from '../crawler/job-sources/index.js';
 
 export type Siteless = Pick<
     Job, 'id' | 'company' | 'url' | 'source' | 'description'

@@ -15,28 +15,28 @@ import { makeMcp } from '#apps/mcp/app.js';
 import { McpHttpApp } from '#apps/mcp/http.js';
 import { listen } from '#apps/shared/http-app.js';
 import { HttpError } from '#core/errors.js';
-import { ROOT, VERSION } from '#core/system/root.js';
+import { ROOT, VERSION } from '#core/root.js';
 import { withUsualPlaces } from '#core/ai/engines/claude-code.js';
-import { failure, makeTools, type Tool } from '#core/tools.js';
+import { failure, makeCommands, type Command } from '#core/ai/commands/index.js';
 import { asConfig, asLine } from '#shared/mcp.js';
 import { resources } from '../../ui/web/src/i18n/locales/index.js';
 import { askWith, connected, told } from './mcp-client.js';
 
-const double: Tool = {
+const double: Command = {
     name: 'double', about: 'Doubles', changes: false,
     input: z.object({ n: z.number() }),
     detail: input => String((input as { n: number }).n),
     run: async input => z.object({ n: z.number() }).parse(input).n * 2
 };
 
-const gone: Tool = {
+const gone: Command = {
     ...double, name: 'gone', changes: true,
     run: async () => {
         throw new HttpError('notFound', 404);
     }
 };
 
-const slow: Tool = {
+const slow: Command = {
     ...double, name: 'slow',
     run: (_input, signal) => new Promise((_done, stop) => {
         signal.addEventListener('abort', () => stop(signal.reason));
@@ -63,7 +63,7 @@ for (const mode of ['auto', 'legacy'] as const) {
 
 test('mcp: every tool of the app is listed, with what it takes', async () => {
     const db = knex({ client: 'pg', connection: { database: 'none' } });
-    const tools = makeTools(db, {
+    const tools = makeCommands(db, {
         start: async () => {
             throw new HttpError('hunterDown', 503);
         }
@@ -133,7 +133,7 @@ test('mcp: a cancelled call stops the work', async () => {
 test('mcp: what is slow is waited for, and made once', async () => {
     let runs = 0;
     const { promise, resolve } = Promise.withResolvers<string>();
-    const pack: Tool = {
+    const pack: Command = {
         ...double, name: 'pack', changes: true,
         run: async (_input, signal) => {
             runs += 1;
@@ -175,10 +175,10 @@ test('mcp: what is slow is waited for, and made once', async () => {
 test('mcp: a file goes to a card, also when it takes long', async () => {
     const { promise, resolve } = Promise.withResolvers<object>();
     const made = { file: 'sayk-a.json', pack: { kind: 'sayk-pack' } };
-    const packs: Tool = {
+    const packs: Command = {
         ...double, name: 'packs', gives: 'pack', run: async () => made
     };
-    const late: Tool = { ...packs, name: 'late', run: () => promise };
+    const late: Command = { ...packs, name: 'late', run: () => promise };
     const client = await connected(
         makeMcp([double, packs, late], undefined, 50)
     );
@@ -212,7 +212,7 @@ test('mcp: a file goes to a card, also when it takes long', async () => {
 
 test('mcp: changes run one at a time, across the calls', async () => {
     const seen: string[] = [];
-    const change: Tool = {
+    const change: Command = {
         ...double, name: 'change', changes: true,
         run: async input => {
             const { n } = z.object({ n: z.number() }).parse(input);
@@ -232,7 +232,7 @@ test('mcp: changes run one at a time, across the calls', async () => {
 
 test('mcp: ways to start, and what can be opened', async () => {
     const db = knex({ client: 'pg', connection: { database: 'none' } });
-    const client = await connected(makeMcp(makeTools(db, {
+    const client = await connected(makeMcp(makeCommands(db, {
         start: async () => {
             throw new HttpError('hunterDown', 503);
         }

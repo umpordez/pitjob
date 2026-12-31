@@ -2,8 +2,8 @@ import http from 'node:http';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import type { Knex } from 'knex';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
-import { ROOT } from '#core/system/root.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
+import { ROOT } from '#core/root.js';
 import { HttpApp, listen } from '../shared/http-app.js';
 import { answerRoutes } from './routes/answers.js';
 import { auditRoutes } from './routes/audit.js';
@@ -26,7 +26,7 @@ export class ApiApp extends HttpApp {
 
     constructor(
         private readonly db: Knex,
-        private readonly jobhunter: Jobhunter,
+        private readonly jobhunter: JobhunterClient,
         private readonly url?: string
     ) {
         super();
@@ -77,7 +77,7 @@ export async function startApi({ db, url, port, jobhunter, dev = false }: {
     db: Knex;
     url?: string;
     port: number;
-    jobhunter: Jobhunter;
+    jobhunter: JobhunterClient;
     dev?: boolean;
 }): Promise<number> {
     const app = new ApiApp(db, jobhunter, url).toExpress();

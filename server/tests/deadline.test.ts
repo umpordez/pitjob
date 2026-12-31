@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deadlineIn } from '#shared/parser/deadline.js';
-import { GreenhouseBoard } from '#core/job-sources/boards/greenhouse.js';
+import { deadlineIn } from '#core/parser/deadline.js';
+import { GreenhouseBoard } from '#core/crawler/job-sources/boards/greenhouse.js';
 
 const POSTED = '2026-12-16';
 

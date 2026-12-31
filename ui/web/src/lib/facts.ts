@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type en from '@/i18n/locales/en';
 import { daysUntil, formatCalendarDate, formatRelativeDay } from '@/lib/utils';
 import { APPLIED, type Applied, type Job } from '@shared/jobs';
-import type { HeatReason } from '@shared/scoring/heat';
+import type { HeatReason } from '@shared/jobs';
 
 export function areaName(t: TFunction, area: string): string {
     return t(`areas.${area as keyof typeof en.areas}`, { defaultValue: area });

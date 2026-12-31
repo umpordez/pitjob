@@ -5,7 +5,7 @@ import express, {
 } from 'express';
 import { prettifyError, z, ZodError } from 'zod';
 import { HttpError } from '#core/errors.js';
-import { VERSION } from '#core/system/root.js';
+import { VERSION } from '#core/root.js';
 import { requestLogger, routeOf, type Area } from './request-log.js';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];

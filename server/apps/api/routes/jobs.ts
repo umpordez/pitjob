@@ -1,9 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import {
-    CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '#shared/parser/facts.js';
+import { CONTRACTS, HIRERS, REGIONS, SENIORITIES } from '#shared/facts.js';
 import {
     DRAFTS,
     ELIGIBLE,
@@ -15,12 +13,12 @@ import {
     SORTS,
     STATUSES
 } from '#shared/jobs.js';
-import { Companies } from '#core/company/companies.js';
+import { Companies } from '#core/crawler/companies.js';
 import { HttpError } from '#core/errors.js';
-import { interviewAt } from '#core/company/interviews.js';
+import { interviewAt } from '#core/crawler/interviews.js';
 import { HistoryModel } from '#core/models/history.js';
 import { JobModel } from '#core/models/jobs.js';
-import { fileOf, fileText } from '#core/practice/pack.js';
+import { interviewFileName, fileText } from '#core/sayk/interview.js';
 import { Work } from '#core/jobs/work.js';
 import { idOf } from '#apps/shared/http-app.js';
 
@@ -216,7 +214,7 @@ export function jobRoutes(db: Knex): Router {
         }
         res.set(
             'Content-Disposition',
-            `attachment; filename="${fileOf(practice.pack)}"`
+            `attachment; filename="${interviewFileName(practice.pack)}"`
         ).type('json').send(fileText(practice.pack));
     });
 

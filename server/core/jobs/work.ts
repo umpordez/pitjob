@@ -6,9 +6,9 @@ import type {
 } from '#shared/jobs.js';
 import type {
     Practice,
-    PracticeSet,
-    PracticeSetInput
-} from '#shared/practice.js';
+    Training,
+    TrainingInput
+} from '#shared/sayk.js';
 import type { Profile, ProfileInput } from '#shared/profile.js';
 import {
     statusAfter,
@@ -17,24 +17,24 @@ import {
     type ReplySaved
 } from '#shared/replies.js';
 import { aiFor } from '../ai/index.js';
-import { Companies } from '../company/companies.js';
+import { Companies } from '../crawler/companies.js';
 import { HttpError } from '../errors.js';
 import { AnswerModel } from '../models/answers.js';
 import { HistoryModel } from '../models/history.js';
 import { JobModel } from '../models/jobs.js';
 import { ProfileModel } from '../models/profile.js';
 import { SettingsModel } from '../models/settings.js';
-import { interviewAt } from '../company/interviews.js';
-import { datesOnBoard } from '../job-sources/index.js';
-import { checkLink, readPosting } from '../web/page.js';
-import { makePack } from '../practice/pack.js';
-import { reportOf } from '../practice/report.js';
-import { makeSet } from '../practice/set.js';
+import { interviewAt } from '../crawler/interviews.js';
+import { datesOnBoard } from '../crawler/job-sources/index.js';
+import { checkLink, readPosting } from '../crawler/page.js';
+import { makeInterview } from '../sayk/interview.js';
+import { reportOf } from '../sayk/report.js';
+import { makeTraining } from '../sayk/training.js';
 import {
     draftPrompt, pagePrompt, practiceRequest, replyPrompt, tldrPrompt
 } from '../prompts/index.js';
 import { isSent, matchReply } from './replies.js';
-import { scoreJobs } from './scoring.js';
+import { scoreJobs } from '../scoring/score-jobs.js';
 import { inParallel } from '../util.js';
 
 const LINKS_AT_ONCE = 4;
@@ -269,7 +269,7 @@ export class Work {
             return job.practice;
         }
         const settings = await this.settings.get();
-        const pack = await makePack(aiFor(settings), {
+        const interview = await makeInterview(aiFor(settings), {
             job,
             profile: await this.profiles.get(),
             answers: await this.answers.list(),
@@ -277,16 +277,16 @@ export class Work {
             interview: await interviewAt(job),
             locale: settings.locale
         }, signal);
-        const saved = await this.jobs.savePack(id, pack);
+        const saved = await this.jobs.saveInterview(id, interview);
         await this.history.add(id, 'practice');
         return saved.practice as Practice;
     }
 
-    async practiceSet(
-        input: PracticeSetInput, signal?: AbortSignal
-    ): Promise<PracticeSet> {
+    async makeTraining(
+        input: TrainingInput, signal?: AbortSignal
+    ): Promise<Training> {
         const settings = await this.settings.get();
-        return makeSet(aiFor(settings), {
+        return makeTraining(aiFor(settings), {
             input,
             job: input.job_id ? await this.jobs.get(input.job_id) : null,
             profile: await this.profiles.get(),
@@ -295,7 +295,7 @@ export class Work {
         }, signal);
     }
 
-    async practiceRequest(input: PracticeSetInput): Promise<string> {
+    async practiceRequest(input: TrainingInput): Promise<string> {
         return practiceRequest(
             await this.profiles.get(),
             await this.answers.list(),

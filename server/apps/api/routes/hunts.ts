@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { idOf } from '#apps/shared/http-app.js';
 
@@ -11,7 +11,7 @@ const huntInput = z.object({
     score: z.boolean().default(true)
 });
 
-export function huntRoutes(db: Knex, jobhunter: Jobhunter): Router {
+export function huntRoutes(db: Knex, jobhunter: JobhunterClient): Router {
     const router = Router();
     const hunts = new HuntModel(db);
 

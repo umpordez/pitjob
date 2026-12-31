@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../system/root.js';
+import { ROOT } from '../root.js';
 
 export type Values = Record<string, string | number | boolean>;
 

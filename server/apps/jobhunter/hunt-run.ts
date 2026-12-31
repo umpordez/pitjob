@@ -1,24 +1,24 @@
 import type { Knex } from 'knex';
-import { boardOfLink } from '#shared/boards.js';
+import {
+    boardOfLink, boardSources, fits, findOwnBoard, SOURCES, type FoundJob,
+    type Source
+} from '#core/crawler/job-sources/index.js';
 import type { HuntInput } from '#shared/hunts.js';
 import type { Profile } from '#shared/profile.js';
 import { aiFor, type Ai } from '#core/ai/index.js';
-import { Companies } from '#core/company/companies.js';
+import { Companies } from '#core/crawler/companies.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { JobModel, type PaidJob } from '#core/models/jobs.js';
 import { SettingsModel } from '#core/models/settings.js';
 import {
     fixedAngles, planPrompt, searchPrompt
 } from '#core/prompts/index.js';
-import { SCORE_BATCH, scoreJobs } from '#core/jobs/scoring.js';
-import { isPublic } from '#core/web/page.js';
-import {
-    boardSources, fits, findOwnBoard, SOURCES, type FoundJob, type Source
-} from '#core/job-sources/index.js';
+import { SCORE_BATCH, scoreJobs } from '#core/scoring/score-jobs.js';
+import { isPublic } from '#core/crawler/page.js';
 import { Work } from '#core/jobs/work.js';
 import { chunks, errorText, inParallel, toDay } from '#core/util.js';
 import { logStep } from '#core/log.js';
-import { askingAs } from '#core/web/request.js';
+import { askingAs } from '#core/crawler/request.js';
 import { checkOldLinks } from './link-check.js';
 import { findOriginals } from './originals.js';
 import { boardOf, cleanUrl, verify } from './verify.js';

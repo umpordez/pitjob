@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { VERSION } from '#core/system/root.js';
+import { VERSION } from '#core/root.js';
 import type { Answer, Command } from './openai-commands.js';
 
 const OPENAI = 'https://api.openai.com';

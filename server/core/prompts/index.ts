@@ -10,10 +10,10 @@ export { sealed, today } from './parts.js';
 export { fixedAngles, planPrompt } from './plan.js';
 export {
     PRACTICE_ANSWERS, practicePrompts, type wordAnswer
-} from './practice.js';
+} from './sayk-interview.js';
 export {
-    practiceRequest, practiceSetPrompt, SET_EXAMPLE, type practiceSetAnswer
-} from './practice-set.js';
+    practiceRequest, trainingPrompt, TRAINING_EXAMPLE, type trainingAnswer
+} from './sayk-training.js';
 export { replyPrompt } from './reply.js';
 export { reviewPrompt } from './review.js';
 export { rewritePrompt } from './rewrite.js';

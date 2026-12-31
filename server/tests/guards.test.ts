@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findTells, tellLevel } from '#shared/parser/tells.js';
-import { addedFacts, askedAngles, locate } from '#core/guard.js';
-import { grade } from '#shared/scoring/grade.js';
+import { addedFacts, askedAngles, locate } from '#core/ai/index.js';
+import { grade } from '#core/scoring/grade.js';
 import { namesOf } from '#apps/jobhunter/originals.js';
 import { boardOf, cleanUrl } from '#apps/jobhunter/verify.js';
 import {
     interviewNamed, isSameSite, mayBeOther, parseInterviews
-} from '#core/company/interviews.js';
-import { inhireJob, saysMissing } from '#core/web/inhire.js';
+} from '#core/crawler/interviews.js';
+import { inhireJob, saysMissing } from '#core/crawler/inhire.js';
+import { boardOfLink } from '#core/crawler/job-sources/index.js';
+import { readBoards, withoutBoard } from '#shared/boards.js';
 import { isPaid } from '#shared/parser/links.js';
-import { ledBack } from '#core/web/page.js';
-import { findByTitle } from '#core/job-sources/boards/find.js';
+import { ledBack } from '#core/crawler/page.js';
+import { findByTitle } from '#core/crawler/job-sources/boards/find.js';
 
 const kinds = (text: string) => findTells(text).map(tell => tell.kind);
 
@@ -224,7 +226,7 @@ test('interviews: the steps of a company, and not of another of its name', () =>
 });
 
 test('facts: what a posting says, read by words', async () => {
-    const { readFacts } = await import('#shared/parser/facts.js');
+    const { readFacts } = await import('#core/parser/facts.js');
     const { linkTo } = await import('#shared/parser/links.js');
     const facts = readFacts({
         title: 'Senior Backend Engineer (Node.js)',
@@ -267,8 +269,8 @@ test('facts: what a posting says, read by words', async () => {
 });
 
 test('match: how much a posting looks like the profile', async () => {
-    const { readFacts } = await import('#shared/parser/facts.js');
-    const { matchOf } = await import('#shared/scoring/match.js');
+    const { readFacts } = await import('#core/parser/facts.js');
+    const { matchOf } = await import('#core/scoring/match.js');
     const known = {
         skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL'],
         areas: ['Payments'],
@@ -322,9 +324,7 @@ test('match: how much a posting looks like the profile', async () => {
     }).areas, ['Payments', 'Edtech']);
 });
 
-test('boards: read from a link or a line, and taken out', async () => {
-    const { boardOfLink, readBoards, withoutBoard } =
-        await import('#shared/boards.js');
+test('boards: read from a link or a line, and taken out', () => {
     assert.equal(
         boardOfLink('https://apply.workable.com/acme/j/1A2B/')?.id,
         'workable:acme'

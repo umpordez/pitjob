@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { fill } from '#core/prompts/index.js';
 import { errorText } from '#core/util.js';
-import { isPublic, readLinks } from '#core/web/page.js';
+import { isPublic, readLinks } from '#core/crawler/page.js';
 import type { Question } from '../types.js';
 import { Findings } from './findings.js';
 import type { WebSearch } from './base-search-api.js';

@@ -5,9 +5,9 @@ import { LOCALES } from '#shared/locales.js';
 import { KEYED, PROVIDERS } from '#shared/settings.js';
 import { aiFor, defaultModel, modelsFor } from '#core/ai/index.js';
 import { JobModel } from '#core/models/jobs.js';
-import { applyKept } from '#core/jobs/scoring.js';
+import { applyKept } from '#core/scoring/score-jobs.js';
 import { SettingsModel } from '#core/models/settings.js';
-import { findBoards } from '#core/job-sources/index.js';
+import { findBoards } from '#core/crawler/job-sources/index.js';
 
 const key = z.string().trim().max(300);
 

@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Knex } from 'knex';
 import type { Hunt, HuntLine } from '#shared/hunts.js';
-import type { Jobhunter } from '#core/apps/jobhunter.js';
+import type { JobhunterClient } from '#core/jobhunter-client.js';
 import { HuntModel } from '#core/models/hunts.js';
 import type { Status } from './status.js';
 import { bold, canDraw, count, dim, mark, spin, took } from './terminal.js';
@@ -36,7 +36,7 @@ export class HuntView {
 
     constructor(
         db: Knex,
-        private readonly jobhunter: Jobhunter,
+        private readonly jobhunter: JobhunterClient,
         private readonly id: string
     ) {
         this.hunts = new HuntModel(db);

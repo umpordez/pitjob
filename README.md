@@ -287,30 +287,32 @@ server/bin/build.mjs    makes the executables: launcher.cjs opens them,
 server/cli.ts           commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API
-server/apps/mcp/        the same tools, for the person's AI app; tunnel
+server/apps/mcp/        the same commands, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
 server/apps/shared/     who gets in, request log, errors, what starts
                         the apps
-server/core/            audit, errors, log
-server/core/tools/      what the AIs can do here, a file per subject
-server/core/apps/       how one app asks another: a class for each
-server/core/system/     env, config, db, and how an AI app runs mcp
-server/core/jobs/       what is done with a job: score, apply, replies
-server/core/company/    who is hiring, and how they interview
-server/core/practice/   the interview, to practice in SayK
+server/core/            db, env, config, audit, errors, log, and
+                        *-client.ts: how one app asks another
+server/core/jobs/       what is done with a job: apply, replies
+server/core/parser/     reads a posting: facts, deadline, country.
+                        words/ has the words it looks for, as lists
+server/core/scoring/    how good a job is: match, before any AI, grade,
+                        from the ratings of the AI, and heat
+server/core/sayk/       interviews and trainings to practice in SayK
 server/core/models/     the only place with queries (Knex)
 server/core/ai/         index.ts picks the AI: engines/ has one file per
-                        AI, web-search/ is for the ones that need it
-server/core/job-sources/  where jobs come from: sites/ has one file per
-                        job site, boards/ one per hiring system
-server/core/web/        reads pages: addresses, HTTP, text, postings
+                        AI, web-search/ is for the ones that need it,
+                        commands/ is what they can do here
+server/core/crawler/    reads the pages of other sites: addresses,
+                        HTTP, text, postings, who is hiring and how
+                        they interview.
+                        job-sources/ is where jobs come from: sites/ has
+                        one file per job site, boards/ one per hiring
+                        system
 server/core/prompts/    what the AIs are told: texts/ has the words, one
                         .txt each, and the .ts their values and answers
-server/shared/          types, constants and zod of both sides
-server/shared/parser/   reads a posting: facts, pay, deadline, links.
-                        words/ has the words it looks for, as lists
-server/shared/scoring/  how good a job is: match, before any AI, grade,
-                        from the ratings of the AI, and heat
+server/shared/          only what the UI uses too: types, constants, and
+                        parser/, the text functions both run
 server/migrations/      NNNN-x.sql, run once each, in name order, on
                         start
 server/tests/           node:test, with PostgreSQL

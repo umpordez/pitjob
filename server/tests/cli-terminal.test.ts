@@ -17,7 +17,7 @@ import {
     ago, closest, hasColor, took
 } from '#apps/console/terminal.js';
 import { isNewer } from '#apps/console/update.js';
-import { ROOT } from '#core/system/root.js';
+import { ROOT } from '#core/root.js';
 
 const STATUS: Status = {
     good: 0, maybe: 0, unscored: 0, favorites: 0, applied: 0, interview: 0,

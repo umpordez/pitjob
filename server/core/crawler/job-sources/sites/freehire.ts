@@ -1,0 +1,119 @@
+import { z } from 'zod';
+import { readBoard } from '#shared/boards.js';
+import { nameOfCode } from '#core/parser/country.js';
+import { skillsNamed } from '#core/parser/facts.js';
+import type { Profile } from '#shared/profile.js';
+import {
+    joinParagraphs, joinPlaces, range, validIn, toDate, toSalary
+} from '../items.js';
+import { toText } from '#core/crawler/text.js';
+import type { FoundJob } from '../types.js';
+import { JobSite } from './base-site.js';
+
+const API = 'https://freehire.me/api/v1/agent/jobs/search';
+const PAGES = 5;
+const PER_PAGE = 100;
+
+const SKILL_SLUGS: Record<string, string> = {
+    'Node.js': 'nodejs', TypeScript: 'typescript',
+    'React Native': 'react-native', React: 'react', 'C#/.NET': 'csharp',
+    Python: 'python', Go: 'go', Java: 'java', 'Ruby on Rails': 'ruby',
+    PHP: 'php', Vue: 'vue', Angular: 'angular'
+};
+
+const job = z.object({
+    public_slug: z.string(),
+    title: z.string(),
+    company: z.string().nullish(),
+    location: z.string().nullish(),
+    description: z.string().nullish(),
+    apply_url: z.string(),
+    source: z.string().nullish(),
+    external_id: z.string().nullish(),
+    regions: z.array(z.string()).nullish(),
+    countries: z.array(z.string()).nullish(),
+    posted_at: z.string().nullish(),
+    closed_at: z.string().nullish(),
+    enrichment: z.object({
+        salary_min: z.number().nullish(),
+        salary_max: z.number().nullish(),
+        salary_currency: z.string().nullish(),
+        salary_period: z.string().nullish(),
+        employment_type: z.string().nullish()
+    }).nullish()
+});
+
+const REGIONS: Record<string, string> = {
+    latam: 'Latin America', global: 'Worldwide'
+};
+
+function boardOf({ source, external_id }: z.infer<typeof job>): string {
+    const [slug, id] = external_id?.split(':') ?? [];
+    return (source && id && readBoard(`${source}:${slug}`)?.id) || '';
+}
+
+function search(profile: Profile): URLSearchParams {
+    const skills = skillsNamed(profile.skills)
+        .flatMap(skill => SKILL_SLUGS[skill] ?? []);
+    const isLatam = profile.known.regions.includes('latam');
+    return new URLSearchParams({
+        work_mode: 'remote',
+        regions: isLatam ? 'latam,global' : 'global',
+        category: 'fullstack,backend,frontend,mobile,software_engineering',
+        ...skills.length && { skills: skills.join(',') },
+        company_slug_exclude: 'jobgether',
+        open_within_days: '14',
+        sort: 'posted_at',
+        description_format: 'text',
+        limit: String(PER_PAGE)
+    });
+}
+
+export class Freehire extends JobSite {
+    readonly id = 'freehire';
+    readonly label = 'freehire (hundreds of boards)';
+    readonly url = 'https://freehire.me';
+
+    protected override readonly maxJobs = PAGES * PER_PAGE;
+
+    protected pageUrls(profile: Profile): string[] {
+        return range(PAGES).map(at =>
+            `${API}?${search(profile)}&offset=${at * PER_PAGE}`);
+    }
+
+    protected override isLastPage(found: FoundJob[]): boolean {
+        return !found.length;
+    }
+
+    parse(data: unknown): FoundJob[] {
+        const open = validIn(job, data, 'data')
+            .filter(found => !found.closed_at);
+        return open.map(found => {
+            const more = found.enrichment;
+            return {
+                external_id: found.public_slug,
+                url: found.apply_url,
+                title: found.title.trim(),
+                company: found.company?.trim() ?? '',
+                location: joinPlaces([
+                    'Remote', found.location,
+                    ...(found.countries ?? []).map(nameOfCode),
+                    ...found.countries?.length
+                        ? []
+                        : (found.regions ?? []).map(one => REGIONS[one])
+                ]),
+                salary: toSalary(
+                    more?.salary_min, more?.salary_max,
+                    more?.salary_currency, more?.salary_period
+                ),
+                description: joinParagraphs([
+                    more?.employment_type && `Employment: ${more.employment_type}`,
+                    toText(found.description ?? '')
+                ]),
+                posted_on: toDate(found.posted_at),
+                board: boardOf(found),
+                via: found.source ?? ''
+            };
+        });
+    }
+}

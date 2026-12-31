@@ -1,12 +1,8 @@
+import { asNotSetUp } from '#core/db.js';
 import { DB_ENV } from './help.js';
 import { paint } from './terminal.js';
 
 const BAD_USAGE = 2;
-const NOT_MIGRATED = ['3D000', '42P01', '42703'];
-
-export function codedError(code: string, message = code): Error {
-    return Object.assign(new Error(message), { code });
-}
 
 export function explain(err: unknown, port?: string): string {
     const { code, message } = err as NodeJS.ErrnoException;
@@ -51,19 +47,10 @@ export function explain(err: unknown, port?: string): string {
     }
 }
 
-export function databaseError(err: unknown, url?: string): unknown {
-    if (url && !URL.canParse(url)) {
-        return codedError('ERR_INVALID_URL', url);
-    }
-    const { code = '' } = err as { code?: string };
-    return NOT_MIGRATED.includes(code) ? codedError('notSetUp', code) : err;
+export function explainWithCode(err: unknown): string {
+    const known = asNotSetUp(err) as { code?: string };
+    return `${known.code ?? 'internal'}: ${explain(known)}`;
 }
-
-export const explainFor = (url: string | undefined) =>
-    (err: unknown): string => {
-        const known = databaseError(err, url) as { code?: string };
-        return `${known.code ?? 'internal'}: ${explain(known)}`;
-    };
 
 export function printError(message: string): void {
     console.error(paint('red', message, process.stderr));

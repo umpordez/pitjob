@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     fitOf, grade, type Conditions, type Grade, type Ratings
-} from '#shared/scoring/grade.js';
+} from '#core/scoring/grade.js';
 import {
     GO_SCORE, MAX_RATING, MAYBE_SCORE, NOT_ELIGIBLE_CAP, RATING_POINTS,
     SCORE_PENALTIES
-} from '#shared/scoring/points.js';
+} from '#core/scoring/points.js';
 
 const BEST: Ratings = { stack: 4, role: 4, level: 4, terms: 4 };
 const FINE: Conditions = {

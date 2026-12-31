@@ -1,7 +1,7 @@
 import { HEATS } from '#shared/jobs.js';
 import {
     HEAT_POINTS, MAX_REQUIREMENTS_PENALTY, ORDER_PENALTIES
-} from '#shared/scoring/points.js';
+} from '#core/scoring/points.js';
 
 const OPEN_FIRST = 'utc_closed_on IS NOT NULL, ';
 

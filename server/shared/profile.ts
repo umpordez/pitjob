@@ -1,5 +1,5 @@
 import type { AnswerInput } from './answers.js';
-import type { Known } from './scoring/match.js';
+import type { Region } from './facts.js';
 
 export interface ProfileInput {
     name: string;
@@ -36,3 +36,13 @@ export type ProfileGuess = Pick<
 > & {
     answers: AnswerInput[];
 };
+
+export interface Known {
+    skills: string[];
+    areas: string[];
+    titles: string[];
+    regions: Region[];
+    country: string;
+    avoid: string[];
+    remote: boolean;
+}

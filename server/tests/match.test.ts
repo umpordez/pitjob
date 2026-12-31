@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFacts } from '#shared/parser/facts.js';
+import { readFacts } from '#core/parser/facts.js';
 import {
     areaShare, levelShare, matchOf, MATCH_PENALTIES, MATCH_POINTS,
     reachShare, readMatch, stackShare, titleShare, type Matchable
-} from '#shared/scoring/match.js';
+} from '#core/scoring/match.js';
 import { ANA, BANDS, MOCK_POSTINGS, type Band } from './mock-postings.js';
 
 const PERFECT: Matchable = {

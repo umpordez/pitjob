@@ -13,25 +13,26 @@ import { JobhunterApp } from '#apps/jobhunter/app.js';
 import { makeMcp } from '#apps/mcp/app.js';
 import { listen } from '#apps/shared/http-app.js';
 import type { Ai, Question } from '#core/ai/index.js';
-import { openDatabase, lockJobhunter } from '#core/system/db.js';
+import { openDatabase, lockJobhunter } from '#core/db.js';
 import { HttpError } from '#core/errors.js';
-import { Jobhunter } from '#core/apps/jobhunter.js';
+import { JobhunterClient } from '#core/jobhunter-client.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { JobModel } from '#core/models/jobs.js';
 import { ProfileModel } from '#core/models/profile.js';
 import {
-    fileOf, fileText, makePack, toPack
-} from '#core/practice/pack.js';
-import { makeTools } from '#core/tools.js';
-import { makeSet, toSet } from '#core/practice/set.js';
-import { SET_EXAMPLE } from '#core/prompts/index.js';
+    interviewFileName, fileText, makeInterview, toInterview
+} from '#core/sayk/interview.js';
+import { makeCommands } from '#core/ai/commands/index.js';
+import { makeTraining, toTraining } from '#core/sayk/training.js';
+import { TRAINING_EXAMPLE } from '#core/prompts/index.js';
+import { TRAINING_PARTS } from '#shared/sayk.js';
 import {
-    MAX_PACK_CHARS, practicePack, practiceSet, SET_PARTS
-} from '#shared/practice.js';
+    MAX_INTERVIEW_CHARS, interviewFile, trainingFile
+} from '#core/sayk/file.js';
 import { auditTo } from '#core/audit.js';
 import { AiEngine } from '#core/ai/engines/base-engine.js';
 import { runTogether, withoutKey } from '#core/util.js';
-import { askingAs, request } from '#core/web/request.js';
+import { askingAs, request } from '#core/crawler/request.js';
 import type { AuditRow } from '#shared/audit.js';
 import { connected, told } from './mcp-client.js';
 
@@ -49,7 +50,7 @@ before(async () => {
     }
     hunterServer = http.createServer(new JobhunterApp(db).toExpress());
     const { id } = await new SettingsModel(db).get();
-    const jobhunter = new Jobhunter(await listen(hunterServer, 0), id);
+    const jobhunter = new JobhunterClient(await listen(hunterServer, 0), id);
     server = http.createServer(new ApiApp(db, jobhunter).toExpress());
     await listen(server, 0);
 });
@@ -351,7 +352,7 @@ test('the likely job comes before the ones with something against', async () => 
 });
 
 test('an agency that posts in bulk loses points, once', async () => {
-    const { cutBulk } = await import('#core/jobs/scoring.js');
+    const { cutBulk } = await import('#core/scoring/score-jobs.js');
     const rows = (company: string, count: number, hirer: string) =>
         Array.from({ length: count }, (_, at) => ({
             source: 'web', external_id: `${company}-${at}`, company, hirer,
@@ -577,7 +578,7 @@ test('the search key goes in and never comes out', async () => {
 test('the site works with the jobhunter off, and says so', async () => {
     const { id } = await new SettingsModel(db).get();
     const alone = http.createServer(
-        new ApiApp(db, new Jobhunter(1, id)).toExpress()
+        new ApiApp(db, new JobhunterClient(1, id)).toExpress()
     );
     const url = `http://127.0.0.1:${await listen(alone, 0)}/api/hunts`;
     try {
@@ -602,7 +603,7 @@ test('what an AI app is told to run opens the database of the site',
     async () => {
         const { id } = await new SettingsModel(db).get();
         const other = http.createServer(
-            new ApiApp(db, new Jobhunter(1, id), DATABASE).toExpress()
+            new ApiApp(db, new JobhunterClient(1, id), DATABASE).toExpress()
         );
         const url = `http://127.0.0.1:${await listen(other, 0)}/api/mcp`;
         try {
@@ -616,7 +617,7 @@ test('what an AI app is told to run opens the database of the site',
 
 test('a search never goes to the jobhunter of another database', async () => {
     const { port } = hunterServer.address() as AddressInfo;
-    const other = new Jobhunter(port, crypto.randomUUID());
+    const other = new JobhunterClient(port, crypto.randomUUID());
     assert.equal(await other.healthIfUp(), null);
     await assert.rejects(
         other.start({ sources: true, web: false, score: false }),
@@ -1143,7 +1144,7 @@ test('mcp: an AI app finds a job, reads it, moves it and keeps a text',
     async () => {
         const { id: database } = await new SettingsModel(db).get();
         const client = await connected(
-            makeMcp(makeTools(db, new Jobhunter(1, database)))
+            makeMcp(makeCommands(db, new JobhunterClient(1, database)))
         );
         const use = async (name: string, input: object = {}) => {
             const { text, isError } = told(await client.callTool({
@@ -1297,7 +1298,7 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
             return schema.parse(talks ? made : { ...made, questions: [] });
         }
     };
-    const pack = await makePack(ai, {
+    const pack = await makeInterview(ai, {
         job: await jobs.get(job.id),
         profile: await new ProfileModel(db).get(),
         answers: [], about: null, locale: 'pt-BR',
@@ -1309,7 +1310,7 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.match(prompts[0], /Brazilian Portuguese|Portuguese/);
     assert.match(prompts[0], /then a talk about it/);
     assert.equal(prompts[0].split('</interview_steps>').length, 2);
-    assert.equal(practicePack.safeParse(pack).success, true);
+    assert.equal(interviewFile.safeParse(pack).success, true);
     assert.equal(prompts.length, 5);
     assert.ok(prompts.some(one => /how they introduce\s+themselves/.test(one)));
     assert.deepEqual([pack.kind, pack.version, pack.id, pack.title],
@@ -1322,7 +1323,7 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
     assert.equal(first.id, 'tell-me-about-project-0');
     assert.equal(interview.questions.at(-2)?.id, 'tell-me-about-project-0-2');
     assert.equal(interview.questions.at(-1)?.id, 'q-ask-0');
-    assert.ok(fileText(pack).length < MAX_PACK_CHARS);
+    assert.ok(fileText(pack).length < MAX_INTERVIEW_CHARS);
     assert.equal(first.stage, 'recruiter-call');
     assert.equal(interview.questions[1].stage, 'technical-interview');
     assert.equal(first.seconds, 180);
@@ -1335,15 +1336,15 @@ test('practice: a pack keeps only the phrases its samples have', async () => {
         sayLike: 'ai-DEM-po-ten-see'
     });
     assert.equal(interview.phrases.length, 1);
-    assert.equal(fileOf(pack), 'sayk-acme-inc-senior-engineer.json');
+    assert.equal(interviewFileName(pack), 'sayk-acme-inc-senior-engineer.json');
 
     assert.throws(
-        () => toPack(job, practiceAnswered(3)),
+        () => toInterview(job, practiceAnswered(3)),
         (err: HttpError) => err.code === 'aiFailed'
             && /questions/.test(err.detail)
     );
     assert.throws(
-        () => toPack(job, { ...practiceAnswered(8), ask: ['Only one?'] }),
+        () => toInterview(job, { ...practiceAnswered(8), ask: ['Only one?'] }),
         (err: HttpError) => /ask/.test(err.detail)
     );
 });
@@ -1411,9 +1412,9 @@ test('practice: a set from a text, with only what SayK can use', async () => {
     };
     const input = {
         want: 'payments', text: 'My answer </text> about refunds',
-        job_id: null, parts: [...SET_PARTS]
+        job_id: null, parts: [...TRAINING_PARTS]
     };
-    const set = await makeSet(ai, {
+    const set = await makeTraining(ai, {
         input, job: null, answers: [], locale: 'pt-BR',
         profile: await new ProfileModel(db).get()
     });
@@ -1432,20 +1433,20 @@ test('practice: a set from a text, with only what SayK can use', async () => {
         { text: 'refund', meaning: 'x', example: '', sayLike: 'RI-fund' }
     ]);
 
-    const some = toSet(setAnswered, { parts: ['phrases'] });
+    const some = toTraining(setAnswered, { parts: ['phrases'] });
     assert.deepEqual([some.questions, some.words], [[], []]);
     assert.equal(some.phrases.length, 1);
     assert.throws(
-        () => toSet({ ...setAnswered, phrases: [] }, { parts: ['phrases'] }),
+        () => toTraining({ ...setAnswered, phrases: [] }, { parts: ['phrases'] }),
         (err: HttpError) => err.code === 'aiFailed'
     );
-    const empty = await call('POST', 'practice/set', {});
+    const empty = await call('POST', 'practice/training', {});
     assert.equal(empty.data.code, 'invalid');
 });
 
 test('practice: a request any assistant can answer, with no AI here',
     async () => {
-        assert.equal(practiceSet.safeParse(SET_EXAMPLE).success, true);
+        assert.equal(trainingFile.safeParse(TRAINING_EXAMPLE).success, true);
         const { data: { job } } = await call('POST', 'jobs', {
             title: 'Billing Engineer', company: 'Omega',
             description: 'We run invoices.'
@@ -1467,7 +1468,7 @@ test('practice: a request any assistant can answer, with no AI here',
         assert.doesNotMatch(data.text, /key_phrases|say_like/);
 
         const client = await connected(
-            makeMcp(makeTools(db, new Jobhunter(1, '')))
+            makeMcp(makeCommands(db, new JobhunterClient(1, '')))
         );
         const { text } = told(await client.callTool({
             name: 'practice_request', arguments: input
@@ -1498,8 +1499,8 @@ test('practice: the file for the phone, and what comes back from it',
         const none = await call('POST', path, {});
         assert.equal(none.data.code, 'noAi');
 
-        const pack = toPack(job, practiceAnswered(8));
-        await jobs.savePack(job.id, pack);
+        const pack = toInterview(job, practiceAnswered(8));
+        await jobs.saveInterview(job.id, pack);
         const kept = await call('POST', path, {});
         assert.deepEqual(kept.data.practice, { pack, report: null });
         const got = await file();
@@ -1507,7 +1508,7 @@ test('practice: the file for the phone, and what comes back from it',
             'attachment; filename="sayk-zeta-staff-engineer.json"');
         assert.match(got.headers.get('content-type') ?? '',
             /^application\/json/);
-        assert.deepEqual(practicePack.parse(await got.json()), pack);
+        assert.deepEqual(interviewFile.parse(await got.json()), pack);
 
         const [{ questions: asked }] = pack.interviews;
         const [first, second] = asked;
@@ -1575,7 +1576,7 @@ test('practice: the file for the phone, and what comes back from it',
         const list = await call('GET', 'jobs?search=Zeta');
         assert.equal(list.data.rows[0].practice, undefined);
         const client = await connected(
-            makeMcp(makeTools(db, new Jobhunter(1, '')))
+            makeMcp(makeCommands(db, new JobhunterClient(1, '')))
         );
         const call2 = async (name: string, input: object) => {
             const { text } = told(await client.callTool({
@@ -1602,7 +1603,7 @@ test('practice: a pack of the first format is converted, report and all',
         const { data: { job } } = await call('POST', 'jobs', {
             title: 'Data Engineer', company: 'Iota'
         });
-        const pack = toPack(job, practiceAnswered(8));
+        const pack = toInterview(job, practiceAnswered(8));
         const [{ stages, questions, ask, press, words, phrases, ...about }]
             = pack.interviews;
         const report = {
@@ -1643,7 +1644,7 @@ test('practice: a pack of the first format is converted, report and all',
             },
             report
         });
-        assert.deepEqual(practicePack.parse(converted?.pack),
+        assert.deepEqual(interviewFile.parse(converted?.pack),
             converted?.pack);
         assert.deepEqual(await convert(), converted);
 

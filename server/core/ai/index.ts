@@ -1,10 +1,11 @@
-import { KEYED, type Keyed, type Provider } from '#shared/settings.js';
+import { isKeyed, type Keyed, type Provider } from '#shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
 import type { AiEngine } from './engines/base-engine.js';
 import { ENGINES, KEYED_ENGINES } from './engines/index.js';
 import type { Ai } from './types.js';
 
+export { addedFacts, askedAngles, locate } from './fact-check.js';
 export { hasClaudeCode } from './engines/claude-code.js';
 export { schemaOf, type Ai, type Question } from './types.js';
 
@@ -16,9 +17,6 @@ export function keyOf(settings: StoredSettings, provider: Keyed): string {
 export function searchKeyOf(settings: StoredSettings): string {
     return settings.search_key || process.env.TAVILY_API_KEY || '';
 }
-
-const isKeyed = (provider: Provider): provider is Keyed =>
-    (KEYED as readonly string[]).includes(provider);
 
 const engineFor = (
     settings: StoredSettings, provider: Provider, model = ''

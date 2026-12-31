@@ -5,8 +5,8 @@ import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import { fill, sealed, today } from '#core/prompts/index.js';
 import {
-    failure, inputSchemaOf, jobForAi, type Tool
-} from '#core/tools.js';
+    failure, inputSchemaOf, jobForAi, type Command
+} from '#core/ai/commands/index.js';
 
 const MAX_ROUNDS = 10;
 const MAX_RESULT_CHARS = 24_000;
@@ -41,7 +41,7 @@ interface Conversation {
 
 function promptFor(
     { profile, history, text, job, counts }: Conversation,
-    tools: Tool[], done: Done[], isLast: boolean
+    commands: Command[], done: Done[], isLast: boolean
 ): string {
     const said = history.slice(-MAX_HISTORY_MESSAGES).map(message =>
         `<${message.role}>\n${sealed(message.text)}\n</${message.role}>`);
@@ -65,8 +65,8 @@ function promptFor(
         job_title: job?.title ?? '',
         job_company: job?.company ?? '',
         job_id: job?.id ?? '',
-        tools: tools.map(tool => `${tool.name}: ${tool.about}\n`
-            + `  input: ${JSON.stringify(inputSchemaOf(tool))}`).join('\n\n'),
+        tools: commands.map(command => `${command.name}: ${command.about}\n`
+            + `  input: ${JSON.stringify(inputSchemaOf(command))}`).join('\n\n'),
         said: said.join('\n'),
         text: sealed(text),
         results: results.join('\n\n'),
@@ -74,22 +74,22 @@ function promptFor(
     });
 }
 
-async function useTool(
-    tools: Tool[], { tool: name, input }: Omit<Done, 'result'>,
+async function runCommand(
+    commands: Command[], { tool: name, input }: Omit<Done, 'result'>,
     signal: AbortSignal, tell: Listener
 ): Promise<{ step: ChatStep; result: string }> {
-    const tool = tools.find(one => one.name === name);
+    const command = commands.find(one => one.name === name);
     let detail = '';
     try {
-        if (!tool) {
+        if (!command) {
             throw new Error(`There is no tool "${name}"`);
         }
         const given: unknown = JSON.parse(input || '{}');
-        detail = tool.detail(given);
+        detail = command.detail(given);
         tell.doing(name, detail);
-        const result = JSON.stringify(await tool.run(given, signal));
+        const result = JSON.stringify(await command.run(given, signal));
         return {
-            step: { tool: name, detail, ok: true, changed: tool.changes },
+            step: { tool: name, detail, ok: true, changed: command.changes },
             result
         };
     } catch (err) {
@@ -103,8 +103,8 @@ async function useTool(
 }
 
 export async function converse(
-    ai: Ai, tools: Tool[], conversation: Conversation, signal: AbortSignal,
-    tell: Listener
+    ai: Ai, commands: Command[], conversation: Conversation,
+    signal: AbortSignal, tell: Listener
 ): Promise<{ text: string; steps: ChatStep[] }> {
     const done: Done[] = [];
     const steps: ChatStep[] = [];
@@ -114,7 +114,7 @@ export async function converse(
         const isLast = round === MAX_ROUNDS;
         tell.doing(done.length ? 'reading' : 'thinking', '');
         const { calls, reply } = await ai.ask({
-            prompt: promptFor(conversation, tools, done, isLast),
+            prompt: promptFor(conversation, commands, done, isLast),
             event: 'ChatAnswer',
             task: `chat, round ${round}`,
             schema: turn,
@@ -128,8 +128,8 @@ export async function converse(
         }
         for (const call of calls) {
             signal.throwIfAborted();
-            const { step, result } = await useTool(
-                tools, call, signal, tell
+            const { step, result } = await runCommand(
+                commands, call, signal, tell
             );
             steps.push(step);
             tell.step(step);

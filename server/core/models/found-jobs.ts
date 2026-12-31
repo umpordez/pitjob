@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import type { Job } from '#shared/jobs.js';
 import { linkKey } from '#shared/parser/versions.js';
-import { siteIn, type FoundJob } from '../job-sources/index.js';
+import { siteIn, type FoundJob } from '../crawler/job-sources/index.js';
 import { chunks, DAY, daysBetween } from '../util.js';
 import { applyByOf, factColumns, updateLocked } from './job-facts.js';
 

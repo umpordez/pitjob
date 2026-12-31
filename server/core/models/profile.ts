@@ -1,17 +1,13 @@
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import { countryCode } from '#shared/parser/country.js';
-import {
-    areasIn,
-    skillsIn,
-    skillsNamed,
-    type Region
-} from '#shared/parser/facts.js';
+import { countryCode } from '#core/parser/country.js';
+import type { Region } from '#shared/facts.js';
+import { areasIn, skillsIn, skillsNamed } from '#core/parser/facts.js';
 import { linkTo } from '#shared/parser/links.js';
-import type { Known } from '#shared/scoring/match.js';
+import type { Known } from '#shared/profile.js';
 import {
     ASIA, BRAZIL, CANADA, EUROPE, LATIN_AMERICA, REMOTE, UNITED_STATES
-} from '#shared/parser/words/places.js';
+} from '#core/parser/words/places.js';
 import { PlainText, type Phrases } from '#shared/parser/phrases.js';
 import type { Profile, ProfileInput } from '#shared/profile.js';
 import { first } from '../util.js';
@@ -77,12 +73,15 @@ function knownOf(profile: Stored): Known {
 export class ProfileModel {
     constructor(private readonly db: Knex) {}
 
+    async find(): Promise<Stored | undefined> {
+        return this.db<Stored>('profile')
+            .orderBy(['utc_created_on', 'id']).first();
+    }
+
     async get(): Promise<Profile> {
-        const row = await this.db<Stored>('profile')
-            .orderBy(['utc_created_on', 'id']).first()
-            ?? first(
-                await this.db<Stored>('profile').insert({}).returning('*')
-            );
+        const row = await this.find() ?? first(
+            await this.db<Stored>('profile').insert({}).returning('*')
+        );
         return { ...row, known: knownOf(row) };
     }
 
@@ -98,7 +97,7 @@ export class ProfileModel {
     }
 }
 
-export function isFilled(profile: Profile): boolean {
+export function isFilled(profile: Stored): boolean {
     return !!(
         profile.resume.trim()
         || profile.titles.length
