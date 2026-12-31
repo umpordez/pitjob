@@ -1,7 +1,6 @@
 import type { Knex } from 'knex';
-import type {
-    AuditEntry, AuditKind, AuditPage, AuditRow
-} from '#shared/audit.js';
+import type { AuditEntry, AuditKind, AuditRow } from '#shared/audit.js';
+import { pageOf, type Page, type Paging } from '#shared/page.js';
 import type { SettingsInput } from '#shared/settings.js';
 import { HttpError } from '../errors.js';
 import { first } from '../util.js';
@@ -33,9 +32,9 @@ export class AuditModel {
         ).delete();
     }
 
-    async list({ kind, search, limit }: {
-        kind?: AuditKind; search: string; limit: number;
-    }): Promise<AuditPage> {
+    async list({ kind, search, ...paging }: Paging & {
+        kind?: AuditKind; search: string;
+    }): Promise<Page<AuditRow>> {
         const query = this.db<AuditEntry>('audit')
             .where(kind ? { kind } : {})
             .whereRaw(
@@ -44,8 +43,10 @@ export class AuditModel {
             );
         const { count } = first(await query.clone().count());
         const rows = await query.select(LIST_COLUMNS)
-            .orderBy('utc_created_on', 'desc').limit(limit);
-        return { rows, total: Number(count) };
+            .orderByRaw('utc_created_on DESC, id')
+            .limit(paging.limit)
+            .offset((paging.page - 1) * paging.limit);
+        return pageOf(rows, Number(count), paging);
     }
 
     async get(id: string): Promise<AuditEntry> {

@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { areaName } from '@/lib/facts';
+import type { UrlChanges } from '@/hooks/use-list-url';
 import { cn } from '@/lib/utils';
 import type { Contract, Hirer, Region, Seniority } from '@shared/parser/facts';
 import {
@@ -42,6 +43,21 @@ const GROUPS: FacetList[] = [
     { key: 'source', facets: 'sources' },
     { key: 'tag', facets: 'tags' }
 ];
+
+const TEXTS = [FIRST_GROUP, ...GROUPS].map(({ key }) => key as string).concat('posting');
+
+export function pickedIn(params: URLSearchParams): Picked {
+    return {
+        ...Object.fromEntries([...params].filter(([name]) => TEXTS.includes(name))),
+        minScore: Number(params.get('minScore')) || undefined,
+        favorite: params.has('starred') || undefined
+    };
+}
+
+export function urlOf({ favorite, ...picked }: Picked): UrlChanges {
+    const none = Object.fromEntries(TEXTS.map(name => [name, undefined]));
+    return { ...none, minScore: undefined, ...picked, starred: favorite && 1 };
+}
 
 const MIN_SCORES = [78, 55];
 const SHOWN = 14;

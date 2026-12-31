@@ -1,19 +1,19 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Entry } from '@/components/history-entry';
 import { PageHeader } from '@/components/page';
+import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHistory } from '@/hooks/use-history';
+import { useListUrl } from '@/hooks/use-list-url';
 import {
-    daysUntil, formatCalendarDate, formatNumber, formatRelativeDay, formatTime
+    daysUntil, formatCalendarDate, formatRelativeDay, formatTime
 } from '@/lib/utils';
 import {
-    HISTORY_GROUP_NAMES, type HistoryGroup, type HistoryRow
+    HISTORY_GROUP_NAMES, type HistoryRow
 } from '@shared/history';
 
-const STEP = 50;
 const RECENT_DAYS = 6;
 
 function dayOf(utc: string): string {
@@ -24,18 +24,13 @@ function dayOf(utc: string): string {
 
 export default function HistoryPage() {
     const { t } = useTranslation();
-    const [group, setGroup] = useState<HistoryGroup>();
-    const [limit, setLimit] = useState(STEP);
-    const { data } = useHistory(group, limit);
+    const { params, page, narrow } = useListUrl();
+    const group = HISTORY_GROUP_NAMES.find(name => name === params.get('group'));
+    const { data } = useHistory(group, page);
     const days = new Map<string, HistoryRow[]>();
     for (const row of data?.rows ?? []) {
         const day = dayOf(row.utc_created_on);
         days.set(day, [...days.get(day) ?? [], row]);
-    }
-
-    function pick(next?: HistoryGroup) {
-        setGroup(next);
-        setLimit(STEP);
     }
 
     return (
@@ -48,7 +43,7 @@ export default function HistoryPage() {
                         size="sm"
                         variant={option === group ? 'secondary' : 'ghost'}
                         aria-pressed={option === group}
-                        onClick={() => pick(option)}
+                        onClick={() => narrow({ group: option })}
                     >
                         {t(`history.groups.${option ?? 'all'}`)}
                     </Button>
@@ -74,19 +69,7 @@ export default function HistoryPage() {
                     </ul>
                 </section>
             ))}
-            {data && data.rows.length < data.total && (
-                <div className="flex items-center gap-3">
-                    <Button size="sm" variant="outline" onClick={() => setLimit(limit + STEP)}>
-                        {t('history.more')}
-                    </Button>
-                    <span className="text-sm tabular-nums text-muted-foreground">
-                        {t('history.shown', {
-                            shown: formatNumber(data.rows.length),
-                            total: formatNumber(data.total)
-                        })}
-                    </span>
-                </div>
-            )}
+            {data && <Pager data={data} />}
         </div>
     );
 }

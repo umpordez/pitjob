@@ -1,17 +1,18 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
-import type { CLICKS, HistoryGroup, HistoryPage } from '@shared/history';
+import type { CLICKS, HistoryGroup, HistoryRow } from '@shared/history';
+import type { Page } from '@shared/page';
 
 const KEY = ['history'];
 const CHECKED_AFTER = 10_000;
 
-export function useHistory(group: HistoryGroup | undefined, limit: number) {
+export function useHistory(group: HistoryGroup | undefined, page: number) {
     return useQuery({
-        queryKey: [...KEY, group, limit],
+        queryKey: [...KEY, group, page],
         placeholderData: keepPreviousData,
         staleTime: 0,
-        queryFn: () => fetchApi<HistoryPage>('history', { group, limit })
+        queryFn: () => fetchApi<Page<HistoryRow>>('history', { group, page })
     });
 }
 

@@ -873,6 +873,12 @@ test('history: what was opened, moved and written about, newest first',
         assert.equal(clicks.total, 1);
         assert.deepEqual(clicks.rows[0].detail, { url: click.url });
 
+        const pages = await Promise.all([1, 2, 3].map(async page =>
+            (await call('GET', `history?limit=1&page=${page}`)).data));
+        assert.equal(pages[0].totalPages, pages[0].total);
+        assert.deepEqual(pages.map(({ page }) => page), [1, 2, 3]);
+        assert.equal(new Set(pages.map(({ rows }) => rows[0].id)).size, 3);
+
         for (const bad of [
             { ...click, url: 'javascript:alert(1)' },
             { ...click, kind: 'status' }
@@ -1778,6 +1784,9 @@ test('dev mode keeps the requests and the prompts, and never a key',
             const answered = await call('GET', `audit/${data.rows[0].id}`);
             assert.equal(answered.data.entry.request, 'Say hello');
             assert.equal(answered.data.entry.response, 'Hello [key]');
+            const second = await call('GET', 'audit?limit=1&page=2');
+            assert.equal(second.data.totalPages, 2);
+            assert.equal(second.data.rows[0].id, row.id);
 
             site.close();
             site.closeAllConnections();

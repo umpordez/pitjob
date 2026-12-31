@@ -35,10 +35,5 @@ export interface AuditEntry extends AuditRow {
     response: string;
 }
 
-export interface AuditPage {
-    rows: AuditRow[];
-    total: number;
-}
-
 export const hasFailed = ({ name }: Pick<AuditRow, 'name'>): boolean =>
     name.endsWith('Failed');

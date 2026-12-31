@@ -26,6 +26,7 @@ import {
     type Readable,
     type Seniority
 } from '#shared/parser/facts.js';
+import { pageOf } from '#shared/page.js';
 import { matchOf, type Known } from '#shared/scoring/match.js';
 import { lettersOnly, withoutAccents } from '#shared/parser/clean.js';
 import { isPaid, linkTo } from '#shared/parser/links.js';
@@ -405,9 +406,7 @@ export class JobModel {
             : Object.values(counts).reduce((sum, n) => sum + n, 0);
 
         return {
-            rows, total, page, limit, counts, piles,
-            totalPages: Math.ceil(total / limit),
-            ...facets
+            ...pageOf(rows, total, { page, limit }), counts, piles, ...facets
         };
     }
 

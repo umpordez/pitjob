@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-    ChevronLeft,
-    ChevronRight,
     Clock,
     Ellipsis,
     Plus,
@@ -11,13 +9,16 @@ import {
     X
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AddJob } from '@/components/add-job';
 import { JobDetail, TABS, type Tab } from '@/components/job-detail';
 import { mySkills } from '@/components/job-facts';
-import { ActiveFilters, FilterMenu, type Picked } from '@/components/job-filters';
+import {
+    ActiveFilters, FilterMenu, pickedIn, urlOf, type Picked
+} from '@/components/job-filters';
 import { JobRow } from '@/components/job-row';
+import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,14 +38,15 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { recordClick } from '@/hooks/use-history';
 import { useHunts, useStartHunt } from '@/hooks/use-hunts';
 import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
+import { changed, useListUrl, useSearchText } from '@/hooks/use-list-url';
 import { useMoveJob } from '@/hooks/use-move-job';
-import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
 import { useStats } from '@/hooks/use-stats';
 import { cn, formatDateTime, isTyping } from '@/lib/utils';
-import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
+import { PILES, SORTS, STATUSES, type Job, type Pile, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/parser/versions';
 
+const PAGE_SIZE = 20;
 const SWEEP_SCORES = [55, 40, 70];
 const SHORTCUTS = [
     ['j', 'j'], ['k', 'k'], ['o', 'o'], ['f', 'f'], ['a', 'a'], ['x', 'x'],
@@ -55,8 +57,9 @@ const MOVES: Record<string, Status> = { a: 'applied', x: 'archived' };
 export default function JobsPage() {
     const { t } = useTranslation();
     const confirm = useConfirm();
-    const paging = usePagedSearch();
-    const [params, setParams] = useSearchParams();
+    const navigate = useNavigate();
+    const { params, page, search, narrow } = useListUrl();
+    const [text, setText] = useSearchText({ pile: undefined });
     const searchBox = useRef<HTMLInputElement>(null);
     const folder = params.get('status');
     const starred = params.has('favorite');
@@ -65,17 +68,14 @@ export default function JobsPage() {
         : STATUSES.find(option => option === folder) ?? 'new';
     const title = `folders.${status ?? 'favorite'}` as const;
     const inbox = status === 'new';
-    const [chosen, setChosen] = useState<Pile>();
     const [firstPile, setFirstPile] = useState<Pile>('go');
-    const searching = !!paging.filters.search;
-    const pile = chosen ?? (searching ? undefined : firstPile);
-    const [picked, setPicked] = useState<Picked>(() => {
-        const source = params.get('source');
-        return source ? { source } : {};
-    });
+    const pile = PILES.find(option => option === params.get('pile'))
+        ?? (search ? undefined : firstPile);
+    const shownPile = inbox ? pile : undefined;
+    const picked = pickedIn(params);
     const since = params.get('since') ?? undefined;
     const until = params.get('until') ?? undefined;
-    const [sort, setSort] = useState<Sort>('score');
+    const sort = SORTS.find(option => option === params.get('sort')) ?? 'score';
     const [tab, setTab] = useState<Tab>(() =>
         TABS.find(option => option === params.get('tab')) ?? 'read');
     const [adding, setAdding] = useState(false);
@@ -89,9 +89,9 @@ export default function JobsPage() {
     const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
     const { data, isPlaceholderData, error, refetch, isFetching } = useJobs({
-        ...paging.filters, ...picked, status, sort, since, until,
+        ...picked, page, limit: PAGE_SIZE, search, status, sort, since, until,
         favorite: starred || picked.favorite || undefined,
-        pile: inbox ? pile : undefined
+        pile: shownPile
     }, hunting);
 
     const selectedId = params.get('job');
@@ -108,31 +108,15 @@ export default function JobsPage() {
     const versions = groups.find(jobs =>
         jobs.some(job => job.id === selectedId))?.filter(job => job.id !== selectedId);
     const noJobs = !!stats && !Object.values(stats.counts).some(Boolean);
-    const filtered = !!paging.filters.search || !!since || Object.values(picked).some(Boolean);
+    const filtered = !!search || !!since || Object.values(picked).some(Boolean);
     const mine = mySkills(profile?.known.skills);
     const myAreas = new Set(profile?.known.areas);
 
     function select(id: string | null) {
-        setParams(current => {
-            const next = new URLSearchParams(current);
-            if (id) {
-                next.set('job', id);
-            } else {
-                next.delete('job');
-            }
-            return next;
-        }, { replace: true });
+        narrow({ page: page > 1 && page, job: id ?? undefined }, { replace: true });
     }
 
-    function narrow(next: Picked) {
-        setPicked(next);
-        paging.setPage(1);
-    }
-
-    useEffect(() => {
-        paging.setPage(1);
-        setChosen(undefined);
-    }, [status]);
+    const pick = (next: Picked) => narrow(urlOf(next));
 
     const piles = data?.piles;
     useEffect(() => {
@@ -149,9 +133,7 @@ export default function JobsPage() {
     }, [firstId, selectedId]);
 
     function pickPile(next: Pile) {
-        setChosen(next);
-        paging.setPage(1);
-        select(null);
+        narrow({ pile: next, job: undefined });
     }
 
     async function dropVersions(others: Job[]) {
@@ -281,11 +263,8 @@ export default function JobsPage() {
                             />
                             <input
                                 ref={searchBox}
-                                value={paging.search}
-                                onChange={e => {
-                                    paging.setSearch(e.target.value);
-                                    setChosen(undefined);
-                                }}
+                                value={text}
+                                onChange={e => setText(e.target.value)}
                                 onKeyDown={e => e.key === 'Escape' && e.currentTarget.blur()}
                                 placeholder={t('jobs.search')}
                                 aria-label={t('jobs.search')}
@@ -300,7 +279,7 @@ export default function JobsPage() {
                             picked={picked}
                             mine={mine}
                             myAreas={myAreas}
-                            onChange={narrow}
+                            onChange={pick}
                         />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -332,11 +311,11 @@ export default function JobsPage() {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
-                    <ActiveFilters picked={picked} onChange={narrow} />
+                    <ActiveFilters picked={picked} onChange={pick} />
                     {since && (
                         <button
                             type="button"
-                            onClick={() => setParams({}, { replace: true })}
+                            onClick={() => narrow({ since: undefined, until: undefined })}
                             className={cn(
                                 'inline-flex items-center gap-1 rounded-sm bg-primary/10',
                                 'px-2 py-0.5 text-sm text-primary'
@@ -347,15 +326,19 @@ export default function JobsPage() {
                         </button>
                     )}
                     {inbox && piles && <Piles counts={piles} pile={pile} onPick={pickPile} />}
-                    {searching && data && (
-                        <OtherFolders counts={data.counts} current={status} />
+                    {search && data && (
+                        <OtherFolders
+                            counts={data.counts}
+                            current={status}
+                            params={params}
+                        />
                     )}
                     <div className="flex items-center gap-2 text-sm">
                         <button
                             type="button"
                             aria-pressed={picked.heat === 'hot'}
                             title={t('jobs.hotHint')}
-                            onClick={() => narrow({
+                            onClick={() => pick({
                                 ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
                             })}
                             className={cn(
@@ -372,10 +355,7 @@ export default function JobsPage() {
                             {t('jobs.sort')}
                             <select
                                 value={sort}
-                                onChange={e => {
-                                    setSort(e.target.value as Sort);
-                                    paging.setPage(1);
-                                }}
+                                onChange={e => narrow({ sort: e.target.value })}
                                 className="rounded-sm bg-background py-0.5 text-foreground"
                             >
                                 {SORTS.map(option => (
@@ -388,7 +368,7 @@ export default function JobsPage() {
                     </div>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto">
+                <div key={data?.page} className="min-h-0 flex-1 overflow-y-auto">
                     {inbox && rows.length > 0 && pile === 'unread' && !hunting && (
                         <Button
                             size="sm"
@@ -441,37 +421,8 @@ export default function JobsPage() {
                     </div>
                 </div>
 
-                {data && data.totalPages > 1 && (
-                    <footer
-                        className={cn(
-                            'flex items-center justify-end gap-1 border-t px-4 py-2',
-                            'text-sm text-muted-foreground'
-                        )}
-                    >
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            aria-label={t('common.previousPage')}
-                            disabled={data.page <= 1}
-                            onClick={() => paging.setPage(data.page - 1)}
-                        >
-                            <ChevronLeft />
-                        </Button>
-                        <span className="tabular-nums">
-                            {t('jobs.page', { page: data.page, pages: data.totalPages })}
-                        </span>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            aria-label={t('common.nextPage')}
-                            disabled={data.page >= data.totalPages}
-                            onClick={() => paging.setPage(data.page + 1)}
-                        >
-                            <ChevronRight />
-                        </Button>
-                    </footer>
+                {data && (
+                    <Pager data={data} keep={{ pile: shownPile }} className="border-t px-4 py-2" />
                 )}
             </section>
 
@@ -506,7 +457,7 @@ export default function JobsPage() {
                         onClose={() => setAdding(false)}
                         onAdded={job => {
                             setAdding(false);
-                            setParams({ favorite: '1', job: job.id });
+                            void navigate(`?favorite=1&job=${job.id}`);
                         }}
                     />
                 )}
@@ -550,9 +501,10 @@ function Piles({ counts, pile, onPick }: {
     );
 }
 
-function OtherFolders({ counts, current }: {
+function OtherFolders({ counts, current, params }: {
     counts: Record<Status, number>;
     current: Status | undefined;
+    params: URLSearchParams;
 }) {
     const { t } = useTranslation();
     const others = STATUSES.filter(status => status !== current && counts[status] > 0);
@@ -562,7 +514,10 @@ function OtherFolders({ counts, current }: {
             {others.map(status => (
                 <Link
                     key={status}
-                    to={status === 'new' ? '?' : `?status=${status}`}
+                    to={`?${changed(params, {
+                        status, favorite: undefined, pile: undefined,
+                        page: undefined, job: undefined
+                    })}`}
                     className="text-primary hover:underline"
                 >
                     {`${t(`folders.${status}`)} ${counts[status]}`}

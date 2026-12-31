@@ -3,29 +3,28 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { PageHeader } from '@/components/page';
+import { Pager } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAudit, useAuditEntry, useClearAudit } from '@/hooks/use-audit';
 import { useConfirm } from '@/hooks/use-confirm';
-import { usePagedSearch } from '@/hooks/use-paged-search';
+import { useListUrl, useSearchText } from '@/hooks/use-list-url';
 import { useSettings } from '@/hooks/use-settings';
-import { cn, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
-import { AUDIT_KINDS, hasFailed, type AuditKind, type AuditRow } from '@shared/audit';
-
-const STEP = 100;
+import { cn, formatDateTime, formatTime } from '@/lib/utils';
+import { AUDIT_KINDS, hasFailed, type AuditRow } from '@shared/audit';
 
 export default function AuditPage() {
     const { t } = useTranslation();
     const confirm = useConfirm();
     const { data: settings } = useSettings();
-    const [kind, setKind] = useState<AuditKind>();
-    const [limit, setLimit] = useState(STEP);
+    const { params, page, search, narrow } = useListUrl();
+    const [text, setText] = useSearchText();
+    const kind = AUDIT_KINDS.find(name => name === params.get('kind'));
     const [open, setOpen] = useState<string>();
-    const { search, setSearch, filters } = usePagedSearch();
     const clear = useClearAudit();
     const { data } = useAudit(
-        { kind, search: filters.search, limit }, !!settings?.dev_mode
+        { kind, search, page }, !!settings?.dev_mode
     );
 
     if (settings && !settings.dev_mode) {
@@ -54,20 +53,17 @@ export default function AuditPage() {
                         size="sm"
                         variant={option === kind ? 'secondary' : 'ghost'}
                         aria-pressed={option === kind}
-                        onClick={() => {
-                            setKind(option);
-                            setLimit(STEP);
-                        }}
+                        onClick={() => narrow({ kind: option })}
                     >
                         {t(`audit.groups.${option ?? 'all'}`)}
                     </Button>
                 ))}
                 <Input
                     className="w-full sm:ml-2 sm:w-72"
-                    value={search}
+                    value={text}
                     placeholder={t('audit.search')}
                     aria-label={t('audit.search')}
-                    onChange={event => setSearch(event.target.value)}
+                    onChange={event => setText(event.target.value)}
                 />
                 <Button
                     size="sm"
@@ -98,19 +94,7 @@ export default function AuditPage() {
                     ))}
                 </ul>
             )}
-            {data && data.rows.length < data.total && (
-                <div className="flex items-center gap-3">
-                    <Button size="sm" variant="outline" onClick={() => setLimit(limit + STEP)}>
-                        {t('history.more')}
-                    </Button>
-                    <span className="text-sm tabular-nums text-muted-foreground">
-                        {t('history.shown', {
-                            shown: formatNumber(data.rows.length),
-                            total: formatNumber(data.total)
-                        })}
-                    </span>
-                </div>
-            )}
+            {data && <Pager data={data} />}
         </div>
     );
 }

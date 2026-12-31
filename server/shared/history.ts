@@ -66,8 +66,3 @@ export type HistoryRow = HistoryEntry & {
     company: string;
     status: Status;
 };
-
-export interface HistoryPage {
-    rows: HistoryRow[];
-    total: number;
-}

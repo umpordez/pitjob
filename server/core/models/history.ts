@@ -5,9 +5,10 @@ import {
     type HistoryEntry,
     type HistoryGroup,
     type HistoryKind,
-    type HistoryPage
+    type HistoryRow
 } from '#shared/history.js';
 import type { Job } from '#shared/jobs.js';
+import { pageOf, type Page, type Paging } from '#shared/page.js';
 import { first } from '../util.js';
 
 const SAME_VISIT_MS = 5 * 60 * 1000;
@@ -48,8 +49,8 @@ export class HistoryModel {
     }
 
     async list(
-        { group, limit }: { group?: HistoryGroup; limit: number }
-    ): Promise<HistoryPage> {
+        { group, ...paging }: Paging & { group?: HistoryGroup }
+    ): Promise<Page<HistoryRow>> {
         const query = this.db('history')
             .join('jobs', 'jobs.id', 'history.job_id');
         if (group) {
@@ -58,9 +59,10 @@ export class HistoryModel {
         const { count } = first(await query.clone().count());
         const rows = await query
             .select('history.*', 'jobs.title', 'jobs.company', 'jobs.status')
-            .orderBy('history.utc_created_on', 'desc')
-            .limit(limit);
-        return { rows, total: Number(count) };
+            .orderByRaw('history.utc_created_on DESC, history.id')
+            .limit(paging.limit)
+            .offset((paging.page - 1) * paging.limit);
+        return pageOf(rows, Number(count), paging);
     }
 
     async ofJob(job_id: string): Promise<HistoryEntry[]> {

@@ -3,6 +3,7 @@ import type {
     Contract, Hirer, Region, Seniority
 } from './parser/facts.js';
 import type { HeatReason } from './scoring/heat.js';
+import type { Page, Paging } from './page.js';
 import type { Practice } from './practice.js';
 
 export const STATUSES = [
@@ -128,7 +129,7 @@ export interface Job extends JobInput {
     utc_updated_on: string;
 }
 
-export interface JobFilters {
+export interface JobFilters extends Paging {
     search?: string;
     status?: Status;
     tag?: string;
@@ -151,8 +152,6 @@ export interface JobFilters {
     until?: string;
     facets?: boolean;
     sort: Sort;
-    page: number;
-    limit: number;
 }
 
 export interface Facet {
@@ -160,12 +159,7 @@ export interface Facet {
     count: number;
 }
 
-export interface JobPage {
-    rows: Job[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
+export interface JobPage extends Page<Job> {
     counts: Record<Status, number>;
     piles: Record<Pile, number>;
     tags: Facet[];

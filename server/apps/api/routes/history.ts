@@ -8,6 +8,7 @@ import { Work } from '#core/jobs/work.js';
 
 const filters = z.object({
     group: z.enum(HISTORY_GROUP_NAMES).optional(),
+    page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(500).default(50)
 });
 

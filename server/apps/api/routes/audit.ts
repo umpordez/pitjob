@@ -10,6 +10,7 @@ const params = z.object({ id: z.uuid() });
 const filters = z.object({
     kind: z.enum(AUDIT_KINDS).optional(),
     search: z.string().trim().max(300).default(''),
+    page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(2000).default(100)
 });
 
