@@ -22,8 +22,8 @@ import {
 } from '../job-sources/index.js';
 import { inParallel } from '../util.js';
 
-const AT_ONCE = 4;
-const LIMIT = 300;
+const SITES_AT_ONCE = 4;
+const MAX_JOBS = 300;
 
 type Named = Pick<Job, 'company' | 'company_site' | 'client'>;
 
@@ -82,9 +82,9 @@ export class Companies {
     }
 
     async find(signal?: AbortSignal, id?: string): Promise<void> {
-        const jobs = await this.jobs.siteless(LIMIT, id);
+        const jobs = await this.jobs.withoutSite(MAX_JOBS, id);
         const sites = await this.jobs.sites();
-        await inParallel(jobs, AT_ONCE, async job => {
+        await inParallel(jobs, SITES_AT_ONCE, async job => {
             signal?.throwIfAborted();
             const { name, site } = await this.behind(job, sites, signal);
             if (site) {

@@ -15,7 +15,7 @@ export class Tavily extends SearchApi {
 
     protected bodyFor(query: string): object {
         return {
-            query, max_results: this.results, include_published_date: true
+            query, max_results: this.maxResults, include_published_date: true
         };
     }
 
@@ -23,7 +23,7 @@ export class Tavily extends SearchApi {
         return answer.parse(data).results.map(found => ({
             title: found.title,
             url: found.url,
-            text: found.content.slice(0, this.textLength),
+            text: found.content.slice(0, this.maxTextLength),
             date: found.published_date
         }));
     }

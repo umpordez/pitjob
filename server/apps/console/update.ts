@@ -5,7 +5,7 @@ import { env } from '#core/system/env.js';
 import { HOW_TO_UPDATE, VERSION } from '#core/system/root.js';
 
 const REGISTRY = 'https://registry.npmjs.org/pitjob/latest';
-const EVERY = 24 * 60 * 60 * 1000;
+const CHECK_EVERY = 24 * 60 * 60 * 1000;
 
 const cache = z.object({ latest: z.string(), checked: z.number() });
 const answer = z.object({ version: z.string() });
@@ -52,7 +52,7 @@ export function updateNotice(): string | null {
             console.error('[update] cache ignored', err);
         }
     }
-    if (Date.now() - known.checked > EVERY) {
+    if (Date.now() - known.checked > CHECK_EVERY) {
         void latestVersion().then(latest => {
             fs.writeFileSync(file, JSON.stringify({
                 latest: latest ?? known.latest, checked: Date.now()

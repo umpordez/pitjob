@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { askForJson, readJson, type Question } from '../types.js';
 import { ChatEngine } from './base-chat-engine.js';
-import { count } from './base-engine.js';
+import { tokenCount } from './base-engine.js';
 
 const MAX_SEARCHES = 50;
-const POLL = 3000;
+const POLL_INTERVAL = 3000;
 
 const searched = z.object({
     model: z.string().nullish().catch(null),
@@ -18,7 +18,7 @@ const searched = z.object({
         content: z.array(z.object({ text: z.string().nullish() })).nullish()
     })).default([]),
     usage: z.object({
-        input_tokens: count, output_tokens: count
+        input_tokens: tokenCount, output_tokens: tokenCount
     }).nullish().catch(null)
 });
 
@@ -76,7 +76,7 @@ export class ChatGpt extends ChatEngine {
         }));
         try {
             while (['queued', 'in_progress'].includes(answer.status)) {
-                await setTimeout(POLL, undefined, { signal });
+                await setTimeout(POLL_INTERVAL, undefined, { signal });
                 answer = searched.parse(
                     await this.call(`${at}/${answer.id}`, { signal })
                 );

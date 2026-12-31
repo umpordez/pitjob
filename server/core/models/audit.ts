@@ -8,9 +8,9 @@ import { first } from '../util.js';
 
 export type NewAudit = Omit<AuditEntry, 'id' | 'utc_created_on'>;
 
-const KEPT_OF_EACH_KIND = 1000;
+const MAX_PER_KIND = 1000;
 
-const LISTED = [
+const LIST_COLUMNS = [
     'id', 'kind', 'name', 'source', 'summary', 'error', 'utc_created_on'
 ] as const satisfies (keyof AuditRow)[];
 
@@ -29,7 +29,7 @@ export class AuditModel {
         await this.db('audit').where({ kind }).where(
             'utc_created_on', '<', this.db('audit').where({ kind })
                 .select('utc_created_on').orderBy('utc_created_on', 'desc')
-                .offset(KEPT_OF_EACH_KIND - 1).limit(1)
+                .offset(MAX_PER_KIND - 1).limit(1)
         ).delete();
     }
 
@@ -43,7 +43,7 @@ export class AuditModel {
                 + 'lower(?)) > 0', [search]
             );
         const { count } = first(await query.clone().count());
-        const rows = await query.select(LISTED)
+        const rows = await query.select(LIST_COLUMNS)
             .orderBy('utc_created_on', 'desc').limit(limit);
         return { rows, total: Number(count) };
     }

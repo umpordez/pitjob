@@ -31,8 +31,8 @@ import { first } from '../util.js';
 
 const PHRASE_WORDS = 3;
 const SENTENCE_WORDS = 16;
-const LONG = 1600;
-const SHORT = 400;
+const MAX_ANSWER_CHARS = 1600;
+const MAX_NOTE_CHARS = 400;
 const SAMPLE_WORDS = [30, 260] as const;
 
 export const cut = (text: string, most: number) => text.trim().slice(0, most);
@@ -118,7 +118,9 @@ export function toPack(
     const inOrder = [...answer.questions].sort((a, b) =>
         TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track));
     const kept = inOrder.flatMap(asked => {
-        const question = { ...asked, sample: cut(asked.sample, LONG) };
+        const question = {
+            ...asked, sample: cut(asked.sample, MAX_ANSWER_CHARS)
+        };
         const keyPhrases = keyPhrasesOf(
             question.key_phrases, question.sample
         );
@@ -149,19 +151,21 @@ export function toPack(
                 id: ids[at],
                 stage: stageFor(question.track),
                 track: question.track,
-                text: cut(question.text, SHORT),
-                hint: cut(question.hint, SHORT),
+                text: cut(question.text, MAX_NOTE_CHARS),
+                hint: cut(question.hint, MAX_NOTE_CHARS),
                 keyPhrases: question.keyPhrases,
                 sample: question.sample,
                 seconds: Math.max(
                     45, Math.min(180, Math.round(question.seconds))
                 )
             })),
-            ask: [...new Set(answer.ask.map(one => cut(one, SHORT)))]
+            ask: [...new Set(answer.ask.map(one => cut(one, MAX_NOTE_CHARS)))]
                 .filter(Boolean).slice(0, 6),
             press: answer.press
-                .map(({ gap, answer: said }) =>
-                    ({ gap: cut(gap, SHORT), answer: cut(said, LONG) }))
+                .map(({ gap, answer: said }) => ({
+                    gap: cut(gap, MAX_NOTE_CHARS),
+                    answer: cut(said, MAX_ANSWER_CHARS)
+                }))
                 .filter(({ gap, answer: said }) => gap && said)
                 .slice(0, 3),
             words: wordsOf(answer.words, INTERVIEW_WORDS),

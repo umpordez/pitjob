@@ -20,7 +20,7 @@ export class Remotive extends JobSite {
     readonly label = 'Remotive';
     readonly url = 'https://remotive.com';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return ['https://remotive.com/api/remote-jobs?category=software-dev'];
     }
 

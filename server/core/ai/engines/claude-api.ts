@@ -4,7 +4,7 @@ import { HttpError } from '#core/errors.js';
 import { askForJson, readJson, type Question } from '../types.js';
 import { AiEngine, type Reply } from './base-engine.js';
 
-const MAX_RESUMES = 8;
+const MAX_TURNS = 8;
 const MAX_SEARCHES = 30;
 const MAX_PAGES = 20;
 
@@ -79,7 +79,7 @@ export class ClaudeApi extends AiEngine {
             const turns: Message[] = [];
             let container: string | undefined;
 
-            for (let turn = 0; turn < MAX_RESUMES; turn++) {
+            for (let turn = 0; turn < MAX_TURNS; turn++) {
                 const message = await client.beta.messages.create({
                     model: this.model,
                     max_tokens: 32000,

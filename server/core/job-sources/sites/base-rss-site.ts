@@ -20,9 +20,10 @@ const item = z.object({
 });
 
 export abstract class RssSite extends JobSite {
-    protected readonly titled: RegExp = /^(?<title>.+) at (?<company>.+)$/s;
+    protected readonly titlePattern: RegExp =
+        /^(?<title>.+) at (?<company>.+)$/s;
 
-    protected override read(
+    protected override readPage(
         url: string, signal: AbortSignal
     ): Promise<string> {
         return getText(url, signal);
@@ -30,7 +31,7 @@ export abstract class RssSite extends JobSite {
 
     parse(xml: string): FoundJob[] {
         return valid(item, xmlItems(xml)).map(found => {
-            const split = this.titled.exec(found.title.trim())?.groups;
+            const split = this.titlePattern.exec(found.title.trim())?.groups;
             return {
                 external_id: (found.guid || found.link).trim(),
                 url: found.link.trim(),

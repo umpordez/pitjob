@@ -13,7 +13,7 @@ and each one says only what is its own. The base is the
 
 | To add | Extend | It says |
 |---|---|---|
-| A job site | `JobSite`, or `RssSite` for a feed | `pages`, `parse` |
+| A job site | `JobSite`, or `RssSite` for a feed | `pageUrls`, `parse` |
 | A company board | `CompanyBoard`, or `BoardWithPages` | `listUrl`, `parse` |
 | An AI | `AiEngine`, or `ChatEngine` | `answer`, `search`, `models` |
 | A web search | `SearchApi` | `bodyFor`, `parse` |
@@ -26,7 +26,7 @@ export class RemoteOk extends JobSite {
     readonly label = 'Remote OK';
     readonly url = 'https://remoteok.com';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return ['https://remoteok.com/api'];
     }
 
@@ -59,6 +59,11 @@ class Researcher {
     private async open(url) { ... }
 }
 ```
+
+**A name says what it is, alone.** Whoever reads `this.maxJobs` in a class
+far from the base knows what it is: not `most`, `wait` or `kept`, but
+`maxJobs`, `pauseBetweenPages` and `slowCalls`. A limit starts with
+`MAX_` or `MIN_` and says of what: `MAX_NOTE_CHARS`, not `SHORT`.
 
 **Each `if` has to earn its place.** Before writing one, see if it can
 be a default in the base class, a value in a table, or an empty list.

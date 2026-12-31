@@ -57,7 +57,7 @@ export class RipplingBoard extends BoardWithPages {
         return [...jobs.values()];
     }
 
-    fill(data: unknown, job: FoundJob): FoundJob {
+    addDetails(data: unknown, job: FoundJob): FoundJob {
         const { description, employmentType, createdOn } =
             ripplingDetail.parse(data);
         return {

@@ -4,9 +4,9 @@ import type { Starter } from '#core/prompts/index.js';
 import { VERSION } from '#core/system/root.js';
 import type { Tool } from '#core/tools.js';
 import { CARD, CARD_TYPE, cardPage } from './card.js';
-import { ToolRunner, WAIT } from './tool-runner.js';
+import { ToolRunner, WAIT_TOOL } from './tool-runner.js';
 
-const FRESH = { ttlMs: 300_000, cacheScope: 'public' } as const;
+const CACHE_FOR_ALL = { ttlMs: 300_000, cacheScope: 'public' } as const;
 const JSON_TYPE = 'application/json';
 
 export interface Resource {
@@ -30,7 +30,7 @@ export interface Mcp {
     settled(): Promise<void>;
 }
 
-const ON_CARD = ' In ChatGPT, in Claude and in any app that shows cards, '
+const ABOUT_CARD = ' In ChatGPT, in Claude and in any app that shows cards, '
     + 'pitjob puts a card in the conversation with this file, to download '
     + 'or to copy. There the person already has it: do not write the JSON '
     + 'and do not make a file, just say in a line or two what is in it and '
@@ -52,10 +52,10 @@ export class PitjobMcp implements Mcp {
         const mcp = new McpServer({ name: 'pitjob', version: VERSION }, {
             instructions: this.parts.guide,
             cacheHints: {
-                'server/discover': FRESH,
-                'tools/list': FRESH,
-                'prompts/list': FRESH,
-                'resources/list': FRESH
+                'server/discover': CACHE_FOR_ALL,
+                'tools/list': CACHE_FOR_ALL,
+                'prompts/list': CACHE_FOR_ALL,
+                'resources/list': CACHE_FOR_ALL
             }
         });
         this.addTools(mcp);
@@ -75,7 +75,7 @@ export class PitjobMcp implements Mcp {
     private addTools(mcp: McpServer): void {
         for (const tool of this.parts.tools) {
             mcp.registerTool(tool.name, {
-                description: tool.about + (tool.gives ? ON_CARD : ''),
+                description: tool.about + (tool.gives ? ABOUT_CARD : ''),
                 ...tool.gives ? { _meta: SHOWS_CARD } : {},
                 inputSchema: tool.input as z.ZodType<object>,
                 annotations: {
@@ -89,7 +89,7 @@ export class PitjobMcp implements Mcp {
     }
 
     private addWait(mcp: McpServer): void {
-        mcp.registerTool(WAIT, {
+        mcp.registerTool(WAIT_TOOL, {
             description: 'Waits for something slow that another tool started. '
                 + 'When a tool answers with the status "working" and an `id`, '
                 + 'call this at once with that id: it gives the result of that '

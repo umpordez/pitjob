@@ -6,22 +6,23 @@ import type { Job } from '#shared/jobs.js';
 import { readHtml } from '../web/page.js';
 import { getText } from '../web/http.js';
 
-const LIST = 'https://raw.githubusercontent.com/poteto/'
+const LIST_URL = 'https://raw.githubusercontent.com/poteto/'
     + 'hiring-without-whiteboards/main/README.md';
-const A_DAY = 24 * 60 * 60 * 1000;
-const TRY_AGAIN = 10 * 60 * 1000;
+const GOOD_FOR = 24 * 60 * 60 * 1000;
+const RETRY_AFTER = 10 * 60 * 1000;
 
-const ENTRY = /^- \[([^\]\n]+)\]\((https?:[^)\s]+)\) *\|[^|\n]*\| *(\S.*)$/gm;
-const LINK = /\[([^\]]+)\]\([^)]*\)/g;
+const LIST_ENTRY =
+    /^- \[([^\]\n]+)\]\((https?:[^)\s]+)\) *\|[^|\n]*\| *(\S.*)$/gm;
+const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;
 
 let list: Interview[] = [];
 let goodUntil = 0;
 let reading: Promise<Interview[]> | undefined;
 
 export function parseInterviews(text: string): Interview[] {
-    return [...text.matchAll(ENTRY)].map(
+    return [...text.matchAll(LIST_ENTRY)].map(
         ([, company = '', url = '', steps = '']) => ({
-            company, url, steps: steps.replace(LINK, '$1').trim()
+            company, url, steps: steps.replace(MARKDOWN_LINK, '$1').trim()
         })
     );
 }
@@ -49,12 +50,12 @@ export function interviewNamed(
 async function readList(): Promise<Interview[]> {
     try {
         list = parseInterviews(
-            await getText(LIST, new AbortController().signal)
+            await getText(LIST_URL, new AbortController().signal)
         );
-        goodUntil = Date.now() + A_DAY;
+        goodUntil = Date.now() + GOOD_FOR;
     } catch (err) {
         console.error('[interviews] the list did not come', err);
-        goodUntil = Date.now() + TRY_AGAIN;
+        goodUntil = Date.now() + RETRY_AFTER;
     }
     return list;
 }

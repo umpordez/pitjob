@@ -50,7 +50,7 @@ import {
 import { siteIn, type FoundJob } from '../job-sources/index.js';
 import { chunks, first } from '../util.js';
 
-const SAME_EMPLOYER = 12;
+const MAX_SAME_EMPLOYER = 12;
 
 export type PaidJob =
     Pick<Job, 'id' | 'title' | 'company' | 'url' | 'status' | 'favorite'>;
@@ -79,36 +79,36 @@ const HEAT_ORDER = `array_position('{${HEATS.join()}}', heat)`;
 const HEAT_POINTS: Record<Heat, number> = {
     hot: 6, warm: 0, undated: -8, cold: -6, ghost: -20
 };
-const UNCLEAR_PLACE = 5;
-const MOST_LACKED = 12;
-const APPLIED_THERE = 15;
+const UNCLEAR_PLACE_PENALTY = 5;
+const MAX_LACKED_PENALTY = 12;
+const APPLIED_THERE_PENALTY = 15;
 
-const LACKED = `(
-        SELECT least(${MOST_LACKED}, coalesce(sum(CASE one->>'has'
+const LACKED_PENALTY = `(
+        SELECT least(${MAX_LACKED_PENALTY}, coalesce(sum(CASE one->>'has'
             WHEN 'no' THEN 4 WHEN 'partly' THEN 1 ELSE 0 END), 0))
         FROM jsonb_array_elements(requirements) one
     )`;
 
-const OUTSIDE = "lower(trim(split_part(company, '(', 1)))";
-const INSIDE = "lower(trim(split_part(split_part(company, '(', 2), ')', 1)))";
+const NAME_BEFORE_PARENS = "lower(trim(split_part(company, '(', 1)))";
+const NAME_IN_PARENS = "lower(trim(split_part(split_part(company, '(', 2), ')', 1)))";
 
 const WHERE_APPLIED = `hirer IS DISTINCT FROM 'agency' AND (
-        (${OUTSIDE} <> '' AND ${OUTSIDE} IN (
-            SELECT unnest(ARRAY[${OUTSIDE}, ${INSIDE}]) FROM jobs
+        (${NAME_BEFORE_PARENS} <> '' AND ${NAME_BEFORE_PARENS} IN (
+            SELECT unnest(ARRAY[${NAME_BEFORE_PARENS}, ${NAME_IN_PARENS}]) FROM jobs
             WHERE applied_on IS NOT NULL
-        )) OR (${INSIDE} <> '' AND ${INSIDE} IN (
-            SELECT ${OUTSIDE} FROM jobs WHERE applied_on IS NOT NULL
+        )) OR (${NAME_IN_PARENS} <> '' AND ${NAME_IN_PARENS} IN (
+            SELECT ${NAME_BEFORE_PARENS} FROM jobs WHERE applied_on IS NOT NULL
         )))`;
 
-const CHANCE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
+const CHANCE_SCORE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
     CASE heat ${HEATS.map(heat =>
         `WHEN '${heat}' THEN ${HEAT_POINTS[heat]}`).join(' ')} ELSE 0 END
-    - CASE WHEN eligible = 'unclear' THEN ${UNCLEAR_PLACE} ELSE 0 END
-    - CASE WHEN ${WHERE_APPLIED} THEN ${APPLIED_THERE} ELSE 0 END
-    - ${LACKED} END`;
+    - CASE WHEN eligible = 'unclear' THEN ${UNCLEAR_PLACE_PENALTY} ELSE 0 END
+    - CASE WHEN ${WHERE_APPLIED} THEN ${APPLIED_THERE_PENALTY} ELSE 0 END
+    - ${LACKED_PENALTY} END`;
 
 const ORDER = {
-    score: OPEN_FIRST + `${CHANCE} DESC NULLS LAST, `
+    score: OPEN_FIRST + `${CHANCE_SCORE} DESC NULLS LAST, `
         + 'score DESC NULLS LAST, '
         + `CASE WHEN score IS NOT NULL THEN ${HEAT_ORDER} END, `
         + 'match DESC NULLS LAST, '
@@ -254,8 +254,8 @@ const emptyCounts = <T extends string>(names: readonly T[]) =>
     Object.fromEntries(names.map(name => [name, 0])) as Record<T, number>;
 
 export class JobModel {
-    private heatedOn = '';
-    private heating: Promise<void> | undefined;
+    private lastReheatDay = '';
+    private reheatInProgress: Promise<void> | undefined;
 
     constructor(private readonly db: Knex) {}
 
@@ -425,7 +425,7 @@ export class JobModel {
         return counts;
     }
 
-    async any(): Promise<boolean> {
+    async hasAny(): Promise<boolean> {
         return !!await this.db('jobs').first('id');
     }
 
@@ -658,7 +658,7 @@ export class JobModel {
         return created;
     }
 
-    private leftOverAge() {
+    private tooOldJobs() {
         return this.db('jobs').whereNot('source', 'like', 'lever:%')
             .where({ favorite: false })
             .whereRaw('posted_on < current_date - ?::int', [TOO_OLD_DAYS])
@@ -734,21 +734,21 @@ export class JobModel {
         const versions = others.filter(other => isVersion(other, job));
         const rest = others.filter(other => !versions.includes(other)
             && !!name && plainName(employerOf(other).name) === name);
-        return [...versions, ...rest].slice(0, SAME_EMPLOYER)
+        return [...versions, ...rest].slice(0, MAX_SAME_EMPLOYER)
             .map(({ id, title, status, applied_on }) => ({
                 id, title, status, applied_on
             }));
     }
 
     async archiveOld(): Promise<number> {
-        return this.leftOverAge().where({ status: 'new' }).update({
+        return this.tooOldJobs().where({ status: 'new' }).update({
             status: 'archived',
             utc_status_on: this.db.fn.now(),
             utc_updated_on: this.db.fn.now()
         });
     }
 
-    async seen(
+    async markSeen(
         source: string, found: FoundJob[], complete: boolean
     ): Promise<void> {
         if (!found.length) {
@@ -781,7 +781,7 @@ export class JobModel {
             }
             if (!now) {
                 if (complete && !job.utc_closed_on) {
-                    await this.miss(job);
+                    await this.markMissing(job);
                 }
                 continue;
             }
@@ -836,7 +836,7 @@ export class JobModel {
         });
     }
 
-    private async miss(
+    private async markMissing(
         job: Pick<Job, 'id' | 'utc_missing_on'>
     ): Promise<void> {
         const missing = job.utc_missing_on;
@@ -850,18 +850,18 @@ export class JobModel {
     }
 
     private async keepHeated(): Promise<void> {
-        if (this.heatedOn !== today()) {
-            this.heatedOn = today();
+        if (this.lastReheatDay !== today()) {
+            this.lastReheatDay = today();
             this.reheat().catch(err => {
-                this.heatedOn = '';
+                this.lastReheatDay = '';
                 console.error('[jobs] heat failed', err);
             });
         }
         if (await this.db('jobs').whereNull('heat').first('id')) {
-            this.heating ??= this.reheat(true).finally(() => {
-                this.heating = undefined;
+            this.reheatInProgress ??= this.reheat(true).finally(() => {
+                this.reheatInProgress = undefined;
             });
-            await this.heating;
+            await this.reheatInProgress;
         }
     }
 
@@ -936,7 +936,7 @@ export class JobModel {
         });
     }
 
-    async taste(limit: number): Promise<{
+    async likedAndDismissed(limit: number): Promise<{
         liked: string[]; dismissed: string[];
     }> {
         const line = (job: Job) => `- ${job.title} at ${job.company}`
@@ -948,7 +948,7 @@ export class JobModel {
         });
         const dismissed = await latest().where({ status: 'archived' })
             .where('score', '>=', 55).whereNull('duplicate_of')
-            .whereNotIn('id', this.leftOverAge().select('id'));
+            .whereNotIn('id', this.tooOldJobs().select('id'));
         return {
             liked: liked.map(line),
             dismissed: dismissed
@@ -992,7 +992,7 @@ export class JobModel {
         await this.updateMany(changed, { match: 'integer' });
     }
 
-    async boardless(limit: number): Promise<Boardless[]> {
+    async withoutBoard(limit: number): Promise<Boardless[]> {
         const { rows } = await this.db.raw<{ rows: Boardless[] }>(`
             SELECT company, max(board) AS board,
                 json_agg(url) AS urls, json_agg(title) AS titles
@@ -1012,7 +1012,7 @@ export class JobModel {
             .update({ utc_board_on: this.db.fn.now() });
     }
 
-    async siteless(limit: number, id?: string): Promise<Siteless[]> {
+    async withoutSite(limit: number, id?: string): Promise<Siteless[]> {
         return this.db<Job & { board: string }>('jobs')
             .select('id', 'company', 'url', 'board', 'source', 'description')
             .whereNull('utc_company_on')
@@ -1066,7 +1066,7 @@ export class JobModel {
             .orderBy('score', 'desc');
     }
 
-    async toCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
+    async withLinkToCheck(limit: number): Promise<Pick<Job, 'id' | 'url'>[]> {
         return this.db<Job>('jobs').select('id', 'url')
             .where({ status: 'new' })
             .whereNull('utc_closed_on').whereNot({ url: '' })

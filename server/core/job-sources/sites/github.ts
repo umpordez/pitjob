@@ -47,16 +47,16 @@ export class GitHub extends JobSite {
     readonly label = 'Vagas BR (GitHub)';
     readonly url = 'https://github.com/backend-br/vagas/issues';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return REPOS.map(repo => `https://api.github.com/repos/${repo}/issues`
             + '?state=open&per_page=100');
     }
 
-    protected override async readPages(
+    protected override async readAllPages(
         profile: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
         const seen = new Set<string>();
-        return (await super.readPages(profile, signal)).filter(job => {
+        return (await super.readAllPages(profile, signal)).filter(job => {
             const key = `${job.title}|${job.company}`.toLowerCase();
             return !seen.has(key) && !!seen.add(key);
         });

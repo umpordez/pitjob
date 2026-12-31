@@ -13,7 +13,7 @@ import { SettingsModel } from '#core/models/settings.js';
 import { handleError, listen, makeApp, notFound } from '../shared/http.js';
 import { Hunter } from './hunter.js';
 
-const ALONE = 2 * 60 * 1000;
+const QUIT_AFTER_IDLE = 2 * 60 * 1000;
 
 const params = z.object({ id: z.uuid() });
 
@@ -107,10 +107,10 @@ export async function startJobhunter({ db, url, port, attached }: {
 
     if (attached) {
         setInterval(() => {
-            if (!hunter.running && Date.now() - asked > ALONE) {
+            if (!hunter.running && Date.now() - asked > QUIT_AFTER_IDLE) {
                 void leave();
             }
-        }, ALONE / 4);
+        }, QUIT_AFTER_IDLE / 4);
     }
 
     const { known } = await new ProfileModel(db).get();

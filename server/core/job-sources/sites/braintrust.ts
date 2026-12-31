@@ -31,11 +31,11 @@ export class Braintrust extends JobSite {
     readonly label = 'Braintrust';
     readonly url = 'https://app.usebraintrust.com/jobs';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return range(PAGES).map(at => `${API}&page=${at + 1}`);
     }
 
-    protected override isLast(_found: FoundJob[], data: unknown): boolean {
+    protected override isLastPage(_found: FoundJob[], data: unknown): boolean {
         return !page.parse(data).next;
     }
 

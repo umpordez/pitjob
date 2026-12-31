@@ -9,7 +9,7 @@ import { chunks, inParallel } from '#core/util.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
 const LOOKUPS_AT_ONCE = 2;
-const ASKED = 6;
+const JOBS_PER_QUESTION = 6;
 const ASKS_AT_ONCE = 3;
 
 export interface Original {
@@ -39,7 +39,8 @@ export async function findOriginals(
         }
     });
 
-    await inParallel(chunks(left, ASKED), ASKS_AT_ONCE, async some => {
+    const groups = chunks(left, JOBS_PER_QUESTION);
+    await inParallel(groups, ASKS_AT_ONCE, async some => {
         signal.throwIfAborted();
         const { found } = await ai.ask({ ...originalsPrompt(some), signal });
         for (const [index, job] of some.entries()) {

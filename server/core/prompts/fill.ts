@@ -10,12 +10,12 @@ const PART = /\{\{([\w-]+\/[\w-]+)\}\}/g;
 const SECTION = /\{\{([#^])(\w+)\}\}([\s\S]*?)\{\{\/\2\}\}/g;
 const BLANK = /\{\{(\w+)\}\}/g;
 
-function read(name: string): string {
+function readText(name: string): string {
     return fs.readFileSync(path.join(TEXTS, `${name}.txt`), 'utf8')
         .replace(/\r\n/g, '\n')
         .replace(/\n$/, '')
         .replace(TAG_LINE, '$1')
-        .replace(PART, (_tag, part: string) => read(part));
+        .replace(PART, (_tag, part: string) => readText(part));
 }
 
 export function fillText(text: string, values: Values, name = 'text'): string {
@@ -35,5 +35,5 @@ export function fillText(text: string, values: Values, name = 'text'): string {
 }
 
 export function fill(name: string, values: Values = {}): string {
-    return fillText(read(name), values, name);
+    return fillText(readText(name), values, name);
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { askForJson, readJson, type Question } from '../types.js';
 import { ChatEngine } from './base-chat-engine.js';
-import { count } from './base-engine.js';
+import { tokenCount } from './base-engine.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -12,10 +12,10 @@ const searched = z.object({
         content: z.array(z.object({ text: z.string().nullish() })).nullish()
     })),
     usage: z.object({
-        total_input_tokens: count,
-        total_tool_use_tokens: count,
-        total_output_tokens: count,
-        total_thought_tokens: count
+        total_input_tokens: tokenCount,
+        total_tool_use_tokens: tokenCount,
+        total_output_tokens: tokenCount,
+        total_thought_tokens: tokenCount
     }).nullish().catch(null)
 });
 

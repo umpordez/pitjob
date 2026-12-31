@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { SearchApi, type Hit } from './base-search-api.js';
 
-const LONGEST_QUERY = 128;
+const MAX_QUERY_CHARS = 128;
 
 const text = z.string().nullish().transform(value => value ?? '');
 
@@ -16,14 +16,16 @@ export class DeepSeekSearch extends SearchApi {
     protected readonly url = 'https://api.deepseek.com/v1/tools/search';
 
     protected bodyFor(query: string): object {
-        return { query: query.slice(0, LONGEST_QUERY), count: this.results };
+        return {
+            query: query.slice(0, MAX_QUERY_CHARS), count: this.maxResults
+        };
     }
 
     protected parse(data: unknown): Hit[] {
         return answer.parse(data).results.map(found => ({
             title: found.title,
             url: found.url,
-            text: found.snippet.slice(0, this.textLength),
+            text: found.snippet.slice(0, this.maxTextLength),
             date: found.date
         }));
     }

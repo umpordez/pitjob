@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { SCRIPT } from '#core/system/root.js';
 
-const AGAIN = 5000;
+const RESTART_AFTER = 5000;
 
 export interface App {
     name: string;
@@ -57,7 +57,7 @@ export async function launch(
                 console.error(`[${name}] it ended. Starting it again`);
             }
             said = why;
-            await wait(AGAIN, undefined, { signal }).catch(err => {
+            await wait(RESTART_AFTER, undefined, { signal }).catch(err => {
                 if (!signal.aborted) {
                     throw err;
                 }

@@ -10,13 +10,13 @@ export const SCORE_BATCH = 3;
 
 const WEIGHTS = { stack: 35, role: 30, level: 15, terms: 20 };
 const MAX_RATING = 4;
-const GO = 78;
-const MAYBE = 55;
+const GO_SCORE = 78;
+const MAYBE_SCORE = 55;
 const NOT_ELIGIBLE_CAP = 25;
-const AGENCY = 4;
-const BULK = 18;
-const NO_PAY = 3;
-const HISTORY = 6;
+const AGENCY_PENALTY = 4;
+const BULK_PENALTY = 18;
+const NO_PAY_PENALTY = 3;
+const HISTORY_JOBS = 6;
 
 type Ratings = Record<keyof typeof WEIGHTS, number>;
 
@@ -35,25 +35,25 @@ export function grade(
     if (eligible === 'no') {
         return { score: Math.min(fit, NOT_ELIGIBLE_CAP), verdict: 'no' };
     }
-    if (fit < MAYBE) {
+    if (fit < MAYBE_SCORE) {
         return { score: fit, verdict: 'no' };
     }
-    const agency = hirer === 'agency' ? AGENCY : 0;
-    const less = (/\d/.test(salary) ? 0 : NO_PAY) + agency;
-    const isGo = fit - agency >= GO;
+    const agency = hirer === 'agency' ? AGENCY_PENALTY : 0;
+    const less = (/\d/.test(salary) ? 0 : NO_PAY_PENALTY) + agency;
+    const isGo = fit - agency >= GO_SCORE;
     if (elsewhere && eligible === 'unclear') {
         return {
-            score: Math.max(MAYBE, Math.min(GO - 1, fit - less)),
+            score: Math.max(MAYBE_SCORE, Math.min(GO_SCORE - 1, fit - less)),
             verdict: 'maybe'
         };
     }
     return {
-        score: Math.max(isGo ? GO : MAYBE, fit - less),
+        score: Math.max(isGo ? GO_SCORE : MAYBE_SCORE, fit - less),
         verdict: isGo ? 'go' : 'maybe'
     };
 }
 
-const BULK_CUT = { less: BULK, go: GO, maybe: MAYBE };
+const BULK_CUT = { less: BULK_PENALTY, go: GO_SCORE, maybe: MAYBE_SCORE };
 
 export const cutBulk = (jobs: JobModel): Promise<Job[]> =>
     jobs.cutBulk(BULK_CUT);
@@ -73,7 +73,7 @@ export async function scoreJobs(
 ): Promise<Job[]> {
     const answer = await ai.ask({
         ...scorePrompt(
-            profile, batch, await jobs.taste(HISTORY), locale
+            profile, batch, await jobs.likedAndDismissed(HISTORY_JOBS), locale
         ),
         signal
     });

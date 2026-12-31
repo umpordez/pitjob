@@ -25,7 +25,7 @@ export class Jobicy extends JobSite {
     readonly label = 'Jobicy';
     readonly url = 'https://jobicy.com';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return [`${API}&geo=latam`, API];
     }
 

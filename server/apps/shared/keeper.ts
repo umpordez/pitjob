@@ -47,7 +47,7 @@ export class Keeper {
     private async until(isUp: boolean): Promise<boolean> {
         const limit = Date.now() + START_TIMEOUT;
         while (Date.now() < limit) {
-            if (!!await this.jobhunter.look() === isUp) {
+            if (!!await this.jobhunter.readHealth() === isUp) {
                 return true;
             }
             await wait(200);
@@ -56,7 +56,7 @@ export class Keeper {
     }
 
     async ensure(): Promise<void> {
-        const health = await this.jobhunter.look();
+        const health = await this.jobhunter.readHealth();
         if (health) {
             this.isSettled ||= !health.attached
                 || health.build === this.build;
@@ -73,7 +73,7 @@ export class Keeper {
     }
 
     async blocked(): Promise<string> {
-        const health = await this.jobhunter.look();
+        const health = await this.jobhunter.readHealth();
         if (!health) {
             return '';
         }

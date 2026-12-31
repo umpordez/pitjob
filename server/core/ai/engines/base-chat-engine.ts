@@ -5,7 +5,7 @@ import { Researcher } from '../web-search/researcher.js';
 import type { WebSearch } from '../web-search/base-search-api.js';
 import { Tavily } from '../web-search/tavily.js';
 import { askForJson, readJson, type Question } from '../types.js';
-import { AiEngine, count } from './base-engine.js';
+import { AiEngine, tokenCount } from './base-engine.js';
 
 const reply = z.object({
     model: z.string().nullish().catch(null),
@@ -13,7 +13,7 @@ const reply = z.object({
         message: z.object({ content: z.string() })
     })).min(1),
     usage: z.object({
-        prompt_tokens: count, completion_tokens: count
+        prompt_tokens: tokenCount, completion_tokens: tokenCount
     }).nullish().catch(null)
 });
 

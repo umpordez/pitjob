@@ -70,7 +70,7 @@ const same = (one: string, other: string) =>
 
 const token = () => randomBytes(32).toString('base64url');
 
-const plain = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normalizedCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function newCode(): string {
     const letters = [...randomBytes(CODE_LENGTH)]
@@ -147,7 +147,7 @@ export class Access {
     approve(typed: string, asked: {
         client: string; redirect: string; challenge: string; write: boolean;
     }): string | undefined {
-        if (!same(plain(typed), plain(this.code))) {
+        if (!same(normalizedCode(typed), normalizedCode(this.code))) {
             console.warn('[tunnel] someone typed a wrong code');
             return undefined;
         }

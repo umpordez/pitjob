@@ -6,8 +6,8 @@ import { ROOT } from './root.js';
 import { first } from '../util.js';
 
 const MIGRATIONS = path.join(ROOT, 'migrations');
-const MIGRATING = 5858;
-const HUNTING = 5859;
+const MIGRATION_LOCK = 5858;
+const JOBHUNTER_LOCK = 5859;
 
 pg.types.setTypeParser(pg.types.builtins.DATE, value => value);
 
@@ -80,7 +80,7 @@ export async function takePlace(
     client.on('error', onLost);
     await client.connect();
     const { rows } = await client.query<{ isMine: boolean }>(
-        'SELECT pg_try_advisory_lock($1) AS "isMine"', [HUNTING]
+        'SELECT pg_try_advisory_lock($1) AS "isMine"', [JOBHUNTER_LOCK]
     );
     const { isMine } = first(rows);
     if (!isMine) {
@@ -101,7 +101,7 @@ export async function openDatabase(url?: string): Promise<Knex> {
     const turn = new pg.Client(connectionTo(url));
     await turn.connect();
     try {
-        await turn.query('SELECT pg_advisory_lock($1)', [MIGRATING]);
+        await turn.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK]);
         await db.migrate.latest({ migrationSource });
     } catch (err) {
         await db.destroy();

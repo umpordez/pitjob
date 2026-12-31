@@ -199,7 +199,7 @@ async function siteCheck(port: number): Promise<Check> {
 async function jobhunterCheck(port: number, id: string): Promise<Check> {
     const name = 'Jobhunter';
     try {
-        const health = await new Jobhunter(port, id).look();
+        const health = await new Jobhunter(port, id).readHealth();
         return health
             ? {
                 name, state: 'ok',

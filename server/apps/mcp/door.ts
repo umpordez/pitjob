@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { APPS, Refused, type Access } from './access.js';
 import { askPage, policyFor } from './page.js';
 
-const SMALL = '16kb';
+const MAX_BODY = '16kb';
 const RESOURCE_PATH = '/.well-known/oauth-protected-resource';
 
 export const FORMS = ['/authorize', '/token'];
@@ -102,7 +102,7 @@ export function makeDoor(share: Share): Router {
         });
     });
 
-    router.post('/register', express.json({ limit: SMALL }), (req, res) => {
+    router.post('/register', express.json({ limit: MAX_BODY }), (req, res) => {
         try {
             const asked = registration.parse(req.body);
             const { id, client } = access.register({
@@ -122,7 +122,7 @@ export function makeDoor(share: Share): Router {
         }
     });
 
-    const form = express.urlencoded({ extended: false, limit: SMALL });
+    const form = express.urlencoded({ extended: false, limit: MAX_BODY });
 
     router.all('/authorize', form, (req, res) => {
         try {

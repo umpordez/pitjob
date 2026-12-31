@@ -285,6 +285,8 @@ package.json            what npm publishes, and the commands of both parts
 server/package.json     what the server uses
 server/vite.config.ts   puts the server and all it uses in one file
 server/bin/pitjob.cjs   what npm runs: checks Node, opens cli.ts
+server/bin/build.mjs    makes the executables: launcher.cjs opens them,
+                        executable/ has a class for each system
 server/cli.ts           commands, options, start up
 server/apps/api/        the site: Express, routes (zod), the assistant
 server/apps/jobhunter/  the searches, behind a small HTTP API

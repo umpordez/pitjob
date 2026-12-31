@@ -18,7 +18,7 @@ export class WorkingNomads extends JobSite {
     readonly label = 'Working Nomads';
     readonly url = 'https://www.workingnomads.com';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return ['https://www.workingnomads.com/api/exposed_jobs/'];
     }
 

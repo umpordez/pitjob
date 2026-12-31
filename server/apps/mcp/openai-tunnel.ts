@@ -2,10 +2,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { errorText } from '#core/util.js';
 import { logRequest } from '../shared/request-log.js';
 import {
-    BATCH, OpenAiApi, PollFailed, TunnelRefused, type OpenAiTunnel
+    MAX_COMMANDS, OpenAiApi, PollFailed, TunnelRefused, type OpenAiTunnel
 } from './openai-api.js';
 import {
-    Answerer, command, failed, nameOf, type Answer, type Command
+    Answerer, command, failedAnswer, nameOf, type Answer, type Command
 } from './openai-commands.js';
 import type { Mcp } from './server.js';
 
@@ -14,7 +14,7 @@ export { TunnelRefused, type OpenAiTunnel };
 const CALL_LIMIT = 120_000;
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
-const TRY_AGAIN = [408, 429, 502, 503, 504];
+const RETRY_STATUSES = [408, 429, 502, 503, 504];
 const UNITS: Record<string, number> = {
     ns: 1e-6, us: 1e-3, ms: 1, s: 1000, m: 60_000, h: 3_600_000
 };
@@ -40,8 +40,8 @@ function waitFor(tries: number, response?: Response): number {
 }
 
 class Tunnel {
-    private readonly working = new Set<Promise<void>>();
-    private tries = 0;
+    private readonly callsInProgress = new Set<Promise<void>>();
+    private failedPolls = 0;
 
     constructor(
         private readonly api: OpenAiApi,
@@ -51,23 +51,23 @@ class Tunnel {
 
     async listen(): Promise<void> {
         while (!this.stop.aborted) {
-            if (this.working.size >= BATCH) {
-                await Promise.race(this.working);
+            if (this.callsInProgress.size >= MAX_COMMANDS) {
+                await Promise.race(this.callsInProgress);
             } else {
                 await this.poll();
             }
         }
-        await Promise.all(this.working);
+        await Promise.all(this.callsInProgress);
     }
 
     private async poll(): Promise<void> {
         try {
             const commands = await this.api.poll(this.stop);
-            if (this.tries) {
+            if (this.failedPolls) {
                 console.log('[tunnel] connected again');
             }
-            this.tries = 0;
-            commands.forEach(one => this.take(one));
+            this.failedPolls = 0;
+            commands.forEach(one => this.startCall(one));
         } catch (err) {
             if (!this.stop.aborted) {
                 await this.recover(err);
@@ -79,18 +79,18 @@ class Tunnel {
         if (err instanceof TunnelRefused) {
             throw err;
         }
-        this.api.forgetHint();
-        if (!this.tries) {
+        this.api.forgetShard();
+        if (!this.failedPolls) {
             console.error('[tunnel] the tunnel dropped, trying again: '
                 + errorText(err));
         }
         const response = err instanceof PollFailed ? err.response : undefined;
-        await sleep(waitFor(this.tries++, response), undefined, {
+        await sleep(waitFor(this.failedPolls++, response), undefined, {
             signal: this.stop
         }).catch(() => {});
     }
 
-    private take(data: unknown): void {
+    private startCall(data: unknown): void {
         const { success, data: one, error } = command.safeParse(data);
         if (!success) {
             console.error('[tunnel] a command came broken:', error.message);
@@ -106,18 +106,18 @@ class Tunnel {
         const until = AbortSignal.any([
             this.stop, AbortSignal.timeout(Math.ceil(limit))
         ]);
-        const ended = this.work(one, until)
+        const ended = this.runCall(one, until)
             .catch(err => {
                 if (!this.stop.aborted) {
                     console.error('[tunnel] a call was left without an '
                         + `answer: ${errorText(err)}`);
                 }
             })
-            .finally(() => this.working.delete(ended));
-        this.working.add(ended);
+            .finally(() => this.callsInProgress.delete(ended));
+        this.callsInProgress.add(ended);
     }
 
-    private async work(one: Command, until: AbortSignal): Promise<void> {
+    private async runCall(one: Command, until: AbortSignal): Promise<void> {
         const since = performance.now();
         let status: number | undefined;
         try {
@@ -140,7 +140,7 @@ class Tunnel {
             until.throwIfAborted();
             console.error('[tunnel] a call failed:', errorText(err));
             const asked = one.jsonrpc?.id;
-            return asked === undefined ? undefined : failed(asked);
+            return asked === undefined ? undefined : failedAnswer(asked);
         }
     }
 
@@ -149,7 +149,7 @@ class Tunnel {
     ): Promise<boolean> {
         for (let tries = 0; ; tries++) {
             const response = await this.send(one, given, signal);
-            if (response && !TRY_AGAIN.includes(response.status)) {
+            if (response && !RETRY_STATUSES.includes(response.status)) {
                 if (!response.ok) {
                     console.error('[tunnel] OpenAI refused an answer: '
                         + `${response.status}`);

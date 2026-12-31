@@ -7,13 +7,13 @@ export class Feed extends RssSite {
         readonly id: string,
         readonly label: string,
         readonly url: string,
-        private readonly feed: string
+        private readonly feedUrl: string
     ) {
         super();
     }
 
-    protected pages(): string[] {
-        return [this.feed];
+    protected pageUrls(): string[] {
+        return [this.feedUrl];
     }
 }
 
@@ -22,9 +22,10 @@ export class WeWorkRemotely extends RssSite {
     readonly label = 'We Work Remotely';
     readonly url = 'https://weworkremotely.com';
 
-    protected override readonly titled = /^(?<company>[^:]+): (?<title>.+)$/s;
+    protected override readonly titlePattern =
+        /^(?<company>[^:]+): (?<title>.+)$/s;
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return [
             'full-stack-programming', 'back-end-programming',
             'front-end-programming', 'devops-sysadmin'
@@ -32,10 +33,10 @@ export class WeWorkRemotely extends RssSite {
             + `remote-${category}-jobs.rss`);
     }
 
-    protected override async readPages(
+    protected override async readAllPages(
         profile: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
-        const jobs = await super.readPages(profile, signal);
+        const jobs = await super.readAllPages(profile, signal);
         return jobs.sort((a, b) =>
             (b.posted_on ?? '').localeCompare(a.posted_on ?? ''));
     }
@@ -46,7 +47,7 @@ export class NorteRemoto extends RssSite {
     readonly label = 'Norte Remoto (open to Latin America)';
     readonly url = 'https://norteremoto.app';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return ['https://norteremoto.app/en/jobs/rss.xml'];
     }
 

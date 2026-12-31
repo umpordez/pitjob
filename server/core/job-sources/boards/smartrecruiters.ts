@@ -62,7 +62,7 @@ export class SmartRecruitersBoard extends BoardWithPages {
         }));
     }
 
-    fill(data: unknown, job: FoundJob): FoundJob {
+    addDetails(data: unknown, job: FoundJob): FoundJob {
         const { typeOfEmployment, jobAd } = smartDetail.parse(data);
         const {
             jobDescription, qualifications, additionalInformation,

@@ -25,14 +25,14 @@ const asking = new AsyncLocalStorage<Asked>();
 export const askingAs = <T>(asked: Asked, work: () => T): T =>
     asking.run(asked, work);
 
-const written = (start: string, headers: Headers, body: string): string => [
+const asHttpText = (start: string, headers: Headers, body: string): string => [
     start,
     ...[...headers].map(([name, value]) => `${name}: ${value}`),
     '',
     body
 ].join('\n');
 
-const readable = (body: Buffer): string => isUtf8(body)
+const bodyText = (body: Buffer): string => isUtf8(body)
     ? body.toString().replaceAll('\0', '')
     : `[${body.length} bytes]`;
 
@@ -58,15 +58,15 @@ export function request(
         kind: 'request',
         ...asking.getStore() ?? usual,
         what,
-        request: written(what, new Headers(headers), String(body ?? ''))
+        request: asHttpText(what, new Headers(headers), String(body ?? ''))
     }, async seen => {
         const response = await fetch(url, init);
         const { ok, status, statusText, headers } = response;
         const body = await bodyOf(url, response);
         seen.outcome = `http=${status}`;
         seen.hasFailed = status >= 400;
-        seen.response = written(
-            `${status} ${statusText}`, headers, readable(body)
+        seen.response = asHttpText(
+            `${status} ${statusText}`, headers, bodyText(body)
         );
         return { ok, status, headers, body };
     });

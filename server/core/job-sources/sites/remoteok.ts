@@ -21,7 +21,7 @@ export class RemoteOk extends JobSite {
     readonly label = 'Remote OK';
     readonly url = 'https://remoteok.com';
 
-    protected pages(): string[] {
+    protected pageUrls(): string[] {
         return ['https://remoteok.com/api'];
     }
 

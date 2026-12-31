@@ -12,9 +12,9 @@ async function readWhole(
 ): Promise<FoundJob[]> {
     const board = BOARDS[kind];
     const jobs: FoundJob[] = [];
-    for (const job of await board.list(slug, signal)) {
+    for (const job of await board.listJobs(slug, signal)) {
         jobs.push(mayFit(job.title, profile)
-            ? await board.complete(job, slug, signal)
+            ? await board.loadDetails(job, slug, signal)
             : job);
     }
     return jobs;
@@ -34,7 +34,8 @@ export async function findBoards(
     text: string, signal: AbortSignal
 ): Promise<BoardFound[]> {
     const exact = readBoard(text) ?? boardOfLink(text);
-    const found = await read(exact ? [exact.id] : namedLike(text), signal);
+    const ids = exact ? [exact.id] : namedLike(text);
+    const found = await readBoardsWithJobs(ids, signal);
     return found.map(({ id, url, jobs }) => ({ id, url, jobs: jobs.length }));
 }
 
@@ -54,7 +55,7 @@ function namedLike(company: string): string[] {
     ])];
 }
 
-async function read(
+async function readBoardsWithJobs(
     ids: string[], signal: AbortSignal
 ): Promise<(Board & { jobs: FoundJob[] })[]> {
     const found = await Promise.all(readBoards(ids.join('\n')).map(
@@ -62,7 +63,7 @@ async function read(
             try {
                 return {
                     ...board,
-                    jobs: await BOARDS[board.kind].list(board.slug, signal)
+                    jobs: await BOARDS[board.kind].listJobs(board.slug, signal)
                 };
             } catch {
                 return { ...board, jobs: [] };
@@ -73,8 +74,11 @@ async function read(
         .sort((a, b) => b.jobs.length - a.jobs.length);
 }
 
-const plain = (title: string) => title.toLowerCase()
-    .replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, '');
+const lettersOf = (text: string): string =>
+    text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+const normalizedTitle = (title: string): string =>
+    lettersOf(title.replace(/\([^)]*\)/g, ''));
 
 function guessesFor(company: string): string[] {
     const guesses = namedLike(
@@ -87,10 +91,9 @@ function guessesFor(company: string): string[] {
 }
 
 export function sameTitle(jobs: FoundJob[], title: string): FoundJob | null {
-    const whole = (text: string) =>
-        text.toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const alike = jobs.filter(job => plain(job.title) === plain(title));
-    return alike.find(job => whole(job.title) === whole(title))
+    const wanted = normalizedTitle(title);
+    const alike = jobs.filter(job => normalizedTitle(job.title) === wanted);
+    return alike.find(job => lettersOf(job.title) === lettersOf(title))
         ?? (alike.length === 1 ? alike[0] : null) ?? null;
 }
 
@@ -98,10 +101,11 @@ export async function postingOf(
     names: string[], title: string, signal: AbortSignal
 ): Promise<FoundJob | null> {
     const guesses = [...new Set(names.flatMap(guessesFor))];
-    for (const { kind, slug, jobs } of await read(guesses, signal)) {
+    const boards = await readBoardsWithJobs(guesses, signal);
+    for (const { kind, slug, jobs } of boards) {
         const job = sameTitle(jobs, title);
         if (job) {
-            return BOARDS[kind].complete(job, slug, signal);
+            return BOARDS[kind].loadDetails(job, slug, signal);
         }
     }
     return null;
@@ -112,10 +116,11 @@ export async function ownBoard(
 ): Promise<string | null> {
     const exact = readBoard(known) ?? boardOfLink(known);
     if (exact) {
-        return (await read([exact.id], signal))[0]?.id ?? null;
+        return (await readBoardsWithJobs([exact.id], signal))[0]?.id ?? null;
     }
-    const wanted = new Set(titles.map(plain));
-    const found = await read(guessesFor(company), signal);
+    const wanted = new Set(titles.map(normalizedTitle));
+    const found = await readBoardsWithJobs(guessesFor(company), signal);
     return found.find(({ jobs }) =>
-        jobs.some(({ title }) => wanted.has(plain(title))))?.id ?? null;
+        jobs.some(({ title }) => wanted.has(normalizedTitle(title)))
+    )?.id ?? null;
 }

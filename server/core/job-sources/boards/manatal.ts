@@ -43,7 +43,7 @@ export class ManatalBoard extends CompanyBoard {
             return await super.readList(slug, signal);
         } catch {
             signal.throwIfAborted();
-            return this.read('https://api.manatal.com/open/v3/career-page/'
+            return this.readJson('https://api.manatal.com/open/v3/career-page/'
                 + `${encodeURIComponent(slug)}/jobs/?page_size=100`,
             slug, signal);
         }

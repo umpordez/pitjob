@@ -19,15 +19,15 @@ export interface Reply<T> {
     read(): T;
 }
 
-export const count = z.number().nullish().transform(value => value ?? 0);
+export const tokenCount = z.number().nullish().transform(value => value ?? 0);
 
 const CHARS_PER_TOKEN = 4;
 
-const { format: short } = new Intl.NumberFormat('en', {
+const { format: compactNumber } = new Intl.NumberFormat('en', {
     notation: 'compact', maximumFractionDigits: 1
 });
 
-const versions = new Map<string, string>();
+const versionsSeen = new Map<string, string>();
 
 export abstract class AiEngine implements Ai {
     abstract readonly name: string;
@@ -49,7 +49,7 @@ export abstract class AiEngine implements Ai {
     }
 
     get version(): string {
-        return versions.get(this.picked) ?? (this.model || 'default model');
+        return versionsSeen.get(this.versionKey) ?? (this.model || 'default model');
     }
 
     async ask<T>(question: Question<T>): Promise<T> {
@@ -65,22 +65,22 @@ export abstract class AiEngine implements Ai {
     ): Promise<T> {
         const source = this.name.toLowerCase();
         const what = `(${this.version}) ${task}`;
-        const guess = short(Math.round(prompt.length / CHARS_PER_TOKEN));
-        logStep(source, `~${guess} in ${what}...`);
+        const tokens = Math.round(prompt.length / CHARS_PER_TOKEN);
+        logStep(source, `~${compactNumber(tokens)} in ${what}...`);
         return track({
             kind: 'ai', event, source, what, request: prompt,
             clean: text => this.clean(text)
         }, async seen => {
             const { model, input, output, said, read } = await work();
-            versions.set(this.picked, model || this.version);
-            seen.what = `${short(input)} in, ${short(output)} out `
+            versionsSeen.set(this.versionKey, model || this.version);
+            seen.what = `${compactNumber(input)} in, ${compactNumber(output)} out `
                 + `(${this.version}) ${task}`;
             seen.response = said;
             return read();
         });
     }
 
-    private get picked(): string {
+    private get versionKey(): string {
         return `${this.name} ${this.model}`;
     }
 }

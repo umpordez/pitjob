@@ -85,16 +85,16 @@ const WEAK = [
     'dinâmic[oa]s?', 'impulsion(?:ar|ou|ando)'
 ];
 
-const whole = (words: string[], flags: string) => new RegExp(
+const wholeWords = (words: string[], flags: string) => new RegExp(
     `(?<![\\p{L}-])(?:${words.join('|')})(?![\\p{L}-])`, flags
 );
 
 const PATTERNS: [TellKind, RegExp][] = [
     ['dash', /(?<=[^\s\d]) ?[\u2014\u2013] ?(?=[^\s\d])| -- /g],
-    ['word', whole(WORDS, 'giu')],
-    ['phrase', whole(PHRASES, 'gimu')],
+    ['word', wholeWords(WORDS, 'giu')],
+    ['phrase', wholeWords(PHRASES, 'gimu')],
     ['structure', new RegExp(STRUCTURES.join('|'), 'giu')],
-    ['weak', whole(WEAK, 'giu')]
+    ['weak', wholeWords(WEAK, 'giu')]
 ];
 
 const HYPHEN = /(?<=\p{L}) - (?=\p{L})/gu;
@@ -129,8 +129,8 @@ export function findTells(text: string): Tell[] {
     return tells.sort((a, b) => a.index - b.index);
 }
 
-const SOME = 0.4;
-const HEAVY = 1.5;
+const SOME_DENSITY = 0.4;
+const HEAVY_DENSITY = 1.5;
 
 export function tellLevel(text: string, tells = findTells(text)): TellLevel {
     const words = text.split(/\s+/).filter(Boolean).length;
@@ -141,5 +141,5 @@ export function tellLevel(text: string, tells = findTells(text)): TellLevel {
         (sum, tell) => sum + (tell.kind === 'weak' ? 1 / 3 : 1), 0
     );
     const density = weight / Math.max(words, 60) * 100;
-    return density >= HEAVY ? 'heavy' : density >= SOME ? 'some' : 'clean';
+    return density >= HEAVY_DENSITY ? 'heavy' : density >= SOME_DENSITY ? 'some' : 'clean';
 }

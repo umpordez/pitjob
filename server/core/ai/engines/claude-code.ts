@@ -4,27 +4,27 @@ import path from 'node:path';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { readJson, schemaText, type Question } from '../types.js';
-import { AiEngine, count } from './base-engine.js';
+import { AiEngine, tokenCount } from './base-engine.js';
 
 const TIMEOUT = 20 * 60 * 1000;
 
-const usage = z.object({
-    inputTokens: count,
-    outputTokens: count,
-    cacheReadInputTokens: count,
-    cacheCreationInputTokens: count
+const modelUsage = z.object({
+    inputTokens: tokenCount,
+    outputTokens: tokenCount,
+    cacheReadInputTokens: tokenCount,
+    cacheCreationInputTokens: tokenCount
 });
 
-type Usage = z.infer<typeof usage>;
+type Usage = z.infer<typeof modelUsage>;
 
-const result = z.object({
+const claudeAnswer = z.object({
     is_error: z.boolean().optional(),
     result: z.string().optional(),
     structured_output: z.unknown().optional(),
-    modelUsage: z.record(z.string(), usage).catch({})
+    modelUsage: z.record(z.string(), modelUsage).catch({})
 });
 
-function parsed(out: string): unknown {
+function parseJson(out: string): unknown {
     try {
         return JSON.parse(out);
     } catch (err) {
@@ -61,7 +61,7 @@ export function hasClaudeCode(): Promise<boolean> {
     });
 }
 
-function run(
+function runClaude(
     args: string[], prompt: string, signal?: AbortSignal
 ): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -132,7 +132,7 @@ export class ClaudeCode extends AiEngine {
         return this.logged(question, async () => {
             let out: string;
             try {
-                out = await run(
+                out = await runClaude(
                     this.argsFor(question, tools), prompt, signal
                 );
             } catch (err) {
@@ -141,7 +141,7 @@ export class ClaudeCode extends AiEngine {
                 throw new HttpError('aiFailed', 502, (err as Error).message);
             }
 
-            const { data } = result.safeParse(parsed(out));
+            const { data } = claudeAnswer.safeParse(parseJson(out));
             const used = Object.entries(data?.modelUsage ?? {})
                 .sort(([, a], [, b]) => b.outputTokens - a.outputTokens);
             const sum = (of: (one: Usage) => number): number =>

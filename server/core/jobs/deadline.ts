@@ -1,5 +1,5 @@
-const FURTHEST = 180 * 86_400_000;
-const REACH = 70;
+const MAX_DISTANCE = 180 * 86_400_000;
+const CHARS_AFTER_CUE = 70;
 
 const MONTHS = [
     /^(?:jan|ene)/i, /^(?:feb|fev)/i, /^mar/i, /^(?:apr|abr)/i, /^ma[iy]/i,
@@ -98,7 +98,7 @@ export function deadlineIn(
     const since = postedOn ?? seenOn;
     for (const cue of text.matchAll(CUE)) {
         const end = cue.index + cue[0].length;
-        const [rest = ''] = text.slice(end, end + REACH).split(END);
+        const [rest = ''] = text.slice(end, end + CHARS_AFTER_CUE).split(END);
         const around = text.slice(Math.max(0, cue.index - 80), end);
         if (NOT_THIS.test(around)) {
             continue;
@@ -108,7 +108,7 @@ export function deadlineIn(
         );
         const days = new Set(read.filter(day =>
             (!postedOn || day >= postedOn)
-            && Math.abs(Date.parse(day) - Date.parse(since)) <= FURTHEST));
+            && Math.abs(Date.parse(day) - Date.parse(since)) <= MAX_DISTANCE));
         const [day] = days;
         if (day && days.size === 1) {
             return day;

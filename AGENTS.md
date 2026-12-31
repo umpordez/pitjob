@@ -103,7 +103,7 @@ Only sites with a public API or feed: no login, no scraping.
 1. A class in `server/core/job-sources/sites/<name>.ts` that extends
    `JobSite` (`base-site.ts`), or `RssSite` (`base-rss-site.ts`) for a
    feed. It says
-   the `pages` to read and how to `parse` one into jobs; `isLast` when
+   the `pageUrls` to read and how to `parse` one into jobs; `isLastPage` when
    it can stop earlier. The reading, the waits and the repeated jobs
    are of the base. A site that is not a list of pages implements
    `Source`. Check the data with zod and skip a bad item instead of
@@ -120,8 +120,8 @@ by its `slug`.
 1. A class in `server/core/job-sources/boards/<name>.ts` that extends
    `CompanyBoard` (`base-board.ts`): the `listUrl` of a company and how to
    `parse` it. When the list has no description, extend
-   `BoardWithPages`, with the `jobUrl` of one job and how it does
-   `fill` it.
+   `BoardWithPages`, with the `jobUrl` of one job and how to
+   `addDetails` to it.
 2. Its name and its links in `server/shared/boards.ts`, and the class
    in `BOARDS` (`boards/index.ts`).
 3. A test, as for a site.

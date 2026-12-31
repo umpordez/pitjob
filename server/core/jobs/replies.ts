@@ -7,8 +7,8 @@ export type Matchable = ReplyMatch & Pick<Job, 'company_site' | 'client'>;
 
 const SENT_POINTS = 0.3;
 const OWN_POSTING_POINTS = 0.2;
-const SURE = 0.6;
-const SHOWN = 8;
+const MIN_SURE_MATCH = 0.6;
+const MAX_MATCHES = 8;
 
 const wordsOf = (title: string) => new Set(
     title.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean)
@@ -46,11 +46,11 @@ export function matchReply(
     const sent = ranked.filter(({ isSent }) => isSent);
     const [top] = ranked;
     const [only] = sent;
-    const best = top && top.alike >= SURE
+    const best = top && top.alike >= MIN_SURE_MATCH
         ? top
         : !title && sent.length === 1 ? only : undefined;
     return {
-        matches: ranked.slice(0, SHOWN).map(({ job }) => ({
+        matches: ranked.slice(0, MAX_MATCHES).map(({ job }) => ({
             id: job.id,
             title: job.title,
             company: job.company,

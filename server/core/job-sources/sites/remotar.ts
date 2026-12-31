@@ -37,7 +37,7 @@ export class Remotar extends JobSite {
     readonly label = 'Remotar (Brazil)';
     readonly url = 'https://remotar.com.br';
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         return livesInBrazil(profile)
             ? range(PAGES).map(at => `${API}&page=${at + 1}`)
             : [];

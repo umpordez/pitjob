@@ -27,16 +27,16 @@ export class RemoteJobs extends JobSite {
     readonly label = 'RemoteJobs.org';
     readonly url = 'https://remotejobs.org';
 
-    protected override readonly wait = 1000;
+    protected override readonly pauseBetweenPages = 1000;
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         const country = countryCode(profile.location);
         const where = country && `&country=${country}`;
         return range(PAGES).map(at =>
             `${API}${where}&limit=${PER_PAGE}&offset=${at * PER_PAGE}`);
     }
 
-    protected override isLast(found: FoundJob[]): boolean {
+    protected override isLastPage(found: FoundJob[]): boolean {
         return found.length < PER_PAGE;
     }
 

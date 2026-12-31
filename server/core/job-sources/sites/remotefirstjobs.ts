@@ -25,7 +25,7 @@ export class RemoteFirstJobs extends JobSite {
     readonly label = 'Remote First Jobs';
     readonly url = 'https://remotefirstjobs.com';
 
-    protected pages({ location, known }: Profile): string[] {
+    protected pageUrls({ location, known }: Profile): string[] {
         return [
             (location.split(',')[0] ?? '').trim(),
             known.regions.includes('latam') ? 'latin america' : '',

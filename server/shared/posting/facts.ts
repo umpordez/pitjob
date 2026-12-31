@@ -297,15 +297,15 @@ const TITLE_POINTS = 20;
 const REGION_POINTS = 20;
 const AREA_POINTS = 10;
 const LEVEL_POINTS = 5;
-const A_STACK = 3;
-const UNSAID = 0.4;
+const FULL_STACK_SKILLS = 3;
+const UNSAID_STACK_SHARE = 0.4;
 
 const BACKENDS = [
     'Node.js', 'NestJS', 'Express', 'Python', 'Django', 'Ruby on Rails',
     'Go', 'Java', 'Kotlin', 'C#/.NET', 'PHP', 'Laravel', 'Rust', 'Elixir',
     'Scala', 'C++'
 ];
-const AVOIDED = 35;
+const AVOIDED_PENALTY = 35;
 
 const NEIGHBORS: Partial<Record<Region, string[]>> = {
     latam: [
@@ -318,7 +318,9 @@ const NEIGHBORS: Partial<Record<Region, string[]>> = {
         'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'UA'
     ]
 };
-const REACH = { yes: 1, unsaid: 0.5, neighbor: 0.25, no: 0, elsewhere: -0.5 };
+const REGION_MATCH = {
+    yes: 1, unsaid: 0.5, neighbor: 0.25, no: 0, elsewhere: -0.5
+};
 const OPEN_PLACE = /\b(?:everywhere|anywhere|prefer(?:s|red)?|or remote)\b/i;
 
 function reachOf(
@@ -326,20 +328,20 @@ function reachOf(
     known: Known
 ): number {
     if (regions.some(one => known.regions.includes(one))) {
-        return REACH.yes;
+        return REGION_MATCH.yes;
     }
     const places = known.country && !OPEN_PLACE.test(location)
         ? countriesIn(location)
         : [];
     if (!places.length) {
-        return regions.length ? REACH.no : REACH.unsaid;
+        return regions.length ? REGION_MATCH.no : REGION_MATCH.unsaid;
     }
     if (places.includes(known.country)) {
-        return REACH.yes;
+        return REGION_MATCH.yes;
     }
     const isNear = known.regions.some(region =>
         places.some(place => NEIGHBORS[region]?.includes(place)));
-    return isNear ? REACH.neighbor : REACH.elsewhere;
+    return isNear ? REGION_MATCH.neighbor : REGION_MATCH.elsewhere;
 }
 
 const isOnSite = (location: string) =>
@@ -364,12 +366,12 @@ export function matchOf(
     known: Known
 ): number {
     const have = job.skills.filter(skill => known.skills.includes(skill));
-    const said = Math.min(1, job.skills.length / A_STACK);
+    const said = Math.min(1, job.skills.length / FULL_STACK_SKILLS);
     const skills = said * have.length / (job.skills.length || 1)
-        * (job.skills.length < A_STACK
+        * (job.skills.length < FULL_STACK_SKILLS
             ? 1
-            : Math.min(1, have.length / A_STACK))
-        + (1 - said) * UNSAID;
+            : Math.min(1, have.length / FULL_STACK_SKILLS))
+        + (1 - said) * UNSAID_STACK_SHARE;
     const area = !job.areas.length
         ? 0.5
         : job.areas.some(one => known.areas.includes(one)) ? 1 : 0;
@@ -390,6 +392,6 @@ export function matchOf(
     return Math.max(0, Math.round(skills * SKILL_POINTS
         + title * TITLE_POINTS + reachOf(job, known) * REGION_POINTS
         + area * AREA_POINTS + level * LEVEL_POINTS
-        - (isAvoided(job, known) ? AVOIDED : 0)
-        - (known.remote && isOnSite(job.location) ? AVOIDED : 0)));
+        - (isAvoided(job, known) ? AVOIDED_PENALTY : 0)
+        - (known.remote && isOnSite(job.location) ? AVOIDED_PENALTY : 0)));
 }

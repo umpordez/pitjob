@@ -695,7 +695,7 @@ test('rippling: one job for all its places, filled by its page', () => {
     assert.equal(jobs.length, 1);
     const [job] = jobs;
     assert.equal(job.location, 'Brazil, Mexico');
-    const filled = new RipplingBoard().fill({
+    const filled = new RipplingBoard().addDetails({
         description: { company: '<p>Us</p>', role: '<p>Build.</p>' },
         employmentType: { id: 'Contractor' },
         createdOn: '2026-11-06T10:52:42.125000-07:00'
@@ -717,7 +717,7 @@ test('smartrecruiters: the list, filled by the page of the job', () => {
     assert.equal(job.url, 'https://jobs.smartrecruiters.com/AcmeStudios/7440');
     assert.equal(job.location, 'Remote, São Paulo, SP, Brazil');
     assert.equal(job.posted_on, '2026-12-11');
-    const filled = new SmartRecruitersBoard().fill({
+    const filled = new SmartRecruitersBoard().addDetails({
         typeOfEmployment: { label: 'Contract' },
         jobAd: { sections: {
             companyDescription: { text: '' },

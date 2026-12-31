@@ -2,7 +2,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Mcp } from './server.js';
 
-const LONGEST_NAME = 64;
+const MAX_NAME_CHARS = 64;
 
 const id = z.union([z.string(), z.number()]);
 
@@ -16,7 +16,7 @@ export const command = z.object({
     jsonrpc: z.looseObject({ id: id.optional() }).nullish()
 });
 
-const called = z.object({
+const toolCall = z.object({
     method: z.literal('tools/call'), params: z.object({ name: z.string() })
 });
 
@@ -30,11 +30,11 @@ export interface Answer {
 }
 
 const safeName = (name: string): string =>
-    name.replace(/[^\w./-]/g, '').slice(0, LONGEST_NAME);
+    name.replace(/[^\w./-]/g, '').slice(0, MAX_NAME_CHARS);
 
 export function nameOf({ command_type: type, jsonrpc }: Command): string {
     const { method } = jsonrpc ?? {};
-    const tool = called.safeParse(jsonrpc).data?.params.name;
+    const tool = toolCall.safeParse(jsonrpc).data?.params.name;
     return [typeof method === 'string' ? method : type, tool ?? '']
         .map(safeName).filter(Boolean).join(' ');
 }
@@ -53,7 +53,7 @@ function answerIn(text: string, asked: string | number): object | undefined {
                 || message.id === undefined));
 }
 
-export const failed = (asked: string | number): Answer => ({
+export const failedAnswer = (asked: string | number): Answer => ({
     resp_type: 'jsonrpc_response', resp_code: 502,
     resp_json: {
         jsonrpc: '2.0', id: asked,
@@ -103,6 +103,6 @@ export class Answerer {
                 resp_json: found,
                 resp_headers: { 'Content-Type': ['application/json'] }
             }
-            : failed(jsonrpc.id);
+            : failedAnswer(jsonrpc.id);
     }
 }

@@ -20,10 +20,10 @@ import {
 import { practiceSetPrompt, type practiceSetAnswer } from '../prompts/index.js';
 import { first } from '../util.js';
 
-const LONG = 1600;
-const NOTE = 400;
+const MAX_ANSWER_CHARS = 1600;
+const MAX_NOTE_CHARS = 400;
 const SLOT = '{x}';
-const AT_ONCE: SetPart[][] = [
+const PARTS_PER_QUESTION: SetPart[][] = [
     ['questions'], ['words', 'phrases'], ['sprint', 'mistakes', 'sounds']
 ];
 
@@ -41,18 +41,18 @@ export function toSet(
         version: 2,
         id: kebab(title) || 'practice',
         title: cut(title, 100),
-        about: cut(about, NOTE),
+        about: cut(about, MAX_NOTE_CHARS),
         made_on: now.toISOString().slice(0, 10),
         questions: only('questions', made.questions).flatMap(asked => {
             const { key_phrases, seconds, ...question } = asked;
-            const sample = cut(question.sample, LONG);
+            const sample = cut(question.sample, MAX_ANSWER_CHARS);
             const keyPhrases = keyPhrasesOf(key_phrases, sample);
             return keyPhrases.length < 2 || !isSpeakable(sample)
                 || !question.text.trim()
                 ? []
                 : [{
                     ...question, sample, keyPhrases,
-                    hint: cut(question.hint, NOTE),
+                    hint: cut(question.hint, MAX_NOTE_CHARS),
                     seconds: Math.max(45, Math.min(180, Math.round(seconds)))
                 }];
         }),
@@ -98,7 +98,7 @@ export async function makeSet(
     },
     signal?: AbortSignal
 ): Promise<PracticeSet> {
-    const groups = AT_ONCE
+    const groups = PARTS_PER_QUESTION
         .map(group => group.filter(part => input.parts.includes(part)))
         .filter(group => group.length);
     const made = await together(stop => groups.map(parts => ai.ask({

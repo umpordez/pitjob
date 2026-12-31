@@ -25,23 +25,23 @@ import { findOriginals } from './originals.js';
 import { boardOf, cleanUrl, verify } from './verify.js';
 
 const SITES_AT_ONCE = 4;
-const ANGLES = 6;
-const NEW_BOARDS = 20;
+const MAX_ANGLES = 6;
+const MAX_NEW_BOARDS = 20;
 const AI_AT_ONCE = 3;
 const SCORE_LIMIT = 400;
 const MIN_MATCH = 60;
 const SKILLS_TO_MATCH = 3;
-const LOOKUPS = 12;
+const MAX_BOARD_LOOKUPS = 12;
 const LOOKUPS_AT_ONCE = 2;
 const KNOWN_LIMIT = 300;
-const RESEARCHES = 12;
-const LINK_CHECKS = 150;
+const MAX_RESEARCHES = 12;
+const MAX_LINK_CHECKS = 150;
 const CHECK_EVERY = 10 * 60 * 1000;
-const MORNING = 6;
+const MORNING_HOUR = 6;
 
 export function morningOf(now: Date): Date | null {
     const start = new Date(now);
-    start.setHours(MORNING, 0, 0, 0);
+    start.setHours(MORNING_HOUR, 0, 0, 0);
     return now >= start ? start : null;
 }
 
@@ -252,7 +252,7 @@ export class Hunter {
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<void> {
-        const jobs = await this.jobs.toCheck(LINK_CHECKS);
+        const jobs = await this.jobs.withLinkToCheck(MAX_LINK_CHECKS);
         if (!jobs.length) {
             return;
         }
@@ -265,7 +265,7 @@ export class Hunter {
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<void> {
-        const jobs = await this.companies.unknown(RESEARCHES);
+        const jobs = await this.companies.unknown(MAX_RESEARCHES);
         if (!jobs.length) {
             return;
         }
@@ -286,7 +286,7 @@ export class Hunter {
         say: (text: string, isError?: boolean) => Promise<void>,
         signal: AbortSignal
     ): Promise<string[]> {
-        const companies = await this.jobs.boardless(LOOKUPS);
+        const companies = await this.jobs.withoutBoard(MAX_BOARD_LOOKUPS);
         if (!companies.length) {
             return [];
         }
@@ -326,7 +326,7 @@ export class Hunter {
                         () => site.find(profile, signal)
                     ), signal
                 );
-                await this.jobs.seen(site.id, found, !!site.complete);
+                await this.jobs.markSeen(site.id, found, !!site.complete);
                 const kept = await this.jobs.addFound(
                     site.id,
                     found.filter(job => fits(job, profile, site.complete))
@@ -356,9 +356,9 @@ export class Hunter {
         await say(`${ai.name} is planning the web search`);
         const fixed = fixedAngles(profile);
         const planned = await ai.ask({
-            ...planPrompt(profile, ANGLES, fixed), signal
+            ...planPrompt(profile, MAX_ANGLES, fixed), signal
         });
-        const angles = [...fixed, ...planned.angles.slice(0, ANGLES)];
+        const angles = [...fixed, ...planned.angles.slice(0, MAX_ANGLES)];
         const known = await this.jobs.known(KNOWN_LIMIT);
         const boards = new Set<string>();
         let read = 0;
@@ -472,7 +472,7 @@ export class Hunter {
                 board.id.toLowerCase())
         );
         const fresh = found.filter(board =>
-            !following.has(board.toLowerCase())).slice(0, NEW_BOARDS);
+            !following.has(board.toLowerCase())).slice(0, MAX_NEW_BOARDS);
         if (!fresh.length) {
             return [];
         }

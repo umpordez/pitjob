@@ -18,7 +18,7 @@ export class ProgramaThor extends RssSite {
     readonly label = 'ProgramaThor (Brazil)';
     readonly url = 'https://programathor.com.br/jobs';
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         return livesInBrazil(profile)
             ? ['https://programathor.com.br/jobs.rss']
             : [];

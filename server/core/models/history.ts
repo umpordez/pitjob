@@ -10,8 +10,8 @@ import {
 import type { Job } from '#shared/jobs.js';
 import { first } from '../util.js';
 
-const SAME_VISIT = 5 * 60 * 1000;
-const OF_A_JOB = 50;
+const SAME_VISIT_MS = 5 * 60 * 1000;
+const MAX_PER_JOB = 50;
 
 export class HistoryModel {
     constructor(private readonly db: Knex) {}
@@ -23,7 +23,7 @@ export class HistoryModel {
             const again = await this.db('history').where({ job_id, kind })
                 .whereRaw("detail->>'url' = ?", [detail.url])
                 .where(
-                    'utc_created_on', '>', new Date(Date.now() - SAME_VISIT)
+                    'utc_created_on', '>', new Date(Date.now() - SAME_VISIT_MS)
                 )
                 .first('id');
             if (again) {
@@ -65,6 +65,6 @@ export class HistoryModel {
 
     async ofJob(job_id: string): Promise<HistoryEntry[]> {
         return this.db<HistoryEntry>('history').where({ job_id })
-            .orderBy('utc_created_on', 'desc').limit(OF_A_JOB);
+            .orderBy('utc_created_on', 'desc').limit(MAX_PER_JOB);
     }
 }

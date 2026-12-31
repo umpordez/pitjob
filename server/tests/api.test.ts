@@ -233,10 +233,10 @@ test('seen: what left the board is closed, what came back is a repost',
         const read = async (title: string) =>
             db('jobs').where({ company: 'Seen Inc', title }).first();
 
-        await jobs.seen(board, [], true);
+        await jobs.markSeen(board, [], true);
         assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
 
-        await jobs.seen(board, [
+        await jobs.markSeen(board, [
             make('3', 'Backend Engineer', '2026-11-20')
         ], true);
         const again = await read('Backend Engineer');
@@ -249,12 +249,12 @@ test('seen: what left the board is closed, what came back is a repost',
         await db('jobs').where({ external_id: '2' }).update({
             utc_missing_on: db.raw("now() - interval '13 hours'")
         });
-        await jobs.seen(board, [
+        await jobs.markSeen(board, [
             make('3', 'Backend Engineer', '2026-11-20')
         ], true);
         assert.ok((await read('Frontend Engineer')).utc_closed_on);
 
-        await jobs.seen(board, [leaves], false);
+        await jobs.markSeen(board, [leaves], false);
         assert.equal((await read('Frontend Engineer')).utc_closed_on, null);
         assert.equal((await read('Backend Engineer')).utc_closed_on, null);
     });
@@ -272,11 +272,11 @@ test('the deadline is read, and follows what the board says', async () => {
 
     await jobs.addFound(board, [make('Apply by December 20, 2026.')]);
     assert.equal(await read(), '2026-12-20');
-    await jobs.seen(board, [make('Apply by January 9, 2027.')], true);
+    await jobs.markSeen(board, [make('Apply by January 9, 2027.')], true);
     assert.equal(await read(), '2027-01-09');
-    await jobs.seen(board, [make('Apply by January 9.', '2027-02-01')], true);
+    await jobs.markSeen(board, [make('Apply by January 9.', '2027-02-01')], true);
     assert.equal(await read(), '2027-02-01');
-    await jobs.seen(board, [make('Open until filled.')], true);
+    await jobs.markSeen(board, [make('Open until filled.')], true);
     assert.equal(await read(), null);
 
     await db('jobs').where({ source: board }).update({
@@ -504,7 +504,7 @@ test('companies to look the board of: good jobs from other sites', async () => {
             source: 'lever:read'
         })
     ]);
-    const found = await jobs.boardless(50);
+    const found = await jobs.withoutBoard(50);
     assert.equal(found[0].company, 'Best Co');
     assert.equal(found[0].board, 'ashby:best');
     assert.deepEqual(found[0].titles.sort(), ['Role b1', 'Role b2']);
@@ -512,7 +512,7 @@ test('companies to look the board of: good jobs from other sites', async () => {
     assert.ok(!names.includes('Bad Co') && !names.includes('Read Co'));
 
     await jobs.boardChecked('Best Co');
-    assert.ok(!(await jobs.boardless(50)).some(
+    assert.ok(!(await jobs.withoutBoard(50)).some(
         ({ company }) => company === 'Best Co'));
 });
 
@@ -742,7 +742,7 @@ test('seen: two jobs of one name gone and one back is one repost',
         await db('jobs').where({ source: board })
             .update({ title: 'Engineer' });
 
-        await jobs.seen(board, [make('3', 'Engineer')], true);
+        await jobs.markSeen(board, [make('3', 'Engineer')], true);
         const saved: string[] = await db('jobs').where({ source: board })
             .pluck('external_id');
         assert.equal(saved.length, 2);
@@ -901,7 +901,7 @@ test('applying takes the other postings of the job out of the inbox',
         assert.deepEqual(data.versions, [version]);
         assert.deepEqual(
             await statuses(), ['applied', 'archived', 'new', 'new']);
-        const { dismissed } = await jobs.taste(500);
+        const { dismissed } = await jobs.likedAndDismissed(500);
         assert.ok(!dismissed.some(line => line.includes('Trashy')));
         const { data: again } = await call(
             'PATCH', `jobs/${first}`, { status: 'interview' });
@@ -951,7 +951,7 @@ test('a duplicate leaves the applications, and any other status undoes it',
         const { data: marked } = await call('GET', `jobs/${second}`);
         assert.equal(marked.original.id, first);
         assert.equal(marked.history[0].kind, 'duplicate');
-        const { dismissed } = await new JobModel(db).taste(500);
+        const { dismissed } = await new JobModel(db).likedAndDismissed(500);
         assert.ok(!dismissed.some(line => line.includes('Dupes')));
 
         await call('PATCH', `jobs/${second}`, { status: 'applied' });
@@ -987,7 +987,7 @@ test('old: a job of over a year does not come in, or leaves the inbox',
         assert.equal(await status('old-b'), 'archived');
         assert.equal(await status('old-c'), 'new');
         assert.equal(await status('old-d'), 'new');
-        const { dismissed } = await jobs.taste(500);
+        const { dismissed } = await jobs.likedAndDismissed(500);
         assert.ok(!dismissed.some(line => line.includes('old-b')));
         await db('jobs').where({ company: 'Oldies' }).delete();
     });
@@ -999,7 +999,7 @@ test('links: a job worth a click is checked a day after it was seen',
             title: 'Staff Engineer', company: 'Delta',
             url: 'https://delta.example/jobs/7'
         });
-        const waiting = async () => (await jobs.toCheck(500))
+        const waiting = async () => (await jobs.withLinkToCheck(500))
             .some(({ id }) => id === job.id);
         assert.ok(await waiting());
         await jobs.linkChecked(job.id, false);
@@ -1054,14 +1054,14 @@ test('closed by hand: stays closed while the board still lists it',
         const { data: past } = await call('GET', 'history?group=closed');
         assert.equal(past.total, 1);
         assert.deepEqual(past.rows[0].detail, { on: true });
-        await jobs.seen(source, [{ ...found, posted_on: '2026-12-20' }], true);
+        await jobs.markSeen(source, [{ ...found, posted_on: '2026-12-20' }], true);
         assert.ok(await isClosed());
 
         await mark({ closed: false });
         assert.ok(!await isClosed());
 
         await mark({ closed: true });
-        await jobs.seen(source, [{ ...found, external_id: 'dead-2' }], true);
+        await jobs.markSeen(source, [{ ...found, external_id: 'dead-2' }], true);
         assert.ok(!await isClosed());
 
         assert.equal((await mark({})).status, 400);

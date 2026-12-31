@@ -29,7 +29,7 @@ export class Himalayas extends JobSite {
     readonly label = 'Himalayas';
     readonly url = 'https://himalayas.app';
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         const country = countryCode(profile.location);
         const where = country && `&country=${country}`;
         return queries(profile).flatMap(query => range(PAGES).map(at =>

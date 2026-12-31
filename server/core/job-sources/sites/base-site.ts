@@ -8,37 +8,37 @@ export abstract class JobSite implements Source {
     abstract readonly label: string;
     abstract readonly url: string;
 
-    protected readonly wait: number = 400;
-    protected readonly most: number = 300;
+    protected readonly pauseBetweenPages: number = 400;
+    protected readonly maxJobs: number = 300;
 
-    protected abstract pages(profile: Profile): string[];
+    protected abstract pageUrls(profile: Profile): string[];
     abstract parse(data: unknown, profile: Profile): FoundJob[];
 
     async find(profile: Profile, signal: AbortSignal): Promise<FoundJob[]> {
-        return unique(await this.readPages(profile, signal), this.most);
+        return unique(await this.readAllPages(profile, signal), this.maxJobs);
     }
 
-    protected async readPages(
+    protected async readAllPages(
         profile: Profile, signal: AbortSignal
     ): Promise<FoundJob[]> {
         const jobs: FoundJob[] = [];
-        for (const url of this.pages(profile)) {
-            const data = await this.read(url, signal);
+        for (const url of this.pageUrls(profile)) {
+            const data = await this.readPage(url, signal);
             const found = this.parse(data, profile);
             jobs.push(...found);
-            if (this.isLast(found, data)) {
+            if (this.isLastPage(found, data)) {
                 break;
             }
-            await pause(signal, this.wait);
+            await pause(signal, this.pauseBetweenPages);
         }
         return jobs;
     }
 
-    protected read(url: string, signal: AbortSignal): Promise<unknown> {
+    protected readPage(url: string, signal: AbortSignal): Promise<unknown> {
         return getJson(url, signal);
     }
 
-    protected isLast(_found: FoundJob[], _data: unknown): boolean {
+    protected isLastPage(_found: FoundJob[], _data: unknown): boolean {
         return false;
     }
 }

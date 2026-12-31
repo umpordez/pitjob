@@ -6,10 +6,10 @@ import { errorText } from '#core/util.js';
 
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;
-const TRIES = 5;
-const PAUSE = 3000;
-const PATIENCE = 15_000;
-const KEPT = 64_000;
+const MAX_TRIES = 5;
+const PAUSE_BETWEEN_TRIES = 3000;
+const CHECK_TIMEOUT = 15_000;
+const MAX_OUTPUT_CHARS = 64_000;
 
 interface Relay {
     to: string;
@@ -31,7 +31,7 @@ export const RELAYS: Record<string, Relay> = {
 
 const metadata = z.object({ resource: z.string() });
 
-const COMMON = [
+const COMMON_OPTIONS = [
     'BatchMode=yes', 'ExitOnForwardFailure=yes', 'ConnectTimeout=15',
     'ServerAliveInterval=30', 'ServerAliveCountMax=3', 'ControlMaster=no',
     'ControlPath=none', 'LogLevel=ERROR'
@@ -42,7 +42,7 @@ const asOptions = (options: string[]) =>
 
 export function serverArgs(to: string, port: number): string[] {
     return [
-        '-N', '-T', '-a', '-x', ...asOptions(COMMON),
+        '-N', '-T', '-a', '-x', ...asOptions(COMMON_OPTIONS),
         '-R', `127.0.0.1:${port}:127.0.0.1:${port}`, '--', to
     ];
 }
@@ -53,7 +53,7 @@ export function relayArgs(
     return [
         '-F', 'none', '-T', '-a', '-x', '-p', `${door}`,
         ...asOptions([
-            ...COMMON, 'PubkeyAuthentication=no',
+            ...COMMON_OPTIONS, 'PubkeyAuthentication=no',
             'StrictHostKeyChecking=accept-new',
             `UserKnownHostsFile="${knownHosts}"`
         ]),
@@ -78,7 +78,7 @@ export function keepSsh(args: string[], hear?: (text: string) => void): void {
             stdio: ['ignore', hear ? 'pipe' : 'ignore', 'inherit']
         });
         child.stdout?.on('data', chunk => {
-            heard = `${heard}${chunk}`.slice(-KEPT);
+            heard = `${heard}${chunk}`.slice(-MAX_OUTPUT_CHARS);
             hear?.(heard);
         });
         child.on('error', err => console.error('[tunnel] ssh', err.message));
@@ -101,12 +101,12 @@ export function keepSsh(args: string[], hear?: (text: string) => void): void {
 
 export async function arrives(address: string): Promise<string | undefined> {
     let why = '';
-    for (let tries = 0; tries < TRIES; tries++) {
-        await sleep(PAUSE);
+    for (let tries = 0; tries < MAX_TRIES; tries++) {
+        await sleep(PAUSE_BETWEEN_TRIES);
         try {
             const response = await fetch(
                 `${address}/.well-known/oauth-protected-resource`,
-                { redirect: 'error', signal: AbortSignal.timeout(PATIENCE) }
+                { redirect: 'error', signal: AbortSignal.timeout(CHECK_TIMEOUT) }
             );
             const { resource } = metadata.parse(await response.json());
             if (resource === `${address}/mcp`) {

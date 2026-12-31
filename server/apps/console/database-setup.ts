@@ -41,7 +41,7 @@ function output(command: string, args: string[]): Promise<string | null> {
     });
 }
 
-async function look(): Promise<Found> {
+async function inspectSystem(): Promise<Found> {
     const { platform } = process;
     const linux = platform === 'linux';
     const [brewed, apt, server, docker] = await Promise.all([
@@ -219,7 +219,7 @@ export async function setUpDatabase(
             ? `It is running, but did not let you in: ${(err as Error).message}`
             : 'It is not answering.'}`);
 
-        const found = await look();
+        const found = await inspectSystem();
         const fixes = fixesFor(
             found, refused, crypto.randomBytes(18).toString('hex')
         );

@@ -16,11 +16,11 @@ const PLACES = new RegExp(`\\b(?:${[
     'mexico city', 'cdmx', 'guadalajara', 'santiago', 'lima'
 ].sort((a, b) => b.length - a.length).join('|')})\\b`, 'g');
 
-export const plain = (text: string): string =>
+export const normalizedText = (text: string): string =>
     text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function roleOf(title: string): string {
-    return plain(title).replace(PLACES, ' ')
+    return normalizedText(title).replace(PLACES, ' ')
         .replace(/[^a-z0-9+#.]+/g, ' ').trim();
 }
 
@@ -41,7 +41,7 @@ function sameCompany(a: string, b: string): boolean {
     if (isSwapped(a, b)) {
         return true;
     }
-    const [short = '', long = ''] = [plain(a).trim(), plain(b).trim()]
+    const [short = '', long = ''] = [normalizedText(a).trim(), normalizedText(b).trim()]
         .sort((x, y) => x.length - y.length);
     return !!short && (long === short || long.startsWith(`${short} `));
 }

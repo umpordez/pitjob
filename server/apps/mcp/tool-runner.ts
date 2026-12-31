@@ -5,24 +5,24 @@ import { z } from 'zod';
 import type { Tool } from '#core/tools.js';
 import { FILE_KEY, WORKING_KEY } from './card.js';
 
-const PATIENCE = 40_000;
-const KEEP = 60 * 60_000;
-export const WAIT = 'wait_for';
+const FIRST_WAIT = 40_000;
+const KEEP_RESULT_FOR = 60 * 60_000;
+export const WAIT_TOOL = 'wait_for';
 
-interface Kept {
+interface SlowCall {
     asked: string;
     work: Promise<CallToolResult>;
     done: boolean;
 }
 
-const says = (text: string, isError = false): CallToolResult =>
+const textResult = (text: string, isError = false): CallToolResult =>
     ({ content: [{ type: 'text', text }], isError });
 
 const stillWorking = (id: string): CallToolResult => ({
-    ...says(JSON.stringify({
+    ...textResult(JSON.stringify({
         status: 'working',
         id,
-        next: `Not ready yet, and still being made. Call ${WAIT} with this `
+        next: `Not ready yet, and still being made. Call ${WAIT_TOOL} with this `
             + 'id now, in this same answer, and again until the result '
             + 'comes. Do not start it over, and do not ask the person to '
             + 'come back later'
@@ -32,8 +32,8 @@ const stillWorking = (id: string): CallToolResult => ({
 
 const named = z.looseObject({ file: z.string() });
 
-function given({ gives }: Tool, result: unknown): CallToolResult {
-    const said = says(JSON.stringify(result ?? null));
+function toolResult({ gives }: Tool, result: unknown): CallToolResult {
+    const said = textResult(JSON.stringify(result ?? null));
     if (!gives) {
         return said;
     }
@@ -44,7 +44,7 @@ function given({ gives }: Tool, result: unknown): CallToolResult {
     };
 }
 
-async function within<T>(
+async function waitAtMost<T>(
     work: Promise<T>, time: number, signal?: AbortSignal
 ): Promise<T | undefined> {
     const over = new AbortController();
@@ -59,20 +59,20 @@ async function within<T>(
 }
 
 export class ToolRunner {
-    private readonly kept = new Map<string, Kept>();
-    private readonly running = new Set<Promise<unknown>>();
+    private readonly slowCalls = new Map<string, SlowCall>();
+    private readonly callsInProgress = new Set<Promise<unknown>>();
     private lastChange: Promise<unknown> = Promise.resolve();
 
     constructor(
         private readonly explain: (err: unknown) => string,
-        private readonly patience = PATIENCE
+        private readonly patience = FIRST_WAIT
     ) {}
 
     async use(
         tool: Tool, input: unknown, signal: AbortSignal
     ): Promise<CallToolResult> {
         const asked = `${tool.name} ${JSON.stringify(input)}`;
-        const same = [...this.kept].find(([, one]) =>
+        const same = [...this.slowCalls].find(([, one]) =>
             !one.done && one.asked === asked);
         if (same) {
             return this.waitFor(same[0], signal);
@@ -83,34 +83,34 @@ export class ToolRunner {
         if (signal.aborted) {
             cancel();
         }
-        const work = this.begin(tool, input, stop.signal);
-        const result = await within(work, this.patience);
+        const work = this.startTool(tool, input, stop.signal);
+        const result = await waitAtMost(work, this.patience);
         signal.removeEventListener('abort', cancel);
-        return result ?? stillWorking(this.keep(asked, work));
+        return result ?? stillWorking(this.keepSlowCall(asked, work));
     }
 
     async waitFor(id: string, signal: AbortSignal): Promise<CallToolResult> {
-        const one = this.kept.get(id);
+        const one = this.slowCalls.get(id);
         if (!one) {
-            return says('notFound: nothing is being made with this id. Call '
+            return textResult('notFound: nothing is being made with this id. Call '
                 + 'the tool you wanted again', true);
         }
-        return await within(one.work, this.patience, signal)
+        return await waitAtMost(one.work, this.patience, signal)
             ?? stillWorking(id);
     }
 
     async settled(): Promise<void> {
-        await Promise.all(this.running);
+        await Promise.all(this.callsInProgress);
     }
 
-    private begin(
+    private startTool(
         tool: Tool, input: unknown, signal: AbortSignal
     ): Promise<CallToolResult> {
         const work = tool.changes
             ? this.lastChange.then(() => this.run(tool, input, signal))
             : this.run(tool, input, signal);
-        const ended = work.finally(() => this.running.delete(ended));
-        this.running.add(ended);
+        const ended = work.finally(() => this.callsInProgress.delete(ended));
+        this.callsInProgress.add(ended);
         if (tool.changes) {
             this.lastChange = ended;
         }
@@ -122,21 +122,23 @@ export class ToolRunner {
     ): Promise<CallToolResult> {
         try {
             signal.throwIfAborted();
-            return given(tool, await tool.run(input, signal));
+            return toolResult(tool, await tool.run(input, signal));
         } catch (err) {
             const text = this.explain(err);
             console.error(`[mcp] ${tool.name}: ${text}`);
-            return says(text, true);
+            return textResult(text, true);
         }
     }
 
-    private keep(asked: string, work: Promise<CallToolResult>): string {
+    private keepSlowCall(asked: string, work: Promise<CallToolResult>): string {
         const id = randomUUID();
-        const one: Kept = { asked, work, done: false };
-        this.kept.set(id, one);
+        const one: SlowCall = { asked, work, done: false };
+        this.slowCalls.set(id, one);
         void work.then(() => {
             one.done = true;
-            setTimeout(() => this.kept.delete(id), KEEP).unref();
+            setTimeout(
+                () => this.slowCalls.delete(id), KEEP_RESULT_FOR
+            ).unref();
         });
         return id;
     }

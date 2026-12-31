@@ -78,14 +78,14 @@ export class Freehire extends JobSite {
     readonly label = 'freehire (hundreds of boards)';
     readonly url = 'https://freehire.me';
 
-    protected override readonly most = PAGES * PER_PAGE;
+    protected override readonly maxJobs = PAGES * PER_PAGE;
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         return range(PAGES).map(at =>
             `${API}?${search(profile)}&offset=${at * PER_PAGE}`);
     }
 
-    protected override isLast(found: FoundJob[]): boolean {
+    protected override isLastPage(found: FoundJob[]): boolean {
         return !found.length;
     }
 

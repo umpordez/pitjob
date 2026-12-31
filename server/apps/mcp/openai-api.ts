@@ -4,14 +4,14 @@ import { VERSION } from '#core/system/root.js';
 import type { Answer, Command } from './openai-commands.js';
 
 const OPENAI = 'https://api.openai.com';
-export const BATCH = 25;
+export const MAX_COMMANDS = 25;
 const POLL_WAIT = 15_000;
 const POLL_LIMIT = 60_000;
-const HINT = 'X-Tunnel-Shard-Token';
-const REFUSED = [401, 403, 404];
+const SHARD_HEADER = 'X-Tunnel-Shard-Token';
+const REFUSED_STATUSES = [401, 403, 404];
 
-const batch = z.object({ commands: z.array(z.unknown()) });
-const about = z.object({ name: z.string() });
+const pollAnswer = z.object({ commands: z.array(z.unknown()) });
+const tunnelInfo = z.object({ name: z.string() });
 
 export interface OpenAiTunnel {
     tunnel: string;
@@ -30,7 +30,7 @@ export class PollFailed extends Error {
 export class OpenAiApi {
     private readonly address: string;
     private readonly headers: Record<string, string>;
-    private hint: Record<string, string> = {};
+    private shardHeader: Record<string, string> = {};
 
     constructor({ tunnel, key, base = OPENAI }: OpenAiTunnel) {
         this.address = `${base}/v1/tunnels/${tunnel}`;
@@ -46,32 +46,32 @@ export class OpenAiApi {
     }
 
     async name(stop: AbortSignal): Promise<string> {
-        const response = await this.read('', stop, POLL_WAIT);
+        const response = await this.readTunnel('', stop, POLL_WAIT);
         if (!response.ok) {
             throw new Error(`OpenAI answered ${response.status}. Try again in `
                 + 'a minute');
         }
-        return about.parse(await response.json()).name;
+        return tunnelInfo.parse(await response.json()).name;
     }
 
     async poll(stop: AbortSignal): Promise<unknown[]> {
-        const response = await this.read(
-            `/poll?limit=${BATCH}&timeout_ms=${POLL_WAIT}`, stop, POLL_LIMIT
+        const response = await this.readTunnel(
+            `/poll?limit=${MAX_COMMANDS}&timeout_ms=${POLL_WAIT}`, stop, POLL_LIMIT
         );
         if (![200, 204].includes(response.status)) {
             await response.body?.cancel();
             throw new PollFailed(response);
         }
         const { commands } = response.status === 200
-            ? batch.parse(await response.json())
+            ? pollAnswer.parse(await response.json())
             : { commands: [] };
-        const hint = response.headers.get(HINT);
-        this.hint = hint ? { [HINT]: hint } : this.hint;
+        const hint = response.headers.get(SHARD_HEADER);
+        this.shardHeader = hint ? { [SHARD_HEADER]: hint } : this.shardHeader;
         return commands;
     }
 
-    forgetHint(): void {
-        this.hint = {};
+    forgetShard(): void {
+        this.shardHeader = {};
     }
 
     async send(
@@ -82,7 +82,7 @@ export class OpenAiApi {
             method: 'POST', redirect: 'error', signal,
             headers: {
                 ...this.headers,
-                'Content-Type': 'application/json', [HINT]: shard_token
+                'Content-Type': 'application/json', [SHARD_HEADER]: shard_token
             },
             body: JSON.stringify({
                 request_id, ...channel ? { channel } : {}, ...given
@@ -92,15 +92,15 @@ export class OpenAiApi {
         return response;
     }
 
-    private async read(
+    private async readTunnel(
         path: string, stop: AbortSignal, limit: number
     ): Promise<Response> {
         const response = await fetch(`${this.address}${path}`, {
             redirect: 'error',
             signal: AbortSignal.any([stop, AbortSignal.timeout(limit)]),
-            headers: { ...this.headers, ...this.hint }
+            headers: { ...this.headers, ...this.shardHeader }
         });
-        if (REFUSED.includes(response.status)) {
+        if (REFUSED_STATUSES.includes(response.status)) {
             throw new TunnelRefused(response.status === 404
                 ? 'OpenAI does not know this tunnel. Look at its id'
                 : 'OpenAI refused the key. It needs Tunnels Read and Use, '

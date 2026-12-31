@@ -3,14 +3,14 @@ import type { FoundJob } from './types.js';
 
 const MAX_AGE_DAYS = 45;
 
-const GENERIC = [
+const GENERIC_TITLES = [
     'engineer', 'developer', 'programmer', 'desenvolvedor',
     'desenvolvedora', 'engenheiro', 'engenheira', 'dev', 'programador',
     'programadora', 'desarrollador', 'desarrolladora', 'ingeniero',
     'ingeniera', 'fullstack', 'full stack', 'full-stack', 'tech lead'
 ];
 
-const NOISE = new Set([
+const IGNORED_WORDS = new Set([
     'senior', 'sr', 'junior', 'jr', 'mid', 'staff', 'principal', 'lead',
     'head', 'remote', 'the', 'and', 'of', 'for', 'with', 'in', 'at', 'de',
     'pleno', 'sênior', 'júnior', 'i', 'ii', 'iii'
@@ -24,7 +24,7 @@ function has(text: string, word: string): boolean {
 
 function hasTitle(title: string, wanted: string): boolean {
     const words = wanted.toLowerCase().split(/[^a-z0-9+#.à-ú]+/)
-        .filter(word => word && !NOISE.has(word));
+        .filter(word => word && !IGNORED_WORDS.has(word));
     return words.length > 0 && words.every(word => has(title, word));
 }
 
@@ -42,7 +42,7 @@ export function livesInBrazil(profile: Pick<Profile, 'location'>): boolean {
 
 const TITLE_POINTS = 3;
 const SKILL_IN_TITLE_POINTS = 2;
-const ENOUGH = 2;
+const MIN_RELEVANCE = 2;
 
 export function relevance(
     job: Pick<FoundJob, 'title' | 'description'>, profile: Profile
@@ -60,7 +60,8 @@ export function relevance(
 
 export function mayFit(title: string, profile: Profile): boolean {
     return profile.titles.some(wanted => hasTitle(title, wanted))
-        || [...profile.skills, ...GENERIC].some(word => has(title, word));
+        || [...profile.skills, ...GENERIC_TITLES]
+            .some(word => has(title, word));
 }
 
 export function fits(
@@ -76,8 +77,8 @@ export function fits(
     ) {
         return true;
     }
-    return GENERIC.some(word => has(title, word))
-        && relevance(job, profile) >= ENOUGH;
+    return GENERIC_TITLES.some(word => has(title, word))
+        && relevance(job, profile) >= MIN_RELEVANCE;
 }
 
 export function queries(profile: Profile, limit = 4): string[] {

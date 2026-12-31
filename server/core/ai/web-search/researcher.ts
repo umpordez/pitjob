@@ -23,7 +23,7 @@ interface Step<T> {
     answer: T | null;
 }
 
-const firstOf = (items: string[], limit: number): string[] =>
+const uniqueUpTo = (items: string[], limit: number): string[] =>
     [...new Set(items)].slice(0, limit);
 
 export class Researcher<T> {
@@ -33,7 +33,7 @@ export class Researcher<T> {
 
     constructor(
         private readonly ai: Answering,
-        private readonly web: WebSearch,
+        private readonly webSearch: WebSearch,
         private readonly question: Question<T>
     ) {
         this.findings = new Findings(question.prompt);
@@ -47,7 +47,7 @@ export class Researcher<T> {
             if (!wantsMore && !this.findings.isEmpty) {
                 return answer ?? this.conclude();
             }
-            await this.look(turn, queries, urls);
+            await this.searchAndOpen(turn, queries, urls);
         }
         return this.conclude();
     }
@@ -73,15 +73,15 @@ export class Researcher<T> {
             })
         });
         return {
-            queries: firstOf(
+            queries: uniqueUpTo(
                 searches, Math.min(SEARCHES_AT_ONCE, this.searchesLeft)
             ),
-            urls: firstOf(pages, Math.min(PAGES_AT_ONCE, this.pagesLeft)),
+            urls: uniqueUpTo(pages, Math.min(PAGES_AT_ONCE, this.pagesLeft)),
             answer
         };
     }
 
-    private async look(
+    private async searchAndOpen(
         turn: number, queries: string[], urls: string[]
     ): Promise<void> {
         this.searchesLeft -= queries.length;
@@ -99,7 +99,7 @@ export class Researcher<T> {
     private async search(turn: number, query: string): Promise<void> {
         const { signal } = this.question;
         try {
-            const hits = await this.web.search(query, signal);
+            const hits = await this.webSearch.search(query, signal);
             this.findings.addHits(
                 turn, query, hits.filter(({ url }) => isPublic(url))
             );

@@ -19,8 +19,8 @@ export abstract class SearchApi implements WebSearch {
     protected abstract readonly name: string;
     protected abstract readonly url: string;
 
-    protected readonly results = 10;
-    protected readonly textLength = 400;
+    protected readonly maxResults = 10;
+    protected readonly maxTextLength = 400;
 
     constructor(private readonly key: string) {}
 

@@ -5,7 +5,7 @@ import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import { fill, sealed, today } from '#core/prompts/index.js';
 import {
-    failure, takes, whole, type Tool
+    failure, takes, jobForAi, type Tool
 } from '#core/tools.js';
 
 const MAX_ROUNDS = 10;
@@ -56,7 +56,7 @@ function prompt(
         cases: profile.cases.map(one => `- [${one.area}] ${one.title}`)
             .join('\n'),
         counts: JSON.stringify(counts),
-        job: job ? sealed(JSON.stringify(whole(job))) : '',
+        job: job ? sealed(JSON.stringify(jobForAi(job))) : '',
         job_title: job?.title ?? '',
         job_company: job?.company ?? '',
         job_id: job?.id ?? '',

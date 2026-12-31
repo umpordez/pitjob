@@ -1,7 +1,7 @@
 import { payOf } from '@/components/job-facts';
 import { daysUntil } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
-import { isVersion, plain } from '@shared/posting/versions';
+import { isVersion, normalizedText } from '@shared/posting/versions';
 
 const QUIET_DAYS = 21;
 
@@ -74,13 +74,13 @@ export type PipelineSort = keyof typeof PIPELINE_SORTS;
 
 export const SORT_NAMES = Object.keys(PIPELINE_SORTS) as PipelineSort[];
 
-const textOf = (job: Job): string => plain([
+const textOf = (job: Job): string => normalizedText([
     job.title, job.company, job.client?.name, job.notes, job.location,
     job.salary, ...job.tags, ...job.skills
 ].join(' '));
 
 export function searchJobs(jobs: Job[], search: string): Job[] {
-    const words = plain(search).split(/\s+/).filter(Boolean);
+    const words = normalizedText(search).split(/\s+/).filter(Boolean);
     return words.length
         ? jobs.filter(job => {
             const text = textOf(job);

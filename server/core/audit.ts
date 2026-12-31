@@ -10,7 +10,7 @@ export function auditTo(db: Knex): void {
     audit = new AuditModel(db);
 }
 
-async function keep(entry: NewAudit): Promise<void> {
+async function saveWhenOn(entry: NewAudit): Promise<void> {
     try {
         if (await audit?.isOn()) {
             await audit?.add(entry);
@@ -56,7 +56,7 @@ export async function track<T>(
         const seconds = ((performance.now() - since) / 1000).toFixed(2);
         const summary = clean(`${seen.what} : ${seen.outcome} ${seconds}s`);
         logStep(source, summary);
-        void keep({
+        void saveWhenOn({
             kind,
             name: `${event}${seen.hasFailed ? 'Failed' : 'Succeeded'}`,
             source,

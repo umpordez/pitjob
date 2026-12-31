@@ -4,7 +4,7 @@ import { env } from '#core/system/env.js';
 export type Area = 'api' | 'jobhunter' | 'mcp' | 'tunnel';
 
 const PATH_ONLY: Area[] = ['mcp', 'tunnel'];
-const LONGEST = 500;
+const MAX_LINE_CHARS = 500;
 const PARTS_OF_A_PAGE = [
     'script', 'style', 'image', 'font', 'manifest', 'worker'
 ];
@@ -15,7 +15,7 @@ const pathOf = ({ originalUrl }: Request): string =>
 export function routeOf(area: Area, req: Request): string {
     const url = PATH_ONLY.includes(area) ? pathOf(req) : req.originalUrl;
     const shown = url.replace(/\?$/, '').replace(/[^\x21-\x7e]/g, '?')
-        .slice(0, LONGEST);
+        .slice(0, MAX_LINE_CHARS);
     return `${req.method} ${shown}`;
 }
 

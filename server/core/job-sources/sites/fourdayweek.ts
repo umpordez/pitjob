@@ -38,9 +38,9 @@ export class FourDayWeek extends JobSite {
     readonly label = '4 Day Week';
     readonly url = 'https://4dayweek.io';
 
-    protected override readonly wait = 1000;
+    protected override readonly pauseBetweenPages = 1000;
 
-    protected pages(profile: Profile): string[] {
+    protected pageUrls(profile: Profile): string[] {
         const country = countryName(profile.location);
         const search = new URLSearchParams({
             category: 'engineering',
@@ -52,7 +52,7 @@ export class FourDayWeek extends JobSite {
         return range(PAGES).map(at => `${API}?${search}&page=${at + 1}`);
     }
 
-    protected override isLast(found: FoundJob[]): boolean {
+    protected override isLastPage(found: FoundJob[]): boolean {
         return found.length < PER_PAGE;
     }
 

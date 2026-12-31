@@ -10,11 +10,11 @@ export abstract class CompanyBoard {
     protected abstract listUrl(slug: string): string;
     abstract parse(data: unknown, slug: string): FoundJob[];
 
-    async list(slug: string, signal: AbortSignal): Promise<FoundJob[]> {
+    async listJobs(slug: string, signal: AbortSignal): Promise<FoundJob[]> {
         return this.parse(await this.readList(slug, signal), slug);
     }
 
-    async complete(
+    async loadDetails(
         job: FoundJob, _slug: string, _signal: AbortSignal
     ): Promise<FoundJob> {
         return job;
@@ -22,10 +22,10 @@ export abstract class CompanyBoard {
 
     protected readList(slug: string, signal: AbortSignal): Promise<unknown> {
         const url = this.listUrl(encodeURIComponent(slug));
-        return this.read(url, slug, signal);
+        return this.readJson(url, slug, signal);
     }
 
-    protected read(
+    protected readJson(
         url: string, slug: string, signal: AbortSignal
     ): Promise<unknown> {
         return askingAs({
@@ -36,15 +36,15 @@ export abstract class CompanyBoard {
 
 export abstract class BoardWithPages extends CompanyBoard {
     protected abstract jobUrl(slug: string, id: string): string;
-    abstract fill(data: unknown, job: FoundJob): FoundJob;
+    abstract addDetails(data: unknown, job: FoundJob): FoundJob;
 
-    override async complete(
+    override async loadDetails(
         job: FoundJob, slug: string, signal: AbortSignal
     ): Promise<FoundJob> {
         await pause(signal);
         const url = this.jobUrl(
             encodeURIComponent(slug), encodeURIComponent(job.external_id)
         );
-        return this.fill(await this.read(url, slug, signal), job);
+        return this.addDetails(await this.readJson(url, slug, signal), job);
     }
 }

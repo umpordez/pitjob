@@ -7,8 +7,8 @@ import { prettifyError, ZodError } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { requestLogger, routeOf, type Area } from './request-log.js';
 
-const HERE = ['localhost', '127.0.0.1'];
-const READS = ['GET', 'HEAD', 'OPTIONS'];
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 export interface Guests {
     host: string;
@@ -26,13 +26,13 @@ function onlyHere(anyLocalPage: boolean, guests?: Guests): RequestHandler {
             'Cross-Origin-Resource-Policy': 'same-origin'
         });
         const isOutside = !!req.hostname && req.hostname === guests?.host;
-        if (!HERE.includes(req.hostname) && !isOutside) {
+        if (!LOCAL_HOSTS.includes(req.hostname) && !isOutside) {
             throw new HttpError('forbidden', 403);
         }
         const origin = req.get('Origin');
         const page = origin === undefined ? undefined : URL.parse(origin);
         const isOurs = anyLocalPage
-            ? HERE.includes(page?.hostname ?? '')
+            ? LOCAL_HOSTS.includes(page?.hostname ?? '')
             : page?.host === req.get('Host');
         const isGuest = guests?.origins.includes(origin ?? '');
         if (origin !== undefined && !isOurs && !isGuest) {
@@ -41,7 +41,7 @@ function onlyHere(anyLocalPage: boolean, guests?: Guests): RequestHandler {
         const hasBody = req.get('Transfer-Encoding') !== undefined
             || Number(req.get('Content-Length') ?? 0) > 0;
         const type = guests?.forms.includes(req.path) ? 'urlencoded' : 'json';
-        if (!READS.includes(req.method) && hasBody && !req.is(type)) {
+        if (!READ_METHODS.includes(req.method) && hasBody && !req.is(type)) {
             throw new HttpError('invalid', 415, `The body must be ${type}`);
         }
         next();

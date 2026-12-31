@@ -29,7 +29,7 @@ export class Jobhunter {
         this.url = `http://127.0.0.1:${port}`;
     }
 
-    private async call<T>(
+    private async callJobhunter<T>(
         method: 'GET' | 'POST', path: string, body?: object
     ): Promise<T> {
         let response: Response;
@@ -54,10 +54,10 @@ export class Jobhunter {
         return data as T;
     }
 
-    async look(): Promise<Health | null> {
+    async readHealth(): Promise<Health | null> {
         let answer: unknown;
         try {
-            answer = await this.call('GET', '/health');
+            answer = await this.callJobhunter('GET', '/health');
         } catch (err) {
             if (err instanceof HttpError && err.code === 'hunterDown') {
                 return null;
@@ -66,39 +66,39 @@ export class Jobhunter {
         }
         const { success, data } = health.safeParse(answer);
         if (!success) {
-            throw this.taken('another program');
+            throw this.portTaken('another program');
         }
         if (data.database !== this.database) {
-            throw this.taken('the jobhunter of another database');
+            throw this.portTaken('the jobhunter of another database');
         }
         return data;
     }
 
-    private taken(by: string): HttpError {
+    private portTaken(by: string): HttpError {
         return new HttpError('hunterDown', 503, `Port ${this.port} is taken `
             + `by ${by}. Two databases at once need a JOBHUNTER_HTTP_PORT `
             + 'each; for the same one, give this the same --db.');
     }
 
     async health(): Promise<Health | null> {
-        return this.look().catch(() => null);
+        return this.readHealth().catch(() => null);
     }
 
     async start(input: HuntInput): Promise<Hunt> {
-        if (!await this.look()) {
+        if (!await this.readHealth()) {
             throw new HttpError('hunterDown', 503, 'It is not running');
         }
-        const { hunt } = await this.call<{ hunt: Hunt }>(
+        const { hunt } = await this.callJobhunter<{ hunt: Hunt }>(
             'POST', '/hunts', input
         );
         return hunt;
     }
 
     async stop(id: string): Promise<void> {
-        await this.call('POST', `/hunts/${id}/stop`, {});
+        await this.callJobhunter('POST', `/hunts/${id}/stop`, {});
     }
 
     async quit(): Promise<void> {
-        await this.call('POST', '/quit', {});
+        await this.callJobhunter('POST', '/quit', {});
     }
 }
