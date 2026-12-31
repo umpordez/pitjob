@@ -148,6 +148,7 @@ export interface JobFilters {
     hideNo?: boolean;
     pile?: Pile;
     since?: string;
+    until?: string;
     facets?: boolean;
     sort: Sort;
     page: number;

@@ -41,7 +41,7 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 
 | Endpoint | Send | Get |
 |---|---|---|
-| `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite` (with no `status`, not the rejected or archived), `pile`, `since`, `posting` (`open` or `closed`), `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
+| `GET /api/jobs` | `search`, `status`, `tag`, `source`, `minScore`, `favorite` (with no `status`, not the rejected or archived), `pile`, `since`, `until`, `posting` (`open` or `closed`), `sort`, `page`, `limit` | `rows` (no description), `total`, `totalPages`, `counts` by status, `tags`, `sources` |
 | `GET /api/jobs/:id` | | `job`, and its `history`, the `original` it is a duplicate of, or the ones of the `same` employer it may be |
 | `POST /api/jobs` | `title`, and any field of `JobInput` | `job` |
 | `POST /api/jobs/from-url` | `url` | `job`, read by the AI |

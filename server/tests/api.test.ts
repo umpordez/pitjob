@@ -1730,3 +1730,21 @@ test('dev mode keeps the requests and the prompts, and never a key',
             await call('PATCH', 'settings', { dev_mode: false });
         }
     });
+
+test('jobs: the ones of one search are those of its period', async () => {
+    const at = (hour: string) => `2025-03-01T${hour}:00:00.000Z`;
+    await db('jobs').insert(['08', '10', '12'].map(hour => ({
+        source: 'web', external_id: `period-${hour}`, url: '',
+        title: `Period ${hour}`, utc_created_on: at(hour),
+        status: hour === '10' ? 'applied' : 'new'
+    })));
+    const titles = async (query: string) =>
+        (await call('GET', `jobs?${query}`)).data.rows
+            .map(({ title }: { title: string }) => title).sort();
+    assert.deepEqual(await titles(`since=${at('09')}&until=${at('11')}`),
+        ['Period 10'], 'also when it left the inbox');
+    assert.deepEqual(await titles(`until=${at('10')}`),
+        ['Period 08', 'Period 10']);
+    assert.equal((await call('GET', 'jobs?until=today')).status, 400);
+    await db('jobs').whereLike('external_id', 'period-%').delete();
+});

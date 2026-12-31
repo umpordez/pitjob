@@ -46,6 +46,7 @@ import ChatPage from '@/pages/chat';
 import GuidesPage from '@/pages/guides';
 import HistoryPage from '@/pages/history';
 import HuntPage from '@/pages/hunt';
+import HuntResultsPage from '@/pages/hunt-results';
 import JobsPage from '@/pages/jobs';
 import PipelinePage from '@/pages/pipeline';
 import ProfilePage from '@/pages/profile';
@@ -58,6 +59,7 @@ import { APPLIED, type Status } from '@shared/jobs';
 const PAGES = [
     { path: '/pipeline', Page: PipelinePage },
     { path: '/hunt', Page: HuntPage },
+    { path: '/hunt/:id', Page: HuntResultsPage },
     { path: '/history', Page: HistoryPage },
     { path: '/profile', Page: ProfilePage },
     { path: '/resume', Page: ResumePage },

@@ -262,7 +262,7 @@ export class JobModel {
     ) {
         const { search, tag, source, minScore, favorite, hideNo, pile } =
             filters;
-        const { since } = filters;
+        const { since, until } = filters;
         const { skill, region } = filters;
         const { seniority, contract, hirer, remote, eligible } = filters;
         return this.db<Job>('jobs').where(query => {
@@ -327,6 +327,9 @@ export class JobModel {
             }
             if (since) {
                 query.where('utc_created_on', '>=', since);
+            }
+            if (until) {
+                query.where('utc_created_on', '<=', until);
             }
             if (status) {
                 query.where({ status });

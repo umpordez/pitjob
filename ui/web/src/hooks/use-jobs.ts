@@ -3,6 +3,7 @@ import fetchApi from '@/lib/fetch-api';
 import { invalidate } from '@/lib/query-client';
 import { employerOf, type About, type Interview } from '@shared/company';
 import type { HistoryEntry } from '@shared/history';
+import { periodOf, type Hunt } from '@shared/hunts';
 import type {
     Applied,
     Draft,
@@ -32,11 +33,11 @@ export function useJobs(filters: JobFilters, live = false) {
     });
 }
 
-async function allIn(status: Status): Promise<Job[]> {
+async function readAll(filters: Partial<JobFilters>): Promise<Job[]> {
     const rows: Job[] = [];
     for (let page = 1, pages = 1; page <= pages; page++) {
         const got = await fetchApi<JobPage>('jobs', {
-            status, facets: false, sort: 'score', page, limit: 100
+            ...filters, facets: false, sort: 'score', page, limit: 100
         });
         rows.push(...got.rows);
         pages = got.totalPages;
@@ -47,7 +48,18 @@ async function allIn(status: Status): Promise<Job[]> {
 export function useAllJobs(statuses: Status[]) {
     return useQuery({
         queryKey: [...KEY, 'all', statuses],
-        queryFn: async () => (await Promise.all(statuses.map(allIn))).flat()
+        queryFn: async () => (await Promise.all(
+            statuses.map(status => readAll({ status }))
+        )).flat()
+    });
+}
+
+export function useJobsOfHunt(hunt: Hunt) {
+    return useQuery({
+        queryKey: [...KEY, 'hunt', hunt.id, hunt.utc_finished_on],
+        placeholderData: keepPreviousData,
+        refetchInterval: hunt.status === 'running' ? 4000 : false,
+        queryFn: () => readAll(periodOf(hunt))
     });
 }
 

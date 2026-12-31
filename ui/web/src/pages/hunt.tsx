@@ -1,12 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
     ExternalLink, LoaderCircle, Radar, RefreshCw, Square, Unplug, type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import {
+    duration, HuntLog, HuntSources, HuntStats, HuntStatusTag
+} from '@/components/hunt-parts';
 import { ago, postedOn } from '@/components/job-facts';
-import { Columns, PageHeader, Section, Stat, Tag } from '@/components/page';
+import { Columns, PageHeader, Section, Tag } from '@/components/page';
 import { ScoreBadge } from '@/components/score-badge';
 import { Button } from '@/components/ui/button';
 import { useHunt, useHunts, useStartHunt, useStopHunt } from '@/hooks/use-hunts';
@@ -15,16 +18,9 @@ import { useNow } from '@/hooks/use-now';
 import { useProfile } from '@/hooks/use-profile';
 import { useSettings } from '@/hooks/use-settings';
 import { invalidate } from '@/lib/query-client';
-import { cn, formatAgo, formatDateTime, formatNumber, formatTime } from '@/lib/utils';
+import { cn, formatAgo, formatDateTime, formatNumber } from '@/lib/utils';
 import { employerOf } from '@shared/company';
-import { isDeep, lastUpdate, type Hunt, type HuntStatus } from '@shared/hunts';
-
-const STATUS_TONES = {
-    running: 'action',
-    done: 'go',
-    failed: 'blocker',
-    stopped: 'quiet'
-} as const;
+import { isDeep, lastUpdate, periodOf, type Hunt } from '@shared/hunts';
 
 const WAYS = [
     { id: 'quick', web: false, icon: RefreshCw },
@@ -44,18 +40,18 @@ export default function HuntPage() {
     const { data } = useHunts();
     const { data: settings } = useSettings();
     const { data: profile } = useProfile();
+    const navigate = useNavigate();
     const start = useStartHunt();
     const stop = useStopHunt();
-    const [picked, setPicked] = useState<string>();
-    const shownId = picked ?? data?.rows[0]?.id;
-    const { data: polled } = useHunt(shownId);
-    const shown = polled ?? data?.rows.find(hunt => hunt.id === shownId);
+    const [latest] = data?.rows ?? [];
+    const { data: polled } = useHunt(latest?.id);
+    const shown = polled ?? latest;
 
     const hasAi = !!settings && settings.provider !== 'none';
     const canWeb = !!settings?.can_search;
     const live = shown?.status === 'running'
         ? shown
-        : data?.rows.find(hunt => hunt.status === 'running' && hunt.id !== shownId);
+        : data?.rows.find(hunt => hunt.status === 'running' && hunt.id !== latest?.id);
     const running = data?.running || !!live;
 
     const status = polled?.status;
@@ -67,10 +63,7 @@ export default function HuntPage() {
 
     function handleStart(web: boolean) {
         start.mutate({ sources: true, web, score: hasAi }, {
-            onSuccess: ({ hunt }) => {
-                setPicked(hunt.id);
-                toast.success(t('hunt.started'));
-            }
+            onSuccess: () => toast.success(t('hunt.started'))
         });
     }
 
@@ -118,17 +111,17 @@ export default function HuntPage() {
                                     {data?.rows.map(hunt => (
                                         <tr
                                             key={hunt.id}
-                                            aria-current={hunt.id === shownId || undefined}
-                                            onClick={() => setPicked(hunt.id)}
-                                            className={cn(
-                                                'cursor-pointer border-b last:border-0 hover:bg-background',
-                                                hunt.id === shownId && 'bg-background font-medium'
-                                            )}
+                                            onClick={() => void navigate(`/hunt/${hunt.id}`)}
+                                            className="cursor-pointer border-b last:border-0 hover:bg-background"
                                         >
                                             <td className="p-2">
-                                                <button type="button" className="text-left">
+                                                <Link
+                                                    to={`/hunt/${hunt.id}`}
+                                                    onClick={e => e.stopPropagation()}
+                                                    className="text-primary hover:underline"
+                                                >
                                                     {formatDateTime(hunt.utc_created_on)}
-                                                </button>
+                                                </Link>
                                                 {isDeep(hunt) && (
                                                     <Radar
                                                         aria-label={t('hunt.deep')}
@@ -136,7 +129,7 @@ export default function HuntPage() {
                                                     />
                                                 )}
                                             </td>
-                                            <td className="p-2"><StatusTag status={hunt.status} /></td>
+                                            <td className="p-2"><HuntStatusTag status={hunt.status} /></td>
                                             <td className="p-2 text-right tabular-nums">
                                                 {formatNumber(hunt.found)}
                                             </td>
@@ -198,15 +191,10 @@ export default function HuntPage() {
                     </Link>
                 </p>
 
-                {shown && <HuntView hunt={shown} latest={shown.id === data?.rows[0]?.id} />}
+                {shown && <Latest hunt={shown} />}
             </Columns>
         </div>
     );
-}
-
-function StatusTag({ status }: { status: HuntStatus }) {
-    const { t } = useTranslation();
-    return <Tag tone={STATUS_TONES[status]}>{t(`huntStatus.${status}`)}</Tag>;
 }
 
 function Way({ id, icon: Icon, last, off, disabled, onStart }: {
@@ -289,30 +277,20 @@ function Running({ hunt, children }: { hunt?: Hunt; children: ReactNode }) {
     );
 }
 
-function duration(hunt: Hunt): string {
-    const end = hunt.utc_finished_on ? new Date(hunt.utc_finished_on).getTime() : Date.now();
-    const seconds = Math.max(0, Math.round((end - new Date(hunt.utc_created_on).getTime()) / 1000));
-    return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
-}
-
-function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
+function Latest({ hunt }: { hunt: Hunt }) {
     const { t } = useTranslation();
     const failed = hunt.sources.filter(source => source.error).length;
     return (
-        <Section
-            title={latest
-                ? t('hunt.last')
-                : t('hunt.of', { when: formatDateTime(hunt.utc_created_on) })}
-            action={<StatusTag status={hunt.status} />}
-        >
+        <Section title={t('hunt.last')} action={<HuntStatusTag status={hunt.status} />}>
             {hunt.error && <p className="pb-3 text-destructive">{hunt.error}</p>}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Stat label={t('hunt.created')} value={formatNumber(hunt.created)} />
-                <Stat label={t('hunt.scored')} value={formatNumber(hunt.scored)} />
-                <Stat label={t('hunt.found')} value={formatNumber(hunt.found)} />
-                <Stat label={t('hunt.took')} value={duration(hunt)} />
-            </div>
-            {latest && <Best hunt={hunt} />}
+            <HuntStats hunt={hunt} />
+            <Best hunt={hunt} />
+            <Link
+                to={`/hunt/${hunt.id}`}
+                className="mt-3 inline-block text-sm text-primary hover:underline"
+            >
+                {t('hunt.all')}
+            </Link>
 
             <details className="pt-4">
                 <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
@@ -320,44 +298,12 @@ function HuntView({ hunt, latest }: { hunt: Hunt; latest: boolean }) {
                         ? t('hunt.detailsFailed', { count: failed })
                         : t('hunt.details')}
                 </summary>
-                {hunt.sources.length > 0 && (
-                    <table className="mt-3 w-full text-sm">
-                        <thead>
-                            <tr className="border-b text-left text-muted-foreground">
-                                <th className="py-2 pr-3 font-normal">{t('hunt.source')}</th>
-                                <th className="p-2 text-right font-normal">{t('hunt.read')}</th>
-                                <th className="p-2 text-right font-normal">{t('hunt.kept')}</th>
-                                <th className="p-2 font-normal">{t('hunt.error')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {hunt.sources.map(source => (
-                                <tr key={source.id} className="border-b last:border-0">
-                                    <td className="py-2 pr-3">{source.id}</td>
-                                    <td className="p-2 text-right tabular-nums">{source.read}</td>
-                                    <td className="p-2 text-right tabular-nums">{source.kept}</td>
-                                    <td className="p-2 text-destructive">{source.error}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-                <ol className="mt-3 max-h-80 space-y-1 overflow-y-auto text-sm">
-                    {[...hunt.log].reverse().map((line, index) => (
-                        <li
-                            key={hunt.log.length - index}
-                            className={cn('flex gap-3', line.level === 'error' && 'text-destructive')}
-                        >
-                            <span className="shrink-0 tabular-nums text-muted-foreground">
-                                {formatTime(line.at)}
-                            </span>
-                            <span className="whitespace-pre-wrap break-words">{line.text}</span>
-                        </li>
-                    ))}
-                    {!hunt.log.length && (
-                        <li className="text-muted-foreground">{t('hunt.noLog')}</li>
-                    )}
-                </ol>
+                <div className="mt-3 space-y-3">
+                    {hunt.sources.length > 0 && <HuntSources hunt={hunt} />}
+                    <div className="max-h-80 overflow-y-auto">
+                        <HuntLog hunt={hunt} />
+                    </div>
+                </div>
             </details>
         </Section>
     );
@@ -367,8 +313,7 @@ function Best({ hunt }: { hunt: Hunt }) {
     const { t } = useTranslation();
     const running = hunt.status === 'running';
     const { data } = useJobs({
-        status: 'new', since: hunt.utc_created_on, hideNo: true, sort: 'score',
-        page: 1, limit: BEST
+        ...periodOf(hunt), hideNo: true, sort: 'score', page: 1, limit: BEST
     }, running);
     if (!data || !hunt.created) {
         return null;
@@ -383,7 +328,9 @@ function Best({ hunt }: { hunt: Hunt }) {
                 {data.rows.map(job => (
                     <li key={job.id}>
                         <Link
-                            to={`/jobs?since=${hunt.utc_created_on}&job=${job.id}`}
+                            to={`/jobs?${new URLSearchParams({
+                                ...periodOf(hunt), status: job.status, job: job.id
+                            })}`}
                             className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-background"
                         >
                             <ScoreBadge job={job} />
@@ -391,6 +338,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                                 <span className="font-medium">{job.title}</span>
                                 <span className="text-muted-foreground">{`, ${employerOf(job).name}`}</span>
                             </span>
+                            {job.status !== 'new' && <Tag>{t(`status.${job.status}`)}</Tag>}
                             <span className="text-xs tabular-nums text-muted-foreground">
                                 {ago(t, postedOn(job))}
                             </span>
@@ -398,14 +346,6 @@ function Best({ hunt }: { hunt: Hunt }) {
                     </li>
                 ))}
             </ul>
-            {data.total > data.rows.length && (
-                <Link
-                    to={`/jobs?since=${hunt.utc_created_on}`}
-                    className="mt-2 inline-block text-sm text-primary hover:underline"
-                >
-                    {t('hunt.bestAll', { count: data.total })}
-                </Link>
-            )}
         </div>
     );
 }

@@ -43,3 +43,9 @@ export interface Hunt {
     utc_finished_on: string | null;
     utc_created_on: string;
 }
+
+export const periodOf = (
+    { utc_created_on, utc_finished_on }: Hunt
+): { since: string; until?: string } => ({
+    since: utc_created_on, ...utc_finished_on && { until: utc_finished_on }
+});

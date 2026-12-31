@@ -39,7 +39,7 @@ import { useJobs, useSaveJob, useSweep } from '@/hooks/use-jobs';
 import { useMoveJob } from '@/hooks/use-move-job';
 import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
-import { cn, isTyping } from '@/lib/utils';
+import { cn, formatDateTime, isTyping } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
 import { groupVersions } from '@shared/parser/versions';
 
@@ -71,6 +71,7 @@ export default function JobsPage() {
         return source ? { source } : {};
     });
     const since = params.get('since') ?? undefined;
+    const until = params.get('until') ?? undefined;
     const [sort, setSort] = useState<Sort>('score');
     const [tab, setTab] = useState<Tab>(() =>
         TABS.find(option => option === params.get('tab')) ?? 'read');
@@ -84,7 +85,7 @@ export default function JobsPage() {
     const { data: profile } = useProfile();
     const hunting = !!hunts?.running;
     const { data, isPlaceholderData, error, refetch, isFetching } = useJobs({
-        ...paging.filters, ...picked, status, sort, since,
+        ...paging.filters, ...picked, status, sort, since, until,
         favorite: starred || picked.favorite || undefined,
         pile: inbox ? pile : undefined
     }, hunting);
@@ -334,7 +335,7 @@ export default function JobsPage() {
                                 'px-2 py-0.5 text-sm text-primary'
                             )}
                         >
-                            {t('jobs.fromLastHunt')}
+                            {t('hunt.of', { when: formatDateTime(since) })}
                             <X className="h-3 w-3" aria-label={t('filters.remove')} />
                         </button>
                     )}
