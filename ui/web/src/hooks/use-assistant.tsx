@@ -34,6 +34,7 @@ interface Assistant {
     setDraft: (draft: string) => void;
     leftOut: string | null;
     leaveOut: (jobId: string | null) => void;
+    askAbout: (jobId: string) => void;
     send: (text: string, jobId?: string) => Promise<void>;
     stop: () => void;
 }
@@ -43,6 +44,7 @@ const AssistantContext = createContext<Assistant | null>(null);
 export function AssistantProvider({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
     const [chatId, setChatId] = useState(() => sessionStorage.getItem(ON_SCREEN));
+    const [chatJobId, setChatJobId] = useState<string | null>(null);
     const [run, setRun] = useState<Run | null>(null);
     const [draft, setDraft] = useState('');
     const [leftOut, leaveOut] = useState<string | null>(null);
@@ -53,13 +55,22 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     const change = (changes: (current: Run) => Partial<Run>) =>
         setRun(current => current && { ...current, ...changes(current) });
 
-    function show(id: string | null) {
+    function show(id: string | null, jobId: string | null = null) {
         setChatId(id);
+        setChatJobId(jobId);
         if (id) {
             sessionStorage.setItem(ON_SCREEN, id);
         } else {
             sessionStorage.removeItem(ON_SCREEN);
         }
+    }
+
+    function askAbout(jobId: string) {
+        if (jobId !== chatJobId) {
+            show(null, jobId);
+        }
+        leaveOut(null);
+        setOpen(true);
     }
 
     async function follow(id: string, input: ChatInput | null): Promise<boolean> {
@@ -117,7 +128,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             let id = chatId;
             if (!id) {
                 id = (await fetchApi<{ chat: Chat }>('chats', {}, 'POST')).chat.id;
-                show(id);
+                show(id, jobId);
             }
             taken = await follow(id, { text, job_id: jobId });
         } catch (err) {
@@ -148,7 +159,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         <AssistantContext.Provider
             value={{
                 open, setOpen, chatId, show, run, draft, setDraft,
-                leftOut, leaveOut, send, stop: () => void stop()
+                leftOut, leaveOut, askAbout, send, stop: () => void stop()
             }}
         >
             {children}

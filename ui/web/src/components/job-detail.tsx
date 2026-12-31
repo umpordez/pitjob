@@ -119,7 +119,7 @@ function Detail({
     const closed = !!job.utc_closed_on;
     const sent = APPLIED.some(status => status === job.status) && job.applied_on;
     const [replying, setReplying] = useState(false);
-    const { setOpen, leaveOut } = useAssistant();
+    const { askAbout } = useAssistant();
     const link = linkTo(job.url);
 
     function handleTabKey(e: KeyboardEvent) {
@@ -347,10 +347,7 @@ function Detail({
                         variant="ghost"
                         size="sm"
                         className="mb-1 text-muted-foreground"
-                        onClick={() => {
-                            leaveOut(null);
-                            setOpen(true);
-                        }}
+                        onClick={() => askAbout(job.id)}
                     >
                         <Sparkles />
                         {t('nav.ask')}

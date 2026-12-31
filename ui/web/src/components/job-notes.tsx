@@ -48,7 +48,7 @@ export function NotesTab({ job, history, tagSuggestions, onClose }: {
     }
 
     return (
-        <div className="max-w-4xl space-y-4">
+        <div className="space-y-4">
             <Section title={t('jobs.notes')}>
                 <Textarea
                     rows={6}

@@ -73,7 +73,7 @@ export function ReadTab({
     const { t } = useTranslation();
     const scored = job.score !== null;
     return (
-        <div className="max-w-4xl space-y-4">
+        <div className="space-y-4">
             <div className="space-y-4 rounded-lg border bg-card p-5">
                 <TlDr job={job} mine={mine} readable={!!description} />
                 <Terms job={job} />

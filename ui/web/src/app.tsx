@@ -65,7 +65,7 @@ const PAGES = [
     { path: '/guides', Page: GuidesPage },
     { path: '/settings', Page: SettingsPage },
     { path: '/audit', Page: AuditPage },
-    { path: '/welcome', Page: WelcomePage, narrow: true }
+    { path: '/welcome', Page: WelcomePage }
 ];
 
 function Pages() {
@@ -75,14 +75,14 @@ function Pages() {
             <Routes>
                 <Route path="/jobs" element={<JobsPage />} />
                 <Route path="/chat" element={<ChatPage />} />
-                {PAGES.map(({ path, Page, narrow }) => (
+                {PAGES.map(({ path, Page }) => (
                     <Route
                         key={path}
                         path={path}
                         element={(
-                            <Column narrow={narrow}>
+                            <div className="px-5 py-8 md:px-10">
                                 <Page />
-                            </Column>
+                            </div>
                         )}
                     />
                 ))}
@@ -110,14 +110,6 @@ export default function App() {
             </BrowserRouter>
             <Toaster />
         </ThemeProvider>
-    );
-}
-
-function Column({ narrow, children }: { narrow?: boolean; children: ReactNode }) {
-    return (
-        <div className={cn('mx-auto px-5 py-8 md:px-10', narrow ? 'max-w-3xl' : 'max-w-[100rem]')}>
-            {children}
-        </div>
     );
 }
 

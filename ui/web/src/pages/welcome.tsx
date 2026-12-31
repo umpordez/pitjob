@@ -48,7 +48,7 @@ export default function WelcomePage() {
     const { data: settings } = useSettings();
 
     return (
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
             <PageHeader title={t('welcome.title')} subtitle={t('welcome.subtitle')}>
                 <Button
                     size="sm"
