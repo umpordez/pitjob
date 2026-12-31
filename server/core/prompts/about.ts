@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { About } from '#shared/company.js';
-import { HIRERS } from '#shared/facts.js';
+import { HIRERS } from '#shared/posting/facts.js';
 import type { Job } from '#shared/jobs.js';
 import type { Locale } from '#shared/locales.js';
 import { fill } from './fill.js';

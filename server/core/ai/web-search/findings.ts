@@ -1,6 +1,6 @@
 import { sealed } from '#core/prompts/index.js';
 import type { readLinks } from '#core/web/page.js';
-import type { Hit } from './search-api.js';
+import type { Hit } from './base-search-api.js';
 
 type Page = Awaited<ReturnType<typeof readLinks>>;
 

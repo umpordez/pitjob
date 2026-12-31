@@ -1,5 +1,5 @@
-import { plainName } from './company.js';
-import type { Job } from './jobs.js';
+import { plainName } from '../company.js';
+import type { Job } from '../jobs.js';
 
 type Posted = Pick<Job, 'title' | 'company' | 'client'>
     & Partial<Pick<Job, 'url'>>;

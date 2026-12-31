@@ -22,12 +22,12 @@ import {
     type Track
 } from '#shared/practice.js';
 import type { Profile } from '#shared/profile.js';
-import type { Ai, Question } from './ai/index.js';
-import { HttpError } from './errors.js';
+import type { Ai, Question } from '../ai/index.js';
+import { HttpError } from '../errors.js';
 import {
     practicePrompts, type PRACTICE_ANSWERS, type wordAnswer
-} from './prompts/index.js';
-import { first } from './util.js';
+} from '../prompts/index.js';
+import { first } from '../util.js';
 
 const PHRASE_WORDS = 3;
 const SENTENCE_WORDS = 16;

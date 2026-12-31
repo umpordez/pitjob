@@ -12,13 +12,13 @@ import {
     type SetPart
 } from '#shared/practice.js';
 import type { Profile } from '#shared/profile.js';
-import type { Ai } from './ai/index.js';
-import { HttpError } from './errors.js';
+import type { Ai } from '../ai/index.js';
+import { HttpError } from '../errors.js';
 import {
     cut, isSpeakable, kebab, keyPhrasesOf, together, words, wordsOf
-} from './practice.js';
-import { practiceSetPrompt, type practiceSetAnswer } from './prompts/index.js';
-import { first } from './util.js';
+} from './pack.js';
+import { practiceSetPrompt, type practiceSetAnswer } from '../prompts/index.js';
+import { first } from '../util.js';
 
 const LONG = 1600;
 const NOTE = 400;

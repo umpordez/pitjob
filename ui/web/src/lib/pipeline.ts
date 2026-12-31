@@ -1,7 +1,7 @@
 import { payOf } from '@/components/job-facts';
 import { daysUntil } from '@/lib/utils';
 import type { Job } from '@shared/jobs';
-import { isVersion, plain } from '@shared/versions';
+import { isVersion, plain } from '@shared/posting/versions';
 
 const QUIET_DAYS = 21;
 

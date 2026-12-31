@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { valid, toDate } from '../items.js';
 import type { FoundJob } from '../types.js';
-import { JobSite } from './site.js';
+import { JobSite } from './base-site.js';
 
 const REPOS = [
     'backend-br/vagas', 'frontendbr/vagas', 'react-brasil/vagas',

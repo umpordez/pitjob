@@ -1,8 +1,8 @@
 import type { Client } from './company.js';
 import type {
     Contract, Hirer, Region, Seniority
-} from './facts.js';
-import type { HeatReason } from './heat.js';
+} from './posting/facts.js';
+import type { HeatReason } from './posting/heat.js';
 import type { Practice } from './practice.js';
 
 export const STATUSES = [

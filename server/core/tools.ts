@@ -3,7 +3,7 @@ import { prettifyError, z, ZodError } from 'zod';
 import type { ErrorCode } from '#shared/errors.js';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '#shared/facts.js';
+} from '#shared/posting/facts.js';
 import {
     DRAFTS, ELIGIBLE, HEATS, KIT_TEXTS, REMOTE, SORTS, STATUSES, type Job
 } from '#shared/jobs.js';
@@ -12,17 +12,17 @@ import type { Profile } from '#shared/profile.js';
 import { REPLY_KINDS } from '#shared/replies.js';
 import { aiFor, schemaOf } from './ai/index.js';
 import { HttpError } from './errors.js';
-import type { Jobhunter } from './jobhunter.js';
+import type { Jobhunter } from './system/jobhunter.js';
 import { AnswerModel } from './models/answers.js';
 import { HuntModel } from './models/hunts.js';
 import { JobModel } from './models/jobs.js';
 import { profileInput, ProfileModel } from './models/profile.js';
 import { SettingsModel } from './models/settings.js';
-import { fileOf } from './practice.js';
-import { setFile } from './practice-set.js';
+import { fileOf } from './practice/pack.js';
+import { setFile } from './practice/set.js';
 import { fill, today } from './prompts/index.js';
 import { errorText } from './util.js';
-import { Work } from './work.js';
+import { Work } from './jobs/work.js';
 
 export interface Tool {
     name: string;

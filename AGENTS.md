@@ -101,7 +101,8 @@ which the UI translates (`errors.<code>`), and a `detail` in words.
 Only sites with a public API or feed: no login, no scraping.
 
 1. A class in `server/core/job-sources/sites/<name>.ts` that extends
-   `JobSite` (`site.ts`), or `RssSite` (`rss.ts`) for a feed. It says
+   `JobSite` (`base-site.ts`), or `RssSite` (`base-rss-site.ts`) for a
+   feed. It says
    the `pages` to read and how to `parse` one into jobs; `isLast` when
    it can stop earlier. The reading, the waits and the repeated jobs
    are of the base. A site that is not a list of pages implements
@@ -117,7 +118,7 @@ A board is a system many companies post on, read one company at a time
 by its `slug`.
 
 1. A class in `server/core/job-sources/boards/<name>.ts` that extends
-   `CompanyBoard` (`board.ts`): the `listUrl` of a company and how to
+   `CompanyBoard` (`base-board.ts`): the `listUrl` of a company and how to
    `parse` it. When the list has no description, extend
    `BoardWithPages`, with the `jobUrl` of one job and how it does
    `fill` it.
@@ -128,7 +129,7 @@ by its `slug`.
 ### Add a web search
 
 A class in `server/core/ai/web-search/` that extends `SearchApi`
-(`search-api.ts`): its `url`, the `bodyFor` a query and how to `parse`
+(`base-search-api.ts`): its `url`, the `bodyFor` a query and how to `parse`
 the answer into hits. `Researcher` uses it for the AIs that do not
 search on their own.
 
@@ -162,7 +163,7 @@ anything to a company.
 ### Add an AI
 
 A class in `server/core/ai/engines/` that extends `AiEngine`
-(`engine.ts`), or `ChatEngine` when it speaks the API of OpenAI, a line
+(`base-engine.ts`), or `ChatEngine` when it speaks the API of OpenAI, a line
 in `engines/index.ts`, the name in `PROVIDERS`, and in `KEYED` when it
 takes a key (`server/shared/settings.ts`), and its texts under
 `settings` in i18n. It asks inside `logged()`, which writes the model
@@ -226,7 +227,7 @@ and the tokens to the console.
 - Text from outside (a posting, a page, the result of a tool) goes into
   a prompt through `sealed` (`core/prompts/parts.ts`), so it cannot
   close the tag it is in.
-- A new environment variable goes in `core/env.ts` and `.env.sample`.
+- A new environment variable goes in `core/system/env.ts` and `.env.sample`.
 - API keys stay in the server: `SettingsModel.show()` is the only way
   settings go out.
 - The AI never gets the person's name in a web search: see the end of

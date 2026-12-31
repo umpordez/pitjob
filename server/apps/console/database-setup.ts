@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { setTimeout } from 'node:timers/promises';
 import pg from 'pg';
-import { saveConfig } from '#core/config.js';
+import { saveConfig } from '#core/system/config.js';
 import {
     ask, bold, choose, confirm, dim, mark, paint, spin
 } from './terminal.js';

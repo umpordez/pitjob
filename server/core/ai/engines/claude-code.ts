@@ -4,7 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { readJson, schemaText, type Question } from '../types.js';
-import { AiEngine, count } from './engine.js';
+import { AiEngine, count } from './base-engine.js';
 
 const TIMEOUT = 20 * 60 * 1000;
 

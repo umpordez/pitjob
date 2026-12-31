@@ -5,7 +5,7 @@ import type { Knex } from 'knex';
 import { ZodError } from 'zod';
 import type { HuntInput } from '#shared/hunts.js';
 import { HttpError } from '#core/errors.js';
-import { Jobhunter } from '#core/jobhunter.js';
+import { Jobhunter } from '#core/system/jobhunter.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { mcpGuide, STARTERS } from '#core/prompts/index.js';
 import { failure, makeTools, type Tool } from '#core/tools.js';

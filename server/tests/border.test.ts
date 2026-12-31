@@ -8,8 +8,8 @@ import { servePages } from '#apps/api/app.js';
 import {
     handleError, listen, makeApp, notFound
 } from '#apps/shared/http.js';
-import { env } from '#core/env.js';
-import { ROOT } from '#core/root.js';
+import { env } from '#core/system/env.js';
+import { ROOT } from '#core/system/root.js';
 import { logged } from './logged.js';
 
 interface Answer {

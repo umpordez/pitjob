@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deadlineIn } from '#core/deadline.js';
+import { deadlineIn } from '#core/jobs/deadline.js';
 import { GreenhouseBoard } from '#core/job-sources/boards/greenhouse.js';
 
 const POSTED = '2026-12-16';

@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { first } from '#core/util.js';
 import { Researcher } from '../web-search/researcher.js';
-import type { WebSearch } from '../web-search/search-api.js';
+import type { WebSearch } from '../web-search/base-search-api.js';
 import { Tavily } from '../web-search/tavily.js';
 import { askForJson, readJson, type Question } from '../types.js';
-import { AiEngine, count } from './engine.js';
+import { AiEngine, count } from './base-engine.js';
 
 const reply = z.object({
     model: z.string().nullish().catch(null),

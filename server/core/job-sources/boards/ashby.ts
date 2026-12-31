@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
-import { CompanyBoard } from './board.js';
+import { CompanyBoard } from './base-board.js';
 
 const ashbyJob = z.object({
     id: z.string(),

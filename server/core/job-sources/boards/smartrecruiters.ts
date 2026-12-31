@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toText } from '#core/web/text.js';
 import { toDate, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
-import { BoardWithPages } from './board.js';
+import { BoardWithPages } from './base-board.js';
 
 const smartJob = z.object({
     id: z.string(),

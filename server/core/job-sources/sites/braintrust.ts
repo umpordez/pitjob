@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { range, valid, toDate, toSalary } from '../items.js';
 import type { FoundJob } from '../types.js';
-import { JobSite } from './site.js';
+import { JobSite } from './base-site.js';
 
 const API = 'https://app.usebraintrust.com/api/jobs?page_size=50';
 const PAGES = 4;
@@ -45,12 +45,15 @@ export class Braintrust extends JobSite {
             url: `https://app.usebraintrust.com/jobs/${found.id}/`,
             title: found.title.trim(),
             company: found.employer?.name.trim() ?? '',
+
             location: ['Remote', ...(found.locations ?? [])
                 .flatMap(one => one.location ?? [])].join(', '),
+
             salary: toSalary(
                 found.budget_minimum_usd, found.budget_maximum_usd, 'USD',
                 found.payment_type === 'hourly' ? 'hour' : 'year'
             ),
+
             description: [
                 'Posted on Braintrust, a talent marketplace.',
                 found.role && `Role: ${found.role.name}`,
@@ -59,10 +62,11 @@ export class Braintrust extends JobSite {
                     : 'Direct hire',
                 found.contract_type && `Length: ${found.contract_type} term`,
                 found.expected_hours_per_week
-                    && `Hours a week: ${found.expected_hours_per_week}`,
+                && `Hours a week: ${found.expected_hours_per_week}`,
                 found.main_skills?.length && 'Skills: '
-                    + found.main_skills.map(skill => skill.name).join(', ')
+                + found.main_skills.map(skill => skill.name).join(', ')
             ].filter(Boolean).join('\n'),
+
             posted_on: toDate(found.created)
         }));
     }

@@ -1,5 +1,5 @@
 import { HttpError } from '#core/errors.js';
-import { ChatEngine } from './chat-engine.js';
+import { ChatEngine } from './base-chat-engine.js';
 
 export class CustomAi extends ChatEngine {
     static readonly envKey = 'PITJOB_AI_KEY';

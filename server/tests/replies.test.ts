@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchReply, type Matchable } from '#core/replies.js';
+import { matchReply, type Matchable } from '#core/jobs/replies.js';
 import type { Status } from '#shared/jobs.js';
 import { statusAfter } from '#shared/replies.js';
 

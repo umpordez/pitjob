@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { boardOfLink, readBoard } from '#shared/boards.js';
-import { linkTo } from '#shared/facts.js';
+import { linkTo } from '#shared/posting/facts.js';
 import {
     employerOf,
     plainName,
@@ -8,19 +8,19 @@ import {
     type Client
 } from '#shared/company.js';
 import type { Job } from '#shared/jobs.js';
-import { aiFor } from './ai/index.js';
-import { HttpError } from './errors.js';
-import { askedAngles } from './guard.js';
-import { CompanyModel } from './models/companies.js';
-import { JobModel, type Siteless } from './models/jobs.js';
-import { ProfileModel } from './models/profile.js';
-import { SettingsModel } from './models/settings.js';
-import { readHtml } from './web/page.js';
-import { aboutPrompt, anglesPrompt } from './prompts/index.js';
+import { aiFor } from '../ai/index.js';
+import { HttpError } from '../errors.js';
+import { askedAngles } from '../guard.js';
+import { CompanyModel } from '../models/companies.js';
+import { JobModel, type Siteless } from '../models/jobs.js';
+import { ProfileModel } from '../models/profile.js';
+import { SettingsModel } from '../models/settings.js';
+import { readHtml } from '../web/page.js';
+import { aboutPrompt, anglesPrompt } from '../prompts/index.js';
 import {
     employerIn, readCompany, siteIn, type Company, type FoundJob
-} from './job-sources/index.js';
-import { inParallel } from './util.js';
+} from '../job-sources/index.js';
+import { inParallel } from '../util.js';
 
 const AT_ONCE = 4;
 const LIMIT = 300;

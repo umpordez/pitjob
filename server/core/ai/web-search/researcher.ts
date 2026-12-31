@@ -5,7 +5,7 @@ import { errorText } from '#core/util.js';
 import { isPublic, readLinks } from '#core/web/page.js';
 import type { Question } from '../types.js';
 import { Findings } from './findings.js';
-import type { WebSearch } from './search-api.js';
+import type { WebSearch } from './base-search-api.js';
 
 const MAX_TURNS = 10;
 const MAX_SEARCHES = 30;

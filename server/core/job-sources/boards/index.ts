@@ -1,6 +1,6 @@
 import type { BoardKind } from '#shared/boards.js';
 import { AshbyBoard } from './ashby.js';
-import type { CompanyBoard } from './board.js';
+import type { CompanyBoard } from './base-board.js';
 import { BreezyBoard } from './breezy.js';
 import { GemBoard } from './gem.js';
 import { GreenhouseBoard } from './greenhouse.js';

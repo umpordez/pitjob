@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toText } from '#core/web/text.js';
 import { toSalary, valid } from '../items.js';
 import type { FoundJob } from '../types.js';
-import { CompanyBoard } from './board.js';
+import { CompanyBoard } from './base-board.js';
 
 const manatalJob = z.object({
     id: z.string(),

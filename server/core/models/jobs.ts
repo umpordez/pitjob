@@ -30,18 +30,18 @@ import {
     type Hirer,
     type Readable,
     type Seniority
-} from '#shared/facts.js';
-import { heatOf, type HeatReason } from '#shared/heat.js';
+} from '#shared/posting/facts.js';
+import { heatOf, type HeatReason } from '#shared/posting/heat.js';
 import type {
     PracticePack, PracticeReport
 } from '#shared/practice.js';
 import type { ReplyNext } from '#shared/replies.js';
 import type { Agency } from '#shared/settings.js';
 import type { Stats, Week } from '#shared/stats.js';
-import { isVersion, linkKey } from '#shared/versions.js';
-import { deadlineIn } from '../deadline.js';
+import { isVersion, linkKey } from '#shared/posting/versions.js';
+import { deadlineIn } from '../jobs/deadline.js';
 import { HttpError } from '../errors.js';
-import type { Matchable } from '../replies.js';
+import type { Matchable } from '../jobs/replies.js';
 import {
     employerOf,
     plainName,

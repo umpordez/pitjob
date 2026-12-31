@@ -1,6 +1,6 @@
 import type { TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { env } from '#core/env.js';
+import { env } from '#core/system/env.js';
 
 const LINE = /^\d{4}-\d\d-\d\dT[\d:.]+Z (\[\w+\] .+ : \S+) \d+ms$/;
 

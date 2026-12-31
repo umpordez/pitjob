@@ -8,7 +8,7 @@ import { DeepSeek } from '#core/ai/engines/deepseek.js';
 import { Gemini } from '#core/ai/engines/gemini.js';
 import { ENGINES } from '#core/ai/engines/index.js';
 import { Researcher } from '#core/ai/web-search/researcher.js';
-import type { WebSearch } from '#core/ai/web-search/search-api.js';
+import type { WebSearch } from '#core/ai/web-search/base-search-api.js';
 import { Tavily } from '#core/ai/web-search/tavily.js';
 import type { Question } from '#core/ai/types.js';
 

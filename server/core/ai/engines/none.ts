@@ -1,5 +1,5 @@
 import { HttpError } from '#core/errors.js';
-import { AiEngine } from './engine.js';
+import { AiEngine } from './base-engine.js';
 
 export class NoAi extends AiEngine {
     readonly name = 'No AI';

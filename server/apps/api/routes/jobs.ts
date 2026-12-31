@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import { z } from 'zod';
 import {
     CONTRACTS, HIRERS, REGIONS, SENIORITIES
-} from '#shared/facts.js';
+} from '#shared/posting/facts.js';
 import {
     DRAFTS,
     ELIGIBLE,
@@ -15,13 +15,13 @@ import {
     SORTS,
     STATUSES
 } from '#shared/jobs.js';
-import { Companies } from '#core/companies.js';
+import { Companies } from '#core/company/companies.js';
 import { HttpError } from '#core/errors.js';
-import { interviewAt } from '#core/interviews.js';
+import { interviewAt } from '#core/company/interviews.js';
 import { HistoryModel } from '#core/models/history.js';
 import { JobModel } from '#core/models/jobs.js';
-import { fileOf, fileText } from '#core/practice.js';
-import { Work } from '#core/work.js';
+import { fileOf, fileText } from '#core/practice/pack.js';
+import { Work } from '#core/jobs/work.js';
 
 const status = z.enum(STATUSES);
 const params = z.object({ id: z.uuid() });

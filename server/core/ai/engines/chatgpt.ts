@@ -2,8 +2,8 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { askForJson, readJson, type Question } from '../types.js';
-import { ChatEngine } from './chat-engine.js';
-import { count } from './engine.js';
+import { ChatEngine } from './base-chat-engine.js';
+import { count } from './base-engine.js';
 
 const MAX_SEARCHES = 50;
 const POLL = 3000;

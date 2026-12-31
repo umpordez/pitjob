@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findTells, tellLevel } from '#shared/tells.js';
+import { findTells, tellLevel } from '#shared/posting/tells.js';
 import { addedFacts, askedAngles, locate } from '#core/guard.js';
-import { grade } from '#core/scoring.js';
+import { grade } from '#core/jobs/scoring.js';
 import { namesOf } from '#apps/jobhunter/originals.js';
 import { boardOf, cleanUrl } from '#apps/jobhunter/verify.js';
 import {
     interviewNamed, isSameSite, mayBeOther, parseInterviews
-} from '#core/interviews.js';
+} from '#core/company/interviews.js';
 import { inhireJob, saysMissing } from '#core/web/inhire.js';
-import { isPaid } from '#shared/facts.js';
+import { isPaid } from '#shared/posting/facts.js';
 import { ledBack } from '#core/web/page.js';
 import { sameTitle } from '#core/job-sources/boards/find.js';
 
@@ -224,7 +224,7 @@ test('interviews: the steps of a company, and not of another of its name', () =>
 });
 
 test('facts: what a posting says, read by words', async () => {
-    const { readFacts, linkTo } = await import('#shared/facts.js');
+    const { readFacts, linkTo } = await import('#shared/posting/facts.js');
     const facts = readFacts({
         title: 'Senior Backend Engineer (Node.js)',
         company: 'Acme',
@@ -266,7 +266,7 @@ test('facts: what a posting says, read by words', async () => {
 });
 
 test('match: how much a posting looks like the profile', async () => {
-    const { matchOf, readFacts } = await import('#shared/facts.js');
+    const { matchOf, readFacts } = await import('#shared/posting/facts.js');
     const known = {
         skills: ['Node.js', 'TypeScript', 'React', 'PostgreSQL'],
         areas: ['Payments'],
@@ -365,7 +365,7 @@ test('boards: read from a link or a line, and taken out', async () => {
 });
 
 test('versions: one job posted per country is one line', async () => {
-    const { groupVersions } = await import('#shared/versions.js');
+    const { groupVersions } = await import('#shared/posting/versions.js');
     const job = (
         company: string, title: string, eligible: string | null = null
     ) => ({ company, title, eligible }) as Parameters<
@@ -381,7 +381,7 @@ test('versions: one job posted per country is one line', async () => {
     assert.deepEqual(groups.map(({ length }) => length), [2, 1, 1, 2]);
     assert.match(groups[0][0].title, /Brazil/);
 
-    const { isVersion } = await import('#shared/versions.js');
+    const { isVersion } = await import('#shared/posting/versions.js');
     const hired = (name: string) => ({
         ...job('Agency', 'Founding Engineer'),
         client: { name, site: '', why: '' }

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
-import { countryName } from '#shared/country.js';
+import { countryName } from '#shared/posting/country.js';
 import { range, valid, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
-import { JobSite } from './site.js';
+import { JobSite } from './base-site.js';
 
 const API = 'https://4dayweek.io/api/v2/jobs';
 const PER_PAGE = 100;
@@ -70,10 +70,12 @@ export class FourDayWeek extends JobSite {
                     .filter(place => place.work_arrangement === 'remote')
                     .map(place => place.country)
             ])].filter(Boolean).join(', '),
+
             salary: toSalary(
                 inUnits(found.salary_min), inUnits(found.salary_max),
                 found.salary_currency, found.salary_period
             ),
+
             description: toText(found.description ?? ''),
             posted_on: toDate(found.posted_at)
         }));

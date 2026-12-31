@@ -4,7 +4,7 @@ import { livesInBrazil } from '../fits.js';
 import { valid, toDate, xmlItems } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
-import { RssSite } from './rss.js';
+import { RssSite } from './base-rss-site.js';
 
 const item = z.object({
     title: z.string().min(1),

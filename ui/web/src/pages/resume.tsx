@@ -19,7 +19,7 @@ import {
     type Finding,
     type Report
 } from '@shared/review';
-import { findTells, TELL_KINDS, tellLevel, type Tell } from '@shared/tells';
+import { findTells, TELL_KINDS, tellLevel, type Tell } from '@shared/posting/tells';
 
 const SEVERITY_TONES = {
     high: 'blocker',

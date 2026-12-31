@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ERROR_CODES } from '#shared/errors.js';
 import type { Hunt, HuntInput } from '#shared/hunts.js';
-import { HttpError } from './errors.js';
+import { HttpError } from '../errors.js';
 
 const health = z.object({
     build: z.string(),

@@ -4,7 +4,7 @@ import { livesInBrazil } from '../fits.js';
 import { range, valid, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
-import { JobSite } from './site.js';
+import { JobSite } from './base-site.js';
 
 const API = 'https://api.remotar.com.br/jobs?categoryId=13';
 const PAGES = 4;

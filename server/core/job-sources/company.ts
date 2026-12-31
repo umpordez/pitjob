@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { plainName } from '#shared/company.js';
-import { linkTo } from '#shared/facts.js';
+import { linkTo } from '#shared/posting/facts.js';
 import { readBoard, type BoardKind } from '#shared/boards.js';
 import { markedPosting } from '../web/posting.js';
 import { getText } from '../web/http.js';

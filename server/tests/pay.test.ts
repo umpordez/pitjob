@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { monthlyPay } from '#shared/pay.js';
+import { monthlyPay } from '#shared/posting/pay.js';
 
 test('pay by the month, from a year or an hour', () => {
     const cases: [string, string | null][] = [

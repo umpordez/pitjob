@@ -3,7 +3,7 @@
 import { parseArgs } from 'node:util';
 import knex, { type Knex } from 'knex';
 import open from 'open';
-import { fileFor, readConfig, saveConfig } from './core/config.js';
+import { fileFor, readConfig, saveConfig } from './core/system/config.js';
 import {
     aiCheck, checkLines, connectionOf, examine, profileCheck, searchCheck,
     whereIs
@@ -20,8 +20,8 @@ import {
 } from './apps/console/terminal.js';
 import { updateNotice } from './apps/console/update.js';
 import { auditTo } from './core/audit.js';
-import { isUpToDate, openDatabase } from './core/db.js';
-import { VERSION } from './core/root.js';
+import { isUpToDate, openDatabase } from './core/system/db.js';
+import { VERSION } from './core/system/root.js';
 import { asConfig, asLine } from './shared/mcp.js';
 import { startApi } from './apps/api/app.js';
 import { startJobhunter } from './apps/jobhunter/app.js';
@@ -35,9 +35,9 @@ import {
 } from './apps/mcp/ssh.js';
 import { Keeper } from './apps/shared/keeper.js';
 import { launch } from './apps/shared/launch.js';
-import { env } from './core/env.js';
-import { mcpCommand } from './core/mcp.js';
-import { Jobhunter } from './core/jobhunter.js';
+import { env } from './core/system/env.js';
+import { mcpCommand } from './core/system/mcp.js';
+import { Jobhunter } from './core/system/jobhunter.js';
 import { HuntModel } from './core/models/hunts.js';
 import { ProfileModel } from './core/models/profile.js';
 import {

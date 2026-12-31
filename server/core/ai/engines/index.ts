@@ -4,7 +4,7 @@ import { ClaudeApi } from './claude-api.js';
 import { ClaudeCode } from './claude-code.js';
 import { CustomAi } from './custom.js';
 import { DeepSeek } from './deepseek.js';
-import type { AiEngine, EngineOptions } from './engine.js';
+import type { AiEngine, EngineOptions } from './base-engine.js';
 import { Gemini } from './gemini.js';
 import { NoAi } from './none.js';
 

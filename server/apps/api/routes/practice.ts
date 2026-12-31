@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { practiceSetInput } from '#core/tools.js';
-import { Work } from '#core/work.js';
+import { Work } from '#core/jobs/work.js';
 
 export function practiceRoutes(db: Knex): Router {
     const router = Router();

@@ -9,7 +9,7 @@ import type { Profile } from '#shared/profile.js';
 import { REVIEWERS, REWRITES } from '#shared/review.js';
 import * as prompts from '#core/prompts/index.js';
 import { fillText } from '#core/prompts/fill.js';
-import { ROOT } from '#core/root.js';
+import { ROOT } from '#core/system/root.js';
 
 const profile = {
     name: 'Ana', headline: 'Developer', location: 'Curitiba, Brazil',

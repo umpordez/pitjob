@@ -1,6 +1,6 @@
 import type { Knex } from 'knex';
 import { type Hunt, lastUpdate } from '#shared/hunts.js';
-import type { Jobhunter } from '#core/jobhunter.js';
+import type { Jobhunter } from '#core/system/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { first } from '#core/util.js';
 import { ago, bold, count, dim } from './terminal.js';

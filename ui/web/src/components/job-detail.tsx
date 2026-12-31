@@ -39,7 +39,7 @@ import {
     formatRelativeDay
 } from '@/lib/utils';
 import { employerOf, type About } from '@shared/company';
-import { linkTo } from '@shared/facts';
+import { linkTo } from '@shared/posting/facts';
 import type { HistoryEntry } from '@shared/history';
 import {
     APPLIED,

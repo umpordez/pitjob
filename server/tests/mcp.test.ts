@@ -15,7 +15,7 @@ import { makeMcp } from '#apps/mcp/app.js';
 import { makeMcpHttp } from '#apps/mcp/http.js';
 import { listen } from '#apps/shared/http.js';
 import { HttpError } from '#core/errors.js';
-import { ROOT, VERSION } from '#core/root.js';
+import { ROOT, VERSION } from '#core/system/root.js';
 import { withUsualPlaces } from '#core/ai/engines/claude-code.js';
 import { failure, makeTools, type Tool } from '#core/tools.js';
 import { asConfig, asLine } from '#shared/mcp.js';

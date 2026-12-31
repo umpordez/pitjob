@@ -292,7 +292,11 @@ server/apps/mcp/        the same tools, for the person's AI app; tunnel
 server/apps/console/    the terminal: wizard, hunt, status, doctor
 server/apps/shared/     who gets in, request log, errors, what starts
                         the apps
-server/core/            env, config, db, tools, scoring
+server/core/            tools for the AIs, audit, errors, log
+server/core/system/     env, config, db, and how to reach each app
+server/core/jobs/       what is done with a job: score, apply, replies
+server/core/company/    who is hiring, and how they interview
+server/core/practice/   the interview, to practice in SayK
 server/core/models/     the only place with queries (Knex)
 server/core/ai/         index.ts picks the AI: engines/ has one file per
                         AI, web-search/ is for the ones that need it
@@ -302,6 +306,7 @@ server/core/web/        reads pages: addresses, HTTP, text, postings
 server/core/prompts/    what the AIs are told: texts/ has the words, one
                         .txt each, and the .ts their values and answers
 server/shared/          types, constants and zod of both sides
+server/shared/posting/  what a posting says: facts, pay, heat, tells
 server/migrations/      NNNN-x.sql, run once each, in name order, on
                         start
 server/tests/           node:test, with PostgreSQL

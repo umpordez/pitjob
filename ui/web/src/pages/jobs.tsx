@@ -41,7 +41,7 @@ import { usePagedSearch } from '@/hooks/use-paged-search';
 import { useProfile } from '@/hooks/use-profile';
 import { cn, isTyping } from '@/lib/utils';
 import { PILES, SORTS, STATUSES, type Job, type Pile, type Sort, type Status } from '@shared/jobs';
-import { groupVersions } from '@shared/versions';
+import { groupVersions } from '@shared/posting/versions';
 
 const SWEEP_SCORES = [55, 40, 70];
 const SHORTCUTS = [

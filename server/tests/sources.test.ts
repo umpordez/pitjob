@@ -25,7 +25,7 @@ import { WorkableBoard } from '#core/job-sources/boards/workable.js';
 import { FourDayWeek } from '#core/job-sources/sites/fourdayweek.js';
 import { Freehire } from '#core/job-sources/sites/freehire.js';
 import { fits, queries, relevance } from '#core/job-sources/fits.js';
-import { countryCode } from '#shared/country.js';
+import { countryCode } from '#shared/posting/country.js';
 import { GitHub } from '#core/job-sources/sites/github.js';
 import {
     HackerNews, latestThread, YCombinator
@@ -40,7 +40,7 @@ import { Remotive } from '#core/job-sources/sites/remotive.js';
 import { Feed, NorteRemoto, WeWorkRemotely } from '#core/job-sources/sites/rss.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '#core/job-sources/types.js';
-import { readFacts } from '#shared/facts.js';
+import { readFacts } from '#shared/posting/facts.js';
 import { Braintrust } from '#core/job-sources/sites/braintrust.js';
 import { RemoteJobs } from '#core/job-sources/sites/remotejobs.js';
 import { ProgramaThor } from '#core/job-sources/sites/programathor.js';

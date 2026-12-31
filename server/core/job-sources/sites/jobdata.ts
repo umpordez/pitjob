@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { boardOfLink } from '#shared/boards.js';
-import type { Region } from '#shared/facts.js';
+import type { Region } from '#shared/posting/facts.js';
 import { getJson } from '#core/web/http.js';
 import { pause, valid, toDate, toSalary } from '../items.js';
 import { toText } from '#core/web/text.js';

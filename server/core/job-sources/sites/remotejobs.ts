@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
-import { countryCode } from '#shared/country.js';
+import { countryCode } from '#shared/posting/country.js';
 import { range, valid, toDate } from '../items.js';
 import { toText } from '#core/web/text.js';
 import type { FoundJob } from '../types.js';
-import { JobSite } from './site.js';
+import { JobSite } from './base-site.js';
 
 const API = 'https://remotejobs.org/api/v1/jobs?category=programming';
 const PER_PAGE = 50;

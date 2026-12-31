@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import type { McpInfo } from '#shared/mcp.js';
-import { readConfig } from '#core/config.js';
-import { env } from '#core/env.js';
-import type { Jobhunter } from '#core/jobhunter.js';
-import { isMcpUp, mcpCommand } from '#core/mcp.js';
+import { readConfig } from '#core/system/config.js';
+import { env } from '#core/system/env.js';
+import type { Jobhunter } from '#core/system/jobhunter.js';
+import { isMcpUp, mcpCommand } from '#core/system/mcp.js';
 import { SettingsModel } from '#core/models/settings.js';
 import { makeTools } from '#core/tools.js';
 

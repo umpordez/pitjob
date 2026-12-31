@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { findTells, tellLevel, type TellLevel } from '@shared/tells';
+import { findTells, tellLevel, type TellLevel } from '@shared/posting/tells';
 
 const LEVEL_COLORS: Record<TellLevel, string> = {
     clean: 'text-muted-foreground',

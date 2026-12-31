@@ -22,24 +22,24 @@ import {
     type ReplyInput,
     type ReplySaved
 } from '#shared/replies.js';
-import { aiFor } from './ai/index.js';
-import { Companies } from './companies.js';
-import { HttpError } from './errors.js';
-import { AnswerModel } from './models/answers.js';
-import { HistoryModel } from './models/history.js';
-import { JobModel } from './models/jobs.js';
-import { ProfileModel } from './models/profile.js';
-import { SettingsModel } from './models/settings.js';
-import { interviewAt } from './interviews.js';
-import { checkLink, readPage } from './web/page.js';
-import { makePack, reportOf } from './practice.js';
-import { makeSet } from './practice-set.js';
+import { aiFor } from '../ai/index.js';
+import { Companies } from '../company/companies.js';
+import { HttpError } from '../errors.js';
+import { AnswerModel } from '../models/answers.js';
+import { HistoryModel } from '../models/history.js';
+import { JobModel } from '../models/jobs.js';
+import { ProfileModel } from '../models/profile.js';
+import { SettingsModel } from '../models/settings.js';
+import { interviewAt } from '../company/interviews.js';
+import { checkLink, readPage } from '../web/page.js';
+import { makePack, reportOf } from '../practice/pack.js';
+import { makeSet } from '../practice/set.js';
 import {
     draftPrompt, pagePrompt, practiceRequest, replyPrompt, tldrPrompt
-} from './prompts/index.js';
+} from '../prompts/index.js';
 import { matchReply } from './replies.js';
 import { scoreJobs } from './scoring.js';
-import { inParallel } from './util.js';
+import { inParallel } from '../util.js';
 
 const LINKS_AT_ONCE = 4;
 const NEXT_JOBS = 3;

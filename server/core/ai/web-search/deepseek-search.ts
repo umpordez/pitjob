@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SearchApi, type Hit } from './search-api.js';
+import { SearchApi, type Hit } from './base-search-api.js';
 
 const LONGEST_QUERY = 128;
 

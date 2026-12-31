@@ -3,7 +3,7 @@ import path from 'node:path';
 import knex, { type Knex } from 'knex';
 import pg from 'pg';
 import { ROOT } from './root.js';
-import { first } from './util.js';
+import { first } from '../util.js';
 
 const MIGRATIONS = path.join(ROOT, 'migrations');
 const MIGRATING = 5858;

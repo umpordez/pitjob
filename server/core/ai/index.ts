@@ -1,7 +1,7 @@
 import { KEYED, type Keyed, type Provider } from '#shared/settings.js';
 import { HttpError } from '../errors.js';
 import type { StoredSettings } from '../models/settings.js';
-import type { AiEngine } from './engines/engine.js';
+import type { AiEngine } from './engines/base-engine.js';
 import { ENGINES, KEYED_ENGINES } from './engines/index.js';
 import type { Ai } from './types.js';
 

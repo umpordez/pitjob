@@ -8,11 +8,11 @@ import {
     type Reviewer
 } from '#shared/review.js';
 import type { Profile } from '#shared/profile.js';
-import { findTells } from '#shared/tells.js';
+import { findTells } from '#shared/posting/tells.js';
 import { aiFor, canSearch, type Ai } from '#core/ai/index.js';
 import { HttpError } from '#core/errors.js';
 import { addedFacts, locate } from '#core/guard.js';
-import { Work } from '#core/work.js';
+import { Work } from '#core/jobs/work.js';
 import {
     profileInput, ProfileModel
 } from '#core/models/profile.js';

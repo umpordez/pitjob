@@ -3,7 +3,7 @@ import { boardOfLink } from '#shared/boards.js';
 import type { Hunt, HuntInput } from '#shared/hunts.js';
 import type { Profile } from '#shared/profile.js';
 import { aiFor, type Ai } from '#core/ai/index.js';
-import { Companies } from '#core/companies.js';
+import { Companies } from '#core/company/companies.js';
 import { HttpError } from '#core/errors.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { JobModel, type PaidJob } from '#core/models/jobs.js';
@@ -12,12 +12,12 @@ import { SettingsModel } from '#core/models/settings.js';
 import {
     fixedAngles, planPrompt, searchPrompt
 } from '#core/prompts/index.js';
-import { SCORE_BATCH, scoreJobs } from '#core/scoring.js';
+import { SCORE_BATCH, scoreJobs } from '#core/jobs/scoring.js';
 import { isPublic } from '#core/web/page.js';
 import {
     boardSources, fits, ownBoard, SOURCES, type FoundJob, type Source
 } from '#core/job-sources/index.js';
-import { Work } from '#core/work.js';
+import { Work } from '#core/jobs/work.js';
 import { chunks, errorText, inParallel, toDay } from '#core/util.js';
 import { logStep } from '#core/log.js';
 import { askingAs } from '#core/web/request.js';

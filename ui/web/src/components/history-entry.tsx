@@ -15,7 +15,7 @@ import {
     type LucideIcon
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { linkTo } from '@shared/facts';
+import { linkTo } from '@shared/posting/facts';
 import type { HistoryEntry, HistoryKind } from '@shared/history';
 
 const ICONS: Record<HistoryKind, LucideIcon> = {

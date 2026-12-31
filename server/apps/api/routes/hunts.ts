@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Knex } from 'knex';
 import { z } from 'zod';
-import type { Jobhunter } from '#core/jobhunter.js';
+import type { Jobhunter } from '#core/system/jobhunter.js';
 import { HuntModel } from '#core/models/hunts.js';
 
 const params = z.object({ id: z.uuid() });

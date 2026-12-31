@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Profile } from '#shared/profile.js';
 import { SEVERITIES, type Reviewer } from '#shared/review.js';
-import type { Tell } from '#shared/tells.js';
+import type { Tell } from '#shared/posting/tells.js';
 import { fill } from './fill.js';
 import { factsOf, listOf, type Asks } from './parts.js';
 

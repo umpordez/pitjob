@@ -8,7 +8,8 @@ clear names.
 
 **A contract for each kind of thing.** When there are several of the
 same kind, they extend one abstract class. The base does what is common,
-and each one says only what is its own.
+and each one says only what is its own. The base is the
+`base-*.ts` of the folder.
 
 | To add | Extend | It says |
 |---|---|---|

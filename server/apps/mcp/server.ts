@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Starter } from '#core/prompts/index.js';
-import { VERSION } from '#core/root.js';
+import { VERSION } from '#core/system/root.js';
 import type { Tool } from '#core/tools.js';
 import { CARD, CARD_TYPE, cardPage } from './card.js';
 import { ToolRunner, WAIT } from './tool-runner.js';

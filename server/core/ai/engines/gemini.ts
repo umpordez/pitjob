@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { askForJson, readJson, type Question } from '../types.js';
-import { ChatEngine } from './chat-engine.js';
-import { count } from './engine.js';
+import { ChatEngine } from './base-chat-engine.js';
+import { count } from './base-engine.js';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CLICKS, HISTORY_GROUP_NAMES } from '#shared/history.js';
 import { HistoryModel } from '#core/models/history.js';
 import { JobModel } from '#core/models/jobs.js';
-import { Work } from '#core/work.js';
+import { Work } from '#core/jobs/work.js';
 
 const filters = z.object({
     group: z.enum(HISTORY_GROUP_NAMES).optional(),

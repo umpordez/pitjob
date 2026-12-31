@@ -1,4 +1,4 @@
-import type { Heat } from './jobs.js';
+import type { Heat } from '../jobs.js';
 import * as words from './heat-words.js';
 
 export interface Postable {
