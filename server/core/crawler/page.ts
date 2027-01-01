@@ -23,6 +23,7 @@ const MAX_ABOUT_PAGES = 5;
 
 interface Fetched {
     url: string;
+    redirects: string[];
     type: string;
     body: Buffer;
 }
@@ -31,6 +32,7 @@ async function fetchPage(
     url: string, signal?: AbortSignal
 ): Promise<Fetched | null> {
     const stop = withTimeout(signal);
+    const redirects: string[] = [];
     let at = url;
     try {
         for (let hop = 0; hop <= MAX_REDIRECTS && isPublic(at); hop++) {
@@ -45,6 +47,7 @@ async function fetchPage(
             const next = response.headers.get('location');
             if (response.status >= 300 && response.status < 400 && next) {
                 at = new URL(next, at).href;
+                redirects.push(at);
                 continue;
             }
             if (response.status === 404 || response.status === 410) {
@@ -55,6 +58,7 @@ async function fetchPage(
             }
             return {
                 url: at,
+                redirects,
                 type: response.headers.get('content-type') ?? '',
                 body: response.body
             };
@@ -94,7 +98,7 @@ export async function readPosting(
     const text = postingIn(html).slice(0, MAX_CHARS);
     return {
         isRead: !!page,
-        isGone: !!page && saysGone(url, page.url, html),
+        isGone: !!page && saysGone(url, page.redirects, html),
         text: text.length > MIN_TEXT_CHARS ? text : '',
         ...datesIn(html)
     };
@@ -124,9 +128,9 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
-const saysGone = (url: string, openedAt: string, html: string): boolean =>
+const saysGone = (url: string, redirects: string[], html: string): boolean =>
     !isHostOf(hostOf(url), NO_PROGRAMS)
-        && (ledBack(url, openedAt) || saysClosed(html));
+        && (redirects.some(to => ledBack(url, to)) || saysClosed(html));
 
 interface LinkState extends PostingDates {
     gone: boolean;
@@ -146,7 +150,7 @@ export async function checkLink(
         const page = await fetchPage(url, signal);
         const html = page?.body.toString() ?? '';
         return {
-            gone: !!page && saysGone(url, page.url, html),
+            gone: !!page && saysGone(url, page.redirects, html),
             ...datesIn(html)
         };
     } catch (err) {

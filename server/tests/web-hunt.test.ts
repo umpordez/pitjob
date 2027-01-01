@@ -2,6 +2,7 @@ import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import { verify } from '#apps/jobhunter/verify.js';
+import { checkLink } from '#core/crawler/page.js';
 import { postingIn } from '#core/crawler/posting.js';
 import { groupSites } from '#core/prompts/index.js';
 import { pairSearches } from '#core/prompts/search-sites.js';
@@ -81,6 +82,23 @@ test('verify: a page that refuses programs gives the original, or nothing',
             jobs.map(({ title, url }) => [title, url]).sort(),
             [['Dated', refused.url], ['Node', original]]
         );
+    });
+
+test('link: gone when it goes through the home page to another site',
+    async () => {
+        const next: Record<string, string> = {
+            'https://old.com/job/1': '/',
+            'https://old.com/': 'https://new.com/',
+            'https://short.com/x/1': 'https://new.com/'
+        };
+        mock.method(globalThis, 'fetch', async (url: string) => next[url]
+            ? new Response('', { status: 301, headers: { location: next[url] } })
+            : new Response('<p>Welcome</p>'));
+        mock.method(dns.promises, 'lookup', async () => [
+            { address: '93.184.216.34', family: 4 }
+        ]);
+        assert.ok((await checkLink('https://old.com/job/1')).gone);
+        assert.ok(!(await checkLink('https://short.com/x/1')).gone);
     });
 
 test('posting: a line break inside the JSON of a page is read', () => {
