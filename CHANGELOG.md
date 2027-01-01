@@ -3,6 +3,19 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.30.0 (2027-01-01)
+
+- The deep search finds more, in 15 to 30 minutes instead of up to an
+  hour, and uses less AI. It skips the jobs you already have before
+  checking them.
+- A job found on the web whose page cannot be checked only comes in with
+  its original, or with a recent date. LinkedIn ones still come in.
+- A link that goes through the home page of the site counts as a closed
+  job.
+- One broken job in a list no longer stops a search from reading the
+  rest.
+- The terminal says each web search and page Claude Code opens.
+
 ## 0.29.0 (2026-12-31)
 
 - A job opens on the right of the page you are in, also in
