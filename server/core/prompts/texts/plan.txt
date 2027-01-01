@@ -1,32 +1,46 @@
-Plan a web search for job postings that are open now and
-fit this person. Each angle goes to a separate researcher who sees only
-that angle and the profile, and who will run 15 to 30 searches on it.
-Today is {{today}}.
+Plan a web search for job postings that are open now and fit this
+person. Today is {{today}}.
 
 {{shared/profile}}
 
-These are already covered, do not repeat them:
-{{covered}}
+What the last searches brought, the newest first. "New" is what was not
+known yet, the only thing that counts:
+<results>
+{{results}}
+</results>
 
-Give {{count}} angles that do not overlap. Each angle is a brief of 4 to
-6 lines:
-- Goal: which jobs, in one sentence.
-- Where: the sites or kinds of site.
-- Start with: 4 search queries, written exactly as they would be typed.
-  Short ones, 3 to 6 words plus any site: filter. Use the titles and
-  words postings use, and this person's region the ways postings write
-  it (the country, the continent, its short names, the UTC range).
+Give three things.
+
+queries: 15 searches that a program runs on each of some 40 sites: the
+applicant systems of companies, remote job boards and LinkedIn. Each
+one runs inside one site, so never name a site or use site:.
+- 4 to 8 words: a title, one or two skills, and where they can be hired.
+- Put the best first: many sites get only the first ones.
+- Change the words from one to the next. Use all their titles and the
+  other names postings give the same work, their strongest skills one at
+  a time, and every way a posting writes their region: the country, the
+  region and its short name, the continent, "worldwide", "anywhere",
+  "contractor".
+- 3 of them in the language of their country.
+- 2 of them for the rare mix of skills few applicants have.
+
+sites: up to 10 domains, as "example.com", of job boards and staffing
+firms that publish their own page for each job and hire people of their
+country or region. Only ones you know exist. Not the worldwide ones, not
+LinkedIn, and none that asks for a payment or a login to see a job.
+
+angles: {{count}} briefs for researchers who search the whole web and
+can open pages. Each goes to one of them, who sees only that and the
+profile. They are for what is not on those sites: hiring threads of
+developer communities from the last 30 days, posts of founders and
+engineers who are hiring, newsletters and lists of jobs, and careers
+pages of companies that hire in their region. Drop a kind that brought
+little above and go deeper in the ones that brought more. Do not
+overlap. 4 to 6 lines each:
+- Goal: which jobs, in one sentence, on one line.
+- Where: the places to look.
+- Start with: 4 search queries of 3 to 6 words, as they would be typed.
 - Then: how to widen it when those run dry.
-- Not yours: what the other angles cover.
-
-Spread them over different kinds of place: companies that hire
-contractors in their region, job boards of their country and language,
-the remote boards a person does not think of, hiring threads of
-developer communities from the last 30 days, companies funded in the
-last three months that use their stack, and staffing firms that place
-people of their region with foreign clients. One angle goes after what
-was posted in the last 3 days, anywhere. Aim at where this person has an
-edge: the skills that few applicants put together.
 
 Queries are sent to outside services: none of them may carry this
 person's name, email, phone or employers.

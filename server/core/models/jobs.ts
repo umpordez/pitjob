@@ -15,7 +15,7 @@ import {
     type Verdict
 } from '#shared/jobs.js';
 import type { Contract, Hirer, Seniority } from '#shared/facts.js';
-import { isPaid } from '#shared/parser/links.js';
+import { isPaid, linkTo } from '#shared/parser/links.js';
 import { isVersion } from '#shared/parser/versions.js';
 import type { PracticeInterview, PracticeReport } from '#shared/sayk.js';
 import type { ReplyNext } from '#shared/replies.js';
@@ -31,6 +31,8 @@ import { FAVORITES, JobList, LIST_COLUMNS } from './job-list.js';
 import { HEAT_ORDER, ORDER } from './job-order.js';
 
 const MAX_SAME_EMPLOYER = 12;
+const MIN_GOOD_JOBS = 2;
+const MIN_READ_CHARS = 600;
 
 export type PaidJob =
     Pick<Job, 'id' | 'title' | 'company' | 'url' | 'status' | 'favorite'>;
@@ -120,6 +122,26 @@ export class JobModel {
 
     async addFound(source: string, found: FoundJob[]): Promise<number> {
         return new FoundJobs(this.db, source).add(found);
+    }
+
+    async withoutKnown(found: FoundJob[]): Promise<FoundJob[]> {
+        return new FoundJobs(this.db, 'web').onlyNew(found);
+    }
+
+    async listGoodSites(limit: number): Promise<string[]> {
+        const jobs = await this.db('jobs').select('url')
+            .where({ source: 'web', verdict: 'go' })
+            .whereRaw('length(description) >= ?', [MIN_READ_CHARS]) as
+            Pick<Job, 'url'>[];
+        const counts = new Map<string, number>();
+        for (const { url } of jobs.filter(job => !isPaid(job.url))) {
+            const host = linkTo(url)?.host ?? '';
+            counts.set(host, (counts.get(host) ?? 0) + 1);
+        }
+        return [...counts].filter(([host, count]) =>
+            host && count >= MIN_GOOD_JOBS)
+            .sort(([, a], [, b]) => b - a)
+            .slice(0, limit).map(([host]) => host);
     }
 
     async markSeen(

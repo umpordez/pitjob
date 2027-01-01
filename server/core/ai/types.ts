@@ -8,6 +8,7 @@ export interface Question<T> {
     prompt: string;
     schema: z.ZodType<T>;
     web?: boolean;
+    searchOnly?: boolean;
     effort?: 'low' | 'high';
     signal?: AbortSignal;
 }

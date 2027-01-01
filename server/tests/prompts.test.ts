@@ -58,6 +58,7 @@ function everyText(job: Job, isFull: boolean): string[] {
         prompts.anglesPrompt(profile, job, about, 'en'),
         prompts.planPrompt(profile, 3, ['Goal: x']),
         prompts.searchPrompt(profile, 'x', []),
+        prompts.searchSitesPrompt(profile, ['acme.com'], ['node remote']),
         prompts.originalsPrompt([job]),
         prompts.pagePrompt('https://acme.com', isFull ? 'x' : ''),
         prompts.replyPrompt(profile, 'x', 'en'),
@@ -73,7 +74,6 @@ function everyText(job: Job, isFull: boolean): string[] {
             prompts.reviewPrompt(one, profile, 'x', isFull ? tells : [])),
         ...REWRITES.map(mode => prompts.rewritePrompt(mode, 'x'))
     ].map(({ prompt }) => prompt).concat(
-        prompts.fixedAngles(profile),
         prompts.mcpGuide(),
         prompts.STARTERS.map(({ text }) => text({ id: '1' }))
     );

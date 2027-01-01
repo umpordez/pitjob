@@ -1,6 +1,5 @@
 import { isPaid, isWebUrl, pathOf } from '#shared/parser/links.js';
 import { withoutParentheses } from '#shared/parser/clean.js';
-import type { Profile } from '#shared/profile.js';
 import type { Ai } from '#core/ai/index.js';
 import type { PaidJob } from '#core/models/jobs.js';
 import { isPublic } from '#core/crawler/page.js';
@@ -46,8 +45,7 @@ async function tryEach<T>(
 }
 
 async function openOriginal(
-    job: PaidJob, url: string | undefined, profile: Profile,
-    signal: AbortSignal
+    job: PaidJob, url: string | undefined, signal: AbortSignal
 ): Promise<Original> {
     if (!url || !isPublic(url) || isPaid(url)) {
         return { job, found: null, board: null };
@@ -57,12 +55,12 @@ async function openOriginal(
         external_id: link, url: link, title: job.title,
         company: job.company, location: '', salary: '',
         description: '', posted_on: null
-    }], profile, signal);
+    }], signal);
     return { job, found: open ?? null, board: board ?? null };
 }
 
 export async function findOriginals(
-    jobs: PaidJob[], ai: Ai, profile: Profile, signal: AbortSignal,
+    jobs: PaidJob[], ai: Ai, signal: AbortSignal,
     save: (original: Original) => Promise<void>
 ): Promise<unknown[]> {
     const left: PaidJob[] = [];
@@ -82,7 +80,7 @@ export async function findOriginals(
         const urls = new Map(found.map(({ number, url }) =>
             [some[number - 1], url]));
         failures.push(...await tryEach(some, 1, signal, async job =>
-            save(await openOriginal(job, urls.get(job), profile, signal))));
+            save(await openOriginal(job, urls.get(job), signal))));
     }));
     return failures;
 }

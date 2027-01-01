@@ -153,7 +153,9 @@ export class ClaudeCode extends AiEngine {
     }
 
     async search<T>(question: Question<T>): Promise<T> {
-        return this.run(question, 'WebSearch,WebFetch');
+        return this.run(
+            question, question.searchOnly ? 'WebSearch' : 'WebSearch,WebFetch'
+        );
     }
 
     async models(): Promise<string[]> {

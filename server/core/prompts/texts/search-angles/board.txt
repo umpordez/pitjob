@@ -1,7 +1,0 @@
-Goal: postings on {{name}} that fit, open to where they live.
-Where: {{filter}}
-Start with: {{queries}}
-Then: the same with the region written other ways (the continent, its
-short names, "Americas", "worldwide", "anywhere"), then with each main
-skill in place of the title, then remote alone.
-Not yours: job boards, communities and staffing firms.

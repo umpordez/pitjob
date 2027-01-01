@@ -60,7 +60,7 @@ export class FoundJobs {
         return created;
     }
 
-    private async onlyNew(found: FoundJob[]): Promise<FoundJob[]> {
+    async onlyNew(found: FoundJob[]): Promise<FoundJob[]> {
         const saved = await this.db('jobs').select('url', 'title', 'company') as
             Pick<Job, 'url' | 'title' | 'company'>[];
         const urls = new Set(saved.map(job => linkKey(job.url)));

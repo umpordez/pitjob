@@ -1,9 +1,9 @@
 Find job postings that are open now and could fit this
 person. You are one of several researchers; your part is the angle
 below. Your list goes to a program that opens every link, drops the
-dead ones and reads the full text, and then to a screener that decides
-fit. So your job is reach: find many real postings that others would
-miss. Today is {{today}}.
+closed ones and reads the full text, and then to a screener that decides
+fit. So your job is reach: find real postings that others would miss.
+Today is {{today}}.
 
 {{shared/profile}}
 
@@ -13,45 +13,38 @@ miss. Today is {{today}}.
 
 How to work:
 
-1. Run at least 15 searches and up to 30. Send several at once when
-   they do not depend on each other. Fresh comes first: the first days
-   of a posting are when applying works. Aim at the last 7 days: put the
-   month and year, "this week" or "posted today" in half of the queries,
-   and sort or filter by date where a site can.
-   The program drops what is older than 45 days.
-2. Start with short, broad queries, see what comes back, then narrow:
-   by title, by one skill, by the region written another way, by one
-   site. Change one thing per query. When a query with site: returns
-   nothing, repeat it with the site's name as a plain word.
-3. After each round, look at what you have: which queries gave new
-   postings and which gave repeats. Follow the ones that gave. Stop
-   when five searches in a row bring nothing new, or at 30.
-4. A page that lists jobs (a board, a careers page, a hiring thread) is
-   a place to open and read, to take the postings from it.
-5. Open a posting only when the search result does not show the title
-   and the company. The program checks that it is still open.
+1. Run 12 to 20 searches, several at once when they do not depend on
+   each other, in the standard mode when there is one. Short queries
+   find more. Aim at the last 7 days: the first days of a posting are
+   when applying works. What is older than 45 days is dropped.
+2. To search inside one site, use the domain filter of your search tool
+   (allowed_domains or its like). Write site: in the query only when the
+   tool has no such filter: many tools ignore it.
+3. Open a page only when it lists jobs: a hiring thread, a board, a
+   newsletter, a careers page. At most 12 pages, and never one twice.
+   Never open the posting of one job: the program does that.
+   Greenhouse, Lever, Ashby and the other applicant systems are already
+   searched by others: a link to them is fine, going through them is not.
+4. Follow the queries that brought new postings. Stop when four searches
+   in a row bring nothing new.
 
-What to return:
+Return jobs, up to 40: every posting you found that is for their kind
+of work and is not plainly closed to where they live. When who can be
+hired is not stated, keep it: the screener decides.
 
-- jobs: up to 40. Every posting you found that is for their kind of
-  work and is not plainly closed to where they live. When who can be
-  hired is not stated, keep it: the screener decides.
-  - url: the posting itself, on the company's site or its applicant
-    system, copied from a result or a page you opened. A site that
-    charges to show where to apply (hiddenjobs.dev, flexjobs.com,
-    jobleads.com), or a page that sends to one, is only a clue: search the company and the title, and give the
-    original. Give the link of that site only when you did not find it.
-  - title, company. The company is its name alone, with nothing in
-    parentheses: a product, a parent or a note about it goes in the
-    description. An agency that posts for a client is the company.
-  - location, salary: as shown, or "".
-  - description: what you saw of the role and of who can be hired, up
-    to 60 words. "" when you only saw the title.
-  - posted_on: YYYY-MM-DD when shown, or "".
-- boards: the address of the job board of each company you saw hiring
-  for their region, when it is on Greenhouse, Lever, Ashby,
-  Workable, SmartRecruiters or Rippling.
-- queries: the searches you ran, in order.
+- url: the posting itself, on the company's site or its applicant
+  system, copied from a result or a page you opened. A site that
+  charges to show where to apply (hiddenjobs.dev, flexjobs.com,
+  jobleads.com), or a page that sends to one, is only a clue: search the
+  company and the title, and give the original. Give the link of that
+  site only when you did not find it.
+- title, company. The company is its name alone, with nothing in
+  parentheses: a product, a parent or a note about it goes in the
+  description. An agency that posts for a client is the company.
+- location, salary: as shown, or "".
+- description: what you saw of the role and of who can be hired, up
+  to 60 words. "" when you only saw the title.
+- posted_on: YYYY-MM-DD when shown, or "".
 
 Leave out postings that say they are older than 30 days, and these,
 already known:

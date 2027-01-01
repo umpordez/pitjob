@@ -14,6 +14,7 @@ const MARKED_JSON = new RegExp(
 const CLOCKS_A_PERSON_PICKS = ['00:00', '30:00', '59:00', '59:59'];
 const DAYS_A_SITE_ADDS = [30, 60, 90];
 const MAX_DAYS_AHEAD = 180;
+const LINE_BREAKS = /[\n\r\t]/g;
 
 const AROUND_POSTING = [
     'header', 'nav', 'footer', 'aside', 'form', 'dialog', 'button', 'svg',
@@ -65,7 +66,7 @@ export function markedPosting(html: string): z.infer<typeof marked> | null {
     for (const [, json = ''] of html.matchAll(MARKED_JSON)) {
         let data: unknown;
         try {
-            data = JSON.parse(json);
+            data = JSON.parse(json.replace(LINE_BREAKS, ' '));
         } catch (err) {
             console.warn('[posting] bad JSON in the page', err);
             continue;

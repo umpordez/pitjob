@@ -43,6 +43,16 @@ export class HuntModel {
             .where('utc_created_on', '>=', since).first('id');
     }
 
+    async listSearchResults(limit: number): Promise<string[]> {
+        const { rows } = await this.db.raw<{ rows: { text: string }[] }>(`
+            SELECT line->>'text' AS text
+            FROM hunts, jsonb_array_elements(log) AS line
+            WHERE web AND line->>'text' LIKE '% leads, % new: %'
+            ORDER BY line->>'at' DESC LIMIT ?
+        `, [limit]);
+        return rows.map(row => row.text);
+    }
+
     async addLine(
         id: string, level: HuntLine['level'], text: string
     ): Promise<void> {

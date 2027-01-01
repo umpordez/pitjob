@@ -88,10 +88,13 @@ async function tryPage(
 
 export async function readPosting(
     url: string, signal?: AbortSignal
-): Promise<PostingDates & { text: string }> {
-    const html = (await fetchPage(url, signal))?.body.toString() ?? '';
+): Promise<PostingDates & { text: string; isRead: boolean; isGone: boolean }> {
+    const page = await fetchPage(url, signal);
+    const html = page?.body.toString() ?? '';
     const text = postingIn(html).slice(0, MAX_CHARS);
     return {
+        isRead: !!page,
+        isGone: !!page && saysGone(url, page.url, html),
         text: text.length > MIN_TEXT_CHARS ? text : '',
         ...datesIn(html)
     };
@@ -121,6 +124,10 @@ export function ledBack(from: string, to: string): boolean {
         && after.every((part, at) => part === before[at]);
 }
 
+const saysGone = (url: string, openedAt: string, html: string): boolean =>
+    !isHostOf(hostOf(url), NO_PROGRAMS)
+        && (ledBack(url, openedAt) || saysClosed(html));
+
 interface LinkState extends PostingDates {
     gone: boolean;
 }
@@ -139,7 +146,7 @@ export async function checkLink(
         const page = await fetchPage(url, signal);
         const html = page?.body.toString() ?? '';
         return {
-            gone: !!page && (ledBack(url, page.url) || saysClosed(html)),
+            gone: !!page && saysGone(url, page.url, html),
             ...datesIn(html)
         };
     } catch (err) {
@@ -149,10 +156,6 @@ export async function checkLink(
         throw err;
     }
 }
-
-export const isGone = async (
-    url: string, signal?: AbortSignal
-): Promise<boolean> => (await checkLink(url, signal)).gone;
 
 export function isPublic(url: string): boolean {
     if (!URL.canParse(url)) {

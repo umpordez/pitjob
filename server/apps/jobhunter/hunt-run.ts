@@ -3,6 +3,7 @@ import {
     boardOfLink, boardSources, fits, findOwnBoard, SOURCES, type FoundJob,
     type Source
 } from '#core/crawler/job-sources/index.js';
+import { withoutBoard } from '#shared/boards.js';
 import type { HuntInput } from '#shared/hunts.js';
 import type { Profile } from '#shared/profile.js';
 import { aiFor, type Ai } from '#core/ai/index.js';
@@ -10,21 +11,17 @@ import { Companies } from '#core/crawler/companies.js';
 import { HuntModel } from '#core/models/hunts.js';
 import { JobModel, type PaidJob } from '#core/models/jobs.js';
 import { SettingsModel } from '#core/models/settings.js';
-import {
-    fixedAngles, planPrompt, searchPrompt
-} from '#core/prompts/index.js';
 import { SCORE_BATCH, scoreJobs } from '#core/scoring/score-jobs.js';
-import { isPublic } from '#core/crawler/page.js';
+import { BadAnswer } from '#core/crawler/http.js';
 import { Work } from '#core/jobs/work.js';
-import { chunks, errorText, inParallel, toDay } from '#core/util.js';
+import { chunks, errorText, inParallel } from '#core/util.js';
 import { logStep } from '#core/log.js';
 import { askingAs } from '#core/crawler/request.js';
 import { checkOldLinks } from './link-check.js';
 import { findOriginals } from './originals.js';
-import { boardOf, cleanUrl, verify } from './verify.js';
+import { WebHunt } from './web-hunt.js';
 
 const SITES_AT_ONCE = 4;
-const MAX_ANGLES = 6;
 const MAX_NEW_BOARDS = 20;
 const AI_AT_ONCE = 3;
 const SCORE_LIMIT = 400;
@@ -32,7 +29,6 @@ const MIN_MATCH = 60;
 const SKILLS_TO_MATCH = 3;
 const MAX_BOARD_LOOKUPS = 12;
 const LOOKUPS_AT_ONCE = 2;
-const KNOWN_LIMIT = 300;
 const MAX_RESEARCHES = 12;
 
 export class HuntRun {
@@ -176,6 +172,7 @@ export class HuntRun {
 
     private async readSites(sites: Source[]): Promise<void> {
         await this.say(`Reading ${sites.length} job sites`);
+        const missing: string[] = [];
 
         await inParallel(sites, SITES_AT_ONCE, async site => {
             this.signal.throwIfAborted();
@@ -197,6 +194,9 @@ export class HuntRun {
                 await this.say(`${site.label}: read ${found.length}, ${kept} new`);
             } catch (err) {
                 this.signal.throwIfAborted();
+                if (err instanceof BadAnswer && err.status === 404) {
+                    missing.push(site.id);
+                }
                 console.error(`[hunt] ${site.id} failed`, err);
                 await this.hunts.addSource(this.id, {
                     id: site.id, read: 0, kept: 0, error: errorText(err)
@@ -204,6 +204,18 @@ export class HuntRun {
                 await this.say(`${site.label}: ${errorText(err)}`, true);
             }
         });
+        await this.unfollow(missing);
+    }
+
+    private async unfollow(missing: string[]): Promise<void> {
+        const { boards } = await this.settings.get();
+        const left = missing.reduce(withoutBoard, boards);
+        if (left === boards) {
+            return;
+        }
+        await this.settings.update({ boards: left });
+        await this.say('No longer following pages that are gone: '
+            + missing.join(', '));
     }
 
     private async searchWeb(ai: Ai): Promise<string[]> {
@@ -214,61 +226,12 @@ export class HuntRun {
             );
             return [];
         }
-        await this.say(`${ai.name} is planning the web search`);
-        const fixed = fixedAngles(this.profile);
-        const planned = await ai.ask({
-            ...planPrompt(this.profile, MAX_ANGLES, fixed), signal: this.signal
-        });
-        const angles = [...fixed, ...planned.angles.slice(0, MAX_ANGLES)];
-        const known = await this.jobs.listTitles(KNOWN_LIMIT);
-        const boards = new Set<string>();
-        let read = 0;
-        let kept = 0;
-        let failed = 0;
-
-        await inParallel(angles, AI_AT_ONCE, async angle => {
-            this.signal.throwIfAborted();
-            const [line = ''] = angle.split('\n');
-            const goal = line.replace(/^Goal:\s*/i, '');
-            await this.say(`Searching: ${goal}`);
-            try {
-                const answer = await ai.ask({
-                    ...searchPrompt(this.profile, angle, known),
-                    signal: this.signal
-                });
-                const leads = answer.jobs
-                    .filter(job => isPublic(job.url))
-                    .map(job => ({
-                        ...job,
-                        url: cleanUrl(job.url),
-                        external_id: cleanUrl(job.url),
-                        posted_on: toDay(job.posted_on)
-                    }));
-                const checked = await verify(leads, this.profile, this.signal);
-                const added = await this.jobs.addFound('web', checked.jobs);
-                for (const board of [
-                    ...checked.boards,
-                    ...answer.boards.flatMap(board => boardOf(board) ?? [])
-                ]) {
-                    boards.add(board);
-                }
-                read += leads.length;
-                kept += added;
-                await this.say(
-                    `${answer.queries.length} searches, ${leads.length} leads,`
-                    + ` ${checked.dropped} closed or old, ${added} new: ${goal}`
-                );
-            } catch (err) {
-                this.signal.throwIfAborted();
-                failed++;
-                console.error('[hunt] web search failed', err);
-                await this.say(`A web search failed: ${errorText(err)}`, true);
-            }
-        });
-        await this.hunts.addSource(this.id, {
-            id: 'web', read, kept,
-            error: failed ? `${failed} of ${angles.length} searches failed` : ''
-        });
+        const web = new WebHunt(
+            ai, this.profile, this.hunts, this.jobs,
+            (text, isError) => this.say(text, isError), this.signal
+        );
+        await web.run(this.id);
+        const { boards } = web;
         for (const board of await this.findPaidOriginals(ai)) {
             boards.add(board);
         }
@@ -284,9 +247,8 @@ export class HuntRun {
         await this.say(`Looking for the original of ${jobs.length} jobs on sites`
             + ' that charge to apply');
         let found = 0;
-        const { profile, signal } = this;
         const [failure] = await findOriginals(
-            jobs, ai, profile, signal, async one => {
+            jobs, ai, this.signal, async one => {
                 if (one.found) {
                     found++;
                     await this.replacePaid(one.job, one.found);

@@ -1,0 +1,30 @@
+Run the web searches below and list the job postings they show. A
+program opens every link later, drops the closed ones and judges the
+fit, so do not open, check or compare anything: your job is to miss
+none. Today is {{today}}.
+
+<searches>
+{{searches}}
+</searches>
+
+Each line is one site and one query. Keep the results to that site with
+the domain filter of your search tool (allowed_domains or its like), and
+leave the site out of the query. Only when the tool has no such filter,
+add site: and the site to the query. Run every line once, in the
+standard mode when there is one, all of them together in as few turns
+as you can. When one fails or comes back empty, go on.
+
+Then list every posting of a single job the results showed:
+
+- In: senior work of these kinds, in any wording or language:
+  {{titles}}.
+- Out: lists of jobs, profiles of people, other professions, and what
+  says it is only for a country that is not where they live
+  ({{location}}). When it does not say, it is in.
+- url: copied whole from the result. Never one you put together.
+- title, and company: its name alone. On a site of many companies, the
+  company that hires, not the site.
+- location, salary: as shown, or "".
+- description: what the results say of the stack and of who can be
+  hired, up to 40 words, or "".
+- posted_on: YYYY-MM-DD when shown, or "".

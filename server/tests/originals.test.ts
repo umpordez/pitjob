@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { findOriginals } from '#apps/jobhunter/originals.js';
 import type { Ai } from '#core/ai/index.js';
 import type { PaidJob } from '#core/models/jobs.js';
-import type { Profile } from '#shared/profile.js';
 
 const JOBS = Array.from({ length: 7 }, (_, at): PaidJob => ({
     id: String(at), title: `Engineer ${at}`, company: '', url: '',
@@ -25,7 +24,7 @@ test('originals: a question that fails leaves only its jobs for later',
         } as unknown as Ai;
         const saved: string[] = [];
         const failures = await findOriginals(
-            JOBS, ai, {} as Profile, signal, async ({ job, found }) => {
+            JOBS, ai, signal, async ({ job, found }) => {
                 assert.equal(found, null);
                 saved.push(job.id);
             }
@@ -39,7 +38,7 @@ test('originals: one that is not saved does not stop the next ones',
         const ai = { ask: async () => ({ found: [] }) } as unknown as Ai;
         const saved: string[] = [];
         const failures = await findOriginals(
-            JOBS, ai, {} as Profile, signal, async ({ job }) => {
+            JOBS, ai, signal, async ({ job }) => {
                 if (job.id === '2') {
                     throw new Error('no database');
                 }
@@ -53,6 +52,6 @@ test('originals: one that is not saved does not stop the next ones',
 test('originals: a search that was stopped stops here too', async () => {
     const stopped = AbortSignal.abort(new Error('stopped'));
     await assert.rejects(findOriginals(
-        JOBS, {} as Ai, {} as Profile, stopped, async () => {}
+        JOBS, {} as Ai, stopped, async () => {}
     ), /stopped/);
 });

@@ -101,13 +101,14 @@ To update, download it again. What you have saved is not in it.
 1. It reads the job sites and the pages of the companies you follow.
    What is clearly not for you is dropped here, for free.
 2. It searches the web, only in the deep search. The AI looks for jobs
-   that are not on those sites, and opens each one before adding it.
+   that are not on those sites, and pitjob checks that each one is open
+   before adding it.
 3. It scores. The AI reads the new jobs against your profile and gives
    them 0 to 100.
 
 A quick update is steps 1 and 3: a few minutes, for every day. A deep
-search is all three: up to an hour, once or twice a week. A search
-that is running goes on if you close the site.
+search is all three: 15 to 30 minutes, two or three times a week, and
+it uses a lot more AI. A search that is running goes on if you close the site.
 
 ### Where it looks
 

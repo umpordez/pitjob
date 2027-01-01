@@ -1,18 +1,18 @@
-import { isGone, isLinkedIn, readPosting } from '#core/crawler/page.js';
+import { isGoneFromInhire } from '#core/crawler/inhire.js';
+import { isLinkedIn, readPosting } from '#core/crawler/page.js';
 import {
-    boardSources, datesOnBoard, isRecent, type FoundJob, boardOfLink
+    boardOfLink, isRecent, LinkedPostings, postingOf, type FoundJob
 } from '#core/crawler/job-sources/index.js';
 import type { BoardKind } from '#shared/boards.js';
-import type { Profile } from '#shared/profile.js';
 import { errorText, inParallel } from '#core/util.js';
 
-const KINDS: BoardKind[] = ['greenhouse', 'lever', 'ashby'];
+const ANY_CASE: BoardKind[] = ['greenhouse', 'lever', 'ashby'];
 
 export function boardOf(url: string): string | null {
     const board = boardOfLink(url);
-    return board && KINDS.includes(board.kind)
+    return board && ANY_CASE.includes(board.kind)
         ? board.id.toLowerCase()
-        : null;
+        : board?.id ?? null;
 }
 
 export function cleanUrl(url: string): string {
@@ -32,78 +32,88 @@ interface Verified {
     boards: string[];
 }
 
-const PAGES_AT_ONCE = 4;
+const LINKS_AT_ONCE = 6;
+const MAX_DESCRIPTION_CHARS = 12_000;
 
 export async function verify(
-    leads: FoundJob[], profile: Profile, signal: AbortSignal
+    leads: FoundJob[], signal: AbortSignal
 ): Promise<Verified> {
+    const postings = new LinkedPostings(signal);
     const jobs: FoundJob[] = [];
-    const boards = new Set<string>();
-    const byBoard = new Map<string, FoundJob[]>();
-    for (const lead of leads) {
-        const board = boardOf(lead.url) ?? '';
-        byBoard.set(board, [...byBoard.get(board) ?? [], lead]);
+    await inParallel(leads, LINKS_AT_ONCE, async lead => {
+        signal.throwIfAborted();
+        const job = await openPosting(lead, postings, signal);
+        if (job) {
+            jobs.push(job);
+        }
+    });
+    return {
+        jobs,
+        dropped: leads.length - jobs.length,
+        boards: [...new Set(jobs.flatMap(({ url }) => boardOf(url) ?? []))]
+    };
+}
+
+async function openPosting(
+    lead: FoundJob, postings: LinkedPostings, signal: AbortSignal
+): Promise<FoundJob | null> {
+    if (isLinkedIn(lead.url)) {
+        return lead;
     }
-    let dropped = 0;
-
-    await inParallel([...byBoard], PAGES_AT_ONCE, async ([board, group]) => {
+    try {
+        const { job, isSure } = await postings.find(lead.url);
+        if (job || isSure) {
+            return job && {
+                ...job, external_id: job.url,
+                company: lead.company || job.company
+            };
+        }
+    } catch (err) {
         signal.throwIfAborted();
-        const [source] = board ? boardSources(board) : [];
-        if (!source) {
-            return;
-        }
-        let open: FoundJob[];
-        try {
-            open = await source.find(profile, signal);
-        } catch (err) {
-            console.warn(`[verify] ${board}: ${errorText(err)}`);
-            jobs.push(...group);
-            return;
-        }
-        for (const lead of group) {
-            const job = open.find(({ external_id }) =>
-                lead.url.includes(external_id));
-            if (job) {
-                jobs.push({ ...job, external_id: job.url });
-                boards.add(board);
-            } else {
-                dropped++;
-            }
-        }
-    });
+        console.warn(`[verify] ${lead.url}: ${errorText(err)}`);
+    }
+    return readPage(lead, signal);
+}
 
-    await inParallel(byBoard.get('') ?? [], PAGES_AT_ONCE, async lead => {
+async function readPage(
+    lead: FoundJob, signal: AbortSignal
+): Promise<FoundJob | null> {
+    try {
+        if (await isGoneFromInhire(lead.url, signal)) {
+            return null;
+        }
+        const { text, isRead, isGone, ...read } =
+            await readPosting(lead.url, signal);
+        if (!isRead) {
+            return findOriginal(lead, signal);
+        }
+        const posted_on = read.posted_on ?? lead.posted_on;
+        if (isGone || !isRecent(posted_on)) {
+            return null;
+        }
+        return {
+            ...lead, posted_on, apply_by: read.apply_by,
+            description: text.length > lead.description.length
+                ? text.slice(0, MAX_DESCRIPTION_CHARS)
+                : lead.description
+        };
+    } catch (err) {
         signal.throwIfAborted();
-        if (isLinkedIn(lead.url)) {
-            jobs.push(lead);
-            return;
-        }
-        try {
-            if (await isGone(lead.url, signal)) {
-                dropped++;
-                return;
-            }
-            const { text, ...marked } = await readPosting(lead.url, signal);
-            const read = marked.posted_on
-                ? marked
-                : await datesOnBoard(lead.url, signal);
-            const posted_on = read.posted_on ?? lead.posted_on;
-            const apply_by = marked.apply_by ?? read.apply_by;
-            if (!isRecent(posted_on)) {
-                dropped++;
-                return;
-            }
-            jobs.push(text.length > lead.description.length
-                ? {
-                    ...lead, posted_on, apply_by,
-                    description: text.slice(0, 12_000)
-                }
-                : { ...lead, posted_on, apply_by });
-        } catch (err) {
-            signal.throwIfAborted();
-            console.warn(`[verify] ${lead.url}: ${errorText(err)}`);
-            dropped++;
-        }
-    });
-    return { jobs, dropped, boards: [...boards] };
+        console.warn(`[verify] ${lead.url}: ${errorText(err)}`);
+        return null;
+    }
+}
+
+async function findOriginal(
+    lead: FoundJob, signal: AbortSignal
+): Promise<FoundJob | null> {
+    const original = lead.company
+        ? await postingOf([lead.company], lead.title, signal)
+        : null;
+    if (original) {
+        return {
+            ...original, external_id: original.url, company: lead.company
+        };
+    }
+    return lead.posted_on && isRecent(lead.posted_on) ? lead : null;
 }
