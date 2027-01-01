@@ -1,5 +1,4 @@
-Goal: companies that make their own product and hire people of
-{{place}}, or of its region, directly and remote.
+Goal: companies that make their own product and hire people of {{place}}, or of its region, directly and remote.
 Where: the careers pages of the companies themselves and the articles
 and lists that name companies hiring in that region. Read who already
 has a team there: pages that say "we hire in", "our team in" or

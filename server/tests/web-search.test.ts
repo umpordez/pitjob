@@ -212,9 +212,10 @@ test('each question to an AI is logged with its model and tokens', async () => {
         /\[deepseek\] ~\d+ in \(flash\) search, web step 1\.\.\.$/);
     assert.match(lines[1],
         /\[deepseek\] 1\.2K in, 30 out \(exact-4\.6\) search, .+ : done/);
-    assert.match(lines[2],
+    assert.match(lines[2], /\[research\] searches: \S/);
+    assert.match(lines[3],
         /\[deepseek search\] POST https:\/\/api\.deepseek\.com\S+ : http=200/);
-    assert.match(lines[3], /~\d+ in \(exact-4\.6\) search, web step 2/);
+    assert.match(lines[4], /~\d+ in \(exact-4\.6\) search, web step 2/);
     assert.doesNotMatch(lines.join('\n'), /k-secret|Find jobs/);
 });
 

@@ -1,8 +1,10 @@
 import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
+import { logStep } from '#core/log.js';
 import { errorText } from '#core/util.js';
 import { readJson, schemaText, type Question } from '../types.js';
 import { AiEngine, tokenCount } from './base-engine.js';
@@ -26,6 +28,30 @@ const claudeAnswer = z.object({
     structured_output: z.unknown().optional(),
     modelUsage: z.record(z.string(), modelUsage).catch({})
 });
+
+const webStep = z.union([
+    z.object({
+        name: z.literal('WebSearch'),
+        input: z.object({ query: z.string() })
+    }).transform(({ input }) => `searches: ${input.query}`),
+    z.object({
+        name: z.literal('WebFetch'),
+        input: z.object({ url: z.string() })
+    }).transform(({ input }) => `opens: ${input.url}`)
+]);
+
+const claudeEvent = z.object({
+    type: z.string(),
+    message: z.object({
+        content: z.array(z.unknown()).catch([])
+    }).optional()
+});
+
+export function webStepsOf(event: unknown): string[] {
+    const { data } = claudeEvent.safeParse(event);
+    return (data?.message?.content ?? [])
+        .flatMap(block => webStep.safeParse(block).data ?? []);
+}
 
 function parseJson(out: string): unknown {
     try {
@@ -80,7 +106,8 @@ export function hasClaudeCode(): Promise<boolean> {
 }
 
 function runClaude(
-    args: string[], prompt: string, signal?: AbortSignal
+    args: string[], prompt: string, onWebStep: (step: string) => void,
+    signal?: AbortSignal
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         const child = spawn('claude', args, {
@@ -91,20 +118,23 @@ function runClaude(
                 ...signal ? [signal] : []
             ])
         });
-        let out = '';
+        let result = '';
         let err = '';
-        child.stdout.setEncoding('utf8');
-        child.stderr.setEncoding('utf8');
-        child.stdout.on('data', chunk => {
-            out += chunk;
+        createInterface({ input: child.stdout }).on('line', line => {
+            const event = parseJson(line);
+            webStepsOf(event).forEach(onWebStep);
+            if (claudeEvent.safeParse(event).data?.type === 'result') {
+                result = line;
+            }
         });
+        child.stderr.setEncoding('utf8');
         child.stderr.on('data', chunk => {
             err += chunk;
         });
         child.on('error', reject);
         child.on('close', code => {
-            if (code === 0 || out) {
-                resolve(out);
+            if (code === 0 || result) {
+                resolve(result);
             } else {
                 reject(new Error(err.trim() || `claude exited with ${code}`));
             }
@@ -135,7 +165,8 @@ export class ClaudeCode extends AiEngine {
     ): string[] {
         return [
             '-p',
-            '--output-format', 'json',
+            '--output-format', 'stream-json',
+            '--verbose',
             '--json-schema', schemaText(schema),
             '--no-session-persistence',
             ...this.model ? ['--model', this.model] : [],
@@ -169,7 +200,8 @@ export class ClaudeCode extends AiEngine {
         const { prompt, signal } = question;
         try {
             return await runClaude(
-                this.argsFor(question, tools), prompt, signal
+                this.argsFor(question, tools), prompt,
+                step => logStep(this.source, step), signal
             );
         } catch (err) {
             signal?.throwIfAborted();

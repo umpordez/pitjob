@@ -59,7 +59,7 @@ export abstract class AiEngine implements Ai {
     protected logged<T>(
         { event, task, prompt }: Question<T>, work: () => Promise<Reply<T>>
     ): Promise<T> {
-        const source = this.name.toLowerCase();
+        const { source } = this;
         const what = `(${this.version}) ${task}`;
         const tokens = Math.round(prompt.length / CHARS_PER_TOKEN);
         logStep(source, `~${compactNumber(tokens)} in ${what}...`);
@@ -74,6 +74,10 @@ export abstract class AiEngine implements Ai {
             seen.response = said;
             return read();
         });
+    }
+
+    protected get source(): string {
+        return this.name.toLowerCase();
     }
 
     private get version(): string {

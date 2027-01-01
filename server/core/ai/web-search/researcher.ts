@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HttpError } from '#core/errors.js';
 import { fill } from '#core/prompts/index.js';
+import { logStep } from '#core/log.js';
 import { errorText } from '#core/util.js';
 import { isPublic, readLinks } from '#core/crawler/page.js';
 import type { Question } from '../types.js';
@@ -98,6 +99,7 @@ export class Researcher<T> {
 
     private async search(turn: number, query: string): Promise<void> {
         const { signal } = this.question;
+        logStep('research', `searches: ${query}`);
         try {
             const hits = await this.webSearch.search(query, signal);
             this.findings.addHits(
