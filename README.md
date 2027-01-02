@@ -2,27 +2,37 @@
 
 # pitjob
 
-Looking for a job is boring. Let the computer read the postings.
+**Looking for a job is boring. Let the computer read the postings.**
 
-You give it your resume. It reads around 140 job sites and company pages, an AI
-scores each job and tells you why, and you keep track of everything in
-one place. It runs on your computer. No account, no tracking.
-
-![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
-
-<sub>The people, companies and jobs in these pictures are made up.</sub>
-
-## How to use
-
-You need [Node.js](https://nodejs.org) 22.12 or newer, or
-[the executable](#without-nodejs), which has it inside. Then, in the
-terminal:
+You give it your resume. It reads over 150 job sites and company pages,
+an AI scores each job from 0 to 100 and tells you why, and you track
+everything in one place, from the first look to the offer.
 
 ```bash
 npx pitjob
 ```
 
-That's it. The first time it helps you set things up:
+It runs on your computer. No account, no tracking, and you pick the AI,
+or none.
+
+![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
+
+<sub>The people, companies and jobs in these pictures are made up.</sub>
+
+[How to use](#how-to-use) |
+[What it does](#what-it-does-for-you) |
+[How a search works](#how-a-search-works) |
+[Your AI app](#use-it-from-your-ai-app) |
+[Pick your AI](#pick-your-ai) |
+[Your data](#your-data) |
+[Commands](#commands) |
+[The code](#working-on-the-code)
+
+## How to use
+
+You need [Node.js](https://nodejs.org) 22.12 or newer, or
+[the executable](#without-nodejs), which has it inside. Run
+`npx pitjob`, and the first time it helps you set things up:
 
 1. Your jobs live in PostgreSQL. Don't have it? The terminal can start
    it, install it (Homebrew or apt) or run it in Docker, and shows you
@@ -67,32 +77,39 @@ To update, download it again. What you have saved is not in it.
 
 ## What it does for you
 
-- It tells you why, not just a number: what fits, what to watch out
-  for, and each requirement checked against your resume.
-- It knows what is still worth your time. A job from yesterday is hot.
-  One that has been coming back for months is probably a ghost.
-- It checks if they can hire you. "Remote" a lot of times means remote
-  in one country. If yours is out, it tells you.
-- It tells you who they are: what the company does, its site, its size
-  and what people say about it. When an agency posts the job, it looks
-  for the real client, and only names one with proof.
-- It tells you what to talk about: where that company meets something
-  you have done.
-- It writes what the form asks, one text at a time, from your resume,
-  and tells you what is missing.
-- It reads what they answer. Paste the email: the AI says if it is a
-  no, an interview or an offer, finds the job, and moves it when you
-  save. An interview brings an answer to send.
-- It sends them your video, if you have one: letters and messages give
-  the link, and you copy it with one click when you apply.
-- It gets you ready for the interview: notes on what they will
-  likely ask, and the same interview as a file for
-  [SayK](https://sayk.umpordez.com), to practice out loud in English
-  on your phone: each question with a sample answer from what you have
-  done. Bring back what SayK exports and the job shows what you never
-  tried.
+**Before you apply**
+
+- **Why, not just a number.** What fits, what to watch out for, and each
+  requirement checked against your resume.
+- **What is still worth your time.** A job from yesterday is hot. One
+  that has been coming back for months is probably a ghost.
+- **If they can hire you.** "Remote" a lot of times means remote in one
+  country. If yours is out, it tells you.
+- **Who they are.** What the company does, its size and what people say
+  about it. When an agency posts the job, it looks for the real client,
+  and only names one with proof.
+
+**When you apply**
+
+- **What to talk about.** Where that company meets something you have
+  done.
+- **What the form asks.** One text at a time, from your resume, and it
+  tells you what is missing. If you have a video, the letters give the
+  link.
 
 ![Apply: a cover letter written from the resume, and the other texts a form asks for](doc/img/apply.jpg)
+
+**After you apply**
+
+- **What they answered.** Paste the email: the AI says if it is a no, an
+  interview or an offer, finds the job, and moves it when you save. An
+  interview brings an answer to send.
+- **The interview.** Notes on what they will likely ask, and the same
+  interview as a file for [SayK](https://sayk.umpordez.com), to practice
+  out loud in English on your phone. Bring back what SayK exports and the
+  job shows what you never tried.
+
+![Applications: how many were sent and answered, and each one from sent to offer](doc/img/applications.jpg)
 
 ## How a search works
 
@@ -106,31 +123,32 @@ To update, download it again. What you have saved is not in it.
 3. It scores. The AI reads the new jobs against your profile and gives
    them 0 to 100.
 
-A quick update is steps 1 and 3: a few minutes, for every day. A deep
-search is all three: 15 to 30 minutes, two or three times a week, and
-it uses a lot more AI. A search that is running goes on if you close the site.
+| | Steps | Takes | How often |
+|---|---|---|---|
+| Quick update | 1 and 3 | a few minutes | every day |
+| Deep search | all three, and a lot more AI | 15 to 30 minutes | two or three times a week |
+
+A search that is running goes on if you close the site.
 
 ### Where it looks
 
-- Job sites: Himalayas, Get on Board, freehire, jobdata, Workable,
+- **Job sites:** Himalayas, Get on Board, freehire, jobdata, Workable,
   RemoteJobs, Remote First Jobs, Braintrust, Y Combinator, Remotar,
   Jobicy, We Work Remotely, Remote OK, Hacker News "Who is hiring?",
   Real Work From Anywhere, Working Nomads, Remotive, 4 Day Week, Norte
   Remoto, ProgramaThor, six Vagas BR repositories on GitHub and a few
   smaller feeds.
-- Company pages: it starts with 123 that hire remotely, and you can
-  add any company on Greenhouse, Lever, Ashby, Workable, Recruitee, Gem,
-  Breezy, Teamtailor or Manatal in Settings, by its name or by a link.
-  When a company has a good job on another site, pitjob looks for its
-  page and follows it.
-- LinkedIn: it does not let programs read its pages, so pitjob does
+- **Company pages:** it starts with 130 that hire remotely. Add any
+  company on Greenhouse, Lever, Ashby, Workable, Recruitee, Rippling,
+  SmartRecruiters, Gem, Breezy, Teamtailor or Manatal in Settings, by
+  its name or by a link. When a company has a good job on another site,
+  pitjob looks for its page and follows it.
+- **LinkedIn:** it does not let programs read its pages, so pitjob does
   not. A deep search uses what search engines show, and Find jobs has
   links that open LinkedIn's own search in your browser, already
   filtered.
 
 Only public feeds and APIs: no login to other sites, no scraping.
-
-![Applications: how many were sent and answered, and each one from sent to offer](doc/img/applications.jpg)
 
 ## Use it from your AI app
 
@@ -278,6 +296,9 @@ search and reads how it goes from the table `hunts`, so the site can
 restart and the search goes on. A database has one jobhunter at a
 time. `pitjob mcp` migrates nothing.
 
+<details>
+<summary>The map of the folders</summary>
+
 ```
 package.json            what npm publishes, and the commands of both parts
 server/package.json     what the server uses
@@ -322,12 +343,14 @@ ui/web/src/             app.tsx, pages/, hooks/use-*.ts, components/
 ui/web/src/i18n/locales/  every text of the UI
 ```
 
+</details>
+
 `pitjob` is a launcher (`server/apps/shared/launch.ts`): each app is a
 process of its own that writes to the terminal, and one that dies is
 started again. `npm run dev:site` and `npm run dev:jobhunter` run each
-one apart, and a change in the code then does not stop a search. Only `pitjob hunt` and `pitjob mcp`, with
-no jobhunter up, start one in the background, which logs to
-`~/.config/pitjob/jobhunter.log`.
+one apart, and a change in the code then does not stop a search. Only
+`pitjob hunt` and `pitjob mcp`, with no jobhunter up, start one in the
+background, which logs to `~/.config/pitjob/jobhunter.log`.
 
 ### Releasing
 
