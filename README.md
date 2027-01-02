@@ -15,7 +15,7 @@ npx pitjob
 It runs on your computer. No account, no tracking, and you pick the AI,
 or none.
 
-![The inbox: scored jobs on the left, the one being read on the right](doc/img/inbox.jpg)
+![The inbox: scored jobs on the left, the one being read on the right](doc/screenshots/inbox.jpg)
 
 <sub>The people, companies and jobs in these pictures are made up.</sub>
 
@@ -97,7 +97,7 @@ To update, download it again. What you have saved is not in it.
   tells you what is missing. If you have a video, the letters give the
   link.
 
-![Apply: a cover letter written from the resume, and the other texts a form asks for](doc/img/apply.jpg)
+![Apply: a cover letter written from the resume, and the other texts a form asks for](doc/screenshots/apply.jpg)
 
 **After you apply**
 
@@ -109,11 +109,11 @@ To update, download it again. What you have saved is not in it.
   out loud in English on your phone. Bring back what SayK exports and the
   job shows what you never tried.
 
-![Applications: how many were sent and answered, and each one from sent to offer](doc/img/applications.jpg)
+![Applications: how many were sent and answered, and each one from sent to offer](doc/screenshots/applications.jpg)
 
 ## How a search works
 
-![Find jobs: a quick update, a deep search, and the best of the last one](doc/img/find-jobs.jpg)
+![Find jobs: a quick update, a deep search, and the best of the last one](doc/screenshots/find-jobs.jpg)
 
 1. It reads the job sites and the pages of the companies you follow.
    What is clearly not for you is dropped here, for free.
@@ -225,7 +225,7 @@ came back, how long it took and the tokens. Your keys are taken out
 before anything is saved, and it all stays in your database. With dev
 mode off, nothing new is saved.
 
-![Audit: each request and each question to an AI, one of them open](doc/img/audit.jpg)
+![Audit: each request and each question to an AI, one of them open](doc/screenshots/audit.jpg)
 
 ## Your data
 
