@@ -456,7 +456,8 @@ export default {
     },
     sort: {
         score: 'Best fit',
-        newest: 'Newest'
+        newest: 'Newest',
+        oldest: 'Oldest'
     },
     jobs: {
         panel: 'Open job',

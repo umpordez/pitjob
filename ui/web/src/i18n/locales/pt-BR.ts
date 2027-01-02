@@ -458,7 +458,8 @@ const ptBR: Messages = {
     },
     sort: {
         score: 'Combina mais',
-        newest: 'Mais novas'
+        newest: 'Mais novas',
+        oldest: 'Mais antigas'
     },
     jobs: {
         panel: 'Vaga aberta',

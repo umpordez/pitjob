@@ -458,7 +458,8 @@ const es: Messages = {
     },
     sort: {
         score: 'Mejor encaje',
-        newest: 'Más nuevos'
+        newest: 'Más nuevos',
+        oldest: 'Más antiguos'
     },
     jobs: {
         panel: 'Empleo abierto',

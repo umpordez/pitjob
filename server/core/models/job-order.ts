@@ -35,6 +35,8 @@ const CHANCE_SCORE = `score + CASE WHEN status <> 'new' THEN 0 ELSE
         THEN ${ORDER_PENALTIES.appliedThere} ELSE 0 END
     - ${REQUIREMENTS_PENALTY} END`;
 
+const POSTED_ON = 'coalesce(first_posted_on, posted_on)';
+
 export const ORDER = {
     score: OPEN_FIRST + `${CHANCE_SCORE} DESC NULLS LAST, `
         + 'score DESC NULLS LAST, '
@@ -42,6 +44,7 @@ export const ORDER = {
         + 'match DESC NULLS LAST, '
         + 'utc_created_on DESC, id',
     newest: OPEN_FIRST
-        + 'coalesce(first_posted_on, posted_on, utc_created_on::date) DESC, '
-        + 'utc_created_on DESC, id'
+        + `${POSTED_ON} DESC NULLS LAST, utc_created_on DESC, id`,
+    oldest: OPEN_FIRST
+        + `${POSTED_ON} ASC NULLS LAST, utc_created_on, id`
 };

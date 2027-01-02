@@ -326,6 +326,23 @@ test('a good job in its first week comes before a better old one', async () => {
     await db('jobs').where({ company: 'Freshco' }).delete();
 });
 
+test('newest or oldest first, the jobs with no date are at the end', async () => {
+    await db('jobs').insert([
+        { title: 'No date' },
+        { title: 'Older', posted_on: '2026-10-01' },
+        { title: 'Newer', posted_on: '2026-12-01' }
+    ].map(one => ({
+        source: 'web', external_id: `dated ${one.title}`,
+        company: 'Datedco', ...one
+    })));
+    const titles = async (sort: string) =>
+        (await call('GET', `jobs?search=Datedco&sort=${sort}`)).data.rows
+            .map((job: { title: string }) => job.title);
+    assert.deepEqual(await titles('newest'), ['Newer', 'Older', 'No date']);
+    assert.deepEqual(await titles('oldest'), ['Older', 'Newer', 'No date']);
+    await db('jobs').where({ company: 'Datedco' }).delete();
+});
+
 test('the likely job comes before the ones with something against', async () => {
     const good = {
         source: 'web', company: 'Likely', score: 85, verdict: 'go',

@@ -37,7 +37,7 @@ export const POSTINGS = ['open', 'closed'] as const;
 
 export type Posting = typeof POSTINGS[number];
 
-export const SORTS = ['score', 'newest'] as const;
+export const SORTS = ['score', 'newest', 'oldest'] as const;
 
 type Sort = typeof SORTS[number];
 
