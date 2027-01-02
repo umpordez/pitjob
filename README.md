@@ -1,4 +1,4 @@
-<img src="ui/web/public/favicon.svg" alt="" width="72">
+<img src="ui/web/public/logo.svg" alt="" width="72">
 
 # pitjob
 

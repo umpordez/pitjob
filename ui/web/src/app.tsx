@@ -157,7 +157,7 @@ function Sidebar() {
                 to="/jobs"
                 className="hidden items-center gap-2 px-2.5 pb-3 pt-1 font-mono text-lg font-semibold md:flex"
             >
-                <img src="/favicon.svg" alt="" className="h-6 w-6" />
+                <img src="/logo.svg" alt="" className="h-6 w-6" />
                 {'pitjob'}
             </Link>
 
