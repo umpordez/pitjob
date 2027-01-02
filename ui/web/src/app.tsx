@@ -129,7 +129,7 @@ function FirstRun() {
 
 const ITEM = 'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm '
     + 'text-muted-foreground hover:bg-accent hover:text-foreground';
-const CURRENT = 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary';
+const CURRENT = 'bg-accent text-foreground font-semibold [&_svg]:text-primary';
 
 const IN_PIPELINE: string[] = [...APPLIED, 'rejected'];
 
@@ -155,7 +155,7 @@ function Sidebar() {
         >
             <Link
                 to="/jobs"
-                className="hidden items-center gap-2 px-2.5 pb-3 pt-1 text-lg font-semibold md:flex"
+                className="hidden items-center gap-2 px-2.5 pb-3 pt-1 font-mono text-lg font-semibold md:flex"
             >
                 <img src="/favicon.svg" alt="" className="h-6 w-6" />
                 {'pitjob'}

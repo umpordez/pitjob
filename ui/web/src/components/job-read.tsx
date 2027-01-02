@@ -85,7 +85,7 @@ function TlDr({ job, mine, readable }: {
     if (job.company || job.tldr) {
         rows.push({ name: t('tldr.company'), value: <Company job={job} /> });
     }
-    if (job.tldr) {
+    if (job.tldr?.work) {
         rows.push({ name: t('tldr.work'), value: job.tldr.work });
     }
     if (job.skills.length) {
@@ -122,8 +122,8 @@ function TlDr({ job, mine, readable }: {
                 {rows.map(({ name, value }) => (
                     <div key={name} className="contents">
                         <dt className="text-sm text-muted-foreground sm:pt-0.5">{name}</dt>
-                        <dd className={cn('max-w-[68ch]', !value && 'text-muted-foreground')}>
-                            {value || t('tldr.unsaid')}
+                        <dd className="max-w-[68ch]">
+                            {value}
                         </dd>
                     </div>
                 ))}
@@ -214,18 +214,15 @@ function Terms({ job }: { job: Job }) {
                 job.apply_by ? '@xl:grid-cols-5' : '@xl:grid-cols-4'
             )}
         >
-            {terms.map(({ name, value, note, tone }) => (
+            {terms.filter(({ value, note }) => value || note).map(({ name, value, note, tone }) => (
                 <div key={name} className="min-w-0">
                     <dt className="text-sm text-muted-foreground">{name}</dt>
                     <dd>
                         <span
-                            title={value || undefined}
-                            className={cn(
-                                'line-clamp-2 break-words',
-                                value ? 'font-semibold' : 'text-muted-foreground'
-                            )}
+                            title={value}
+                            className="line-clamp-2 break-words font-semibold empty:hidden"
                         >
-                            {value || t('facts.unknown')}
+                            {value}
                         </span>
                         {note && (
                             <span className="mt-1 block">

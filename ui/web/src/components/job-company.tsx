@@ -46,11 +46,7 @@ export function Company({ job }: { job: Job }) {
                     {` ${client.why}`}
                 </span>
             )}
-            {job.tldr && (
-                <span className={cn('block', !job.tldr.company && 'text-muted-foreground')}>
-                    {job.tldr.company || t('tldr.unsaid')}
-                </span>
-            )}
+            {job.tldr?.company && <span className="block">{job.tldr.company}</span>}
         </>
     );
 }
@@ -95,36 +91,17 @@ function Named({ jobId, name, site, quiet = false }: {
 export function AboutCompany({ job, about }: { job: Job; about: About | null | undefined }) {
     const { t } = useTranslation();
     const { data: settings } = useSettings();
-    const facts = ABOUT_FACTS.filter(fact => about?.[fact]);
+    const facts = ABOUT_FACTS.filter(fact => fact !== 'watch' && about?.[fact]);
     if (!job.company || about === undefined || (!about && !settings?.can_search)) {
         return null;
     }
     return (
         <Section title={t('company.title', { company: employerOf(job).name })}>
             <Angles angles={job.angles} />
-            {about && (
-                <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_1fr] sm:gap-y-2">
-                    {facts.map(fact => (
-                        <div key={fact} className="contents">
-                            <dt className="text-sm text-muted-foreground sm:pt-0.5">
-                                {t(`company.${fact}`)}
-                            </dt>
-                            <dd className={cn('max-w-[68ch]', fact === 'watch' && 'text-maybe')}>
-                                {about[fact]}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            )}
-            {about && !facts.length && (
+            {about?.watch && <p className="mb-4 max-w-[68ch] text-maybe">{about.watch}</p>}
+            {about && facts.length > 0 && <Findings about={about} facts={facts} />}
+            {about && !facts.length && !about.watch && (
                 <p className="text-muted-foreground">{t('company.nothing')}</p>
-            )}
-            {!!about?.links.length && (
-                <Links
-                    links={about.links.map(url => ({
-                        url, name: linkTo(url)?.host, title: url
-                    }))}
-                />
             )}
             {settings?.can_search && (
                 <div className={cn('flex flex-wrap items-center gap-3', about && 'pt-3')}>
@@ -137,6 +114,37 @@ export function AboutCompany({ job, about }: { job: Job; about: About | null | u
                 </div>
             )}
         </Section>
+    );
+}
+
+function Findings({ about, facts }: {
+    about: About;
+    facts: (typeof ABOUT_FACTS)[number][];
+}) {
+    const { t } = useTranslation();
+    return (
+        <details>
+            <summary className="w-fit cursor-pointer text-sm text-primary hover:underline">
+                {t('company.found')}
+            </summary>
+            <dl className="grid gap-x-4 gap-y-1 pt-3 sm:grid-cols-[8rem_1fr] sm:gap-y-2">
+                {facts.map(fact => (
+                    <div key={fact} className="contents">
+                        <dt className="text-sm text-muted-foreground sm:pt-0.5">
+                            {t(`company.${fact}`)}
+                        </dt>
+                        <dd className="max-w-[68ch]">{about[fact]}</dd>
+                    </div>
+                ))}
+            </dl>
+            {about.links.length > 0 && (
+                <Links
+                    links={about.links.map(url => ({
+                        url, name: linkTo(url)?.host, title: url
+                    }))}
+                />
+            )}
+        </details>
     );
 }
 

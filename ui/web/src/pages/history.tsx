@@ -79,7 +79,7 @@ function Row({ row }: { row: HistoryRow }) {
         <li
             className={cn(
                 'flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2.5',
-                'has-[[aria-current]]:bg-primary/10'
+                'has-[[aria-current]]:bg-accent'
             )}
         >
             <time

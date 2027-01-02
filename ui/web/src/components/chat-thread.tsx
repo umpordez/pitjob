@@ -114,7 +114,7 @@ function Question({ text, ref }: {
     const { t } = useTranslation();
     return (
         <div ref={ref} className="flex justify-end">
-            <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-primary/10 px-3 py-2">
+            <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-accent px-3 py-2">
                 <span className="sr-only">{`${t('chat.you')}: `}</span>
                 {text}
             </p>

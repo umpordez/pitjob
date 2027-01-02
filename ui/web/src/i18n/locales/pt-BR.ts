@@ -236,6 +236,7 @@ const ptBR: Messages = {
         angles: 'Do que falar'
     },
     company: {
+        found: 'O que a pesquisa achou',
         search: 'Procurar',
         title: 'Sobre a {{company}}',
         what: 'O que faz',
@@ -260,8 +261,7 @@ const ptBR: Messages = {
         work: 'O trabalho',
         stack: 'Com',
         ask: 'Resumir a vaga',
-        asking: 'Lendo...',
-        unsaid: 'O anúncio não diz.'
+        asking: 'Lendo...'
     },
     facts: {
         aMonth: '≈ {{pay}} / mês',
@@ -274,7 +274,6 @@ const ptBR: Messages = {
         posted: 'Publicada',
         applyBy: 'Candidatura até',
         timing: 'Sobre o anúncio',
-        unknown: 'Não informado',
         about: 'Assunto'
     },
     fit: {

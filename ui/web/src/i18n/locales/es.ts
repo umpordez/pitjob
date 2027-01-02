@@ -236,6 +236,7 @@ const es: Messages = {
         angles: 'De qué hablar'
     },
     company: {
+        found: 'Lo que encontró la búsqueda',
         search: 'Buscarla',
         title: 'Sobre {{company}}',
         what: 'Qué hace',
@@ -260,8 +261,7 @@ const es: Messages = {
         work: 'El trabajo',
         stack: 'Con',
         ask: 'Resumir el empleo',
-        asking: 'Leyendo...',
-        unsaid: 'El anuncio no lo dice.'
+        asking: 'Leyendo...'
     },
     facts: {
         aMonth: '≈ {{pay}} / mes',
@@ -274,7 +274,6 @@ const es: Messages = {
         posted: 'Publicado',
         applyBy: 'Postular hasta',
         timing: 'Sobre el anuncio',
-        unknown: 'No indicado',
         about: 'Tema'
     },
     fit: {

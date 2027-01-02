@@ -110,7 +110,7 @@ function Answer({ job }: { job: Job }) {
     const pay = payOf(job);
     const line = [employerOf(job).name, facts, pay].filter(Boolean).join(' · ');
     return (
-        <li className="-mx-3 flex items-start gap-3 rounded-md px-3 py-3 has-[[aria-current]]:bg-primary/10">
+        <li className="-mx-3 flex items-start gap-3 rounded-md px-3 py-3 has-[[aria-current]]:bg-accent">
             <ScoreBadge job={job} />
             <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-baseline gap-2">

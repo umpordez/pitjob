@@ -398,7 +398,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
             onDragEnd={() => onDrag(null)}
             className={cn(
                 'relative flex items-center gap-3 px-3 py-2 hover:bg-accent/50',
-                'has-[[aria-current]]:bg-primary/10',
+                'has-[[aria-current]]:bg-accent',
                 faded && 'opacity-50'
             )}
         >

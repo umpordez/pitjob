@@ -234,6 +234,7 @@ export default {
         angles: 'What to talk about'
     },
     company: {
+        found: 'What the research found',
         search: 'Search for it',
         title: 'About {{company}}',
         what: 'What it does',
@@ -258,8 +259,7 @@ export default {
         work: 'The work',
         stack: 'With',
         ask: 'Sum it up',
-        asking: 'Reading...',
-        unsaid: 'The posting does not say.'
+        asking: 'Reading...'
     },
     facts: {
         aMonth: '≈ {{pay}} / month',
@@ -272,7 +272,6 @@ export default {
         posted: 'Posted',
         applyBy: 'Apply by',
         timing: 'About the posting',
-        unknown: 'Not stated',
         about: 'About'
     },
     fit: {

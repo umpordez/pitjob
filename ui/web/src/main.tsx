@@ -6,6 +6,7 @@ import { queryClient } from './lib/query-client';
 import { ConfirmProvider } from './hooks/use-confirm';
 import App from './app';
 import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/commit-mono';
 import './index.css';
 
 const root = document.getElementById('root');

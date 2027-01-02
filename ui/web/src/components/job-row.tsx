@@ -43,7 +43,7 @@ export function JobRow({ job, others, selected, onSelect }: {
                 className={cn(
                     'flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2.5',
                     'text-left hover:bg-card focus-visible:-outline-offset-2',
-                    selected && 'border-primary bg-card'
+                    selected && 'border-border bg-accent hover:bg-accent'
                 )}
             >
                 <ScoreBadge job={job} />
@@ -90,7 +90,7 @@ export function JobRow({ job, others, selected, onSelect }: {
                                 </span>
                             </Tag>
                         )}
-                        {job.eligible && (
+                        {job.eligible && job.eligible !== 'yes' && (
                             <Tag tone={ELIGIBLE_TONES[job.eligible]}>
                                 {t(`eligible.${job.eligible}`)}
                             </Tag>

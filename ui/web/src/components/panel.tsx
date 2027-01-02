@@ -3,10 +3,10 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PANELS = {
-    go: ['bg-go/10', 'text-go'],
-    maybe: ['bg-maybe/10', 'text-maybe'],
-    blocker: ['bg-blocker/10', 'text-blocker'],
-    action: ['bg-primary/10', 'text-primary']
+    go: ['bg-go/5', 'text-go'],
+    maybe: ['bg-maybe/5', 'text-maybe'],
+    blocker: ['bg-blocker/5', 'text-blocker'],
+    action: ['bg-primary/5', 'text-primary']
 };
 
 export function Panel({ tone, icon: Icon, title, children }: {

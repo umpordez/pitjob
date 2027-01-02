@@ -344,7 +344,7 @@ function Best({ hunt }: { hunt: Hunt }) {
                     <li key={job.id}>
                         <JobLink
                             id={job.id}
-                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-background aria-[current]:bg-primary/10"
+                            className="flex items-baseline gap-3 rounded-md px-2 py-1.5 hover:bg-background aria-[current]:bg-accent"
                         >
                             <ScoreBadge job={job} />
                             <span className="min-w-0 flex-1 truncate">

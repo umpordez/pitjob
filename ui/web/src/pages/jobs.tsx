@@ -398,7 +398,7 @@ function Piles({ counts, pile, onPick }: {
                     className={cn(
                         'whitespace-nowrap rounded-md px-1.5 py-1 text-sm',
                         option === pile
-                            ? 'bg-primary/10 font-medium text-primary'
+                            ? 'bg-accent font-medium text-foreground'
                             : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                     )}
                 >
