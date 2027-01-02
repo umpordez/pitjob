@@ -3,6 +3,16 @@
 What changed for whoever uses pitjob, newest first. Releases before
 0.8.0 are in `git log`.
 
+## 0.31.0 (2027-01-01)
+
+- A new look: neutral greys with a soft blue, and a letter that is
+  easier to read for hours. The other themes keep their colors.
+- Less to read: a job shows only what the posting says, the list warns
+  only when there is something to check, and the research on a company
+  opens with a click.
+- Sort by oldest, and the jobs with no date go to the end of both
+  orders.
+
 ## 0.30.0 (2027-01-01)
 
 - The deep search finds more, in 15 to 30 minutes instead of up to an
