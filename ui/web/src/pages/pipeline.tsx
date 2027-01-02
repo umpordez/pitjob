@@ -227,7 +227,6 @@ function FilterChip({ name, count, on, onToggle }: {
             variant="outline"
             className={cn(on && 'border-primary text-primary')}
             aria-pressed={on}
-            title={name === 'quiet' ? t('pipeline.quietHint') : undefined}
             onClick={onToggle}
         >
             {t(`pipeline.filters.${name}`)}
@@ -431,11 +430,7 @@ function Row({ job, first, faded, onDrag, onMove }: {
                     )}
                     <DeadlineTag job={job} />
                     {isQuiet(job) && (
-                        <Tag>
-                            <span title={t('pipeline.quietHint')}>
-                                {t('pipeline.quiet', { when: ago(t, sent) })}
-                            </span>
-                        </Tag>
+                        <Tag>{t('pipeline.quiet', { when: ago(t, sent) })}</Tag>
                     )}
                     {job.utc_closed_on && <Tag>{t('heats.closed')}</Tag>}
                     {pay && (

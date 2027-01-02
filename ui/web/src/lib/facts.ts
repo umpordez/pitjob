@@ -2,14 +2,24 @@ import type { TFunction } from 'i18next';
 import type en from '@/i18n/locales/en';
 import { daysUntil, formatCalendarDate, formatRelativeDay } from '@/lib/utils';
 import { APPLIED, type Applied, type Job } from '@shared/jobs';
-import type { HeatReason } from '@shared/jobs';
+import type { HeatCode, HeatReason } from '@shared/jobs';
 
 export function areaName(t: TFunction, area: string): string {
     return t(`areas.${area as keyof typeof en.areas}`, { defaultValue: area });
 }
 
+type TextCode = Exclude<HeatCode, 'first_week' | 'still_hiring'>;
+
+const SAID_BY_THE_DATE: HeatCode[] = ['first_week', 'still_hiring'];
+
+const addsToTheDate = (
+    reason: HeatReason
+): reason is HeatReason & { code: TextCode } =>
+    !SAID_BY_THE_DATE.includes(reason.code);
+
 export function heatText(t: TFunction, why: HeatReason[]): string {
-    return why.map(({ code, count }) => t(`heatWhy.${code}`, { count }))
+    return why.filter(addsToTheDate)
+        .map(({ code, count }) => t(`heatWhy.${code}`, { count }))
         .join('. ');
 }
 

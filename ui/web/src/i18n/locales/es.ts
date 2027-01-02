@@ -129,9 +129,7 @@ const es: Messages = {
         closed: 'Inactivos'
     },
     heatWhy: {
-        first_week: 'En su primera semana: la mayoría se postula en los primeros días',
-        still_hiring: 'Todavía hay tiempo: contratar toma unos 40 días',
-        past_usual_time: 'Pasó el tiempo normal para contratar: confirma que siga abierto antes de dedicarle trabajo',
+        past_usual_time: 'Puede que ya esté cerrado',
         open_for_days: 'Abierto hace {{count}} días',
         no_date_seen_today: 'Sin fecha: apareció aquí hoy',
         no_date_seen_days_ago: 'Sin fecha: apareció aquí hace {{count}} días',
@@ -468,7 +466,6 @@ const es: Messages = {
         search: 'Buscar por título, empresa, texto...',
         favorite: 'Favorito',
         sort: 'Ordenar por',
-        hotHint: 'La mayoría se postula en los primeros días: empieza por estos',
         empty: 'Todavía no hay empleos',
         emptyBody: 'Dale tu currículum y busca y puntúa empleos por ti. Toma unos minutos.',
         hunting: 'Buscando ahora',
@@ -745,7 +742,6 @@ const es: Messages = {
         week: 'Semana del {{date}}: {{count}}',
         since: 'Desde el {{date}}',
         quiet: 'Sin respuesta hace {{when}}',
-        quietHint: 'Después de tres semanas es raro que respondan. Archívalo, o márcalo como rechazado.',
         moveTo: 'Mover a',
         actions: 'Acciones',
         empty: 'Aún no enviaste nada. Elige un empleo en la Entrada.',

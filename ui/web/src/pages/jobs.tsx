@@ -213,7 +213,6 @@ export default function JobsPage() {
                         <button
                             type="button"
                             aria-pressed={picked.heat === 'hot'}
-                            title={t('jobs.hotHint')}
                             onClick={() => pick({
                                 ...picked, heat: picked.heat === 'hot' ? undefined : 'hot'
                             })}

@@ -129,9 +129,7 @@ const ptBR: Messages = {
         closed: 'Inativas'
     },
     heatWhy: {
-        first_week: 'Na primeira semana: a maioria se candidata nos primeiros dias',
-        still_hiring: 'Ainda dá tempo: contratar leva uns 40 dias',
-        past_usual_time: 'Passou do tempo normal de contratar: confirme se ainda está aberta antes de caprichar',
+        past_usual_time: 'Pode já ter fechado',
         open_for_days: 'Aberta há {{count}} dias',
         no_date_seen_today: 'Sem data: apareceu aqui hoje',
         no_date_seen_days_ago: 'Sem data: apareceu aqui há {{count}} dias',
@@ -468,7 +466,6 @@ const ptBR: Messages = {
         search: 'Buscar por título, empresa, texto...',
         favorite: 'Favorita',
         sort: 'Ordenar por',
-        hotHint: 'A maioria se candidata nos primeiros dias: comece por estas',
         empty: 'Nenhuma vaga ainda',
         emptyBody: 'Passa o seu currículo e ele acha vagas e dá nota pra cada uma. Leva uns minutos.',
         hunting: 'Buscando agora',
@@ -745,7 +742,6 @@ const ptBR: Messages = {
         week: 'Semana de {{date}}: {{count}}',
         since: 'Desde {{date}}',
         quiet: 'Sem resposta há {{when}}',
-        quietHint: 'Depois de três semanas é raro responderem. Arquive, ou marque como recusada.',
         moveTo: 'Mover pra',
         actions: 'Ações',
         empty: 'Nada enviado ainda. Escolha uma vaga na Entrada.',

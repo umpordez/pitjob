@@ -127,9 +127,7 @@ export default {
         closed: 'Inactive'
     },
     heatWhy: {
-        first_week: 'In its first week: most people apply in the first days',
-        still_hiring: 'Still in time: hiring takes about 40 days',
-        past_usual_time: 'Past the usual time to hire: make sure it is still open before you put work into it',
+        past_usual_time: 'It may be closed already',
         open_for_days: 'Open {{count}} days',
         no_date_seen_today: 'No date: we first saw it today',
         no_date_seen_days_ago: 'No date: we first saw it {{count}} days ago',
@@ -466,7 +464,6 @@ export default {
         search: 'Search title, company, text...',
         favorite: 'Favorite',
         sort: 'Sort by',
-        hotHint: 'Most people apply in the first days: start with these',
         empty: 'No jobs yet',
         emptyBody: 'Give it your resume and it finds and scores jobs for you. It takes a few minutes.',
         hunting: 'Searching now',
@@ -743,7 +740,6 @@ export default {
         week: 'Week of {{date}}: {{count}}',
         since: 'Since {{date}}',
         quiet: 'No answer in {{when}}',
-        quietHint: 'After three weeks an answer is rare. Archive it, or mark it as rejected.',
         moveTo: 'Move to',
         actions: 'Actions',
         empty: 'Nothing sent yet. Choose a job in the Inbox.',
